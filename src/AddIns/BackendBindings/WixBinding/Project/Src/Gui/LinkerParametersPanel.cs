@@ -23,7 +23,22 @@ namespace ICSharpCode.WixBinding
 			SetupFromXmlStream(this.GetType().Assembly.GetManifestResourceStream("ICSharpCode.WixBinding.Resources.LinkerParametersPanel.xfrm"));
 			InitializeHelper();
 			
+			// Add the extension picker in manually since the anchoring does not
+			// work if we add the picker into the XML of the LinkerParametersPanel.xfrm file.
+			WixCompilerExtensionPicker extensionPicker = new WixCompilerExtensionPicker();
+			extensionPicker.Dock = DockStyle.Fill;
+			ControlDictionary["compilerExtensionsGroupBox"].Controls.Add(extensionPicker);
+			extensionPicker.ExtensionsChanged += CompilerExtensionsChanged;
+			
+			WixCompilerExtensionBinding b = new WixCompilerExtensionBinding(extensionPicker);
+			helper.AddBinding("LinkExtension", b);
+		
 			helper.AddConfigurationSelector(this);
+		}
+		
+		void CompilerExtensionsChanged(object source, EventArgs e)
+		{
+			IsDirty = true;
 		}
 	}
 }
