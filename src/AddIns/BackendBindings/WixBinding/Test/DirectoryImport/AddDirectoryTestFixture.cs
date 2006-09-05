@@ -41,7 +41,7 @@ namespace WixBinding.Tests.DirectoryImport
 		string[] srcFiles = new string[] {"MyProj.sln", "MyProj.csproj", "Main.cs"};
 		string[] docFiles = new string[] {"readme.txt", "license.txt"};
 		
-		[TestFixtureSetUp]
+		[SetUp]
 		public void SetUpFixture()
 		{
 			base.InitFixture();
@@ -79,6 +79,12 @@ namespace WixBinding.Tests.DirectoryImport
 		public void AppDirectoryLongName()
 		{
 			Assert.AreEqual(String.Empty, appDirectoryElement.LongName);
+		}
+		
+		[Test]
+		public void AppDirectoryLongNameAttributeDoesNotExist()
+		{
+			Assert.IsFalse(appDirectoryElement.HasAttribute("LongName"));
 		}
 		
 		[Test]
@@ -162,9 +168,9 @@ namespace WixBinding.Tests.DirectoryImport
 		public override string[] GetDirectories(string path)
 		{
 			if (path == directory) {
-				return new string[] {"docs", "src"};
+				return new string[] {docsDirectory, srcDirectory};
 			} else if (path == docsDirectory) {
-				return new string[] {"css"};
+				return new string[] {cssDirectory};
 			}
 			return new string[0];
 		}
