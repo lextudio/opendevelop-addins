@@ -9,6 +9,7 @@ using ICSharpCode.WixBinding;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 namespace WixBinding.Tests.Diff
 {
@@ -47,7 +48,11 @@ namespace WixBinding.Tests.Diff
 		[Test]
 		public void DirectoryExistsChecks()
 		{
-			Assert.AreEqual(1, directoryExistsChecks.Count);
+			StringBuilder directoriesChecked = new StringBuilder();
+			foreach (string dir in directoryExistsChecks) {
+				directoriesChecked.AppendLine(dir);
+			}
+			Assert.AreEqual(1, directoryExistsChecks.Count, directoriesChecked.ToString());
 			Assert.AreEqual(@"C:\Projects\Setup\bin", directoryExistsChecks[0]);
 		}
 
