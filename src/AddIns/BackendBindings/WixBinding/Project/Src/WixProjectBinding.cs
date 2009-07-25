@@ -12,7 +12,7 @@ using ICSharpCode.SharpDevelop.Project;
 
 namespace ICSharpCode.WixBinding
 {
-	public class WixLanguageBinding : ILanguageBinding
+	public class WixProjectBinding : IProjectBinding
 	{
 		public const string LanguageName = "Wix";
 		
