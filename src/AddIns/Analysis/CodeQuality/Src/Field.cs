@@ -16,8 +16,18 @@ namespace ICSharpCode.CodeQualityAnalysis
         /// <summary>
         /// Type of field
         /// </summary>
-        public Type Type { get; set; }
+        public Type FieldType { get; set; }
 
+        /// <summary>
+        /// Type which owns this field
+        /// </summary>
+        public Type Owner { get; set; }
+
+        /// <summary>
+        /// Whether this field is event
+        /// </summary>
+        public bool IsEvent { get; set; }
+        
         public BidirectionalGraph<object, IEdge<object>> BuildDependencyGraph()
         {
             return null;
@@ -27,5 +37,6 @@ namespace ICSharpCode.CodeQualityAnalysis
         {
             return Name;
         }
+        
     }
 }
