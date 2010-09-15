@@ -1,4 +1,7 @@
-﻿using System;
+﻿// Copyright (c) AlphaSierraPapa for the SharpDevelop Team (for details please see \doc\copyright.txt)
+// This code is distributed under the GNU LGPL (for details please see \doc\license.txt)
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -49,7 +52,7 @@ namespace ICSharpCode.Data.EDMDesigner.Core.Windows.EDMWizard
             InitializeComponent();
         }
 
-        public override void OnActivate()
+        public override void OnActivateFromPredecessor()
         {
             EDMWizardWindow edmWizardWindow = WizardWindow as EDMWizardWindow;
             if (edmWizardWindow.SelectedDatabase != null)
