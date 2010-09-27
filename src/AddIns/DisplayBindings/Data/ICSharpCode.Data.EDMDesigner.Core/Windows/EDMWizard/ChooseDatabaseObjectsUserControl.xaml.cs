@@ -52,7 +52,7 @@ namespace ICSharpCode.Data.EDMDesigner.Core.Windows.EDMWizard
             InitializeComponent();
         }
 
-        public override void OnActivate()
+        public override void OnActivateFromPredecessor()
         {
             EDMWizardWindow edmWizardWindow = WizardWindow as EDMWizardWindow;
             if (edmWizardWindow.SelectedDatabase != null)
