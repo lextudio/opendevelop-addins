@@ -6,9 +6,8 @@ using ICSharpCode.SharpDevelop.Project;
 
 namespace ICSharpCode.AspNet.Mvc
 {
-	public class MvcViewFileGenerator : IMvcViewFileGenerator
+	public class MvcViewFileGenerator : MvcFileGenerator, IMvcViewFileGenerator
 	{
-		IMvcTextTemplateHostFactory hostFactory;
 		MvcTextTemplateRepository textTemplateRepository;
 		
 		public MvcViewFileGenerator()
@@ -21,40 +20,23 @@ namespace ICSharpCode.AspNet.Mvc
 		public MvcViewFileGenerator(
 			IMvcTextTemplateHostFactory hostFactory,
 			MvcTextTemplateRepository textTemplateRepository)
+			: base(hostFactory)
 		{
-			this.hostFactory = hostFactory;
 			this.textTemplateRepository = textTemplateRepository;
 		}
 		
-		public MvcTextTemplateLanguage Language { get; set; }
-		public IProject Project { get; set; }
-		
-		public void GenerateView(MvcViewFileName fileName)
+		public void GenerateFile(MvcViewFileName fileName)
 		{
-			using (IMvcTextTemplateHost host = CreateHost()) {
-				GenerateView(host, fileName);
-			}
-		} 
-		
-		IMvcTextTemplateHost CreateHost()
-		{
-			return hostFactory.CreateMvcTextTemplateHost(Project);
+			base.GenerateFile(fileName);
 		}
 		
-		void GenerateView(IMvcTextTemplateHost host, MvcViewFileName fileName)
+		protected override void ConfigureHost(IMvcTextTemplateHost host, MvcFileName fileName)
 		{
-			ConfigureHost(host, fileName);
-			string templateFileName = GetTextTemplateFileName();
-			string outputViewFileName = fileName.GetPath();
-			host.ProcessTemplate(templateFileName, outputViewFileName);
+			var viewFileName = fileName as MvcViewFileName;
+			host.ViewName = viewFileName.ViewName;
 		}
 		
-		void ConfigureHost(IMvcTextTemplateHost host, MvcViewFileName fileName)
-		{
-			host.ViewName = fileName.ViewName;
-		}
-		
-		string GetTextTemplateFileName()
+		protected override string GetTextTemplateFileName()
 		{
 			return textTemplateRepository.GetMvcViewTextTemplateFileName(Language, "Empty");
 		}

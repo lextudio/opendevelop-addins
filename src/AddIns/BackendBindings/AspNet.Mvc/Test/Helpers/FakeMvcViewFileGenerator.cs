@@ -12,13 +12,13 @@ namespace AspNet.Mvc.Tests.Helpers
 		public MvcTextTemplateLanguage Language { get; set; }
 		public IProject Project { get; set; }
 		
-		public bool IsGenerateViewCalled;
-		public MvcViewFileName FileNamePassedToGenerateView;
+		public bool IsGenerateFileCalled;
+		public MvcViewFileName FileNamePassedToGenerateFile;
 		
-		public void GenerateView(MvcViewFileName fileName)
+		public void GenerateFile(MvcViewFileName fileName)
 		{
-			FileNamePassedToGenerateView = fileName;
-			IsGenerateViewCalled = true;
+			FileNamePassedToGenerateFile = fileName;
+			IsGenerateFileCalled = true;
 		}
 	}
 }

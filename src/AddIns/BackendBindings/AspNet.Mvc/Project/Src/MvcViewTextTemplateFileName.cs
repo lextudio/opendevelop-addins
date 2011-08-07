@@ -6,43 +6,18 @@ using System.IO;
 
 namespace ICSharpCode.AspNet.Mvc
 {
-	public class MvcViewTextTemplateFileName
+	public class MvcViewTextTemplateFileName : MvcTextTemplateFileName
 	{
-		string textTemplatesRootDirectory;
-		MvcTextTemplateLanguage language;
-		string templateName;
-		
 		public MvcViewTextTemplateFileName(
 			string textTemplatesRootDirectory,
 			MvcTextTemplateLanguage language,
 			string templateName)
+			: base(textTemplatesRootDirectory, language, templateName)
 		{
-			this.textTemplatesRootDirectory = textTemplatesRootDirectory;
-			this.language = language;
-			this.templateName = templateName;
 		}
 		
-		public string GetPath()
-		{
-			string fileName = GetTemplateFileName();
-			string directory = GetTemplateDirectory(language);
-			return Path.Combine(directory, fileName);
-		}
-		
-		string GetTemplateFileName()
-		{
-			return templateName + ".tt";
-		}
-		
-		string GetTemplateDirectory(MvcTextTemplateLanguage language)
-		{
-			string languageSubdirectory = GetLanguageSubdirectory(language);
-			return Path.Combine(textTemplatesRootDirectory, languageSubdirectory);
-		}
-		
-		string GetLanguageSubdirectory(MvcTextTemplateLanguage language)
-		{
-			return String.Format("{0}\\CodeTemplates\\AddView\\Aspx{0}", language.ToString());
+		protected override string LanguageSubdirectoryFormatString {
+			get { return "{0}\\CodeTemplates\\AddView\\Aspx{0}"; }
 		}
 	}
 }
