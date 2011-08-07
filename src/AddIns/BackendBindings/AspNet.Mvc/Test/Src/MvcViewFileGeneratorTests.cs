@@ -45,55 +45,55 @@ namespace AspNet.Mvc.Tests
 			generator.Language = MvcTextTemplateLanguage.CSharp;			
 		}
 		
-		void GenerateView()
+		void GenerateFile()
 		{
-			GenerateView(@"d:\projects\myproject\Views\Home", "Index");
+			GenerateFile(@"d:\projects\myproject\Views\Home", "Index");
 		}
 		
-		void GenerateView(string folder, string name)
+		void GenerateFile(string folder, string name)
 		{
 			var fileName = new MvcViewFileName();
-			fileName.ViewFolder = folder;
+			fileName.Folder = folder;
 			fileName.ViewName = name;
-			GenerateView(fileName);
+			GenerateFile(fileName);
 		}
 		
-		void GenerateView(MvcViewFileName fileName)
+		void GenerateFile(MvcViewFileName fileName)
 		{
-			generator.GenerateView(fileName);
+			generator.GenerateFile(fileName);
 		}
 		
 		[Test]
-		public void GenerateView_CSharpEmptyViewTemplate_MvcTextTemplateHostIsCreated()
+		public void GenerateFile_CSharpEmptyViewTemplate_MvcTextTemplateHostIsCreated()
 		{
 			CreateGenerator();
 			ProjectPassedToGeneratorIsCSharpProject();
-			GenerateView();
+			GenerateFile();
 			IProject project = fakeHostFactory.ProjectPassedToCreateMvcTextTemplateHost;
 			
 			Assert.AreEqual(projectUsedByGenerator, project);
 		}
 		
 		[Test]
-		public void GenerateView_CSharpEmptyViewTemplate_MvcTextTemplateHostIsDisposed()
+		public void GenerateFile_CSharpEmptyViewTemplate_MvcTextTemplateHostIsDisposed()
 		{
 			CreateGenerator();
 			ProjectPassedToGeneratorIsCSharpProject();
-			GenerateView();
+			GenerateFile();
 			bool disposed = fakeHost.IsDisposed;
 			
 			Assert.IsTrue(disposed);
 		}
 		
 		[Test]
-		public void GenerateView_CSharpEmptyViewTemplate_OutputFileGeneratedUsingFileNamePassedToGenerator()
+		public void GenerateFile_CSharpEmptyViewTemplate_OutputFileGeneratedUsingFileNamePassedToGenerator()
 		{
 			CreateGenerator();
 			ProjectPassedToGeneratorIsCSharpProject();
 			
 			string viewFolder = @"d:\projects\MyProject\Views\Home";
 			string viewName = "Index";
-			GenerateView(viewFolder, viewName);
+			GenerateFile(viewFolder, viewName);
 			
 			string outputFileGenerated = fakeHost.OutputFilePassedToProcessTemplate;
 			string expectedOutputFileGenerated = 
@@ -103,14 +103,14 @@ namespace AspNet.Mvc.Tests
 		}
 		
 		[Test]
-		public void GenerateView_CSharpEmptyViewTemplate_TemplateFileUsedIsIsCSharpEmptyViewTemplate()
+		public void GenerateFile_CSharpEmptyViewTemplate_TemplateFileUsedIsIsCSharpEmptyViewTemplate()
 		{
 			string templateRootDirectory = @"d:\SharpDev\AddIns\AspNet.Mvc";
 			CreateTemplateRepository(templateRootDirectory);
 			CreateGenerator(templateRepository);
 			ProjectPassedToGeneratorIsCSharpProject();
 			
-			GenerateView();
+			GenerateFile();
 			
 			string inputFileName = fakeHost.InputFilePassedToProcessTemplate;
 			string expectedInputFileName = 
@@ -120,14 +120,14 @@ namespace AspNet.Mvc.Tests
 		}
 		
 		[Test]
-		public void GenerateView_CSharpEmptyViewTemplate_MvcTextTemplateHostViewNameIsSet()
+		public void GenerateFile_CSharpEmptyViewTemplate_MvcTextTemplateHostViewNameIsSet()
 		{
 			CreateGenerator();
 			ProjectPassedToGeneratorIsCSharpProject();
 			
 			string viewFolder = @"d:\projects\MyProject\Views\Home";
 			string viewName = "About";
-			GenerateView(viewFolder, viewName);
+			GenerateFile(viewFolder, viewName);
 		
 			Assert.AreEqual("About", fakeHost.ViewName);
 		}

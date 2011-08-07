@@ -11,6 +11,6 @@ namespace ICSharpCode.AspNet.Mvc
 		MvcTextTemplateLanguage Language { get; set; }
 		IProject Project { get; set; }
 		
-		void GenerateView(MvcViewFileName fileName);
+		void GenerateFile(MvcViewFileName fileName);
 	}
 }
