@@ -1,0 +1,17 @@
+﻿<#@ template language="VB" HostSpecific="true" #>
+<#@ output extension=".vbhtml" #>
+<#
+	Dim mvcHost As MvcTextTemplateHost = DirectCast(Host, MvcTextTemplateHost)
+#>
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<title><#= mvcHost.ViewName #></title>
+	</head>
+	<body>
+		<div>
+		
+		</div>
+	</body>
+</html>
