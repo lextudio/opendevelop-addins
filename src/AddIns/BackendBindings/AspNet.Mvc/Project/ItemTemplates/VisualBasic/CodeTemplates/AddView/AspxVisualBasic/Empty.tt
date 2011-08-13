@@ -11,7 +11,7 @@
 		<title><#= mvcHost.ViewName #></title>
 	</head>
 	<body>
-		<div id="page">
+		<div>
 		
 		</div>
 	</body>
