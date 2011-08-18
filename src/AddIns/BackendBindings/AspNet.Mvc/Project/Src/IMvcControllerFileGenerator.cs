@@ -9,7 +9,7 @@ namespace ICSharpCode.AspNet.Mvc
 	public interface IMvcControllerFileGenerator
 	{
 		MvcTextTemplateLanguage TemplateLanguage { get; set; }
-		IProject Project { get; set; }
+		IMvcProject Project { get; set; }
 		bool AddActionMethods { get; set; }
 		
 		void GenerateFile(MvcControllerFileName fileName);

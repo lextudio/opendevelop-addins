@@ -8,6 +8,6 @@ namespace ICSharpCode.AspNet.Mvc
 {
 	public interface IMvcTextTemplateHostFactory
 	{
-		IMvcTextTemplateHost CreateMvcTextTemplateHost(IProject project);
+		IMvcTextTemplateHost CreateMvcTextTemplateHost(IMvcProject project);
 	}
 }
