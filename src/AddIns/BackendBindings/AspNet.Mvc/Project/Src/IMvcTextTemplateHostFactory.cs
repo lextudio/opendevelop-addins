@@ -3,11 +3,14 @@
 
 using System;
 using ICSharpCode.SharpDevelop.Project;
+using ICSharpCode.TextTemplating;
 
 namespace ICSharpCode.AspNet.Mvc
 {
 	public interface IMvcTextTemplateHostFactory
 	{
-		IMvcTextTemplateHost CreateMvcTextTemplateHost(IMvcProject project);
+		IMvcTextTemplateHost CreateMvcTextTemplateHost(
+			IMvcProject project,
+			IMvcTextTemplateHostAppDomain appDomain);
 	}
 }
