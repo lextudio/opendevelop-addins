@@ -10,7 +10,7 @@ namespace ICSharpCode.AspNet.Mvc.Folding
 		public CSharpRazorLanguageBinding()
 			: base(
 				new TextEditorWithParseInformationFoldingFactory(),
-				new RazorFoldGeneratorFactory("cshtml"))
+				new RazorFoldGeneratorFactory(".cshtml"))
 		{
 		}
 	}
