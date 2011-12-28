@@ -5,7 +5,7 @@ using System;
 
 namespace ICSharpCode.AspNet.Mvc.Folding
 {
-	public class WebFormsFoldGeneratorFactory : IWebFormsFoldGeneratorFactory
+	public class WebFormsFoldGeneratorFactory : IFoldGeneratorFactory
 	{
 		public IFoldGenerator CreateFoldGenerator(ITextEditorWithParseInformationFolding textEditor)
 		{
