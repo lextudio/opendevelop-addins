@@ -27,6 +27,12 @@ namespace ICSharpCode.CodeQualityAnalysis.Utility.Queries
 			List<ItemWithAction> items = new List<ItemWithAction>();
 			items.Add(new ItemWithAction()
 			                     {
+			                     	Description = "# of IL Instructions",
+			                     	Metrics =  "Instructions.Count",
+			                     	Action = ExecuteNotImplemented
+			                     });
+			items.Add(new ItemWithAction()
+			                     {
 			                     	Description = "# of Methods",
 			                     	Metrics = Metrics.CyclomaticComplexity.ToString(),
 			                     	Action = ExecuteNotImplemented
