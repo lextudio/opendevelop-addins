@@ -13,35 +13,10 @@ namespace ICSharpCode.CodeQuality.Engine.Dom
 	public interface INode
 	{
 		string Name { get; }
-		IEnumerable<INode> Children { get; }
+		IList<INode> Children { get; }
 		IEnumerable<INode> Uses { get; }
 		IEnumerable<INode> UsedBy { get; }
-	}
-	
-	public class AssemblyNode : INode
-	{
-		public IAssembly AssemblyInfo { get; private set; }
 		
-		public string Name {
-			get { return AssemblyInfo.AssemblyName; }
-		}
-		
-		public IEnumerable<INode> Children {
-			get {
-				throw new NotImplementedException();
-			}
-		}
-		
-		public IEnumerable<INode> Uses {
-			get {
-				throw new NotImplementedException();
-			}
-		}
-		
-		public IEnumerable<INode> UsedBy {
-			get {
-				throw new NotImplementedException();
-			}
-		}
+		Relationship GetRelationship(INode value);
 	}
 }
