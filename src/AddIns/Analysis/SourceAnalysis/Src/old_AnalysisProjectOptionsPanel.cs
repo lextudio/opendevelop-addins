@@ -9,8 +9,8 @@ using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop.Gui.OptionPanels;
 using ICSharpCode.SharpDevelop.Project;
 
-namespace MattEverson.SourceAnalysis {
-    public class AnalysisProjectOptionsPanel : AbstractXmlFormsProjectOptionPanel {
+namespace ICSharpCode.SourceAnalysis {
+    public class old_AnalysisProjectOptionsPanel : AbstractXmlFormsProjectOptionPanel {
 		
 		public override void LoadPanelContents() {
 			InitializeHelper();
