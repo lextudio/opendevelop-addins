@@ -7,25 +7,11 @@
  */
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.Globalization;
-using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
 
-using Gui.Dialogs.OptionPanels.ProjectOptions;
 using ICSharpCode.Core;
-using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Dom;
-using ICSharpCode.SharpDevelop.Editor;
 using ICSharpCode.SharpDevelop.Gui;
 using ICSharpCode.SharpDevelop.Gui.OptionPanels;
 using ICSharpCode.SharpDevelop.Project;
@@ -34,17 +20,16 @@ using ICSharpCode.TreeView;
 namespace ICSharpCode.CodeAnalysis
 {
 	/// <summary>
-	/// Interaction logic for AnalysisProjectOptionsPanelXaml.xaml
+	/// Interaction logic for AnalysisProjectOptionsPanel.xaml
 	/// </summary>
 	
 	
-	public partial class AnalysisProjectOptionsPanelXaml : ProjectOptionPanel
+	public partial class AnalysisProjectOptionsPanel : ProjectOptionPanel
 	{
 		private bool initSuccess;
-		private bool userCheck;
 		private Dictionary<string, RuleTreeNode> rules = new Dictionary<string, RuleTreeNode>();
 		
-		public AnalysisProjectOptionsPanelXaml()
+		public AnalysisProjectOptionsPanel()
 		{
 			InitializeComponent();
 			DataContext = this;
@@ -93,6 +78,7 @@ namespace ICSharpCode.CodeAnalysis
 		
 		string CreateRuleString()
 		{
+
 			StringBuilder b = new StringBuilder();
 			foreach (SharpTreeNode category in ruleTreeView.Items) {
 				foreach (RuleTreeNode rule in category.Children) {
@@ -115,13 +101,13 @@ namespace ICSharpCode.CodeAnalysis
 		
 		void ReadRuleString()
 		{
-			userCheck = false;
 			foreach (SharpTreeNode cat in ruleTreeView.Root.Children) {
 				foreach (RuleTreeNode rtn in cat.Children) {
 					rtn.IsChecked = true;
 					rtn.isError = false;
 				}
 			}
+
 			foreach (string rule2 in ruleString.Split(';')) {
 				string rule = rule2;
 				if (rule.Length == 0) continue;
@@ -140,38 +126,25 @@ namespace ICSharpCode.CodeAnalysis
 				RuleTreeNode ruleNode;
 				if (rules.TryGetValue(rule, out ruleNode)) {
 					ruleNode.IsChecked = active;
-					//ruleNode.isError = error;
-					ruleNode.Index = 1;
+					ruleNode.isError = error;
+					if (error) {
+						ruleNode.Index = 1;
+					} else {
+						ruleNode.Index = 0;
+					}
+//					ruleNode.Index = 1;
 				}
 			}
-			userCheck = true;
 			SetCategoryIcon();
 		}
-
 		
-		void SetCategoryIcon() {
-			
-			Console.WriteLine("SetCategoryicon");
+	
+		private void SetCategoryIcon() {
 			foreach (CategoryTreeNode categoryNode in ruleTreeView.Root.Children) {
 				categoryNode.CheckMode();
-			/*
-				if (!categoryNode.NewErrorState.HasValue) {
-					Console.WriteLine ("\t{0} is Mixed Mode",categoryNode.Text);
-					categoryNode.AddMixedMode();
-				} else{
-					if (categoryNode.NewErrorState == true) {
-						Console.WriteLine ("\t{0} is Error",categoryNode.Text);
-//						categoryNode.Index = 1;
-					} else {
-						Console.WriteLine ("\t{0} is Warning",categoryNode.Text);
-//						categoryNode.Index = ;
-					}
-				}
-				*/
 			}
-			Console.WriteLine("--------------");
-			
 		}
+		
 		
 		string ruleString = "";
 		
@@ -193,6 +166,7 @@ namespace ICSharpCode.CodeAnalysis
 		#endregion
 		
 		#region overrides
+		
 		protected override void Load(MSBuildBasedProject project, string configuration, string platform)
 		{
 			base.Load(project, configuration, platform);
@@ -253,8 +227,27 @@ namespace ICSharpCode.CodeAnalysis
 		private void OnPropertyChanged(object sender,System.ComponentModel.PropertyChangedEventArgs e)
 		{
 			if (initSuccess) {
-				Console.WriteLine("OnPropertyChanged {0}",e.PropertyName);
 				if (e.PropertyName == "Index") {
+					initSuccess = false;
+					var categoryNode = sender as CategoryTreeNode;
+					if (categoryNode != null) {
+						foreach (RuleTreeNode rule in categoryNode.Children) {
+							rule.Index = categoryNode.Index;
+						}
+						base.IsDirty = true;
+						initSuccess = true;
+					}
+					var ruleNode = sender as RuleTreeNode;
+					if (ruleNode != null) {
+						CategoryTreeNode parent = ruleNode.Parent as CategoryTreeNode;
+						parent.CheckMode();
+						base.IsDirty = true;
+						initSuccess = true;
+					}
+				}
+				
+				
+				if (e.PropertyName == "IsChecked") {
 					base.IsDirty = true;
 				}
 			}
@@ -297,6 +290,7 @@ namespace ICSharpCode.CodeAnalysis
 				initSuccess = true;
 				try {
 					this.RuleAssemblies = b.ToString();
+					IsDirty = true;
 				} finally {
 					initSuccess = oldInitSuccess;
 				}
