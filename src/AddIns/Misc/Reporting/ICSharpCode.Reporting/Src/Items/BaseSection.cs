@@ -9,28 +9,27 @@
 using System;
 using System.Collections.Generic;
 using ICSharpCode.Reporting.Interfaces;
+using ICSharpCode.Reporting.Interfaces.Export;
+using ICSharpCode.Reporting.PageBuilder.ExportColumns;
 
 namespace ICSharpCode.Reporting.Items
 {
 	/// <summary>
 	/// Description of BaseSection.
 	/// </summary>
-	public class BaseSection:ReportItem,ISection
+	public class BaseSection:ReportContainer,IReportContainer
 	{
 		#region Constructors
 		
 		public BaseSection()
 		{
-		Console.WriteLine("---------- baseSection -------");
-		Items = new List<ReportItem>();
+			Items = new List<IPrintableObject>();
 		}
 		
-		public BaseSection (string sectionName) 
-		{
-			base.Name = sectionName;
+		public BaseSection (string name) {
+			Name = name;
 		}
-		
-		public List<ReportItem> Items {get;private set;}
+	
 		#endregion
 	}
 }

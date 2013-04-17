@@ -9,27 +9,32 @@
 using System;
 using System.Drawing;
 using ICSharpCode.Reporting.Interfaces;
+using ICSharpCode.Reporting.Interfaces.Export;
 
 namespace ICSharpCode.Reporting.Items
 {
 	/// <summary>
 	/// Description of ReportItem.
 	/// </summary>
-	public class ReportItem:IReportItem
+	
+	
+	
+	public class ReportItem : IReportObject
 	{
 		public ReportItem()
 		{
 		}
+
+
+		public string Name { get; set; }
+
+		public Point Location { get; set; }
+
+		public Size Size { get; set; }
+
 		
-		
-		public string Name {get;set;}
-			
-		public Point Location {get;set;}
-		
-		public Size Size {get;set;}
-		
-		public virtual IExportColumn CreateExportColumn() {
-			return null;
-		}
 	}
+	
+	
+
 }
