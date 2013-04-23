@@ -17,7 +17,7 @@ namespace ICSharpCode.Reporting.Interfaces.Export
 	/// </summary>
 	public interface IExportContainer:IExportColumn
 	{
-		List<IExportColumn> ExportedItems {get;set;}
+		List<IExportColumn> ExportedItems {get;}
 		
 	}
 }
