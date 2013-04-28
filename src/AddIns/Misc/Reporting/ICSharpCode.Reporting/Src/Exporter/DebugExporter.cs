@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 
+using ICSharpCode.Reporting.Exporter.Visitors;
 using ICSharpCode.Reporting.Interfaces.Export;
 
 namespace ICSharpCode.Reporting.Exporter
@@ -17,68 +18,43 @@ namespace ICSharpCode.Reporting.Exporter
 	/// <summary>
 	/// Description of DebugExporter.
 	/// </summary>
-	public class DebugExporter
+	public class DebugExporter:BaseExporter
 	{
+		private DebugVisitor visitor;
 		
-		public DebugExporter(Collection<IPage> pages)
+		public DebugExporter(Collection<IPage> pages):base(pages)
 		{
-			if (pages == null) {
-				throw new ArgumentException("pages");
-			}
-			
-			Pages = pages;
+			visitor = new DebugVisitor();
 		}
-	
 		
-		public void Run () {
+		
+		public override void Run () {
 			foreach (var page in Pages) {
 				ShowDebug(page);
 			}
 		}
 		
-	static void ShowDebug(IExportContainer container)
+		
+		 void ShowDebug(IExportContainer container)
 		{
-			var visitor = new DebugVisitor();
+//			var visitor = new DebugVisitor();
 			foreach (var item in container.ExportedItems) {
-				if (item is IExportContainer) {
-					var a = item as IAcceptor;
-					if (a != null) {
-						Console.WriteLine("----");
-						a.Accept(visitor);
+				var exportContainer = item as IExportContainer;
+				var acceptor = item as IAcceptor;
+				if (exportContainer != null) {
+					if (acceptor != null) {
+						Console.WriteLine("--container--");
+						acceptor.Accept(visitor);
 					}
 					ShowDebug(item as IExportContainer);
 				} else {
-					var b = item as IAcceptor;
-					if (b != null) {
-						b.Accept(visitor);
-						
+					if (acceptor != null) {
+						Console.WriteLine("..Item...");
+						acceptor.Accept(visitor);
 					}
 				}
 			}
 		}
 		
-		/*
-		static void ShowDebug(IExportContainer container)
-		{
-			var visitor = new DebugVisitor();
-			foreach (var item in container.ExportedItems) {
-				if (item is IExportContainer) {
-					var a = item as IAcceptor;
-					if (a != null) {
-						Console.WriteLine("----");
-						a.Accept(visitor);
-					}
-					ShowDebug(item as IExportContainer);
-				} else {
-					var b = item as IAcceptor;
-					if (b != null) {
-						b.Accept(visitor);
-						
-					}
-				}
-			}
-		}
-		*/
-		public Collection<IPage> Pages {get; private set;}
 	}
 }
