@@ -25,7 +25,7 @@ namespace ICSharpCode.Reporting.Test.PageBuilder
 		private IReportCreator reportCreator;
 		
 		[Test]
-		public void PageContainsFourExportContainer()
+		public void PageContainsFiveSections()
 		{
 			reportCreator.BuildExportList();
 			var x = reportCreator.Pages[0].ExportedItems;
@@ -38,18 +38,25 @@ namespace ICSharpCode.Reporting.Test.PageBuilder
 			ex.Run();
 		}
 		
+		
 		[Test]
 		public void SectionsInPageDoNotOverlap()
 		{
-			Point p = Point.Empty;
+			Point referencePoint = Point.Empty;
+			var referenceRect = Rectangle.Empty;
+			
 			reportCreator.BuildExportList();
 			foreach (var item in reportCreator.Pages[0].ExportedItems) {
 				var p2 = new Point(item.Location.X,item.Location.Y);
-				Console.WriteLine("{0} - {1} - {2}- {3}",p2,item.Size.Height,item.Name,item.DisplayRectangle);
+				
+				Console.WriteLine("{0} - {1} - {2}- <{3}>",p2,item.Size.Height,item.Name,item.DisplayRectangle);
 				if (item.Name != "ReportFooter") {
-					Assert.That(p2.Y,Is.GreaterThan(p.Y),item.Name);
+					Assert.That(p2.Y,Is.GreaterThan(referencePoint.Y),item.Name);
+					var t = referenceRect.IntersectsWith(item.DisplayRectangle);
+					Assert.That(referenceRect.IntersectsWith(item.DisplayRectangle),Is.False);
 				}
-				p = new Point(item.Location.X,item.Location.Y + item.Size.Height);
+				referencePoint = new Point(item.Location.X,item.Location.Y + item.Size.Height);
+				referenceRect = item.DisplayRectangle;
 			}
 		}
 		
