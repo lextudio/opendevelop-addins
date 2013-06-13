@@ -20,11 +20,11 @@ namespace ICSharpCode.Reporting.PageBuilder.Converter
 	/// <summary>
 	/// Description of SectionConverter.
 	/// </summary>
-	internal class ContainerConverter
+	internal class ContainerConverter : IContainerConverter
 	{
 		private Graphics graphics;
-		
-		public ContainerConverter(Graphics graphics,IReportContainer reportContainer,Point currentLocation )
+
+		public ContainerConverter(Graphics graphics, IReportContainer reportContainer, Point currentLocation)
 		{
 			if (graphics == null) {
 				throw new ArgumentNullException("graphics");
@@ -32,42 +32,43 @@ namespace ICSharpCode.Reporting.PageBuilder.Converter
 			if (reportContainer == null) {
 				throw new ArgumentNullException("reportContainer");
 			}
-			
+
 			this.graphics = graphics;
 			Container = reportContainer;
 			CurrentLocation = currentLocation;
 		}
-		
-		
-		public IExportContainer Convert() {
-			var containerStrategy = Container.MeasurementStrategy ();
+
+
+		public IExportContainer Convert()
+		{
+			var containerStrategy = Container.MeasurementStrategy();
 			var exportContainer = (ExportContainer)Container.CreateExportColumn();
-	
+
 			exportContainer.Location = CurrentLocation;
-			exportContainer.DesiredSize = containerStrategy.Measure(Container,graphics);
-			
+			exportContainer.DesiredSize = containerStrategy.Measure(Container, graphics);
+
 			var itemsList = new List<IExportColumn>();
-			
+
 			foreach (var element in Container.Items) {
 				var item = ExportColumnFactory.CreateItem(element);
 				item.Parent = exportContainer;
 				var measureStrategy = element.MeasurementStrategy();
-				item.DesiredSize = measureStrategy.Measure(element,graphics);
-				
+				item.DesiredSize = measureStrategy.Measure(element, graphics);
+
 				itemsList.Add(item);
-				Console.WriteLine("Size {0} DesiredSize {1}",item.Size,item.DesiredSize);
+				Console.WriteLine("Size {0} DesiredSize {1}", item.Size, item.DesiredSize);
 			}
 			exportContainer.ExportedItems.AddRange(itemsList);
-			
+
 			Console.WriteLine("calling Container-Arrange");
 			var exportArrange = exportContainer.GetArrangeStrategy();
 			exportArrange.Arrange(exportContainer);
-			
+
 			return exportContainer;
 		}
-			
-		internal IReportContainer Container {get; private set;}
-		
-		internal Point CurrentLocation {get; private set;}
+
+		internal IReportContainer Container { get; private set; }
+
+		internal Point CurrentLocation { get; private set; }
 	}
 }
