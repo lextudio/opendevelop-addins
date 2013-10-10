@@ -1,13 +1,11 @@
 ﻿// Copyright (c) AlphaSierraPapa for the SharpDevelop Team (for details please see \doc\copyright.txt)
 // This code is distributed under the GNU LGPL (for details please see \doc\license.txt)
 using System;
-using ICSharpCode.Reporting.BaseClasses;
-using Irony;
 using Irony.Ast;
 using Irony.Interpreter;
 using Irony.Interpreter.Ast;
 using Irony.Parsing;
-using ICSharpCode.Reporting.Items;
+using ICSharpCode.Reporting.BaseClasses;
 
 namespace ICSharpCode.Reporting.Expressions.Irony.Ast
 {
@@ -17,9 +15,6 @@ namespace ICSharpCode.Reporting.Expressions.Irony.Ast
 	public class ParametersCallNode: AstNode
 	{
 		AstNode parameterNode;
-		public ParametersCallNode()
-		{
-		}
 		
 		public override void Init(AstContext context, ParseTreeNode treeNode)
 		{
@@ -32,11 +27,10 @@ namespace ICSharpCode.Reporting.Expressions.Irony.Ast
 		protected override object DoEvaluate(ScriptThread thread)
 		{
 			BasicParameter result = null;
-			 thread.CurrentNode = this;  //standard prolog
-			 var parametersCollection = thread.GetParametersCollection();
-			 		result = parametersCollection.Find(parameterNode.AsString);
-
-			 return result.ParameterValue;
+			thread.CurrentNode = this;  //standard prolog
+			var parametersCollection = thread.GetParametersCollection();
+			result = parametersCollection.Find(parameterNode.AsString);
+			return result.ParameterValue;
 		}
 	}
 }
