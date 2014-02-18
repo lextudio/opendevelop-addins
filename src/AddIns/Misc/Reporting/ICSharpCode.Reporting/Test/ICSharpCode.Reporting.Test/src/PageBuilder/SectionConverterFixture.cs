@@ -27,47 +27,52 @@ using NUnit.Framework;
 namespace ICSharpCode.Reporting.Test.PageBuilder
 {
 	[TestFixture]
-	public class ContainerConverterFixture
+	public class SectionConverterFixture
 	{
-		private IReportContainer container;
-		private Graphics graphics;
+		IReportContainer container;
+		Graphics graphics;
 		
 		[Test]
 		public void ConverterReturnExportContainer() {
-			var converter = new ContainerConverter(graphics,container,new Point(30,30));
-			var result = converter.Convert();
+			var converter = new ContainerConverter(new Point(30,30));
+			var result = converter.ConvertToExportContainer(container);
 			Assert.That(result,Is.InstanceOf(typeof(IExportContainer)));
 		}
 		
 		
 		[Test]
-		public void ConverterReturnExportContainerwithTwoItems()
+		public void ConverterReturnExportContainerWithTwoItems()
 		{
-			var converter = new ContainerConverter(graphics,container,new Point(30,30));
-			var result = converter.Convert();
+			var converter = new ContainerConverter(new Point(30,30));
+			var result = converter.ConvertToExportContainer(container);
+			var list = converter.CreateConvertedList(container.Items);
+			result.ExportedItems.AddRange(list);
 			Assert.That(result.ExportedItems.Count,Is.EqualTo(2));
 		}
 		
 		
 		[Test]
 		public void LocationIsAdjusted() {
-			var location = new Point(30,30);
-			var converter = new ContainerConverter(graphics,container,location);
-			var result = converter.Convert();
-			Assert.That(result.Location,Is.EqualTo(location));
+			var converter = new ContainerConverter(new Point(30,30));
+			var result = converter.ConvertToExportContainer(container);
+			Assert.That(result.Location,Is.EqualTo(new Point(30,30)));
 		}
+		
 		
 		[Test]
 		public void ParentInChildsIsSet () {
-			var converter = new ContainerConverter(graphics,container,container.Location);
-			var result = converter.Convert();
-			foreach (var element in result.ExportedItems) {
+			var converter = new ContainerConverter(container.Location);
+			var convertedContainer = converter.ConvertToExportContainer(container);
+			var convertedList = converter.CreateConvertedList(container.Items);
+			converter.SetParent(convertedContainer,convertedList);
+			convertedContainer.ExportedItems.AddRange(convertedList);
+			foreach (var element in convertedContainer.ExportedItems) {
 				Assert.That(element.Parent,Is.Not.Null);
 			}
 		}
-			
-			
-		[TestFixtureSetUp]
+		
+		
+		[SetUp]
 		public void Init()
 		{
 			container = new BaseSection(){

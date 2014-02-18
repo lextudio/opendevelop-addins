@@ -16,56 +16,40 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-using System;
-using System.Linq;
 using System.Reflection;
-using ICSharpCode.Reporting.Exporter;
 using ICSharpCode.Reporting.Interfaces;
-using ICSharpCode.Reporting.Items;
 using ICSharpCode.Reporting.PageBuilder;
-using ICSharpCode.Reporting.PageBuilder.ExportColumns;
+using ICSharpCode.Reporting.Test.DataSource;
 using NUnit.Framework;
 
-namespace ICSharpCode.Reporting.Test.PageBuilder
+namespace ICSharpCode.Reporting.Test.Reportingfactory
 {
 	[TestFixture]
-	public class DataPageBuilderFixture
+	public class GroupedPushModel
 	{
-		private IReportCreator reportCreator;
+		IReportCreator reportCreator;
 		
 		[Test]
-		public void CanInitDataPageBuilder()
-		{
-			var dpb = new DataPageBuilder (new ReportModel(),new System.Collections.Generic.List<string>());
-//			dpb.DataSource(new ReportModel(),new System.Collections.Generic.List<string>());
-			Assert.That(dpb,Is.Not.Null);
-		}
-		
-		
-		[Test]
-		public void PageContainsFiveSections()
+		public void TestMethod()
 		{
 			reportCreator.BuildExportList();
-			var x = reportCreator.Pages[0].ExportedItems;
-			var y = from s in x 
-				where s.GetType() == typeof(ExportContainer)
-				select s;
-			Assert.That(y.ToList().Count,Is.EqualTo(5));
-			Console.WriteLine("-------ShowDebug---------");
-			var ex = new DebugExporter(reportCreator.Pages);
-			ex.Run();
+			// Only a test value
+			Assert.That(reportCreator.Pages.Count,Is.EqualTo(2));
 		}
 		
 		
 		[SetUp]
 		public void LoadFromStream()
 		{
-			System.Reflection.Assembly asm = Assembly.GetExecutingAssembly();
-			var stream = asm.GetManifestResourceStream(TestHelper.RepWithTwoItems);
-			var reportingFactory = new ReportingFactory();
-//			reportCreator = reportingFactory.ReportCreator(stream);
+			var contributorList = new ContributorsList();
+			var list = contributorList.ContributorCollection;
+			
+			var asm = Assembly.GetExecutingAssembly();
+			var stream = asm.GetManifestResourceStream(TestHelper.GroupedList);
+
+			var reportingFactory  = new ReportingFactory();
 			var model =  reportingFactory.LoadReportModel (stream);
-			reportCreator = new DataPageBuilder(model,new System.Collections.Generic.List<string>());
-		}
+			reportCreator = new DataPageBuilder(model,list);
+		}	
 	}
 }

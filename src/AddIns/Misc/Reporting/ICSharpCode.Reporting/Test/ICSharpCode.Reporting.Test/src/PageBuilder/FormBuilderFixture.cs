@@ -17,13 +17,15 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using System.Drawing;
 using System.IO;
 using System.Reflection;
 
-using ICSharpCode.Reporting.BaseClasses;
-using ICSharpCode.Reporting.Exporter;
+using ICSharpCode.Reporting.Factories;
+using ICSharpCode.Reporting.Globals;
 using ICSharpCode.Reporting.Interfaces;
 using ICSharpCode.Reporting.Interfaces.Export;
+using ICSharpCode.Reporting.Items;
 using ICSharpCode.Reporting.PageBuilder;
 using NUnit.Framework;
 
@@ -40,7 +42,7 @@ namespace ICSharpCode.Reporting.Test.PageBuilder
 		{
 			Assert.IsNotNull(reportCreator);
 		}
-		
+
 		
 		#region Pages
 		
@@ -73,6 +75,7 @@ namespace ICSharpCode.Reporting.Test.PageBuilder
 		
 		#endregion
 		
+		
 		[Test]
 		public void ParentOfSectionsIsPage() {
 			reportCreator.BuildExportList();
@@ -82,11 +85,12 @@ namespace ICSharpCode.Reporting.Test.PageBuilder
 				Assert.That(element.Parent,Is.AssignableTo(typeof(IPage)));
 			}
 		}
-			
+		
+		
 		[SetUp]
 		public void LoadFromStream()
 		{
-			System.Reflection.Assembly asm = Assembly.GetExecutingAssembly();
+			var asm = Assembly.GetExecutingAssembly();
 			var stream = asm.GetManifestResourceStream(TestHelper.RepWithTwoItems);
 			var reportingFactory = new ReportingFactory();
 			reportCreator = reportingFactory.ReportCreator(stream);
