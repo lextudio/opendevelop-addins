@@ -30,7 +30,6 @@ namespace ICSharpCode.Reporting.Items
 	public class ReportSettings
 	{
 		
-		
 		public ReportSettings()
 		{
 			this.pageSize = GlobalValues.DefaultPageSize;
@@ -76,7 +75,7 @@ namespace ICSharpCode.Reporting.Items
 		{
 			get {
 				if (string.IsNullOrEmpty(reportName)) {
-					reportName = Globals.GlobalValues.DefaultReportName;
+					reportName = GlobalValues.DefaultReportName;
 				}
 				return reportName;
 			}
