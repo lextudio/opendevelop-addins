@@ -31,7 +31,7 @@ namespace ICSharpCode.Reporting.Addin.TypeProvider
 	}
 	
 	
-	internal class SectionItemDescriptor : CustomTypeDescriptor
+	class SectionItemDescriptor : CustomTypeDescriptor
 	{
 
 		
