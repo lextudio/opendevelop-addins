@@ -19,6 +19,7 @@
 using System;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
+using ResourceEditor.ViewModels;
 
 namespace ResourceEditor
 {
@@ -26,17 +27,19 @@ namespace ResourceEditor
 	{
 		public override void Run()
 		{
-			ResourceEditorControl editor = ((ResourceEditWrapper)SD.Workbench.ActiveViewContent).ResourceEditor;
-			if (editor.ResourceList.SelectedItems.Count != 0) {
-				var item = editor.ResourceList.SelectedItems[0].SubItems[3];
-				string resourceName = editor.ResourceList.SelectedItems[0].Text;
-				string newValue = SD.MessageService.ShowInputBox("${res:ResourceEditor.ResourceEdit.ContextMenu.EditComment}",
-				                                                "${res:ResourceEditor.ResourceEdit.ContextMenu.EditCommentText}",
-				                                                item.Text);
-				if (newValue != null && newValue != item.Text) {
-					editor.ResourceList.SetCommentValue(resourceName, newValue);
-				}
-			}
+			ResourceEditorViewModel editor = ((ResourceEditViewContent) SD.Workbench.ActiveViewContent).ResourceEditor;
+			
+			// TODO Reactivate this
+//			if (editor.ResourceList.SelectedItems.Count != 0) {
+//				var item = editor.ResourceList.SelectedItems[0].SubItems[3];
+//				string resourceName = editor.ResourceList.SelectedItems[0].Text;
+//				string newValue = SD.MessageService.ShowInputBox("${res:ResourceEditor.ResourceEdit.ContextMenu.EditComment}",
+//				                                                "${res:ResourceEditor.ResourceEdit.ContextMenu.EditCommentText}",
+//				                                                item.Text);
+//				if (newValue != null && newValue != item.Text) {
+//					editor.ResourceList.SetCommentValue(resourceName, newValue);
+//				}
+//			}
 		}
 	}
 }
