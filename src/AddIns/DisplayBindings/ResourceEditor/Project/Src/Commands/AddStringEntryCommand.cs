@@ -22,7 +22,7 @@ using ResourceEditor.ViewModels;
 
 namespace ResourceEditor.Commands
 {
-	class AddStringCommand : ResourceItemCommand
+	class AddStringEntryCommand : ResourceItemCommand
 	{
 		public override bool EmptySelectionAllowed {
 			get {
