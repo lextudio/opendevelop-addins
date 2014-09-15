@@ -17,54 +17,44 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
-using System.Windows.Forms;
+using System.Collections;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Input;
+using ResourceEditor.ViewModels;
 
-namespace ResourceEditor
+namespace ResourceEditor.Views
 {
-	class TextView : TextBox, IResourceView
+	/// <summary>
+	/// Base interface for resource editor main views.
+	/// </summary>
+	public interface IResourceEditorView
 	{
-		public event ResourceChangedEventHandler ResourceChanged;
-		private ResourceItem resourceItem;
-		
-		public TextView(ResourceItem item)
-		{
-			this.Multiline = true;
-			this.ResourceItem = item;
-			this.ScrollBars = ScrollBars.Both;
-			this.TextChanged += new EventHandler(textChanged);
+		CommandBindingCollection CommandBindings {
+			get;
 		}
 		
-		public bool WriteProtected
-		{
-			get {
-				return ! Enabled;
-			}
-			set {
-				Enabled = ! value;
-			}
+		event EventHandler SelectionChanged;
+		IList SelectedItems {
+			get;
 		}
 		
-		public ResourceItem ResourceItem
-		{
-			get {
-				return resourceItem;
-			}
-			set {
-				resourceItem = value;
-				Text = (string)value.ResourceValue;
-			}
+		void SelectItem(ResourceItem item);
+		
+		event EventHandler EditingStartRequested;
+		event EventHandler AddingNewItemRequested;
+		
+		void SetItemView(IResourceItemView view);
+		
+		object DataContext {
+			get;
+			set;
 		}
 		
-		protected void OnResourceChanged(string resourceName, object val)
-		{
-			if(ResourceChanged != null) {
-				ResourceChanged(this, new ResourceEventArgs(resourceName, val));
-			}
-		}
-		
-		void textChanged(object sender, EventArgs e)
-		{
-			OnResourceChanged(resourceItem.Name, Text);
+		Predicate<ResourceItem> FilterPredicate {
+			get;
+			set;
 		}
 	}
 }

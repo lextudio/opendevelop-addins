@@ -17,20 +17,49 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
-using ICSharpCode.Core;
-using ICSharpCode.SharpDevelop;
+using System.Windows;
+using System.Windows.Controls;
+using ResourceEditor.ViewModels;
 
-namespace ResourceEditor
+namespace ResourceEditor.Views
 {
-		
-	class SelectAllCommand : AbstractMenuCommand
+	/// <summary>
+	/// Interaction logic for BooleanView.xaml
+	/// </summary>
+	public partial class BooleanView : UserControl, IResourceItemView
 	{
-		public override void Run()
+		ResourceItem resourceItem;
+		
+		public BooleanView()
 		{
-			ResourceEditWrapper editor = (ResourceEditWrapper)SD.Workbench.ActiveViewContent;
-			
-			editor.SelectAll();
+			InitializeComponent();
+		}
+
+		#region IResourceItemView implementation
+
+		public ResourceItem ResourceItem {
+			get {
+				return resourceItem;
+			}
+			set {
+				resourceItem = value;
+				trueValueRadioButton.IsChecked = (resourceItem.ResourceValue as bool?) ?? false;
+				falseValueRadioButton.IsChecked = !trueValueRadioButton.IsChecked;
+			}
+		}
+
+		public FrameworkElement UIControl {
+			get {
+				return this;
+			}
+		}
+
+		#endregion
+		
+		void RadioButtonValueChanged(object sender, RoutedEventArgs e)
+		{
+			// Update value of resource item
+			resourceItem.ResourceValue = trueValueRadioButton.IsChecked;
 		}
 	}
-	
 }

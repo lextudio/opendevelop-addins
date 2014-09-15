@@ -17,56 +17,38 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
 
-namespace ResourceEditor
+namespace ResourceEditor.Views
 {
-	delegate void ResourceChangedEventHandler(object sender, ResourceEventArgs e);
-	
-	interface IResourceView : IDisposable
+	public class RichTextBlock : TextBlock
 	{
-		bool WriteProtected
-		{
-			get;
-			set;
+		public static readonly DependencyProperty ContentProperty =
+			DependencyProperty.Register("Content", typeof(object), typeof(RichTextBlock),
+			                            new FrameworkPropertyMetadata(OnContentChanged));
+		
+		public object Content {
+			get { return (object)GetValue(ContentProperty); }
+			set { SetValue(ContentProperty, value); }
 		}
 		
-		ResourceItem ResourceItem
+		static void OnContentChanged(DependencyObject obj, DependencyPropertyChangedEventArgs e)
 		{
-			get;
-			set;
-		}
-		
-		event ResourceChangedEventHandler ResourceChanged;
-	}
-	
-	class ResourceEventArgs
-	{
-		string resourceName;
-		object resourceValue;
-		
-		public ResourceEventArgs(string resourceName, object resourceValue)
-		{
-			this.resourceName = resourceName;
-			this.resourceValue = resourceValue;
-		}
-		
-		public string ResourceName
-		{
-			get {
-				return resourceName;
-			}
-			set {
-				resourceName = value;
-			}
-		}
-		
-		public object ResourceValue
-		{
-			get {
-				return resourceValue;
-			}
-			set {
-				resourceValue = value;
+			var instance = ((RichTextBlock)obj);
+			if (e.NewValue is Inline) {
+				instance.Inlines.Clear();
+				instance.Inlines.Add((Inline)e.NewValue);
+			} else if (e.NewValue != null) {
+				instance.Text = e.NewValue.ToString();
+			} else {
+				instance.Text = null;
 			}
 		}
 	}

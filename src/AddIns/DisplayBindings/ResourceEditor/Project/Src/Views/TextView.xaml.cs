@@ -17,40 +17,39 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
-using System.Drawing;
+using System.Collections.Generic;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
 
-namespace ResourceEditor
+namespace ResourceEditor.Views
 {
 	/// <summary>
-	/// This control is used for displaying images. Large images
-	/// can be scrolled.
+	/// Interaction logic for TextView.xaml
 	/// </summary>
-	class IconView : AbstractImageView
+	public partial class TextView : UserControl, IResourceItemView
 	{
-		ResourceItem resourceItem;
-		
-		public IconView(ResourceItem item) : base(item)
+		public TextView()
 		{
+			InitializeComponent();
 		}
-		
-		public override bool WriteProtected
-		{
+
+		public FrameworkElement UIControl {
 			get {
-				return true;
-			}
-			set {
+				return this;
 			}
 		}
-		
-		public override ResourceItem ResourceItem
-		{
+
+		public ResourceEditor.ViewModels.ResourceItem ResourceItem {
 			get {
-				return resourceItem;
+				return DataContext as ViewModels.ResourceItem;
 			}
 			set {
-				resourceItem = value;
-				pictureBox.Image = ((Icon)value.ResourceValue).ToBitmap();
-				adjustMargin();
+				DataContext = value;
 			}
 		}
 	}
