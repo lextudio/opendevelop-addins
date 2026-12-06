@@ -135,7 +135,8 @@ jobs:
           for package in artifacts/odaddin/*.odaddin; do
             ls -l "$package"
             [[ "$(unzip -Z1 "$package" | grep -c '^[^/]*\.addin$')" == "1" ]] || { echo "::error::$package must have exactly one .addin at its root"; exit 1; }
-            unzip -p "$package" '*.addin' | grep -q "version=\"$VERSION\"" || { echo "::error::$package does not carry version $VERSION"; exit 1; }
+            # Only the Identity version counts: a Dependency's version (SharpDevelop 5.9) must not satisfy the check.
+            unzip -p "$package" '*.addin' | grep -Eq "<Identity[^>]*version=\"${VERSION//./\\.}\"" || { echo "::error::$package does not carry version $VERSION in its Identity"; exit 1; }
             size=$(wc -c < "$package"); (( size < 200*1024*1024 )) || { echo "::error::$package is $size bytes; the host payload is probably not trimmed"; exit 1; }
           done
 
