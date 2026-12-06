@@ -4,3 +4,4 @@ obj/
 artifacts/
 # Uncommitted work of the original checkouts, kept locally only
 externals-local-patches/
+tmp/
