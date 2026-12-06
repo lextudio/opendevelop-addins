@@ -123,7 +123,9 @@ jobs:
           cp NuGet.Release.Config NuGet.config
           # The submodules' own NuGet configs name developer feeds beside a sibling checkout; NuGet fails on a local
           # source that does not exist, so give it empty ones.
-          mkdir -p externals/OpenDevelop/artifacts/openavalon-feed externals/openavalon/artifacts/local-feed
+          # externals/CoreWF/src/NuGet.Config resolves them under externals/, mewui-designer/src/NuGet.Config at the root.
+          mkdir -p externals/OpenDevelop/artifacts/openavalon-feed externals/openavalon/artifacts/local-feed \
+            OpenDevelop/artifacts/openavalon-feed openavalon/artifacts/local-feed
           if [[ "$RUNNER_OS" == Windows ]]; then export PYTHON=python; fi
           ./pack.sh --version "$VERSION" --runner ${{ matrix.runner }}
 
