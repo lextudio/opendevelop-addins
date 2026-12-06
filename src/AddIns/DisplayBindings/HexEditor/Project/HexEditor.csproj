@@ -1,17 +1,9 @@
-﻿<Project Sdk="LibreWPF.Sdk">
+<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
   <PropertyGroup>
-    <OpenDevelopAddin>true</OpenDevelopAddin>
-    <OpenDevelopAddinKind>InProcess</OpenDevelopAddinKind>
     <TargetFramework>net11.0-windows</TargetFramework>
     <RootNamespace>HexEditor</RootNamespace>
     <AssemblyName>HexEditor</AssemblyName>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <UseWPF>true</UseWPF>
-    <OutputType>Library</OutputType>
-    <SignAssembly>true</SignAssembly>
-    <AssemblyOriginatorKeyFile>..\..\..\..\Main\ICSharpCode.SharpDevelop.snk</AssemblyOriginatorKeyFile>
-    <OutputPath>..\..\..\..\..\AddIns\DisplayBindings\HexEditor\</OutputPath>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- The dual hex/text pane rendering, caret, selection, undo/redo, hex-nibble input mode,
          and clipboard behavior of the original WinForms/GDI+ Editor control are all preserved -
          only the drawing/input APIs were translated to WPF (DrawingContext/FormattedText instead
@@ -21,13 +13,8 @@
          against this project's custom OutputPath layout. -->
   </PropertyGroup>
   <ItemGroup>
-    <None Include="HexEditor.addin" CopyToOutputDirectory="Always" />
+    <None Include="HexEditor.addin" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="ICSharpCode.AvalonEdit.LibreWPF" />
-    <ProjectReference Include="..\..\..\..\Main\Base\Project\ICSharpCode.SharpDevelop.csproj" Private="false" />
-    <ProjectReference Include="..\..\..\..\Main\Core\Project\ICSharpCode.Core.csproj" Private="false" />
-    <ProjectReference Include="..\..\..\..\Main\ICSharpCode.Core.Presentation\ICSharpCode.Core.Presentation.csproj" Private="false" />
-    <ProjectReference Include="..\..\..\..\Main\ICSharpCode.SharpDevelop.Widgets\Project\ICSharpCode.SharpDevelop.Widgets.csproj" Private="false" />
   </ItemGroup>
 </Project>

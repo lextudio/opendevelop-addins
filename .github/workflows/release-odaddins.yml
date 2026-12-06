@@ -1,0 +1,184 @@
+name: Release the OpenDevelop add-ins
+
+# Pushing a tag vMAJOR.MINOR.PATCH[-suffix] builds every add-in that addins.txt assigns to a release runner as
+# <name>.odaddin against an OpenDevelop release, and publishes them all as the assets of one GitHub release of this
+# repository. OpenDevelop users who trust this repository (Tools > Options > AddIns > Trusted repositories) then see each
+# of them as its own add-in in the AddIn Manager (one release may carry several .odaddin assets).
+#
+# One version covers every add-in: pack.sh stamps the tag's version, pre-release suffix included, into each manifest's
+# Identity before packing; the AddIn Manager refuses a package whose version differs from its release tag.
+#
+# The add-ins are built against an unpacked OpenDevelop release (no OpenDevelop source): their host references and the
+# Addin SDK come from there. Most build on Linux; Stride Game Studio builds on Windows, like Stride's own release
+# (AnyCPU, headless editor, Vulkan: one package for every desktop OS). Add-ins marked "none" (MAUI Designer) are not
+# released.
+#
+# Run by hand (workflow_dispatch) it is a rehearsal: it builds and checks the packages and uploads them as run
+# artifacts, but releases nothing.
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+  workflow_dispatch:
+    inputs:
+      opendevelop_tag:
+        description: 'OpenDevelop release to build against'
+        default: 'v5.9.8'
+
+permissions:
+  contents: read
+  # LibreWPF, ProGPU and friends are restored from LeXtudio's GitHub Packages.
+  packages: read
+
+concurrency:
+  group: release-odaddins-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  OPENDEVELOP_REPOSITORY: lextudio/OpenDevelop
+  # The SharpDevelop dependency range in the manifests (5.9) must cover this version.
+  OPENDEVELOP_TAG: ${{ inputs.opendevelop_tag || vars.OPENDEVELOP_TAG || 'v5.9.8' }}
+  # NuGet reads this conventional variable without writing the token into any config file (key lextudio_github).
+  NuGetPackageSourceCredentials_lextudio_github: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }};ValidAuthenticationTypes=Basic
+  DOTNET: dotnet
+
+jobs:
+  package:
+    name: Package (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: linux
+            os: ubuntu-latest
+            asset: OpenDevelop-linux-x64.tar.xz
+            timeout: 90
+          - runner: windows
+            # The runner Stride's own workflows use for the engine and editor builds.
+            os: windows-2025-vs2026
+            asset: OpenDevelop-win.7z
+            timeout: 150
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.timeout }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the submodules this runner builds
+        run: |
+          if [[ "${{ matrix.runner }}" == windows ]]; then
+            # Stride keeps its binary assets in LFS and has submodules of its own; its samples are not needed.
+            git submodule update --init --recursive --depth 1 externals/stride
+            git -C externals/stride config lfs.fetchexclude samples
+            git -C externals/stride lfs pull
+          else
+            git submodule update --init --depth 1 externals/CoreWF
+          fi
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          # The add-ins target net11 (the OpenDevelop host's runtime); Stride's engine projects also need the 10.0 packs.
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Work out the version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"      # the tag's Semantic Version, pre-release included
+          else
+            version="$(tr -d '[:space:]' < VERSION)"
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "Packing $version against OpenDevelop $OPENDEVELOP_TAG"
+
+      - name: Download the OpenDevelop release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          root="$RUNNER_TEMP/opendevelop"
+          mkdir -p "$root"
+          gh release download "$OPENDEVELOP_TAG" --repo "$OPENDEVELOP_REPOSITORY" --pattern '${{ matrix.asset }}' --dir "$root"
+          if [[ "${{ matrix.asset }}" == *.7z ]]; then
+            7z x "$root/${{ matrix.asset }}" "-o$root" -y > /dev/null
+          else
+            tar -xJf "$root/${{ matrix.asset }}" -C "$root"
+          fi
+          # The archive's top folder name is not part of any contract: find the folder that holds the host.
+          marker="$(find "$root" -maxdepth 3 -name ICSharpCode.SharpDevelop.dll | head -n 1)"
+          [[ -n "$marker" ]] || { echo "::error::ICSharpCode.SharpDevelop.dll is not in $OPENDEVELOP_TAG"; exit 1; }
+          host="$(dirname "$marker")"
+          for required in Sdks/OpenDevelop.Addin.Sdk/Sdk/Sdk.targets SdkResolvers/OpenDevelop.Addin.SdkResolver/OpenDevelop.Addin.SdkResolver.dll ICSharpCode.Designer.Remote.dll; do
+            [[ -f "$host/$required" ]] || { echo "::error::$OPENDEVELOP_TAG does not contain $required"; exit 1; }
+          done
+          app="$host/OpenDevelop"; [[ -f "$host/OpenDevelop.exe" ]] && app="$host/OpenDevelop.exe"
+          if [[ "$RUNNER_OS" == Windows ]]; then app="$(cygpath -m "$app")"; fi
+          echo "OPENDEVELOP_APP_PATH=$app" >> "$GITHUB_ENV"
+
+      - name: Build and pack
+        run: |
+          # LibreWPF.Sdk and its closure come from GitHub Packages here; a developer machine uses the local feed instead.
+          cp NuGet.Release.Config NuGet.config
+          # The submodules' own NuGet configs name developer feeds beside a sibling checkout; NuGet fails on a local
+          # source that does not exist, so give it empty ones.
+          mkdir -p externals/OpenDevelop/artifacts/openavalon-feed externals/openavalon/artifacts/local-feed
+          if [[ "$RUNNER_OS" == Windows ]]; then export PYTHON=python; fi
+          ./pack.sh --version "$VERSION" --runner ${{ matrix.runner }}
+
+      - name: Check the packages
+        run: |
+          expected=$(./pack.sh --list --runner ${{ matrix.runner }} | wc -l)
+          count=$(find artifacts/odaddin -maxdepth 1 -name '*.odaddin' | wc -l)
+          (( count == expected )) || { echo "::error::expected $expected packages, found $count"; ls artifacts/odaddin; exit 1; }
+          for package in artifacts/odaddin/*.odaddin; do
+            ls -l "$package"
+            [[ "$(unzip -Z1 "$package" | grep -c '^[^/]*\.addin$')" == "1" ]] || { echo "::error::$package must have exactly one .addin at its root"; exit 1; }
+            unzip -p "$package" '*.addin' | grep -q "version=\"$VERSION\"" || { echo "::error::$package does not carry version $VERSION"; exit 1; }
+            size=$(wc -c < "$package"); (( size < 200*1024*1024 )) || { echo "::error::$package is $size bytes; the host payload is probably not trimmed"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: odaddins-${{ matrix.runner }}
+          path: artifacts/odaddin/*.odaddin
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    needs: package
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: odaddins-*
+          path: artifacts/odaddin
+          merge-multiple: true
+
+      - name: Check the set
+        run: |
+          expected=$(( $(./pack.sh --list --runner linux | wc -l) + $(./pack.sh --list --runner windows | wc -l) ))
+          count=$(find artifacts/odaddin -maxdepth 1 -name '*.odaddin' | wc -l)
+          (( count == expected )) || { echo "::error::expected $expected packages, found $count"; ls artifacts/odaddin; exit 1; }
+          # The AddIn Manager tells a repository's add-ins apart by asset name, ignoring case.
+          dupes=$(ls artifacts/odaddin | tr '[:upper:]' '[:lower:]' | sort | uniq -d)
+          [[ -z "$dupes" ]] || { echo "::error::asset names differ only in case: $dupes"; exit 1; }
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" artifacts/odaddin/*.odaddin --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" artifacts/odaddin/*.odaddin --title "$GITHUB_REF_NAME" --verify-tag \
+              --notes "OpenDevelop add-ins built against OpenDevelop ${OPENDEVELOP_TAG#v}. Trust this repository in Tools > Options > AddIns > Trusted repositories, then install the ones you want from the AddIn Manager." "${flags[@]}"
+          fi

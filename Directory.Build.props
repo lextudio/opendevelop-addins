@@ -1,0 +1,24 @@
+<Project>
+  <!-- v1 host API: the add-ins in this repository compile against the assemblies of an INSTALLED
+       OpenDevelop, never against its sources. OpenDevelopHostBin is the folder that holds
+       OpenDevelop.host-assemblies.txt, ICSharpCode.SharpDevelop.dll and friends:
+         1. -p:OpenDevelopHostBin=<dir>/
+         2. OPENDEVELOP_APP_PATH (the application executable, as the OpenDevelop integration suites set it)
+         3. the default install location of the running OS. -->
+  <PropertyGroup>
+    <OpenDevelopHostBin Condition="'$(OpenDevelopHostBin)' == '' And '$(OPENDEVELOP_APP_PATH)' != ''">$([System.IO.Path]::GetDirectoryName('$(OPENDEVELOP_APP_PATH)'))/</OpenDevelopHostBin>
+    <OpenDevelopHostBin Condition="'$(OpenDevelopHostBin)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">/Applications/OpenDevelop.app/Contents/MacOS/</OpenDevelopHostBin>
+    <OpenDevelopHostBin Condition="'$(OpenDevelopHostBin)' != ''">$([MSBuild]::EnsureTrailingSlash('$(OpenDevelopHostBin)'))</OpenDevelopHostBin>
+    <!-- The SDK resolver folder of the same installation, needed to resolve Sdk="OpenDevelop.Addin.Sdk". -->
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- The published LibreWPF closure ships lib/net10.0 only (same pin as OpenDevelop's Directory.Build.props). -->
+    <_ProGpuWpfManagedTransportRuntimeTfm>net10.0</_ProGpuWpfManagedTransportRuntimeTfm>
+    <_ProGpuWpfCanonicalWinFormsRuntimeTfm>net10.0</_ProGpuWpfCanonicalWinFormsRuntimeTfm>
+    <_ProGpuWpfPortableWinFormsCompatRuntimeTfm>net10.0</_ProGpuWpfPortableWinFormsCompatRuntimeTfm>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- Ported 2013-era code: the WinForms designer-serialization analyzer is noise here. -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+  </PropertyGroup>
+</Project>

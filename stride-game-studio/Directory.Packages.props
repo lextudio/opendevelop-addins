@@ -1,0 +1,4 @@
+<Project>
+  <!-- Central package versions of the Stride engine, whose projects this add-in references. -->
+  <Import Project="$(MSBuildThisFileDirectory)../externals/stride/sources/Directory.Packages.props" />
+</Project>

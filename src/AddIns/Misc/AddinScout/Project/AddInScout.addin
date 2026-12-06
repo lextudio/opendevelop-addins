@@ -2,11 +2,11 @@
        author      = "Satguru P Srivastava"
        copyright   = "prj:///doc/copyright.txt"
        url         = "http://home.mchsi.com/~ssatguru"
-       description = "Display AddIn Information"
-       addInManagerHidden = "preinstalled">
+       description = "Display AddIn Information">
 	
 	<Manifest>
-		<Identity name = "ICSharpCode.AddInScout"/>
+		<Identity name="ICSharpCode.AddInScout" version="0.1.0" />
+		<Dependency addin="SharpDevelop" version="5.9" />
 	</Manifest>
 	
 	<Runtime>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="StreamJsonRpc" HintPath="$(OpenDevelopHostBin)StreamJsonRpc.dll" Private="false" />
+    <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" Private="false" />
+    <!-- The same device policy the preview picker uses, so a direct StartAsync without a UDID
+         picks the device the picker would have picked. -->
+    <ProjectReference Include="..\MAUIDesigner.Preview\MAUIDesigner.Preview.csproj" />
+  </ItemGroup>
+
+</Project>

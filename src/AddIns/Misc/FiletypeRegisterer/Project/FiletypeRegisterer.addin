@@ -1,12 +1,11 @@
 <AddIn name        = "Filetype Registerer"
        author      = "Georg Brandl"
        copyright   = "prj:///doc/copyright.txt"
-       description = "Registers files in the Windows Explorer for #Develop"
-       addInManagerHidden = "preinstalled">
+       description = "Registers files in the Windows Explorer for #Develop">
 	
 	<Manifest>
-		<Identity name = "ICSharpCode.FiletypeRegisterer"/>
-		<Dependency addin="SharpDevelop"/>
+		<Identity name="ICSharpCode.FiletypeRegisterer" version="0.1.0" />
+		<Dependency addin="SharpDevelop" version="5.9" />
 	</Manifest>
 	
 	<Runtime>

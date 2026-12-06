@@ -16,60 +16,72 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-using ICSharpCode.SharpDevelop.Gui.OptionPanels;
-using System;
-using System.ComponentModel;
-using System.Drawing;
-using System.Windows.Forms;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+
 using ICSharpCode.Core;
-using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Gui;
 
 namespace ICSharpCode.FiletypeRegisterer
 {
-	#pragma warning disable 618
-	public partial class RegisterFiletypesPanel : XmlFormsOptionPanel
+	/// <summary>
+	/// Options page that associates file types with OpenDevelop (Windows registry). Built in code: the former
+	/// WinForms panel (XmlFormsOptionPanel + designer file) no longer has a host base class.
+	/// </summary>
+	public class RegisterFiletypesPanel : OptionPanel
 	{
 		sealed class ListEntry
 		{
 			internal readonly FiletypeAssociation Association;
 			internal readonly bool InitiallyChecked;
-			
+			internal readonly CheckBox Box;
+
 			public ListEntry(FiletypeAssociation association)
 			{
 				this.Association = association;
 				this.InitiallyChecked = RegisterFiletypesCommand.IsRegisteredToSharpDevelop(association.Extension);
-			}
-			
-			public override string ToString()
-			{
-				return Association.Text + " (." + Association.Extension + ")";
+				this.Box = new CheckBox {
+					Content = association.Text + " (." + association.Extension + ")",
+					IsChecked = InitiallyChecked,
+					Margin = new Thickness(0, 1, 0, 1),
+				};
 			}
 		}
-		
+
+		readonly List<ListEntry> entries = new List<ListEntry>();
+		readonly StackPanel list = new StackPanel();
+
 		public RegisterFiletypesPanel()
 		{
-			//
-			// The InitializeComponent() call is required for Windows Forms designer support.
-			//
-			InitializeComponent();
-			
-			captionLabel.Text = StringParser.Parse(captionLabel.Text);
+			var caption = new TextBlock {
+				Text = StringParser.Parse("${res:ICSharpCode.SharpDevelop.Gui.Dialogs.OptionPanels.RegisterFiletypesPanel.CaptionLabel}"),
+				TextWrapping = TextWrapping.Wrap,
+				Margin = new Thickness(0, 0, 0, 6),
+			};
+			var panel = new DockPanel();
+			DockPanel.SetDock(caption, Dock.Top);
+			panel.Children.Add(caption);
+			panel.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+			Content = panel;
 		}
-		
-		public override void LoadPanelContents()
+
+		public override void LoadOptions()
 		{
+			base.LoadOptions();
+			entries.Clear();
+			list.Children.Clear();
 			foreach (FiletypeAssociation assoc in FiletypeAssociationDoozer.GetList()) {
-				ListEntry entry = new ListEntry(assoc);
-				fileTypesListBox.Items.Add(entry, entry.InitiallyChecked);
+				var entry = new ListEntry(assoc);
+				entries.Add(entry);
+				list.Children.Add(entry.Box);
 			}
 		}
-		
-		public override bool StorePanelContents()
+
+		public override bool SaveOptions()
 		{
-			for (int i = 0; i < fileTypesListBox.Items.Count; i++) {
-				bool newChecked = fileTypesListBox.GetItemChecked(i);
-				ListEntry entry = (ListEntry)fileTypesListBox.Items[i];
+			foreach (ListEntry entry in entries) {
+				bool newChecked = entry.Box.IsChecked == true;
 				if (entry.InitiallyChecked != newChecked) {
 					if (newChecked) {
 						RegisterFiletypesCommand.RegisterToSharpDevelop(entry.Association);
@@ -78,14 +90,7 @@ namespace ICSharpCode.FiletypeRegisterer
 					}
 				}
 			}
-			return true;
-		}
-		
-		void fileTypesListBox_MouseClick(object sender, System.Windows.Forms.MouseEventArgs e)
-		{
-			if (fileTypesListBox.IndexFromPoint(e.X, e.Y) == ListBox.NoMatches) {
-				fileTypesListBox.SelectedIndex = -1;
-			}
+			return base.SaveOptions();
 		}
 	}
 }

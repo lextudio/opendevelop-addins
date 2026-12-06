@@ -1,12 +1,11 @@
 ﻿<AddIn name        = "SourceAnalysis"
        author      = "Matt Everson"
        copyright   = "prj:///doc/copyright.txt"
-       description = "Integrates StyleCop code analysis"
-       addInManagerHidden = "preinstalled">
+       description = "Integrates StyleCop code analysis">
 	
 	<Manifest>
-		<Identity name = "ICSharpCode.SourceAnalysis"/>
-		<Dependency addin = "SharpDevelop"/>
+		<Identity name="ICSharpCode.SourceAnalysis" version="0.1.0" />
+		<Dependency addin="SharpDevelop" version="5.9" />
 	</Manifest>
 	
 	<Runtime>

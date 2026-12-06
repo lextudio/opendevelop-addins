@@ -1,8 +1,7 @@
 ﻿<AddIn name        = "Cpp Binding"
        author      = "Tomasz Tretkowski"
        url         = ""
-       description = "Backing binding for C++"
-       addInManagerHidden="preinstalled">
+       description = "Backing binding for C++">
 	
 	<Runtime>
 		<Import assembly =":ICSharpCode.SharpDevelop" />
@@ -10,7 +9,8 @@
 	</Runtime>
 	
 	<Manifest>
-		<Identity name="ICSharpCode.CppBinding" />
+		<Identity name="ICSharpCode.CppBinding" version="0.1.0" />
+		<Dependency addin="SharpDevelop" version="5.9" />
 	</Manifest>
 	
 	<Path path = "/SharpDevelop/BackendBindings/ProjectOptions/C++">

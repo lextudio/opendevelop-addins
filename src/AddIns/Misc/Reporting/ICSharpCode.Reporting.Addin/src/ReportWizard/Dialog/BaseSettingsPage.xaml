@@ -5,7 +5,6 @@
                  xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
                  xmlns:System="clr-namespace:System;assembly=mscorlib"
                  xmlns:sdr="clr-namespace:ICSharpCode.Reporting.Globals;assembly=ICSharpCode.Reporting"
-                 xmlns:core="clr-namespace:ICSharpCode.Core.Presentation;assembly=ICSharpCode.Core.Presentation"
                  Title="{core:Localize SharpReport.Wizard.BaseSettings}"
                  Description="{core:Localize SharpReport.Wizard.BaseSettings.Description}"
             	 PageType="Interior"

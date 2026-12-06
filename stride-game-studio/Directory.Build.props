@@ -1,0 +1,9 @@
+<Project>
+  <!-- The add-in used to live in the Stride repository under sources/tools and inherited that tree's build
+       properties (StrideRoot and the engine conventions). It now sits beside the stride submodule, so take them from there. -->
+  <PropertyGroup>
+    <_ParentProps>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))</_ParentProps>
+  </PropertyGroup>
+  <Import Project="$(_ParentProps)" Condition="'$(_ParentProps)' != ''" />
+  <Import Project="$(MSBuildThisFileDirectory)../externals/stride/sources/Directory.Build.props" />
+</Project>

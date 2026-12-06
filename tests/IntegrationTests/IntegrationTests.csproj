@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Journeys against an INSTALLED OpenDevelop (OPENDEVELOP_APP_PATH, default: the install location of the OS) with
+       the add-in packages from artifacts/odaddin loaded through the -addindir launch argument. No OpenDevelop source is needed.
+       Run one class at a time with dotnet run and the xunit class option, for example class OpenDevelopAddIns.IntegrationTests.HexEditorTests. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>OpenDevelopAddIns.IntegrationTests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="3.2.1" />
+  </ItemGroup>
+</Project>

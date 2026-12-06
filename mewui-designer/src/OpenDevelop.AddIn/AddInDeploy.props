@@ -1,0 +1,7 @@
+<Project>
+  <!-- Where the MewUI Designer add-in and its child host are built: this repository's own output folder, never the
+       OpenDevelop installation. The add-in and MewUIDesigner.Host both import this file so they agree on the folder. -->
+  <PropertyGroup>
+    <MewUIDeployDir Condition="'$(MewUIDeployDir)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)bin/odaddin-output/'))</MewUIDeployDir>
+  </PropertyGroup>
+</Project>

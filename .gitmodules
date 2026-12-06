@@ -1,0 +1,9 @@
+[submodule "CoreWF"]
+	path = externals/CoreWF
+	url = https://github.com/LeXtudio/CoreWF.git
+[submodule "MAUI-Designer"]
+	path = externals/MAUI-Designer
+	url = https://github.com/lextudio/MAUI-Designer.git
+[submodule "stride"]
+	path = externals/stride
+	url = https://github.com/lextudio/stride.git

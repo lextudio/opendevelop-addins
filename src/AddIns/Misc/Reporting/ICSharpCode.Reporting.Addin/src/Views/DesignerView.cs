@@ -257,8 +257,8 @@ namespace ICSharpCode.Reporting.Addin.Views
 		void UpdatePropertyPad()
 		{
 			if (isFormsDesignerVisible && Host != null) {
-				propertyContainer.Host = Host;
-				propertyContainer.SelectableObjects = Host.Container.Components;
+				// The host's PropertyContainer tracks only the selection; the old Host/SelectableObjects pair
+				// (the "pick any component" dropdown of the property grid toolbar) no longer exists.
 				var selectionService = (ISelectionService)this.designSurface.GetService(typeof(ISelectionService));
 				if (selectionService != null) {
 					UpdatePropertyPadSelection(selectionService);

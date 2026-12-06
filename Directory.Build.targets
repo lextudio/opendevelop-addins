@@ -1,0 +1,34 @@
+<Project>
+  <!-- The v1 host API surface an in-process add-in compiles against: the installed OpenDevelop's own
+       assemblies. Private=false keeps them out of the add-in's output (the host provides them). -->
+  <ItemGroup Condition="'$(OpenDevelopAddin)' == 'true' And '$(OpenDevelopHostBin)' != ''">
+    <Reference Include="ICSharpCode.Core" HintPath="$(OpenDevelopHostBin)ICSharpCode.Core.dll" Private="false" />
+    <Reference Include="ICSharpCode.SharpDevelop" HintPath="$(OpenDevelopHostBin)ICSharpCode.SharpDevelop.dll" Private="false" />
+    <Reference Include="ICSharpCode.Core.Presentation" HintPath="$(OpenDevelopHostBin)ICSharpCode.Core.Presentation.dll" Private="false" />
+    <Reference Include="ICSharpCode.SharpDevelop.Widgets" HintPath="$(OpenDevelopHostBin)ICSharpCode.SharpDevelop.Widgets.dll" Private="false" />
+    <Reference Include="ICSharpCode.AvalonEdit" HintPath="$(OpenDevelopHostBin)ICSharpCode.AvalonEdit.dll" Private="false" />
+    <Reference Include="ICSharpCode.TypeSystem.Abstractions" HintPath="$(OpenDevelopHostBin)ICSharpCode.TypeSystem.Abstractions.dll" Private="false" />
+    <Reference Include="ICSharpCode.ILSpyX" HintPath="$(OpenDevelopHostBin)ICSharpCode.ILSpyX.dll" Private="false" />
+    <Reference Include="ICSharpCode.TreeView" HintPath="$(OpenDevelopHostBin)ICSharpCode.TreeView.dll" Private="false" />
+    <Reference Include="ICSharpCode.Core.WinForms" HintPath="$(OpenDevelopHostBin)ICSharpCode.Core.WinForms.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="OpenDevelopCheckHostApi" BeforeTargets="ResolveAssemblyReferences;CoreCompile" Condition="'$(OpenDevelopAddin)' == 'true'">
+    <Error Condition="!Exists('$(OpenDevelopHostBin)ICSharpCode.SharpDevelop.dll')"
+           Text="No installed OpenDevelop found at '$(OpenDevelopHostBin)'. Install OpenDevelop, or pass -p:OpenDevelopHostBin=&lt;its application folder&gt;/ or set OPENDEVELOP_APP_PATH." />
+  </Target>
+  <!-- LibreWPF.Sdk drags the host's own WPF payload (localized framework resources, runtimes, the
+       PresentationFramework shim, symbols) into an add-in's output. The host provides all of it and a
+       .odaddin is managed AnyCPU code only, so a distribution build drops it before PackOdAddin zips
+       the folder (same pruning as the CoreWF Workflow Designer add-in). -->
+  <Target Name="OpenDevelopPruneHostPayload" AfterTargets="Build" BeforeTargets="PackOdAddin"
+          Condition="'$(OpenDevelopAddin)' == 'true' And '$(OpenDevelopDistributionBuild)' == 'true'">
+    <ItemGroup>
+      <_HostPayloadFile Include="$(OutputPath)*.pdb;$(OutputPath)*.deps.json;$(OutputPath)PresentationFramework-SystemCore.dll;$(OutputPath)Cliclick*" />
+      <_HostPayloadFile Include="$(OutputPath)*/*.resources.dll" />
+      <_HostPayloadDirectory Include="$(OutputPath)runtimes;$(OutputPath)LibreWPF" />
+      <_HostPayloadDirectory Include="@(_HostPayloadFile->'%(RootDir)%(Directory)')" Condition="'%(Extension)' == '.dll' And '%(Directory)' != ''" />
+    </ItemGroup>
+    <Delete Files="@(_HostPayloadFile)" />
+    <RemoveDir Directories="$(OutputPath)runtimes;$(OutputPath)LibreWPF" />
+  </Target>
+</Project>

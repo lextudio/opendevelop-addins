@@ -1,11 +1,11 @@
 <AddIn name        = "HexEditor"
        author      = "Siegfried Pammer"
        url         = ""
-       description = "Hexadecimal Editor DisplayBinding"
-       addInManagerHidden = "preinstalled">
+       description = "Hexadecimal Editor DisplayBinding">
 	
 	<Manifest>
-		<Identity name="SiegfriedPammer.HexEditor" />
+		<Identity name="SiegfriedPammer.HexEditor" version="0.1.0" />
+		<Dependency addin="SharpDevelop" version="5.9" />
 	</Manifest>
 	
 	<Runtime>

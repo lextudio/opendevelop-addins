@@ -116,7 +116,11 @@ namespace ICSharpCode.Reporting.Pdf
 		
 		public override void Visit(ExportImage exportImage)
 		{
-			XImage image = XImage.FromGdiPlusImage(exportImage.Image);
+			XImage image;
+			using (var buffer = new System.IO.MemoryStream()) {
+				exportImage.Image.Save(buffer, System.Drawing.Imaging.ImageFormat.Png);
+				image = XImage.FromStream(new System.IO.MemoryStream(buffer.ToArray()));
+			}
 			var location = PdfHelper.LocationRelToParent(exportImage);
 			if (exportImage.ScaleImageToSize) {
 				xGraphics.DrawImage(image, location.X.ToPoint(), location.Y.ToPoint(), 

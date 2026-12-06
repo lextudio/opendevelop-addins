@@ -1,11 +1,11 @@
 ﻿<AddIn name        = "Resource Editor"
        author      = "Mike Krueger"
        copyright   = "prj:///doc/copyright.txt"
-       description = "A display binding for *.resources and *.resx files."
-       addInManagerHidden = "preinstalled">
+       description = "A display binding for *.resources and *.resx files.">
 	
 	<Manifest>
-		<Identity name = "ICSharpCode.ResourceEditor"/>
+		<Identity name="ICSharpCode.ResourceEditor" version="0.1.0" />
+		<Dependency addin="SharpDevelop" version="5.9" />
 	</Manifest>
 	
 	<Runtime>

@@ -1,0 +1,15 @@
+# name|project|manifest|runner|extra build arguments
+#   project and manifest are relative to the repository root; every add-in is packed at the version in VERSION (or the tag).
+#   runner: the release job that packs it - linux, windows, or none (built locally only, not released).
+#   extra build arguments: passed to dotnet build after the common ones, separated by spaces.
+HexEditor|src/AddIns/DisplayBindings/HexEditor/Project/HexEditor.csproj|src/AddIns/DisplayBindings/HexEditor/Project/HexEditor.addin|linux|
+ResourceEditor|src/AddIns/DisplayBindings/ResourceEditor/Project/ResourceEditor.csproj|src/AddIns/DisplayBindings/ResourceEditor/Project/ResourceEditor.addin|linux|
+SourceAnalysis|src/AddIns/Analysis/SourceAnalysis/SourceAnalysis.csproj|src/AddIns/Analysis/SourceAnalysis/SourceAnalysis.addin|linux|
+AddinScout|src/AddIns/Misc/AddinScout/Project/AddinScout.csproj|src/AddIns/Misc/AddinScout/Project/AddInScout.addin|linux|
+CppBinding|src/AddIns/BackendBindings/CppBinding/CppBinding/CppBinding.csproj|src/AddIns/BackendBindings/CppBinding/CppBinding/CppBinding.addin|linux|
+FiletypeRegisterer|src/AddIns/Misc/FiletypeRegisterer/Project/FiletypeRegisterer.csproj|src/AddIns/Misc/FiletypeRegisterer/Project/FiletypeRegisterer.addin|linux|
+Reporting|src/AddIns/Misc/Reporting/ICSharpCode.Reporting.Addin/ICSharpCode.Reporting.Addin.csproj|src/AddIns/Misc/Reporting/ICSharpCode.Reporting.Addin/ICSharpCode.Reporting.addin|linux|
+WorkflowDesigner|workflow-designer/WorkflowDesigner.Release/WorkflowDesigner.Release.csproj|workflow-designer/WorkflowDesigner/WorkflowDesigner.addin|linux|
+MewUIDesigner|mewui-designer/src/OpenDevelop.AddIn/MewUIDesigner/MewUIDesigner.csproj|mewui-designer/src/OpenDevelop.AddIn/MewUIDesigner/MewUIDesigner.addin|linux|
+MauiDesigner|maui-designer/ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesigner.AddIn.csproj|maui-designer/ICSharpCode.MauiDesigner.AddIn/MauiDesigner.addin|none|
+StrideGameStudio|stride-game-studio/Stride.OpenDevelop.AddIn/ICSharpCode.StrideGameStudio.csproj|stride-game-studio/Stride.OpenDevelop.AddIn/ICSharpCode.StrideGameStudio.addin|windows|-p:StrideEditorAnyCpu=true -p:StrideEditorHeadless=true -p:StrideGraphicsApis=Vulkan -p:StrideSkipAutoPack=true -p:StrideSkipUnitTests=true -p:ProGpuWpfCopyPackageRuntimeAssets=false -p:WarningLevel=0

@@ -1,0 +1,113 @@
+﻿<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+
+  <PropertyGroup>
+    <OpenDevelopAddin>true</OpenDevelopAddin>
+    <OpenDevelopAddinKind>InProcess</OpenDevelopAddinKind>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ICSharpCode.MauiDesigner</AssemblyName>
+    <RootNamespace>ICSharpCode.MauiDesigner</RootNamespace>
+    <!-- An external addin is never deployed into an OpenDevelop tree: it is debugged and tested
+         in a running OpenDevelop through the Addin SDK's -addindir: launch (as CoreWF's
+         WorkflowDesigner is). So it builds into its own folder, and that folder IS the addin. -->
+    <OutputPath>$(MSBuildThisFileDirectory)bin/$(Configuration)/</OutputPath>
+    <OpenDevelopDebugDevFlowPort Condition="'$(OpenDevelopDebugDevFlowPort)' == '' And '$(OPENDEVELOP_ADDIN_TEST_DEVFLOW_PORT)' != ''">$(OPENDEVELOP_ADDIN_TEST_DEVFLOW_PORT)</OpenDevelopDebugDevFlowPort>
+    <!-- OpenDevelopAppFixture sets OD_TEST_MODE only for integration-test host processes. 9302, not
+         CoreWF's 9301, so both addins' suites can run on one machine. -->
+    <OpenDevelopDebugDevFlowPort Condition="'$(OpenDevelopDebugDevFlowPort)' == '' And '$(OD_TEST_MODE)' == '1'">9302</OpenDevelopDebugDevFlowPort>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" Private="false" />
+    <Reference Include="ICSharpCode.Designer.Shell" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Shell.dll" Private="false" />
+    <Reference Include="ICSharpCode.Designer.Presentation" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Presentation.dll" Private="false" />
+    <!-- The shared design canvas (OpenDevelop's ICSharpCode.DesignerCanvas addin, MIT): this addin
+         supplies only its MAUI backend. Loaded from that addin at run time (see MauiDesigner.addin). -->
+    <Reference Include="ICSharpCode.DesignerCanvas" HintPath="$(OpenDevelopHostBin)AddIns/DisplayBindings/DesignerCanvas/ICSharpCode.DesignerCanvas.dll" Private="false" />
+    <!-- The shared Properties pad is Xceed's PropertyGrid: IPropertyGridEventSource for its Events view. -->
+    <Reference Include="Xceed.Wpf.Toolkit" HintPath="$(OpenDevelopHostBin)Xceed.Wpf.Toolkit.dll" Private="false" />
+    <!-- MIT siblings only. This addin is MIT-licensed and must not reference, link or source-include
+         anything from ../../externals/MAUI-Designer/maui-designer-native (GPL); it talks to the GPL design host over DDP only. -->
+    <ProjectReference Include="..\MAUIDesigner.Dialect\MAUIDesigner.Dialect.csproj" />
+    <!-- MIT-side preview policy: which previews the project's TFMs allow, the simulator device
+         list, and the remembered-choice rules. Pure logic, tested without an IDE. -->
+    <ProjectReference Include="..\MAUIDesigner.Preview\MAUIDesigner.Preview.csproj" />
+    <ProjectReference Include="..\MAUIDesigner.Ddp.Client\MAUIDesigner.Ddp.Client.csproj" />
+  </ItemGroup>
+
+  <!--
+    Bundling the design host: the GPL DDP host apps are built in ../../externals/MAUI-Designer/maui-designer-native on their
+    own and copied, as separate programs, into Host/ beside this addin (mere aggregation - the
+    addin starts them as child processes and talks JSON-RPC; nothing is linked). There is no
+    ProjectReference to them: point MauiDesignHostOutput at their build output, or build them first
+    at the default location. MauiDesignerViewContent.LocateHost looks in Host/; the Addin SDK
+    exempts .../Host/ folders from parent-assembly trimming.
+  -->
+  <PropertyGroup>
+    <MauiDesignHostRoot Condition="'$(MauiDesignHostRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../externals/MAUI-Designer/maui-designer-native/'))</MauiDesignHostRoot>
+    <_MauiRid>osx-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</_MauiRid>
+    <MauiModelHostOutput Condition="'$(MauiModelHostOutput)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Ddp.Host/bin/$(Configuration)/net10.0/</MauiModelHostOutput>
+    <MauiNativeMacHostBundle Condition="'$(MauiNativeMacHostBundle)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Host/bin/$(Configuration)/net10.0-macos/$(_MauiRid)/MAUIDesigner.Host.app</MauiNativeMacHostBundle>
+    <MauiNativeIosHostBundle Condition="'$(MauiNativeIosHostBundle)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Host.iOS/bin/$(Configuration)/net10.0-ios/iossimulator-arm64/MAUIDesigner.Host.iOS.app</MauiNativeIosHostBundle>
+    <MauiNativeAndroidHostApk Condition="'$(MauiNativeAndroidHostApk)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Host.Android/bin/$(Configuration)/net10.0-android/com.lextudio.mauidesigner.host.android-Signed.apk</MauiNativeAndroidHostApk>
+  </PropertyGroup>
+
+  <!-- The MAUI XAML language server (maui-xaml-ls), bundled next to the addin under LanguageServer/
+       and registered for the MAUI dialect by MauiDesignerDisplayBinding.RegisterDialect. Built with
+       the addin; not referenced - it is a separate process. -->
+  <ItemGroup>
+    <!-- maui-xaml-ls is built from OpenDevelop's XAML engine sources, which an installed OpenDevelop does not carry; the packaged add-in has no MAUI language service until the engine is available as a package. -->
+  </ItemGroup>
+  <Target Name="BundleLanguageServer" AfterTargets="Build">
+    <ItemGroup>
+      <_MauiLanguageServerFile Include="$(MSBuildProjectDirectory)/../MAUIDesigner.LanguageServer/bin/$(Configuration)/net10.0/**/*" />
+    </ItemGroup>
+    <Warning Condition="'@(_MauiLanguageServerFile)' == ''" Text="maui-xaml-ls is not built; MAUI XAML will have no language service." />
+    <Copy SourceFiles="@(_MauiLanguageServerFile)" DestinationFiles="@(_MauiLanguageServerFile->'$(OutputPath)LanguageServer/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="BundleDesignHosts" AfterTargets="Build">
+    <Warning Condition="!Exists('$(MauiModelHostOutput)MAUIDesigner.Ddp.Host.dll')"
+             Text="The MAUI model-only design host is not built ($(MauiModelHostOutput)); build ../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Ddp.Host first to bundle it." />
+    <ItemGroup Condition="Exists('$(MauiModelHostOutput)MAUIDesigner.Ddp.Host.dll')">
+      <_MauiModelHostFile Include="$(MauiModelHostOutput)**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_MauiModelHostFile)" DestinationFiles="@(_MauiModelHostFile->'$(OutputPath)Host/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+
+    <Warning Condition="$([MSBuild]::IsOSPlatform('OSX')) And !Exists('$(MauiNativeMacHostBundle)')"
+             Text="The native MAUI design host is not built ($(MauiNativeMacHostBundle)); build ../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host first to bundle it." />
+    <!-- ditto, not <Copy>: a bundle carries symlinks and executable bits that <Copy> loses. -->
+    <RemoveDir Condition="$([MSBuild]::IsOSPlatform('OSX')) And Exists('$(MauiNativeMacHostBundle)')" Directories="$(OutputPath)Host/MAUIDesigner.Host.app" />
+    <Exec Condition="$([MSBuild]::IsOSPlatform('OSX')) And Exists('$(MauiNativeMacHostBundle)')"
+          Command="ditto &quot;$(MauiNativeMacHostBundle)&quot; &quot;$(OutputPath)Host/MAUIDesigner.Host.app&quot;" />
+    <Warning Condition="$([MSBuild]::IsOSPlatform('OSX')) And !Exists('$(MauiNativeIosHostBundle)')"
+             Text="The native iOS MAUI design host is not built ($(MauiNativeIosHostBundle)); build ../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.iOS first to bundle it." />
+    <!-- An iOS simulator app bundle is unsigned by design; install straight from the copied folder. -->
+    <RemoveDir Condition="$([MSBuild]::IsOSPlatform('OSX')) And Exists('$(MauiNativeIosHostBundle)')" Directories="$(OutputPath)Host/MAUIDesigner.Host.iOS.app" />
+    <Exec Condition="$([MSBuild]::IsOSPlatform('OSX')) And Exists('$(MauiNativeIosHostBundle)')"
+          Command="ditto &quot;$(MauiNativeIosHostBundle)&quot; &quot;$(OutputPath)Host/MAUIDesigner.Host.iOS.app&quot;" />
+
+    <Warning Condition="!Exists('$(MauiNativeAndroidHostApk)')"
+             Text="The Android MAUI design host is not built ($(MauiNativeAndroidHostApk)); build ../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.Android first to bundle it." />
+    <Copy Condition="Exists('$(MauiNativeAndroidHostApk)')"
+          SourceFiles="$(MauiNativeAndroidHostApk)" DestinationFiles="$(OutputPath)Host/MAUIDesigner.Host.Android.apk" SkipUnchangedFiles="true" />
+  </Target>
+
+
+  <ItemGroup>
+    <None Include="MauiDesigner.addin" />
+    <!-- Compile-only: the OpenDevelop host supplies the DevFlow agent at runtime. Keep the
+         version at the host's own pin (OpenDevelop's Directory.Packages.props): the attributes
+         are discovered by the host's agent. -->
+    <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- The referenced OpenDevelop projects require these BCL extension packages at the versions
+         below; without an explicit floor the graph below this project still resolves the older
+         patch releases and restore fails with NU1605. Compile-time floors only: the host process
+         already provides every one of them. -->
+  </ItemGroup>
+
+</Project>

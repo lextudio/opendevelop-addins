@@ -1,12 +1,11 @@
 ﻿<AddIn name="New SharpDevelop-Reporting" 
        author="Forstmeier Peter" 
        url="http://www.sharpdevelopreports.net/"
-       description="Reporting Tool For SharpDevelop" 
-       addInManagerHidden="preinstalled">
+       description="Reporting Tool For SharpDevelop">
 	
 	<Manifest>
-		<Identity name="ICSharpCode.Reporting.Addin" />
-		<Dependency addin="SharpDevelop" />
+		<Identity name="ICSharpCode.Reporting.Addin" version="0.1.0" />
+		<Dependency addin="SharpDevelop" version="5.9" />
 		<Dependency addin="ICSharpCode.Data.Addin" requirePreload="true" />
 	</Manifest>
 	

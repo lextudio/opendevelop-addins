@@ -1,0 +1,9 @@
+<Project>
+  <!-- The add-in used to live in CoreWF/src and inherited its build properties (RoslynPackageVersion,
+       the System.Xaml reference). It now sits beside the CoreWF submodule, so import them from there. -->
+  <PropertyGroup>
+    <_ParentProps>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))</_ParentProps>
+  </PropertyGroup>
+  <Import Project="$(_ParentProps)" Condition="'$(_ParentProps)' != ''" />
+  <Import Project="$(MSBuildThisFileDirectory)../externals/CoreWF/src/Directory.Build.props" />
+</Project>
