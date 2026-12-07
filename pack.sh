@@ -30,7 +30,8 @@ while IFS='|' read -r name project manifest entry_runner extra _ || [[ -n "${nam
   if [[ -n "$runner" && "${entry_runner:-}" != "$runner" ]]; then continue; fi
   if (( list )); then echo "$name"; continue; fi
   echo "== packing $name $version"
-  "$python" - "$here/$manifest" "$version" <<'PY'
+  # "-": a manifest the Addin SDK generates (OpenDevelopUseExtensibility); PackOdAddin stamps its version.
+  [[ "$manifest" == "-" ]] || "$python" - "$here/$manifest" "$version" <<'PY'
 import re, sys
 path, version = sys.argv[1:]
 text = open(path, encoding="utf-8").read()

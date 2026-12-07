@@ -5,3 +5,8 @@ artifacts/
 # Uncommitted work of the original checkouts, kept locally only
 externals-local-patches/
 tmp/
+
+# IDE state and CodeCoverage run output written into the integration fixtures
+.od/
+tests/fixtures/CoverageFixture/CoverageTests/CodeCoverage/
+tests/fixtures/SampleTestProject/CodeCoverage/

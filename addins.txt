@@ -1,5 +1,6 @@
 # name|project|manifest|runner|extra build arguments
 #   project and manifest are relative to the repository root; every add-in is packed at the version in VERSION (or the tag).
+#   manifest "-": the Addin SDK generates it from an OpenDevelop.Extensibility add-in and stamps the version itself.
 #   runner: the release job that packs it - linux, windows, or none (built locally only, not released).
 #   extra build arguments: passed to dotnet build after the common ones, separated by spaces.
 HexEditor|src/AddIns/DisplayBindings/HexEditor/Project/HexEditor.csproj|src/AddIns/DisplayBindings/HexEditor/Project/HexEditor.addin|linux|
@@ -13,3 +14,5 @@ WorkflowDesigner|workflow-designer/WorkflowDesigner.Release/WorkflowDesigner.Rel
 MewUIDesigner|mewui-designer/src/OpenDevelop.AddIn/MewUIDesigner/MewUIDesigner.csproj|mewui-designer/src/OpenDevelop.AddIn/MewUIDesigner/MewUIDesigner.addin|linux|
 MauiDesigner|maui-designer/ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesigner.AddIn.csproj|maui-designer/ICSharpCode.MauiDesigner.AddIn/MauiDesigner.addin|none|
 StrideGameStudio|stride-game-studio/Stride.OpenDevelop.AddIn/ICSharpCode.StrideGameStudio.csproj|stride-game-studio/Stride.OpenDevelop.AddIn/ICSharpCode.StrideGameStudio.addin|windows|-p:StrideEditorAnyCpu=true -p:StrideEditorHeadless=true -p:StrideGraphicsApis=Vulkan -p:StrideSkipAutoPack=true -p:StrideSkipUnitTests=true -p:ProGpuWpfCopyPackageRuntimeAssets=false -p:WarningLevel=0
+# Needs an OpenDevelop that ships OpenDevelop.Extensibility (after v5.9.8), so it is not released until OPENDEVELOP_TAG has one.
+CodeCoverage|src/AddIns/Analysis/CodeCoverage/Project/CodeCoverage.csproj|-|none|

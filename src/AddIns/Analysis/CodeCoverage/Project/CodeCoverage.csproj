@@ -1,0 +1,79 @@
+<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- An in-process OpenDevelop.Extensibility extension built against the installed OpenDevelop: the Addin SDK generates
+       CodeCoverage.addin from the [Contribution] classes, and the host provides the contracts and the IDE assemblies. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <OpenDevelopAddInAttributes>copyright=prj:///doc/copyright.txt</OpenDevelopAddInAttributes>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RootNamespace>ICSharpCode.CodeCoverage</RootNamespace>
+    <AssemblyName>CodeCoverage</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <NoWarn>$(NoWarn);CA1416;WFO1000</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The unit testing and text editor add-ins' assemblies, loaded once from their own folders. -->
+    <OpenDevelopAddInReference Include="ICSharpCode.UnitTesting/UnitTesting.dll" />
+    <OpenDevelopAddInReference Include="ICSharpCode.AvalonEdit/ICSharpCode.AvalonEdit.AddIn.dll" />
+    <!-- The pad's view model base type (TomsToolbox.Wpf's ObservableObjectBase, through UnitTesting's tree nodes). -->
+    <OpenDevelopHostReference Include="TomsToolbox.Wpf" />
+    <OpenDevelopHostReference Include="TomsToolbox.Essentials" />
+    <OpenDevelopHostReference Include="ICSharpCode.LanguageServices.Contracts" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Not referenced for its API: AltCoverApplication.cs runs its net8.0 build as a separate process.
+         ExcludeAssets="all" keeps AltCover's own dependencies and build files out of this project;
+         GeneratePathProperty gives $(PkgAltCover) to locate the tool files. -->
+    <PackageReference Include="AltCover" Version="9.0.102" ExcludeAssets="all" GeneratePathProperty="true" />
+    <!-- coverlet.console is a DotnetTool package and cannot be a PackageReference; PackageDownload restores it so
+         DeployCoverageTools can copy its tool payload beside AltCover's. -->
+    <PackageDownload Include="coverlet.console" Version="[6.0.4]" />
+    <!-- The od.code-coverage.* actions the integration tests drive (CodeCoverageDevFlowActions.cs). The host provides
+         the assembly at run time. -->
+    <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Src\*.cs" />
+    <!-- Platform-neutral contracts and repository are linked from the VS for Mac extension (externals/vsmac-codecoverage).
+         MonoDevelop.Projects types used by the repository are supplied by VSMacSdkCompatibility.cs and delegate to
+         SharpDevelop's project model. -->
+    <Compile Include="..\..\..\..\..\externals\vsmac-codecoverage\VSMac-CodeCoverage\CodeCoverage.Core\Coverage\CoverageResults.cs"
+             Link="External\VSMac-CodeCoverage\CoverageResults.cs" />
+    <Compile Include="..\..\..\..\..\externals\vsmac-codecoverage\VSMac-CodeCoverage\CodeCoverage.Core\Coverage\CoverageResultsRepository.cs"
+             Link="External\VSMac-CodeCoverage\CoverageResultsRepository.cs" />
+    <Compile Include="..\..\..\..\..\externals\vsmac-codecoverage\VSMac-CodeCoverage\CodeCoverage.Core\Coverage\CoverageService.cs"
+             Link="External\VSMac-CodeCoverage\CoverageService.cs" />
+    <Compile Include="..\..\..\..\..\externals\vsmac-codecoverage\VSMac-CodeCoverage\CodeCoverage.Core\Coverage\LoggedCoverageService.cs"
+             Link="External\VSMac-CodeCoverage\LoggedCoverageService.cs" />
+    <Compile Include="..\..\..\..\..\externals\vsmac-codecoverage\VSMac-CodeCoverage\CodeCoverage.Core\Coverage\LoggingService.cs"
+             Link="External\VSMac-CodeCoverage\LoggingService.cs" />
+    <Compile Include="..\..\..\..\..\externals\vsmac-codecoverage\VSMac-CodeCoverage\CodeCoverage.Core\Coverage\TestProjectService.cs"
+             Link="External\VSMac-CodeCoverage\TestProjectService.cs" />
+    <Compile Include="..\..\..\..\..\externals\vsmac-codecoverage\VSMac-CodeCoverage\CodeCoverage.Core\Presentation\CoveragePadPresenter.cs"
+             Link="External\VSMac-CodeCoverage\CoveragePadPresenter.cs" />
+    <Compile Include="..\..\..\..\..\externals\vsmac-codecoverage\VSMac-CodeCoverage\CodeCoverage.Core\CoverageExtension.cs"
+             Link="External\VSMac-CodeCoverage\CoverageExtension.cs" />
+    <Compile Update="Src\CodeCoverageOptionsPanel.xaml.cs">
+      <DependentUpon>CodeCoverageOptionsPanel.xaml</DependentUpon>
+    </Compile>
+    <Compile Update="Src\CodeCoverageProjectOptionsPanel.xaml.cs">
+      <DependentUpon>CodeCoverageProjectOptionsPanel.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Configuration\AssemblyInfo.cs" />
+  </ItemGroup>
+  <!-- The coverage tools ship inside the add-in, in Tools/AltCover and Tools/Coverlet beside CodeCoverage.dll, where
+       AltCoverApplication and CoverletCoverageRunner look for them. -->
+  <PropertyGroup>
+    <CoverletConsolePackageRoot>$(NuGetPackageRoot)coverlet.console/6.0.4/</CoverletConsolePackageRoot>
+  </PropertyGroup>
+  <Target Name="DeployCoverageTools" AfterTargets="Build" BeforeTargets="PackOdAddin" Condition="'$(PkgAltCover)' != ''">
+    <ItemGroup>
+      <AltCoverToolFiles Include="$(PkgAltCover)/tools/net8.0/**/*" />
+      <CoverletToolFiles Include="$(CoverletConsolePackageRoot)tools/**/*" Condition="Exists('$(CoverletConsolePackageRoot)')" />
+    </ItemGroup>
+    <Error Condition="'@(CoverletToolFiles)' == ''" Text="coverlet.console 6.0.4 was not restored to $(CoverletConsolePackageRoot)." />
+    <Copy SourceFiles="@(AltCoverToolFiles)" DestinationFolder="$(OutputPath)Tools/AltCover/%(RecursiveDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(CoverletToolFiles)" DestinationFolder="$(OutputPath)Tools/Coverlet/%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

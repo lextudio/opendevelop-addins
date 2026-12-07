@@ -7,3 +7,6 @@
 [submodule "stride"]
 	path = externals/stride
 	url = https://github.com/lextudio/stride.git
+[submodule "externals/vsmac-codecoverage"]
+	path = externals/vsmac-codecoverage
+	url = https://github.com/lextudio/VSMac-CodeCoverage.git
