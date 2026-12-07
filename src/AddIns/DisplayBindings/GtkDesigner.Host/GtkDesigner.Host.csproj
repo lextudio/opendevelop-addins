@@ -1,8 +1,7 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <!-- The GTK 4 design host, a separate process started by the GtkDesigner add-in. The designer protocol libraries
-       (ICSharpCode.Designer.Remote / .Server) are taken, as built, from the installed OpenDevelop's own design host
-       folder rather than from source, so the protocol is exactly the one that installation speaks (the same rule as
-       the Workflow Designer's release host). -->
+<Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- The GTK 4 design host, a separate process started by the GtkDesigner add-in. The designer protocol
+       (ICSharpCode.Designer.Remote / .Server and their run-time packages) comes from the installed OpenDevelop through the
+       Addin SDK (OpenDevelopUseDesignerProtocol), so the protocol is exactly the one that installation speaks. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
@@ -13,7 +12,8 @@
     <!-- Started as "dotnet exec GtkDesigner.Host.dll", never through an apphost. -->
     <UseAppHost>false</UseAppHost>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <_ReleaseProtocolDir>$(OpenDevelopHostBin)AddIns/DisplayBindings/WpfDesign/Host/</_ReleaseProtocolDir>
+    <OpenDevelopAddinKind>OutOfProcessHost</OpenDevelopAddinKind>
+    <OpenDevelopUseDesignerProtocol>true</OpenDevelopUseDesignerProtocol>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
@@ -31,14 +31,5 @@
     <!-- Libadwaita widgets preview only in documents that declare <requires lib="libadwaita">;
          the native library is loaded on first use, never assumed. -->
     <PackageReference Include="GirCore.Adw-1" Version="0.8.1" />
-    <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(_ReleaseProtocolDir)ICSharpCode.Designer.Remote.dll" />
-    <Reference Include="ICSharpCode.Designer.Server" HintPath="$(_ReleaseProtocolDir)ICSharpCode.Designer.Server.dll" />
-    <!-- What the two protocol libraries need at run time, at the versions that release was built with. -->
-    <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
-    <PackageReference Include="MessagePack" Version="3.1.12" />
   </ItemGroup>
-  <Target Name="GtkDesignerRequireHost" BeforeTargets="ResolveAssemblyReferences">
-    <Error Condition="!Exists('$(_ReleaseProtocolDir)ICSharpCode.Designer.Server.dll')"
-           Text="Set OpenDevelopHostBin (with a trailing slash) to an OpenDevelop release or installation: '$(_ReleaseProtocolDir)ICSharpCode.Designer.Server.dll' was not found." />
-  </Target>
 </Project>

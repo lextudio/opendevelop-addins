@@ -19,9 +19,10 @@
   <!-- LibreWPF.Sdk drags the host's own WPF payload (localized framework resources, runtimes, the
        PresentationFramework shim, symbols) into an add-in's output. The host provides all of it and a
        .odaddin is managed AnyCPU code only, so a distribution build drops it before PackOdAddin zips
-       the folder (same pruning as the CoreWF Workflow Designer add-in). -->
+       the folder (same pruning as the CoreWF Workflow Designer add-in). An out-of-process design host is left alone: it
+       runs with "dotnet exec" from its own folder and needs its deps.json and runtimeconfig.json. -->
   <Target Name="OpenDevelopPruneHostPayload" AfterTargets="Build" BeforeTargets="PackOdAddin"
-          Condition="'$(OpenDevelopAddin)' == 'true' And '$(OpenDevelopDistributionBuild)' == 'true'">
+          Condition="'$(OpenDevelopAddin)' == 'true' And '$(OpenDevelopAddinKind)' != 'OutOfProcessHost' And '$(OpenDevelopDistributionBuild)' == 'true'">
     <ItemGroup>
       <_HostPayloadFile Include="$(OutputPath)*.pdb;$(OutputPath)*.deps.json;$(OutputPath)PresentationFramework-SystemCore.dll;$(OutputPath)Cliclick*" />
       <_HostPayloadFile Include="$(OutputPath)*/*.resources.dll" />
