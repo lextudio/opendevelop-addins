@@ -138,6 +138,17 @@ public sealed class AddInIde : IAsyncDisposable
         return JsonDocument.Parse(raw).RootElement.Clone();
     }
 
+    /// <summary>Posts a native input action (press, move, drag-move, release, keydown, keyup) to DevFlow's
+    /// /api/v1/ui/actions endpoint, which injects real OS input into the IDE window.</summary>
+    public async Task<JsonElement> PostUiActionAsync(string action, object body)
+    {
+        using var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+        using var resp = await http.PostAsync($"{baseUrl}/api/v1/ui/actions/{action}", content);
+        if (!resp.IsSuccessStatusCode)
+            throw new InvalidOperationException($"ui/actions/{action} failed ({(int)resp.StatusCode}): {await resp.Content.ReadAsStringAsync()}\n{Output}");
+        return await resp.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
     /// <summary>The add-in entry od.addins reports for a manifest file name (for example "HexEditor.addin"), or null.</summary>
     public async Task<JsonElement?> FindAddInAsync(string manifestFileName)
     {

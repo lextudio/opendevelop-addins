@@ -1,0 +1,48 @@
+<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- An in-process OpenDevelop.Extensibility extension built against the installed OpenDevelop: the Addin SDK generates
+       ICSharpCode.GtkDesigner.addin from the [Contribution] classes, and the host provides the contracts, the IDE
+       assemblies and the designer protocol. The out-of-process GTK design host is deployed under Host/. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <!-- The sources annotate nullability with '?' throughout; the annotation context must be
+         enabled for those annotations to be legal, without turning the warning context on for
+         legacy files that were never audited. -->
+    <Nullable>annotations</Nullable>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>ICSharpCode.GtkDesigner</AssemblyName>
+    <RootNamespace>ICSharpCode.GtkDesigner</RootNamespace>
+    <OpenDevelopAddinPackageName>GtkDesigner</OpenDevelopAddinPackageName>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The shared design canvas and the translation workflow are other add-ins' assemblies, loaded once. -->
+    <OpenDevelopAddInReference Include="ICSharpCode.DesignerCanvas/ICSharpCode.DesignerCanvas.dll" />
+    <OpenDevelopAddInReference Include="ICSharpCode.Translations/ICSharpCode.Translations.dll" />
+    <!-- The designer protocol, shell and presentation the IDE ships at its root. -->
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Remote" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Shell" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Presentation" />
+    <OpenDevelopHostReference Include="ICSharpCode.LanguageServices.Contracts" />
+    <OpenDevelopHostReference Include="Xceed.Wpf.Toolkit" />
+    <OpenDevelopHostReference Include="StreamJsonRpc" />
+    <!-- GtkCodeBehind and the .ui language service parse C# with the IDE's own Roslyn. -->
+    <OpenDevelopHostReference Include="Microsoft.CodeAnalysis" />
+    <OpenDevelopHostReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" ExcludeAssets="runtime" />
+    <!-- GirCatalog.cs and GtkSignalWiring.cs are pure and also compiled here, but the IDE only
+         uses their wiring DTOs: the GIR itself is loaded by the design host, never by the IDE. -->
+    <ProjectReference Include="..\GtkDesigner.Host\GtkDesigner.Host.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+  <!-- The child host's output, built by the ProjectReference above, ships under Host/ beside the add-in assembly
+       (GtkDesignerHostClient starts <add-in folder>/Host/GtkDesigner.Host.dll). -->
+  <Target Name="DeployGtkDesignerHost" AfterTargets="Build" BeforeTargets="PackOdAddin">
+    <MSBuild Projects="..\GtkDesigner.Host\GtkDesigner.Host.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="_GtkHostTargetPath" />
+    </MSBuild>
+    <ItemGroup>
+      <_GtkHostOutput Include="%(_GtkHostTargetPath.RootDir)%(_GtkHostTargetPath.Directory)**" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_GtkHostOutput)" DestinationFiles="@(_GtkHostOutput->'$(OutputPath)Host/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

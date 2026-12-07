@@ -16,3 +16,5 @@ MauiDesigner|maui-designer/ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesign
 StrideGameStudio|stride-game-studio/Stride.OpenDevelop.AddIn/ICSharpCode.StrideGameStudio.csproj|stride-game-studio/Stride.OpenDevelop.AddIn/ICSharpCode.StrideGameStudio.addin|windows|-p:StrideEditorAnyCpu=true -p:StrideEditorHeadless=true -p:StrideGraphicsApis=Vulkan -p:StrideSkipAutoPack=true -p:StrideSkipUnitTests=true -p:ProGpuWpfCopyPackageRuntimeAssets=false -p:WarningLevel=0
 # Needs an OpenDevelop that ships OpenDevelop.Extensibility (after v5.9.8), so it is not released until OPENDEVELOP_TAG has one.
 CodeCoverage|src/AddIns/Analysis/CodeCoverage/Project/CodeCoverage.csproj|-|none|
+# GTK 4 designer: the same OpenDevelop.Extensibility requirement as CodeCoverage. Needs GTK 4 (and libadwaita) installed.
+GtkDesigner|src/AddIns/DisplayBindings/GtkDesigner/GtkDesigner.csproj|-|none|
