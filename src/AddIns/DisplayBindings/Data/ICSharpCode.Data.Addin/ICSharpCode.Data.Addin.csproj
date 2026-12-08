@@ -1,0 +1,23 @@
+<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- The Data add-in (Database Explorer): an in-process OpenDevelop.Extensibility extension built against the installed
+       OpenDevelop. The Addin SDK generates ICSharpCode.Data.Addin.addin from the [Contribution] classes; the object
+       model, shared controls and SQL Server driver ship inside the package beside it. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RootNamespace>ICSharpCode.Data.Addin</RootNamespace>
+    <AssemblyName>ICSharpCode.Data.Addin</AssemblyName>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="UserControls\DatabaseTreeViewPad.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ICSharpCode.Data.Core.UI\ICSharpCode.Data.Core.UI.csproj" />
+    <ProjectReference Include="..\ICSharpCode.Data.Core\ICSharpCode.Data.Core.csproj" />
+    <!-- Not referenced in code: DatabaseDriver finds drivers by scanning its own folder for ICSharpCode.Data.*.dll, so
+         the SQL Server driver and its SqlClient closure only have to land beside the add-in. -->
+    <ProjectReference Include="..\ICSharpCode.Data.SQLServer\ICSharpCode.Data.SQLServer.csproj" />
+  </ItemGroup>
+</Project>

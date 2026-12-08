@@ -35,3 +35,6 @@ CodeQuality|src/AddIns/Analysis/CodeQuality/CodeQuality.csproj|-|none|
 Chat|src/AddIns/Misc/Chat/Project/OpenDevelop.Chat.csproj|-|none|
 # Regular Expressions Toolkit: an out-of-process OpenDevelop.Extensibility extension (Remote UI).
 RegExpTk|src/AddIns/Misc/RegExpTk/Project/RegExpTk.csproj|-|none|
+# Data (Database Explorer): an in-process OpenDevelop.Extensibility extension carrying its object model, shared controls
+# and SQL Server driver.
+Data|src/AddIns/DisplayBindings/Data/ICSharpCode.Data.Addin/ICSharpCode.Data.Addin.csproj|-|none|

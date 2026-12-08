@@ -1,0 +1,9 @@
+<Project Sdk="LibreWPF.Sdk">
+  <!-- The database object model of the Data add-in; it needs nothing from the IDE and ships inside the add-in. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RootNamespace>ICSharpCode.Data.Core</RootNamespace>
+    <AssemblyName>ICSharpCode.Data.Core</AssemblyName>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+</Project>

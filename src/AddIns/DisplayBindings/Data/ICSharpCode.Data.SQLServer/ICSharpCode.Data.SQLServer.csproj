@@ -1,0 +1,18 @@
+<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- The SQL Server driver of the Data add-in, built against the installed OpenDevelop. A library the add-in carries,
+       not an add-in of its own (InProcessDependency). Microsoft.Data.SqlClient ships inside the add-in. -->
+  <PropertyGroup>
+    <OpenDevelopAddinKind>InProcessDependency</OpenDevelopAddinKind>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RootNamespace>ICSharpCode.Data.SQLServer</RootNamespace>
+    <AssemblyName>ICSharpCode.Data.SQLServer</AssemblyName>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ICSharpCode.Data.Core.UI\ICSharpCode.Data.Core.UI.csproj" />
+    <ProjectReference Include="..\ICSharpCode.Data.Core\ICSharpCode.Data.Core.csproj" />
+  </ItemGroup>
+</Project>
