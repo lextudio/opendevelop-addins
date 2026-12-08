@@ -7,7 +7,7 @@ HexEditor|src/AddIns/DisplayBindings/HexEditor/Project/HexEditor.csproj|src/AddI
 ResourceEditor|src/AddIns/DisplayBindings/ResourceEditor/Project/ResourceEditor.csproj|src/AddIns/DisplayBindings/ResourceEditor/Project/ResourceEditor.addin|linux|
 SourceAnalysis|src/AddIns/Analysis/SourceAnalysis/SourceAnalysis.csproj|src/AddIns/Analysis/SourceAnalysis/SourceAnalysis.addin|linux|
 AddinScout|src/AddIns/Misc/AddinScout/Project/AddinScout.csproj|-|linux|
-CppBinding|src/AddIns/BackendBindings/CppBinding/CppBinding/CppBinding.csproj|src/AddIns/BackendBindings/CppBinding/CppBinding/CppBinding.addin|linux|
+CppBinding|src/AddIns/BackendBindings/CppBinding/CppBinding/CppBinding.csproj|-|linux|
 FiletypeRegisterer|src/AddIns/Misc/FiletypeRegisterer/Project/FiletypeRegisterer.csproj|src/AddIns/Misc/FiletypeRegisterer/Project/FiletypeRegisterer.addin|linux|
 Reporting|src/AddIns/Misc/Reporting/ICSharpCode.Reporting.Addin/ICSharpCode.Reporting.Addin.csproj|src/AddIns/Misc/Reporting/ICSharpCode.Reporting.Addin/ICSharpCode.Reporting.addin|linux|
 WorkflowDesigner|workflow-designer/WorkflowDesigner.Release/WorkflowDesigner.Release.csproj|workflow-designer/WorkflowDesigner/WorkflowDesigner.addin|linux|

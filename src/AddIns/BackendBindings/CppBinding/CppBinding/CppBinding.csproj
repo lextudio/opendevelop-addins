@@ -1,11 +1,13 @@
 <Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
   <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <EnableDefaultItems>false</EnableDefaultItems>
     <Deterministic>false</Deterministic>
     <RootNamespace>ICSharpCode.CppBinding</RootNamespace>
     <AssemblyName>CppBinding</AssemblyName>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Project\MultiDictionary.cs" />
@@ -25,7 +27,7 @@
     <Compile Include="Project\ResourceScript.cs" />
     <Compile Include="Project\SpecifyCliRuntimeLibraryCommand.cs" />
     <Compile Include="Project\CppProject.cs" />
-    <None Include="CppBinding.addin" />
+    <Compile Include="CppBindingExtension.cs" />
     <Compile Include="Configuration\AssemblyInfo.cs" />
     <Compile Include="CppProjectBinding.cs" />
     <EmbeddedResource Include="Templates\ConsoleProject.xpt" />
