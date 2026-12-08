@@ -1,0 +1,11 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <!-- Where the WinUI/Uno designer's separate processes and payloads are deployed: the add-in project's own output
+       folder, so PackOdAddin zips them with the add-in. Each child project's deploy target writes below it
+       (UnoHost/, SurfaceHost/, MicrosoftHost/, LanguageServices/, HotReload/winui/); the add-in project builds those
+       children after itself (BuildWinUIXamlDesignerChildren). -->
+  <PropertyGroup>
+    <WinUIXamlDesignerDeployDir Condition="'$(WinUIXamlDesignerDeployDir)' == ''">$(MSBuildThisFileDirectory)WinUIXamlDesigner.AddIn/bin/$(Configuration)/</WinUIXamlDesignerDeployDir>
+    <WinUIXamlDesignerDeployDir>$([MSBuild]::NormalizeDirectory('$(WinUIXamlDesignerDeployDir)'))</WinUIXamlDesignerDeployDir>
+  </PropertyGroup>
+</Project>

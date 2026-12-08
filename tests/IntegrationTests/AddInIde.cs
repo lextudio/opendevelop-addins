@@ -52,12 +52,16 @@ public sealed class AddInIde : IAsyncDisposable
         return File.Exists(path) ? path : throw new FileNotFoundException($"{path} not found; run ./pack.sh {package} first (or set ODADDIN_DIR).");
     }
 
-    public static async Task<AddInIde> StartAsync(string package)
+    /// <param name="configDirectory">An existing configuration directory to start with (for example one holding stored
+    /// properties); a fresh one when null. It is the caller's to delete.</param>
+    /// <param name="environment">Extra environment variables for the IDE process; a null value removes the variable.</param>
+    public static async Task<AddInIde> StartAsync(string package, string? configDirectory = null,
+        IReadOnlyDictionary<string, string?>? environment = null)
     {
         string app = ApplicationPath();
         if (!File.Exists(app)) throw new FileNotFoundException("OpenDevelop is not installed at " + app + " (set OPENDEVELOP_APP_PATH).");
         string work = Path.Combine(Path.GetTempPath(), "od-addin-it-" + Guid.NewGuid().ToString("N"));
-        string addinDir = Path.Combine(work, "addin"), config = Path.Combine(work, "config");
+        string addinDir = Path.Combine(work, "addin"), config = configDirectory ?? Path.Combine(work, "config");
         Directory.CreateDirectory(config);
         ZipFile.ExtractToDirectory(PackagePath(package), addinDir);
 
@@ -75,6 +79,11 @@ public sealed class AddInIde : IAsyncDisposable
         psi.Environment["OD_TEST_MODE"] = "1";
         psi.Environment["LANG"] = "en_US.UTF-8";
         psi.Environment["LC_ALL"] = "en_US.UTF-8";
+        foreach (var (name, value) in environment ?? new Dictionary<string, string?>())
+        {
+            if (value == null) psi.Environment.Remove(name);
+            else psi.Environment[name] = value;
+        }
 
         var proc = Process.Start(psi) ?? throw new InvalidOperationException("Could not start " + app);
         var ide = new AddInIde(proc, port, work) { AddInDirectory = addinDir };

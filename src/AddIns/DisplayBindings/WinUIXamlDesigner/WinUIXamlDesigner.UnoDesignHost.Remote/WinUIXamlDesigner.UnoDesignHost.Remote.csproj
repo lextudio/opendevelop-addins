@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>WinUIXamlDesigner.UnoDesignHost.Remote</AssemblyName>
+    <RootNamespace>ICSharpCode.WinUIXamlDesigner.UnoDesignHost</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Nullable>enable</Nullable>
+    <!-- A standalone test client, not an add-in: the Addin SDK supplies only the designer protocol of the installed
+         OpenDevelop (Remote, Server, StreamJsonRpc, MessagePack). -->
+    <OpenDevelopAddinKind>OutOfProcessHost</OpenDevelopAddinKind>
+    <OpenDevelopUseDesignerProtocol>true</OpenDevelopUseDesignerProtocol>
+    <!-- The linked client also builds outside the IDE for host-RPC tests. -->
+    <DefineConstants>$(DefineConstants);DESIGNER_STANDALONE_CLIENT</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\WinUIXamlDesigner.UnoDesignHost\UnoDesignClient.cs" Link="UnoDesignClient.cs" />
+    <ProjectReference Include="..\WinUIXamlDesigner.UnoHost\WinUIXamlDesigner.UnoHost.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+</Project>

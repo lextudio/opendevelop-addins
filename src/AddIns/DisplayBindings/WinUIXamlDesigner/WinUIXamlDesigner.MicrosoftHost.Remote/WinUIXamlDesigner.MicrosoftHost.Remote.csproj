@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- Microsoft-side build of the WinUI design client. Source-links the same UnoDesignClient; the
+       ONLY difference from WinUIXamlDesigner.UnoDesignHost.Remote is that it drops that project's
+       build-only ProjectReference to the Uno host binary, which would pull Uno.Sdk into a run whose
+       whole point is that the Microsoft adaptation stands alone. The Microsoft test project
+       references the Microsoft host instead. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>WinUIXamlDesigner.MicrosoftHost.Remote</AssemblyName>
+    <RootNamespace>ICSharpCode.WinUIXamlDesigner.UnoDesignHost</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Nullable>enable</Nullable>
+    <!-- A standalone test client, not an add-in: the Addin SDK supplies only the designer protocol of the installed
+         OpenDevelop (Remote, Server, StreamJsonRpc, MessagePack). -->
+    <OpenDevelopAddinKind>OutOfProcessHost</OpenDevelopAddinKind>
+    <OpenDevelopUseDesignerProtocol>true</OpenDevelopUseDesignerProtocol>
+    <DefineConstants>$(DefineConstants);DESIGNER_STANDALONE_CLIENT</DefineConstants>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\WinUIXamlDesigner.UnoDesignHost\UnoDesignClient.cs" Link="UnoDesignClient.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- This assembly is intentionally a simulated user DLL. Its Uno converter is loaded by the
+         separately launched Uno design host, not by this test process. -->
+    <NoWarn>$(NoWarn);UNOB0025</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\WinUIXamlDesigner.UnoHost\XamlPositionMapper.cs" Link="XamlPositionMapper.cs" />
+    <Compile Include="..\WinUIXamlDesigner.UnoHost\CompileTimeBindingStripper.cs" Link="CompileTimeBindingStripper.cs" />
+	<Compile Include="..\WinUIXamlDesigner.UnoHost\TemplateXBindPlan.cs" Link="TemplateXBindPlan.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <!-- The designer protocol of the installed OpenDevelop, as the hosts under test get it from the Addin SDK. Not through
+         the SDK here: it gives an OutOfProcessHost no apphost, which an xUnit v3 project needs. -->
+    <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)DesignerProtocol/net11.0/ICSharpCode.Designer.Remote.dll" />
+    <Reference Include="ICSharpCode.Designer.Server" HintPath="$(OpenDevelopHostBin)DesignerProtocol/net11.0/ICSharpCode.Designer.Server.dll" />
+    <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
+    <PackageReference Include="MessagePack" Version="3.1.12" />
+    <ProjectReference Include="..\WinUIXamlDesigner.UnoDesignHost.Remote\WinUIXamlDesigner.UnoDesignHost.Remote.csproj" />
+    <ProjectReference Include="..\WinUIXamlDesigner.UnoHost\WinUIXamlDesigner.UnoHost.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<!-- The fixture types are loaded by the child as the user's last-built assembly, so this is a
+	     compile-time reference for a real IValueConverter, not an alternative renderer. -->
+	<PackageReference Include="Uno.WinUI" Version="7.0.65" />
+  </ItemGroup>
+</Project>

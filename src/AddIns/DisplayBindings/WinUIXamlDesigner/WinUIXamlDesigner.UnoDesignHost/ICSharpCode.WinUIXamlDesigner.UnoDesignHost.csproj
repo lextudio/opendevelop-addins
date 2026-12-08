@@ -1,0 +1,40 @@
+<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- The in-process runtime-host bootstraps of the WinUI/Uno designer (Uno, Microsoft WinUI and Surface), loaded by
+       ICSharpCode.WinUIXamlDesigner from its own folder. It compiles against that add-in's assembly, which
+       BuildWinUIXamlDesignerChildren passes in as WinUIXamlDesignerAddInAssembly after building it; built on its own it
+       takes the add-in project's default output. -->
+  <PropertyGroup>
+    <!-- The sources annotate nullability with '?' throughout; the annotation context must be
+         enabled for those annotations to be legal, without turning the warning context on for
+         legacy files that were never audited. -->
+    <Nullable>annotations</Nullable>
+    <OpenDevelopAddinKind>InProcessDependency</OpenDevelopAddinKind>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>ICSharpCode.WinUIXamlDesigner.UnoDesignHost</AssemblyName>
+    <RootNamespace>ICSharpCode.WinUIXamlDesigner.UnoDesignHost</RootNamespace>
+    <OutputPath>$(WinUIXamlDesignerDeployDir)</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <WinUIXamlDesignerAddInAssembly Condition="'$(WinUIXamlDesignerAddInAssembly)' == ''">$(WinUIXamlDesignerDeployDir)ICSharpCode.WinUIXamlDesigner.dll</WinUIXamlDesignerAddInAssembly>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <OpenDevelopAddInReference Include="ICSharpCode.DesignerCanvas/ICSharpCode.DesignerCanvas.dll" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Remote" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Presentation" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Shell" />
+    <OpenDevelopHostReference Include="ICSharpCode.LanguageServices.Contracts" />
+    <OpenDevelopHostReference Include="Xceed.Wpf.Toolkit" />
+    <OpenDevelopHostReference Include="StreamJsonRpc" />
+    <OpenDevelopHostReference Include="MessagePack" />
+    <OpenDevelopHostReference Include="MessagePack.Annotations" />
+    <Reference Include="ICSharpCode.WinUIXamlDesigner" HintPath="$(WinUIXamlDesignerAddInAssembly)" Private="false" />
+    <!-- Framework-neutral client for the upstream WinUI Surface (provisioner runner, launch rules); used only by
+         SurfaceDesignRuntimeHostBootstrap. Its assembly is deployed beside this one. -->
+    <ProjectReference Include="..\WinUIXamlDesigner.SurfaceHost\WinUIXamlDesigner.SurfaceHost.csproj" />
+  </ItemGroup>
+  <Target Name="CheckWinUIXamlDesignerAddInAssembly" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(WinUIXamlDesignerAddInAssembly)')"
+           Text="'$(WinUIXamlDesignerAddInAssembly)' does not exist: build WinUIXamlDesigner.AddIn, which builds this project after itself." />
+  </Target>
+</Project>

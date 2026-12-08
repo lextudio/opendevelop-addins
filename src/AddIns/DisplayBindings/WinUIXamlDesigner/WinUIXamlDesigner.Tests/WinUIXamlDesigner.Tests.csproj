@@ -1,0 +1,53 @@
+<Project Sdk="LibreWPF.Sdk">
+  <!-- In-process unit tests of the WinUI/Uno designer add-in (formerly part of OpenDevelop.Base.Tests): source edits,
+       runtime selection, property-pad depth, the Hot Reload adapter and, on Windows, the WinUI Hot Reload end-to-end
+       run. They compile against the add-in and the installed OpenDevelop's assemblies, and resolve those at run time
+       from the installation (HostAssemblyResolver), so nothing of the IDE is copied here. Run with
+         OPENDEVELOP_APP_PATH=... dotnet run -project <this project> -c Release -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <AssemblyName>WinUIXamlDesigner.Tests</AssemblyName>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="Xunit.StaFact" Version="3.0.13" />
+    <!-- UseWPF leaves System.IO out of the implicit usings. -->
+    <Using Include="System.IO" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>OpenDevelopHostBin</_Parameter1>
+      <_Parameter2>$(OpenDevelopHostBin)</_Parameter2>
+    </AssemblyAttribute>
+    <!-- The add-in alone; its children (hosts, language servers) are not needed here. -->
+    <ProjectReference Include="..\WinUIXamlDesigner.AddIn\ICSharpCode.WinUIXamlDesigner.csproj" AdditionalProperties="BuildWinUIXamlDesignerChildren=false" />
+    <Reference Include="ICSharpCode.Core" HintPath="$(OpenDevelopHostBin)ICSharpCode.Core.dll" Private="false" />
+    <Reference Include="ICSharpCode.SharpDevelop" HintPath="$(OpenDevelopHostBin)ICSharpCode.SharpDevelop.dll" Private="false" />
+    <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" Private="false" />
+    <Reference Include="ICSharpCode.Designer.Shell" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Shell.dll" Private="false" />
+  </ItemGroup>
+  <!-- WinUI Hot Reload: the agent (which also builds its native TAP for x86/x64/ARM64 through Visual Studio's MSBuild)
+       and the fixture application for x64, x86 and ARM64. Windows only: WinUI does not run anywhere else, and
+       WinUIHotReloadEndToEndTests skips there. -->
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <_WinUIHotReloadFixtureArch Include="x64" Rid="win-x64" />
+    <_WinUIHotReloadFixtureArch Include="x86" Rid="win-x86" />
+    <_WinUIHotReloadFixtureArch Include="ARM64" Rid="win-arm64" />
+  </ItemGroup>
+  <Target Name="BuildWinUIHotReloadForTests" BeforeTargets="Build" Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <PropertyGroup>
+      <_WinUIHotReloadFixtureProject>$(MSBuildThisFileDirectory)../../../../../tests/fixtures/WinUIHotReloadFixture/WinUIHotReloadFixture.csproj</_WinUIHotReloadFixtureProject>
+    </PropertyGroup>
+    <MSBuild Projects="../WinUIHotReload.Agent/WinUIHotReload.Agent.csproj" Targets="Restore" Properties="Configuration=$(Configuration);_RestoreOnly=true" />
+    <MSBuild Projects="../WinUIHotReload.Agent/WinUIHotReload.Agent.csproj" Targets="Build" Properties="Configuration=$(Configuration)" />
+    <MSBuild Projects="$(_WinUIHotReloadFixtureProject)" Targets="Restore"
+             Properties="Configuration=$(Configuration);RestoreIgnoreFailedSources=true;_RestoreOnly=true" />
+    <MSBuild Projects="$(_WinUIHotReloadFixtureProject)" Targets="Build"
+             Properties="Configuration=$(Configuration);Platform=%(_WinUIHotReloadFixtureArch.Identity);RuntimeIdentifier=%(_WinUIHotReloadFixtureArch.Rid)" />
+  </Target>
+</Project>

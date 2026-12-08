@@ -1,0 +1,72 @@
+﻿<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- An in-process OpenDevelop.Extensibility extension built against the installed OpenDevelop: the Addin SDK generates
+       ICSharpCode.WinUIXamlDesigner.addin from the [Contribution] classes, and the host provides the contracts, the IDE
+       assemblies and the designer protocol. Its separate processes and payloads are built after it and deployed into
+       its output folder (BuildWinUIXamlDesignerChildren), so the .odaddin carries them:
+         ICSharpCode.WinUIXamlDesigner.UnoDesignHost.dll  the runtime-host bootstraps (beside this assembly)
+         UnoHost/                                         the Uno Skia design host (desktop head)
+         SurfaceHost/                                     the Surface design child and its payload
+         LanguageServices/{WinUI,Uno}XamlLanguageServer/  the XAML language servers
+         HotReload/winui/                                 the WinUI Hot Reload agent and TAPs (Windows only)
+       The Microsoft WinUI host needs Visual Studio MSBuild and the Windows App SDK, so it is built on Windows on its own
+       (WinUIXamlDesigner.MicrosoftHost.csproj) and deploys itself to MicrosoftHost/. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <!-- The sources annotate nullability with '?' throughout; the annotation context must be
+         enabled for those annotations to be legal, without turning the warning context on for
+         legacy files that were never audited. -->
+    <Nullable>annotations</Nullable>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RootNamespace>ICSharpCode.WinUIXamlDesigner</RootNamespace>
+    <AssemblyName>ICSharpCode.WinUIXamlDesigner</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <OutputType>Library</OutputType>
+    <OpenDevelopAddinPackageName>WinUIXamlDesigner</OpenDevelopAddinPackageName>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The shared design canvas is the ICSharpCode.DesignerCanvas extension's assembly, loaded once. -->
+    <OpenDevelopAddInReference Include="ICSharpCode.DesignerCanvas/ICSharpCode.DesignerCanvas.dll" />
+    <!-- The designer protocol, shell and presentation the IDE ships at its root. -->
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Remote" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Shell" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Presentation" />
+    <OpenDevelopHostReference Include="ICSharpCode.LanguageServices.Contracts" />
+    <!-- IPropertyGridEventSource / the shared Properties pad's Xceed grid. -->
+    <OpenDevelopHostReference Include="Xceed.Wpf.Toolkit" />
+    <OpenDevelopHostReference Include="StreamJsonRpc" />
+    <OpenDevelopHostReference Include="Microsoft.CodeAnalysis" />
+    <OpenDevelopHostReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <!-- WinUIXamlCodeBehind formats the generated handlers with the IDE's Roslyn workspaces. -->
+    <OpenDevelopHostReference Include="Microsoft.CodeAnalysis.Workspaces" />
+    <OpenDevelopHostReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" ExcludeAssets="runtime" />
+    <!-- The Toolbox's standard control list and default markup, shared with the design hosts (see WinUIXamlDesignerViewContent's constructor). -->
+    <Compile Include="..\WinUIXamlDesigner.UnoHost\WinUIControlCatalog.cs" Link="WinUIControlCatalog.cs" />
+  </ItemGroup>
+
+  <!-- The children, in dependency order. Each deploys itself into WinUIXamlDesignerDeployDir (Directory.Build.props),
+       which is this project's output folder. UnoDesignHost compiles against this project's assembly, so it is built
+       here, after this project, and never referenced from it. -->
+  <ItemGroup>
+    <_WinUIXamlDesignerChild Include="..\WinUIXamlDesigner.UnoDesignHost\ICSharpCode.WinUIXamlDesigner.UnoDesignHost.csproj" />
+    <_WinUIXamlDesignerChild Include="..\WinUIXamlDesigner.UnoHost\WinUIXamlDesigner.UnoHost.csproj" />
+    <_WinUIXamlDesignerChild Include="..\WinUIXamlDesigner.SurfaceHost.Child\WinUIXamlDesigner.SurfaceHost.Child.csproj" />
+    <!-- The wrappers copy the upstream server's output, so it is built first. -->
+    <_WinUIXamlDesignerChild Include="..\..\..\..\..\externals\winappvsce\server\src\WinUiXaml.LanguageServer\WinUiXaml.LanguageServer.csproj" />
+    <_WinUIXamlDesignerChild Include="..\WinUIXamlDesigner.LanguageServer.WinUI\WinUIXamlDesigner.LanguageServer.WinUI.csproj" />
+    <_WinUIXamlDesignerChild Include="..\WinUIXamlDesigner.LanguageServer.Uno\WinUIXamlDesigner.LanguageServer.Uno.csproj" />
+    <!-- The Hot Reload agent runs inside the debuggee; its deploy target (Windows only) puts it in HotReload/winui/. -->
+    <_WinUIXamlDesignerChild Include="..\WinUIHotReload.Agent\WinUIHotReload.Agent.csproj" />
+  </ItemGroup>
+  <Target Name="BuildWinUIXamlDesignerChildren" AfterTargets="Build" BeforeTargets="PackOdAddin"
+          Condition="'$(BuildWinUIXamlDesignerChildren)' != 'false'">
+    <PropertyGroup>
+      <_WinUIXamlDesignerChildProperties>Configuration=$(Configuration);WinUIXamlDesignerDeployDir=$(TargetDir);WinUIXamlDesignerAddInAssembly=$(TargetPath);OpenDevelopDistributionBuild=$(OpenDevelopDistributionBuild)</_WinUIXamlDesignerChildProperties>
+    </PropertyGroup>
+    <!-- A restore inside a build needs its own evaluation (a fresh session id), or the build below sees the old assets. -->
+    <MSBuild Projects="@(_WinUIXamlDesignerChild)" Targets="Restore"
+             Properties="$(_WinUIXamlDesignerChildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+    <MSBuild Projects="@(_WinUIXamlDesignerChild)" Targets="Build" Properties="$(_WinUIXamlDesignerChildProperties)" />
+  </Target>
+</Project>
