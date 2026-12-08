@@ -9,8 +9,12 @@ public abstract class AddInTestBase(string package, string manifest) : IAsyncLif
     protected AddInIde Ide { get; private set; } = null!;
     protected string Package { get; } = package;
 
-    public async ValueTask InitializeAsync() => Ide = await AddInIde.StartAsync(Package);
-    public async ValueTask DisposeAsync() => await Ide.DisposeAsync();
+    public virtual async ValueTask InitializeAsync() => Ide = await StartIdeAsync();
+
+    /// <summary>Starts the IDE with the package loaded; a test class overrides it to pass a configuration directory or
+    /// environment variables of its own.</summary>
+    protected virtual Task<AddInIde> StartIdeAsync() => AddInIde.StartAsync(Package);
+    public virtual async ValueTask DisposeAsync() => await Ide.DisposeAsync();
 
     /// <summary>The add-in's manifest was read, accepted by the host and not disabled.</summary>
     [Fact]

@@ -27,3 +27,5 @@ ClassDiagram|src/AddIns/DisplayBindings/ClassDiagram/ClassDiagramAddin/ClassDiag
 ContainerManager|src/AddIns/Misc/ContainerManager/ContainerManager.csproj|-|none|
 # Icon Editor: an in-process OpenDevelop.Extensibility extension (a binary document editor for .ico/.cur).
 IconEditor|src/AddIns/DisplayBindings/IconEditor/IconEditor.csproj|-|none|
+# Profiler: an in-process OpenDevelop.Extensibility extension (EventPipe CPU and heap capture, report views).
+Profiler|src/AddIns/Analysis/Profiler/AddIn/Profiler.AddIn.csproj|-|none|

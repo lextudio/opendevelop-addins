@@ -1,0 +1,35 @@
+<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- The IDE side of the Profiler: commands, the capture window, and the WPF report views over
+       OpenDevelop.Profiler.Core. An in-process OpenDevelop.Extensibility extension (RequiresInProcessHosting) built
+       against the installed OpenDevelop: the Addin SDK generates its manifest from the [Contribution] classes and
+       the host provides the contracts and the IDE assemblies. Replaces the SharpDevelop-era add-in kept under
+       Frontend/ and Controller/ (CLR profiler hooks, x86, .NET Framework 4.5); see the OpenDevelop repository's
+       doc/technotes/profiler.md. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RootNamespace>OpenDevelop.Profiler.AddIn</RootNamespace>
+    <AssemblyName>OpenDevelop.Profiler.AddIn</AssemblyName>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <NoWarn>$(NoWarn);CA1416;WFO1000</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Core\OpenDevelop.Profiler.Core.csproj" />
+    <!-- Profile Selected Tests reads the Unit Tests pad: use the unit testing add-in's own copy of its assembly. -->
+    <OpenDevelopAddInReference Include="ICSharpCode.UnitTesting/UnitTesting.dll" />
+    <!-- BusyIndicator in the report views and the process picker. -->
+    <OpenDevelopHostReference Include="Xceed.Wpf.Toolkit" />
+    <!-- Go to Source asks the IDE's language services for a symbol's location. -->
+    <OpenDevelopHostReference Include="ICSharpCode.LanguageServices.Contracts" />
+    <!-- Narrow DevFlow probes (ProfilerDevFlowActions) for the integration tests. The host provides the assembly. -->
+    <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" ExcludeAssets="runtime" />
+    <!-- UseWPF leaves System.IO out of the implicit usings (it would clash with System.Windows.Shapes.Path); the
+         sources rely on it. -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+</Project>
