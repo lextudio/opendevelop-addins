@@ -12,17 +12,10 @@
   <ItemGroup>
     <Compile Include="Configuration\AssemblyInfo.cs" />
     <Compile Include="Src\RegisterFiletypesCommand.cs" />
-    <None Include="filetypes\cs.ico" />
-    <None Include="filetypes\cmbx.ico" />
-    <None Include="filetypes\java.ico" />
-    <None Include="filetypes\prjx.ico" />
-    <None Include="filetypes\resx.ico" />
-    <None Include="filetypes\vb.ico" />
-    <None Include="filetypes\xfrm.ico" />
-    <None Include="filetypes\xml.ico" />
     <Compile Include="Src\FiletypeAssociation.cs" />
     <Compile Include="Src\FiletypeRegistererExtension.cs" />
     <Compile Include="Src\RegisterFiletypesPanel.cs" />
-    <Content Include="filetypes\addin.ico" />
+    <!-- The icons FiletypeAssociations names under ${AddInPath:ICSharpCode.FiletypeRegisterer}/filetypes. -->
+    <Content Include="filetypes\*.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
