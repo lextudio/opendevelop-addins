@@ -1,15 +1,17 @@
 <Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
   <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <OpenDevelopAddInAttributes>copyright=prj:///doc/copyright.txt</OpenDevelopAddInAttributes>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <EnableDefaultItems>false</EnableDefaultItems>
     <RootNamespace>ICSharpCode.FiletypeRegisterer</RootNamespace>
     <AssemblyName>ICSharpCode.FiletypeRegisterer</AssemblyName>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Configuration\AssemblyInfo.cs" />
     <Compile Include="Src\RegisterFiletypesCommand.cs" />
-    <None Include="FiletypeRegisterer.addin" />
     <None Include="filetypes\cs.ico" />
     <None Include="filetypes\cmbx.ico" />
     <None Include="filetypes\java.ico" />
@@ -18,7 +20,8 @@
     <None Include="filetypes\vb.ico" />
     <None Include="filetypes\xfrm.ico" />
     <None Include="filetypes\xml.ico" />
-    <Compile Include="Src\FiletypeAssociationDoozer.cs" />
+    <Compile Include="Src\FiletypeAssociation.cs" />
+    <Compile Include="Src\FiletypeRegistererExtension.cs" />
     <Compile Include="Src\RegisterFiletypesPanel.cs" />
     <Content Include="filetypes\addin.ico" />
   </ItemGroup>

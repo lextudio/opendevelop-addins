@@ -71,7 +71,7 @@ namespace ICSharpCode.FiletypeRegisterer
 			base.LoadOptions();
 			entries.Clear();
 			list.Children.Clear();
-			foreach (FiletypeAssociation assoc in FiletypeAssociationDoozer.GetList()) {
+			foreach (FiletypeAssociation assoc in FiletypeAssociations.GetList()) {
 				var entry = new ListEntry(assoc);
 				entries.Add(entry);
 				list.Children.Add(entry.Box);

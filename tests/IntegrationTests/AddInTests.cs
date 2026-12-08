@@ -32,7 +32,7 @@ public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "Res
 public sealed class SourceAnalysisTests() : AddInTestBase("SourceAnalysis", "SourceAnalysis.addin");
 public sealed class AddinScoutTests() : AddInTestBase("AddinScout", "AddinScout.addin");
 public sealed class CppBindingTests() : AddInTestBase("CppBinding", "CppBinding.addin");
-public sealed class FiletypeRegistererTests() : AddInTestBase("FiletypeRegisterer", "FiletypeRegisterer.addin");
+public sealed class FiletypeRegistererTests() : AddInTestBase("FiletypeRegisterer", "ICSharpCode.FiletypeRegisterer.addin");
 public sealed class ReportingTests() : AddInTestBase("ICSharpCode.Reporting.Addin", "ICSharpCode.Reporting.addin");
 public sealed class WorkflowDesignerTests() : AddInTestBase("WorkflowDesigner", "WorkflowDesigner.addin");
 

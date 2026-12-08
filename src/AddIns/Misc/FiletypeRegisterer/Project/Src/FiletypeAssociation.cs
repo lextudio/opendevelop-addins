@@ -17,7 +17,6 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
-using System.Collections;
 using System.Collections.Generic;
 
 using ICSharpCode.Core;
@@ -57,47 +56,28 @@ namespace ICSharpCode.FiletypeRegisterer
 	}
 	
 	/// <summary>
-	/// Creates FiletypeAssociation instances.
+	/// The file types the Register Filetypes options panel offers to associate with the IDE.
 	/// </summary>
-	/// <attribute name="id" use="required">
-	/// The extension (without dot) to be registered.
-	/// </attribute>
-	/// <attribute name="icon" use="required">
-	/// The full path to a .ico file on the disk.
-	/// </attribute>
-	/// <attribute name="text" use="required">
-	/// The description text.
-	/// </attribute>
-	/// <returns>
-	/// A FiletypeAssociation describing the specified values.
-	/// </returns>
-	public class FiletypeAssociationDoozer : IDoozer
+	public static class FiletypeAssociations
 	{
+		static FiletypeAssociation Create(string extension, string icon, string text)
+			=> new FiletypeAssociation(extension,
+			                               StringParser.Parse("${AddInPath:ICSharpCode.FiletypeRegisterer}/filetypes/" + icon),
+			                               StringParser.Parse(text));
+		
 		public static List<FiletypeAssociation> GetList()
 		{
-			return AddInTree.BuildItems<FiletypeAssociation>("/AddIns/FileTypeRegisterer/FileTypes", null, true);
-		}
-		
-		/// <summary>
-		/// Gets if the doozer handles codon conditions on its own.
-		/// If this property return false, the item is excluded when the condition is not met.
-		/// </summary>
-		public bool HandleConditions {
-			get {
-				return false;
-			}
-		}
-		
-		/// <summary>
-		/// Creates an item with the specified sub items. And the current
-		/// Condition status for this item.
-		/// </summary>
-		public object BuildItem(BuildItemArgs args)
-		{
-			Codon codon = args.Codon;
-			return new FiletypeAssociation(codon.Id,
-			                               StringParser.Parse(codon.Properties["icon"]),
-			                               StringParser.Parse(codon.Properties["text"]));
+			return new List<FiletypeAssociation> {
+				Create("sln", "cmbx.ico", "${res:ICSharpCode.FiletypeRegisterer.SolutionFileAssozisation}"),
+				Create("csproj", "prjx.ico", "C# ${res:ICSharpCode.FiletypeRegisterer.Project}"),
+				Create("vbproj", "prjx.ico", "VB ${res:ICSharpCode.FiletypeRegisterer.Project}"),
+				Create("sdaddin", "addin.ico", "SharpDevelop ${res:AddInManager.FileAssociation}"),
+				Create("cs", "cs.ico", "${res:ICSharpCode.FiletypeRegisterer.CSharpSourceFileAssozisation}"),
+				Create("vb", "vb.ico", "${res:ICSharpCode.FiletypeRegisterer.VBNetSourceFileAssozisation}"),
+				Create("resx", "resx.ico", "${res:ICSharpCode.FiletypeRegisterer.ResXResourceFilesFileAssozisation}"),
+				Create("resources", "resx.ico", "${res:ICSharpCode.FiletypeRegisterer.BinaryResourceFilesFileAssozisation}"),
+				Create("xml", "xml.ico", "${res:ICSharpCode.FiletypeRegisterer.XmlFileAssozisation}"),
+			};
 		}
 	}
 }
