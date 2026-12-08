@@ -23,3 +23,5 @@ GtkDesigner|src/AddIns/DisplayBindings/GtkDesigner/GtkDesigner.csproj|-|none|
 WinUIXamlDesigner|src/AddIns/DisplayBindings/WinUIXamlDesigner/WinUIXamlDesigner.AddIn/ICSharpCode.WinUIXamlDesigner.csproj|-|none|
 # Class Diagram: an OpenDevelop.Extensibility extension like CodeCoverage (Roslyn model, MSAGL layout).
 ClassDiagram|src/AddIns/DisplayBindings/ClassDiagram/ClassDiagramAddin/ClassDiagramAddin.csproj|-|none|
+# Icon Editor: an in-process OpenDevelop.Extensibility extension (a binary document editor for .ico/.cur).
+IconEditor|src/AddIns/DisplayBindings/IconEditor/IconEditor.csproj|-|none|

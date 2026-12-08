@@ -1,0 +1,15 @@
+﻿<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- An in-process OpenDevelop.Extensibility extension (RequiresInProcessHosting) built against the installed OpenDevelop:
+       the Addin SDK generates ICSharpCode.IconEditor.addin from the [Contribution] classes, and the host provides the
+       contracts and the IDE assemblies. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RootNamespace>ICSharpCode.IconEditor</RootNamespace>
+    <AssemblyName>ICSharpCode.IconEditor</AssemblyName>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CA1416;WFO1000</NoWarn>
+  </PropertyGroup>
+</Project>
