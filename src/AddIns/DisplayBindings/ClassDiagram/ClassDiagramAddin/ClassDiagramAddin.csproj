@@ -1,0 +1,31 @@
+﻿<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- An in-process OpenDevelop.Extensibility extension built against the installed OpenDevelop: the Addin SDK generates
+       ClassDiagramAddin.addin from the [Contribution] classes, and the host provides the contracts and the IDE assemblies.
+       The Roslyn model and the MSAGL layout (ClassDiagramDocument, MsaglClassDiagramLayoutEngine) used to be a separate
+       ClassDiagram.Core library so OpenDevelop's tests could link them; they are compiled in here now. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RootNamespace>ICSharpCode.ClassDiagram</RootNamespace>
+    <!-- The editor's XAML names this assembly (clr-namespace:ICSharpCode.ClassDiagram;assembly=ClassDiagramAddin). -->
+    <AssemblyName>ClassDiagramAddin</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Roslyn parses the diagram's sources; the IDE already ships it. -->
+    <OpenDevelopHostReference Include="Microsoft.CodeAnalysis" />
+    <OpenDevelopHostReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <!-- The layered layout and orthogonal edge routing; ships inside the add-in. -->
+    <PackageReference Include="Microsoft.Msagl" Version="1.1.6" />
+    <!-- The od.class-diagram-* actions the integration tests drive (ClassDiagramDevFlowActions.cs). The host provides
+         the assembly at run time. -->
+    <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Configuration\AssemblyInfo.cs" />
+    <Compile Include="Src\*.cs" />
+  </ItemGroup>
+</Project>

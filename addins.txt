@@ -21,3 +21,5 @@ GtkDesigner|src/AddIns/DisplayBindings/GtkDesigner/GtkDesigner.csproj|-|none|
 # WinUI and Uno XAML designer: the same OpenDevelop.Extensibility requirement as CodeCoverage, plus the designer protocol
 # (DesignerProtocol/) of an OpenDevelop that ships it. The Microsoft WinUI host is built separately on Windows.
 WinUIXamlDesigner|src/AddIns/DisplayBindings/WinUIXamlDesigner/WinUIXamlDesigner.AddIn/ICSharpCode.WinUIXamlDesigner.csproj|-|none|
+# Class Diagram: an OpenDevelop.Extensibility extension like CodeCoverage (Roslyn model, MSAGL layout).
+ClassDiagram|src/AddIns/DisplayBindings/ClassDiagram/ClassDiagramAddin/ClassDiagramAddin.csproj|-|none|
