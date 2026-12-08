@@ -36,8 +36,8 @@ and released together as `.odaddin` packages.
   OpenDevelop release the job builds against (`OPENDEVELOP_TAG`) ships that API.
 
 Archived, not built or packed (kept with their SharpDevelop history in `src/AddIns/`): CodeAnalysis,
-MachineSpecifications, AspNet.Mvc, Scripting, WixBinding, HelpViewer, UsageDataCollector, and Reporting's old
-`ICSharpCode.Reporting/Test` and `Packages`.
+MachineSpecifications, AspNet.Mvc, WixBinding, HelpViewer, UsageDataCollector, and Reporting's old
+`ICSharpCode.Reporting/Test` and `Packages`. (Scripting stays in OpenDevelop, where PackageManagement builds on it.)
 
 ### Where the sources are
 
