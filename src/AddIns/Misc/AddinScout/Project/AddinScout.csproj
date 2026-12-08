@@ -1,10 +1,13 @@
 <Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
   <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <OpenDevelopAddInAttributes>copyright=prj:///doc/copyright.txt</OpenDevelopAddInAttributes>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <EnableDefaultItems>false</EnableDefaultItems>
     <RootNamespace>AddInScout</RootNamespace>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
     <AssemblyName>AddinScout</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
@@ -13,8 +16,8 @@
     <Compile Include="Src\Gui\CodonListPanel.cs" />
     <Compile Include="Src\Gui\TreeTreeView.cs" />
     <Compile Include="Src\AddInScoutCommand.cs" />
+    <Compile Include="Src\AddInScoutExtension.cs" />
     <Compile Include="Src\AddInScoutViewContent.cs" />
     <Compile Include="Src\AssemblyInfo.cs" />
-    <None Include="AddInScout.addin" />
   </ItemGroup>
 </Project>
