@@ -31,6 +31,9 @@ public sealed class AddInIde : IAsyncDisposable
     /// <summary>Directory the package was unpacked to (what -addindir: points at).</summary>
     public string AddInDirectory { get; private init; } = "";
 
+    /// <summary>The IDE's configuration directory (what -configdir: points at).</summary>
+    public string ConfigDirectory { get; private init; } = "";
+
     public static string ApplicationPath()
     {
         string? env = Environment.GetEnvironmentVariable("OPENDEVELOP_APP_PATH");
@@ -86,7 +89,7 @@ public sealed class AddInIde : IAsyncDisposable
         }
 
         var proc = Process.Start(psi) ?? throw new InvalidOperationException("Could not start " + app);
-        var ide = new AddInIde(proc, port, work) { AddInDirectory = addinDir };
+        var ide = new AddInIde(proc, port, work) { AddInDirectory = addinDir, ConfigDirectory = config };
         proc.OutputDataReceived += (_, e) => ide.Append(e.Data);
         proc.ErrorDataReceived += (_, e) => ide.Append(e.Data);
         proc.BeginOutputReadLine();

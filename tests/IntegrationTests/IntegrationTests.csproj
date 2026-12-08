@@ -14,4 +14,29 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="3.2.1" />
   </ItemGroup>
+  <!-- Fixture apps the Profiler journeys start and profile, or whose built output they run, (ProfilerTests locates their built output under
+       tests/fixtures/<name>/bin). They are standalone projects outside any solution, so they are restored in their own
+       MSBuild invocation first; Build alone would fail with NETSDK1004. -->
+  <ItemGroup>
+    <!-- A process with a known hot method and a known number of live objects. -->
+    <_FixtureProject Include="../fixtures/ProfilerFixture/ProfilerFixture.csproj" />
+    <!-- An ASP.NET Core service under request load. -->
+    <_FixtureProject Include="../fixtures/ProfilerWebFixture/ProfilerWebFixture.csproj" />
+    <!-- Profile Selected Tests runs this test project's built test assembly under the profiler. -->
+    <_FixtureProject Include="../fixtures/SampleTestProject/SampleTestProject.csproj" />
+  </ItemGroup>
+  <!-- A WPF application with a busy UI thread; Microsoft WPF needs the Windows Desktop runtime. -->
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <_FixtureProject Include="../fixtures/ProfilerWpfFixture/ProfilerWpfFixture.csproj" />
+  </ItemGroup>
+  <!-- Debug, whatever this project's configuration: the IDE runs a test project's Debug output. The Build call carries a
+       property of its own so MSBuild evaluates the projects again after the restore; with the Restore call's global
+       properties it would reuse the pre-restore evaluation, without the packages' build props (xunit.v3's generated
+       entry point, CS5001). -->
+  <Target Name="BuildFixturesForIntegrationTests" BeforeTargets="Build">
+    <MSBuild Projects="@(_FixtureProject)" Targets="Restore" BuildInParallel="true"
+             Properties="Configuration=Debug;RestoreIgnoreFailedSources=true" />
+    <MSBuild Projects="@(_FixtureProject)" Targets="Build" BuildInParallel="true"
+             Properties="Configuration=Debug;_FixtureBuildAfterRestore=true" />
+  </Target>
 </Project>

@@ -23,3 +23,5 @@ GtkDesigner|src/AddIns/DisplayBindings/GtkDesigner/GtkDesigner.csproj|-|none|
 WinUIXamlDesigner|src/AddIns/DisplayBindings/WinUIXamlDesigner/WinUIXamlDesigner.AddIn/ICSharpCode.WinUIXamlDesigner.csproj|-|none|
 # Class Diagram: an OpenDevelop.Extensibility extension like CodeCoverage (Roslyn model, MSAGL layout).
 ClassDiagram|src/AddIns/DisplayBindings/ClassDiagram/ClassDiagramAddin/ClassDiagramAddin.csproj|-|none|
+# Profiler: an in-process OpenDevelop.Extensibility extension (EventPipe CPU and heap capture, report views).
+Profiler|src/AddIns/Analysis/Profiler/AddIn/Profiler.AddIn.csproj|-|none|

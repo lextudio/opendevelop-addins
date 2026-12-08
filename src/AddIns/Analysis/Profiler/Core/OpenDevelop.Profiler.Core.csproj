@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Profiler data layer: EventPipe collection (DiagnosticsClient), .nettrace parsing (TraceEvent)
+       and the aggregation behind every report view. Deliberately has no WPF/IDE dependency so it is
+       unit-testable and shared by every platform build. See the OpenDevelop repository's doc/technotes/profiler.md. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>OpenDevelop.Profiler</RootNamespace>
+    <AssemblyName>OpenDevelop.Profiler.Core</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <!-- This repository turns GenerateAssemblyInfo off for its ported add-ins; Core has no AssemblyInfo.cs of its
+         own and needs the generated InternalsVisibleTo below for its unit tests. -->
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OpenDevelop.Profiler.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Diagnostics.NETCore.Client" Version="0.2.661903" />
+    <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="3.1.512801" />
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.1.21" />
+  </ItemGroup>
+</Project>
