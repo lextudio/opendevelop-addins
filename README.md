@@ -3,16 +3,53 @@
 Add-ins that ship outside the OpenDevelop core package, built against an **installed OpenDevelop** (the v1 host API)
 and released together as `.odaddin` packages.
 
-| Add-in | Source |
+## Add-ins
+
+| Add-in | What it does | Platform | Status |
+|---|---|---|---|
+| HexEditor | Hex view and editor for binary files | All | ✅ Released |
+| ResourceEditor | Editor for `.resx` / `.resources` files | All | ✅ Released |
+| SourceAnalysis | StyleCop code analysis integration | All | ✅ Released |
+| AddinScout | Browses the loaded add-in tree | All | ✅ Released |
+| CppBinding | C++ project support | Windows | ✅ Released |
+| FiletypeRegisterer | Registers OpenDevelop file type associations and icons | All | ✅ Released |
+| Reporting | Report designer | All | ✅ Released |
+| Workflow Designer | Visual designer for Windows Workflow Foundation (CoreWF) activities | All | ✅ Released |
+| MewUI Designer | Visual C# designer for Aprillz.MewUI applications | All | ✅ Released |
+| Stride Game Studio | Hosts the Stride asset and scene editors | Windows (packed on Windows) | ✅ Released |
+| MAUI Designer | Visual designer for .NET MAUI XAML | All | ⚠️ Not released; loads, but no design surface yet ([why](#maui-designer-what-the-package-lacks)) |
+| CodeCoverage | Code coverage results and highlighting | All | 🧪 Not released yet |
+| GtkDesigner | GTK 4 UI designer (needs GTK 4 and libadwaita) | All | 🧪 Not released yet |
+| WinUIXamlDesigner | WinUI / Uno XAML designer | All (Microsoft WinUI host: Windows) | 🧪 Not released yet |
+| ClassDiagram | Class diagrams from the Roslyn model | All | 🧪 Not released yet |
+| ContainerManager | Manages containers | All | 🧪 Not released yet |
+| IconEditor | Editor for `.ico` / `.cur` files | All | 🧪 Not released yet |
+| Profiler | EventPipe CPU and heap profiling with report views | All | 🧪 Not released yet |
+| CodeQuality | Assembly dependency matrix | All | 🧪 Not released yet |
+| Chat | Runs coding-agent CLIs inside the IDE | All | 🧪 Not released yet |
+| RegExpTk | Regular expression toolkit | All | 🧪 Not released yet |
+| Data | Database explorer (SQL Server) | All | 🧪 Not released yet |
+
+- ✅ **Released**: attached to every GitHub release.
+- ⚠️ **Partial**: builds and packs locally, not attached to releases; a known part is missing.
+- 🧪 **Not released yet**: builds and packs locally; built on `OpenDevelop.Extensibility`, so it is released once the
+  OpenDevelop release the job builds against (`OPENDEVELOP_TAG`) ships that API.
+
+Archived, not built or packed (kept with their SharpDevelop history in `src/AddIns/`): CodeAnalysis,
+MachineSpecifications, AspNet.Mvc, Scripting, WixBinding, HelpViewer, UsageDataCollector, and Reporting's old
+`ICSharpCode.Reporting/Test` and `Packages`.
+
+### Where the sources are
+
+| Add-ins | Source |
 |---|---|
-| HexEditor, ResourceEditor, SourceAnalysis, AddinScout, CppBinding, FiletypeRegisterer, Reporting, CodeCoverage, GtkDesigner, WinUIXamlDesigner, ClassDiagram, ContainerManager, IconEditor, Profiler, CodeQuality, Chat, RegExpTk | `src/AddIns/` |
-| Legacy SharpDevelop add-ins, kept with their history but not built or packed: CodeAnalysis, MachineSpecifications, AspNet.Mvc, Scripting, WixBinding, HelpViewer, UsageDataCollector, and Reporting's old `ICSharpCode.Reporting/Test` and `Packages` | `src/AddIns/` (not in `addins.txt`) |
+| Everything not listed below | `src/AddIns/` |
 | Workflow Designer | `workflow-designer/` (needs the `externals/CoreWF` submodule) |
 | MewUI Designer | `mewui-designer/` |
-| MAUI Designer | `maui-designer/` (packed without its design hosts and language server, see below) |
+| MAUI Designer | `maui-designer/` (packed without its design hosts and language server) |
 | Stride Game Studio | `stride-game-studio/` (needs the `externals/stride` submodule; about 77 MB packed, the build takes 10 minutes) |
 
-`addins.txt` lists what is packed and released (name, project, manifest). `VERSION` is the one version of every add-in; `pack.sh` stamps it into each manifest, and a release tag `vX.Y.Z` overrides it.
+`addins.txt` is the source of truth for what is packed and which release runner packs it (`none`: local only); keep this table in step with it. `VERSION` is the one version of every add-in; `pack.sh` stamps it into each manifest, and a release tag `vX.Y.Z` overrides it.
 
 ## Build and pack
 
