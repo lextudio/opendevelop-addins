@@ -6,7 +6,6 @@
 	<Manifest>
 		<Identity name="ICSharpCode.Reporting.Addin" version="0.1.0" />
 		<Dependency addin="SharpDevelop" version="5.9" />
-		<Dependency addin="ICSharpCode.Data.Addin" requirePreload="true" />
 	</Manifest>
 	
 	<Runtime>
