@@ -8,7 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Resources\Settings.SourceAnalysis" />
-    <None Include="SharpDevelop.SourceAnalysis.targets" />
+    <!-- Imported into every build through the manifest's AdditionalTargetFiles entry (${AddInPath:ICSharpCode.SourceAnalysis}/...). -->
+    <Content Include="SharpDevelop.SourceAnalysis.targets" CopyToOutputDirectory="PreserveNewest" />
     <None Include="SourceAnalysis.addin" />
     <Compile Include="Configuration\AssemblyInfo.cs" />
     <Compile Include="Src\AnalysisIdeOptionsPanel.xaml.cs">
