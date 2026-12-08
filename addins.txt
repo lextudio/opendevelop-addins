@@ -4,7 +4,7 @@
 #   runner: the release job that packs it - linux, windows, or none (built locally only, not released).
 #   extra build arguments: passed to dotnet build after the common ones, separated by spaces.
 HexEditor|src/AddIns/DisplayBindings/HexEditor/Project/HexEditor.csproj|-|linux|
-ResourceEditor|src/AddIns/DisplayBindings/ResourceEditor/Project/ResourceEditor.csproj|src/AddIns/DisplayBindings/ResourceEditor/Project/ResourceEditor.addin|linux|
+ResourceEditor|src/AddIns/DisplayBindings/ResourceEditor/Project/ResourceEditor.csproj|-|linux|
 SourceAnalysis|src/AddIns/Analysis/SourceAnalysis/SourceAnalysis.csproj|src/AddIns/Analysis/SourceAnalysis/SourceAnalysis.addin|linux|
 AddinScout|src/AddIns/Misc/AddinScout/Project/AddinScout.csproj|-|linux|
 CppBinding|src/AddIns/BackendBindings/CppBinding/CppBinding/CppBinding.csproj|-|linux|

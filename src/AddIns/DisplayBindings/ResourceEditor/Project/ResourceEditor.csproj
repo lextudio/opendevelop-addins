@@ -1,9 +1,12 @@
 <Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
   <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <OpenDevelopAddInAttributes>copyright=prj:///doc/copyright.txt</OpenDevelopAddInAttributes>
     <TargetFramework>net11.0-windows</TargetFramework>
     <RootNamespace>ResourceEditor</RootNamespace>
     <AssemblyName>ResourceEditor</AssemblyName>
     <UseWPF>true</UseWPF>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
     <!-- Migrated from legacy binary-typed (System.Drawing.Bitmap/Icon, System.Windows.Forms.Cursor)
          resource previews to a text/value grid model (name/type/value/comment) - OpenDevelop is
          WPF-only (no WinForms/LibreWinForms), so there is no cross-platform way to keep rendering
@@ -11,11 +14,9 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Depends on ICSharpCode.NRefactory.TypeSystem (removed elsewhere in this codebase already)
-         and System.Resources.Tools.StronglyTypedResourceBuilder; not ported (see ResourceEditor.addin). -->
+         and System.Resources.Tools.StronglyTypedResourceBuilder; not ported: porting it to the current
+         ICompilation-based type system is a separate task. -->
     <Compile Remove="Src\ResourceCodeGeneratorTool.cs" />
-    <None Include="ResourceEditor.addin" />
-  </ItemGroup>
-  <ItemGroup>
   </ItemGroup>
   <ItemGroup>
     <Reference Include="LeXtudio.OpenDevelop.ResourceFiles" HintPath="$(OpenDevelopHostBin)LeXtudio.OpenDevelop.ResourceFiles.dll" Private="false" />

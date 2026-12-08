@@ -20,8 +20,7 @@ public sealed class HexEditorTests() : AddInTestBase("HexEditor", "HexEditor.add
 }
 public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "ResourceEditor.addin")
 {
-    [Fact]
-    public async Task ResxFile_OpensInTheResourceEditor()
+    static async Task<string> WriteResxAsync()
     {
         string file = Path.Combine(Path.GetTempPath(), "od-it-" + Guid.NewGuid().ToString("N") + ".resx");
         await File.WriteAllTextAsync(file, """
@@ -34,11 +33,37 @@ public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "Res
               <data name="Greeting" xml:space="preserve"><value>Hello</value></data>
             </root>
             """);
+        return file;
+    }
+
+    [Fact]
+    public async Task ResxFile_OpensInTheResourceEditor()
+    {
+        string file = await WriteResxAsync();
         try
         {
             var view = await OpenAsync(file);
             Assert.Equal(file, view.GetProperty("fileName").GetString());
             Assert.Contains("Resource", view.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+        finally { File.Delete(file); }
+    }
+
+    /// <summary>The resource list's context menu, from the generated manifest, builds with every command resolved.</summary>
+    [Fact]
+    public async Task ResourceListContextMenu_Builds()
+    {
+        // Its commands work on the active resource editor, so the menu is built with one open.
+        string file = await WriteResxAsync();
+        try
+        {
+            await OpenAsync(file);
+            var menu = await Ide.InvokeAsync("od.menu.describe-path", "/OpenDevelop/Extensibility/ContextMenus/ResourceEditor.ResourceList");
+            Assert.True(menu.GetProperty("success").GetBoolean(), menu.ToString());
+            // Add String, Add Boolean, Add Files, -, Save As, Rename, Copy Name, Edit Comment, Delete, -, Cut, Copy, Paste, -, Select All.
+            Assert.Equal(15, menu.GetProperty("items").GetArrayLength());
+            Assert.DoesNotContain("Could not find command", Ide.Output);
+            Assert.DoesNotContain("Cannot find class", Ide.Output);
         }
         finally { File.Delete(file); }
     }

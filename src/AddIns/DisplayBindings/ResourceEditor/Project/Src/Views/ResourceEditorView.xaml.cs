@@ -74,7 +74,7 @@ namespace ResourceEditor.Views
 
 		void ListView_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
 		{
-			MenuService.ShowContextMenu(this, null, "/SharpDevelop/ResourceEditor/ResourceList/ContextMenu");
+			MenuService.ShowContextMenu(this, null, ResourceEditorExtension.ResourceListContextMenu.AddInTreePath);
 		}
 		
 		void ListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
