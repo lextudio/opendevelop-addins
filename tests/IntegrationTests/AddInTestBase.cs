@@ -8,6 +8,7 @@ public abstract class AddInTestBase(string package, string manifest) : IAsyncLif
 {
     protected AddInIde Ide { get; private set; } = null!;
     protected string Package { get; } = package;
+    protected string Manifest { get; } = manifest;
 
     public virtual async ValueTask InitializeAsync() => Ide = await StartIdeAsync();
 
@@ -18,7 +19,7 @@ public abstract class AddInTestBase(string package, string manifest) : IAsyncLif
 
     /// <summary>The add-in's manifest was read, accepted by the host and not disabled.</summary>
     [Fact]
-    public async Task AddIn_IsLoaded()
+    public virtual async Task AddIn_IsLoaded()
     {
         var entry = await Ide.FindAddInAsync(manifest);
         Assert.True(entry is not null, $"{manifest} is not among the loaded add-ins:\n{await Ide.InvokeAsync("od.addins")}\n{Ide.Output}");

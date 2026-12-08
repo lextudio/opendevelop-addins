@@ -74,7 +74,25 @@ public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "Res
 }
 public sealed class SourceAnalysisTests() : AddInTestBase("SourceAnalysis", "SourceAnalysis.addin");
 public sealed class AddinScoutTests() : AddInTestBase("AddinScout", "AddinScout.addin");
-public sealed class CppBindingTests() : AddInTestBase("CppBinding", "CppBinding.addin");
+public sealed class CppBindingTests() : AddInTestBase("CppBinding", "CppBinding.addin")
+{
+    /// <summary>The binding declares InstallationTargetOperatingSystems = Windows (its .vcxproj projects need Visual
+    /// Studio's C++ build tools): loaded there, and elsewhere listed with a load error but not loaded.</summary>
+    [Fact]
+    public override async Task AddIn_IsLoaded()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            await base.AddIn_IsLoaded();
+            return;
+        }
+        var entry = await Ide.FindAddInAsync(Manifest);
+        Assert.True(entry is not null, $"{Manifest} is not listed:\n{await Ide.InvokeAsync("od.addins")}\n{Ide.Output}");
+        Assert.False(entry.Value.GetProperty("enabled").GetBoolean(), entry.Value.ToString());
+        Assert.Equal("CustomError", entry.Value.GetProperty("action").GetString());
+        Assert.DoesNotContain("Cannot find class", Ide.Output);
+    }
+}
 public sealed class FiletypeRegistererTests() : AddInTestBase("FiletypeRegisterer", "ICSharpCode.FiletypeRegisterer.addin");
 public sealed class ReportingTests() : AddInTestBase("ICSharpCode.Reporting.Addin", "ICSharpCode.Reporting.addin");
 public sealed class WorkflowDesignerTests() : AddInTestBase("WorkflowDesigner", "WorkflowDesigner.addin");
