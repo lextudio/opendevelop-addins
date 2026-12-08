@@ -3,7 +3,21 @@ using Xunit;
 
 namespace OpenDevelopAddIns.IntegrationTests;
 
-public sealed class HexEditorTests() : AddInTestBase("HexEditor", "HexEditor.addin");
+public sealed class HexEditorTests() : AddInTestBase("HexEditor", "HexEditor.addin")
+{
+    /// <summary>The editor's context menu, from the generated manifest, builds with every command resolved.</summary>
+    [Fact]
+    public async Task EditorContextMenu_Builds()
+    {
+        var menu = await Ide.InvokeAsync("od.menu.describe-path", "/OpenDevelop/Extensibility/ContextMenus/HexEditor.Editor");
+        Assert.True(menu.GetProperty("success").GetBoolean(), menu.ToString());
+        // Cut, Copy (Copy as Binary, Copy as Hex String), Paste, Delete, -, Select All, -, Save, Save As, -, Close.
+        Assert.Equal(11, menu.GetProperty("items").GetArrayLength());
+        Assert.Contains("hex", menu.ToString(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Could not find command", Ide.Output);
+        Assert.DoesNotContain("Cannot find class", Ide.Output);
+    }
+}
 public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "ResourceEditor.addin")
 {
     [Fact]

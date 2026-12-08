@@ -120,7 +120,7 @@ namespace HexEditor.View
 
 				hexEditControl.BytesPerLine = Settings.BytesPerLine;
 				tSTBCharsPerLine.Value = hexEditControl.BytesPerLine;
-				hexEditControl.ContextMenu = MenuService.CreateContextMenu(hexEditControl, "/AddIns/HexEditor/Editor/ContextMenu");
+				hexEditControl.ContextMenu = MenuService.CreateContextMenu(hexEditControl, HexEditorExtension.EditorContextMenu.AddInTreePath);
 				tCBViewMode.SelectedIndex = (int)Settings.ViewMode;
 				hexEditControl.ViewMode = Settings.ViewMode;
 				tbSizeToFit.IsChecked = hexEditControl.FitToWindowWidth = Settings.FitToWidth;

@@ -1,9 +1,11 @@
 <Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
   <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <TargetFramework>net11.0-windows</TargetFramework>
     <RootNamespace>HexEditor</RootNamespace>
     <AssemblyName>HexEditor</AssemblyName>
     <UseWPF>true</UseWPF>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
     <!-- The dual hex/text pane rendering, caret, selection, undo/redo, hex-nibble input mode,
          and clipboard behavior of the original WinForms/GDI+ Editor control are all preserved -
          only the drawing/input APIs were translated to WPF (DrawingContext/FormattedText instead
@@ -12,9 +14,4 @@
          .xaml Page item here hit a WPF markup-compile temp-project duplicate-Compile-item error
          against this project's custom OutputPath layout. -->
   </PropertyGroup>
-  <ItemGroup>
-    <None Include="HexEditor.addin" />
-  </ItemGroup>
-  <ItemGroup>
-  </ItemGroup>
 </Project>
