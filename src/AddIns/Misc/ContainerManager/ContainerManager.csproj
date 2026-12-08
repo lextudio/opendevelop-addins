@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- Container Manager, written against OpenDevelop.Extensibility and built against the installed OpenDevelop: the
+       Addin SDK generates ContainerManager.addin from the [Contribution] classes and the host provides the contracts.
+       It runs in the add-in host process (where it starts the container CLI or loads the WSL SDK), and its window and
+       dialogs are Remote UI, so it needs no WPF. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>ICSharpCode.ContainerManager</RootNamespace>
+    <AssemblyName>ContainerManager</AssemblyName>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Only its native wslcsdk.dll is used (P/Invoke, WslcNative.cs); the managed projection targets a Windows SDK TFM this add-in does not use. -->
+    <PackageReference Include="Microsoft.WSL.Containers" Version="3.0.5" ExcludeAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(PkgMicrosoft_WSL_Containers)\runtimes\win-x64\native\wslcsdk.dll" Link="x64\wslcsdk.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('$(PkgMicrosoft_WSL_Containers)\runtimes\win-x64\native\wslcsdk.dll')" />
+    <None Include="$(PkgMicrosoft_WSL_Containers)\runtimes\win-arm64\native\wslcsdk.dll" Link="arm64\wslcsdk.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('$(PkgMicrosoft_WSL_Containers)\runtimes\win-arm64\native\wslcsdk.dll')" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Tests\**" />
+    <EmbeddedResource Remove="Tests\**" />
+    <None Remove="Tests\**" />
+    <!-- Remote UI: the XAML is sent to the IDE as text, not compiled here. -->
+    <EmbeddedResource Include="Views\*.xaml" LogicalName="ICSharpCode.ContainerManager.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

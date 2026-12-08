@@ -23,3 +23,5 @@ GtkDesigner|src/AddIns/DisplayBindings/GtkDesigner/GtkDesigner.csproj|-|none|
 WinUIXamlDesigner|src/AddIns/DisplayBindings/WinUIXamlDesigner/WinUIXamlDesigner.AddIn/ICSharpCode.WinUIXamlDesigner.csproj|-|none|
 # Class Diagram: an OpenDevelop.Extensibility extension like CodeCoverage (Roslyn model, MSAGL layout).
 ClassDiagram|src/AddIns/DisplayBindings/ClassDiagram/ClassDiagramAddin/ClassDiagramAddin.csproj|-|none|
+# Container Manager: an out-of-process OpenDevelop.Extensibility extension (Remote UI, runs in the add-in host).
+ContainerManager|src/AddIns/Misc/ContainerManager/ContainerManager.csproj|-|none|
