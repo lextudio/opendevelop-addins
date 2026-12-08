@@ -57,6 +57,6 @@ sealed class MewUIDesignerHostClient : RecoverableDesignerDocumentHostClient, ID
 	sealed class Connection : DesignerHostProcessClient
 	{
 		readonly string hostDll; public Connection(string path) => hostDll = path; public Task StartConnectionAsync(CancellationToken token) => StartAsync(token); protected override string GetChildDllPath() => hostDll;
-		public Task<DesignerSessionState> SetGridTrackUnitAsync(string documentId, long v, string gridId, bool row, int index, string unit, CancellationToken t) => InvokeAsync<DesignerSessionState>("design/set-grid-track-unit", new { sessionId = SessionId, documentId, baseVersion = v, gridId, row, index, unit }, t);
+		public Task<DesignerSessionState> SetGridTrackUnitAsync(string documentId, long v, string gridId, bool row, int index, string unit, CancellationToken t) => InvokeAsync<DesignerSessionState>("design/set-grid-track-unit", new { sessionId = SessionId, documentId, baseVersion = v, elementId = gridId, isRow = row, index, unit }, t);
 	}
 }

@@ -264,7 +264,7 @@ sealed class GtkDesignerHostClient : RecoverableDesignerDocumentHostClient, IDes
 			}
 		}
 		public Task<DesignerSessionState> RenderAsync(string documentId, long version, CancellationToken token) => InvokeAsync<DesignerSessionState>("design/render", new { sessionId = SessionId, documentId, baseVersion = version }, token);
-		public Task<DesignerSessionState> DeleteGridTrackAsync(string documentId, long v, string id, bool row, CancellationToken t) => InvokeAsync<DesignerSessionState>("design/delete-grid-track", new { sessionId = SessionId, documentId, baseVersion = v, elementId = id, row }, t);
-		public Task<DesignerSessionState> InsertGridTrackAsync(string documentId, long v, string id, bool row, CancellationToken t) => InvokeAsync<DesignerSessionState>("design/insert-grid-track", new { sessionId = SessionId, documentId, baseVersion = v, elementId = id, row }, t);
+		public Task<DesignerSessionState> DeleteGridTrackAsync(string documentId, long v, string id, bool row, CancellationToken t) => InvokeAsync<DesignerSessionState>("design/delete-grid-track", new { sessionId = SessionId, documentId, baseVersion = v, elementId = id, isRow = row }, t);
+		public Task<DesignerSessionState> InsertGridTrackAsync(string documentId, long v, string id, bool row, CancellationToken t) => InvokeAsync<DesignerSessionState>("design/insert-grid-track", new { sessionId = SessionId, documentId, baseVersion = v, elementId = id, isRow = row }, t);
 	}
 }

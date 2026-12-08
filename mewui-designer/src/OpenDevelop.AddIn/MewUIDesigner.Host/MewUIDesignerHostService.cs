@@ -23,9 +23,9 @@ sealed class MewUIDesignerHostService : IDesignerChildService
 	}
 	/// <summary>Sets one Grid track (Rows/Columns entry) to Auto, Star or Pixel as one undo step.</summary>
 	[JsonRpcMethod("design/set-grid-track-unit")]
-	public DesignerSessionState SetGridTrackUnit(string sessionId, string documentId, long baseVersion, string gridId, bool row, int index, string unit)
+	public DesignerSessionState SetGridTrackUnit(string sessionId, string documentId, long baseVersion, string elementId, bool isRow, int index, string unit)
 	{
-		return documents.Edit(sessionId, documentId, baseVersion, session => session.Document.SetGridTrackUnit(gridId, row, index, unit), "MewUI grid track edit was rejected: a Grid, a valid track index and Auto/Star/Pixel are required.", State, edited: Mutated);
+		return documents.Edit(sessionId, documentId, baseVersion, session => session.Document.SetGridTrackUnit(elementId, isRow, index, unit), "MewUI grid track edit was rejected: a Grid, a valid track index and Auto/Star/Pixel are required.", State, edited: Mutated);
 	}
 	[JsonRpcMethod("design/set-event")] public DesignerSessionState SetEvent(string sessionId, string documentId, long baseVersion, string elementId, string eventName, string handlerName) => documents.Edit(sessionId, documentId, baseVersion, session => session.Document.SetEvent(elementId, eventName, string.IsNullOrWhiteSpace(handlerName) ? null : handlerName), "MewUI event mutation was rejected.", State, edited: Mutated);
 	[JsonRpcMethod("design/add-element")] public DesignerSessionState AddElement(string sessionId, string documentId, long baseVersion, string parentId, DesignerToolboxItemInfo item, string proposedName, double x, double y, DesignerDropTarget dropTarget) => documents.Edit(sessionId, documentId, baseVersion, session => session.Document.Add(parentId, string.IsNullOrEmpty(item.TypeName) ? item.Name : item.TypeName), "MewUI element insertion was rejected.", State, edited: Mutated);

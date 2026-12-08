@@ -355,17 +355,17 @@ sealed class GtkDesignerHostService : IDesignerChildService
 
 	/// <summary>Deletes the grid row or column the element sits in as one transaction.</summary>
 	[JsonRpcMethod("design/delete-grid-track")]
-	public DesignerSessionState DeleteGridTrack(string sessionId, string documentId, long baseVersion, string elementId, bool row)
+	public DesignerSessionState DeleteGridTrack(string sessionId, string documentId, long baseVersion, string elementId, bool isRow)
 	{
-		return documents.Edit(sessionId, documentId, baseVersion, session => session.Editor.DeleteGridTrack(elementId, row),
+		return documents.Edit(sessionId, documentId, baseVersion, session => session.Editor.DeleteGridTrack(elementId, isRow),
 			"GTK grid delete was rejected: a placed child of a GtkGrid is required.", session => State(session, false));
 	}
 
 	/// <summary>Opens an empty grid row or column at the element's position as one transaction.</summary>
 	[JsonRpcMethod("design/insert-grid-track")]
-	public DesignerSessionState InsertGridTrack(string sessionId, string documentId, long baseVersion, string elementId, bool row)
+	public DesignerSessionState InsertGridTrack(string sessionId, string documentId, long baseVersion, string elementId, bool isRow)
 	{
-		return documents.Edit(sessionId, documentId, baseVersion, session => session.Editor.InsertGridTrack(elementId, row),
+		return documents.Edit(sessionId, documentId, baseVersion, session => session.Editor.InsertGridTrack(elementId, isRow),
 			"GTK grid insert was rejected: a placed child of a GtkGrid is required.", session => State(session, false));
 	}
 
