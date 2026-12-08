@@ -5,7 +5,8 @@ and released together as `.odaddin` packages.
 
 | Add-in | Source |
 |---|---|
-| HexEditor, ResourceEditor, SourceAnalysis, AddinScout, CppBinding, FiletypeRegisterer, Reporting | `src/AddIns/` |
+| HexEditor, ResourceEditor, SourceAnalysis, AddinScout, CppBinding, FiletypeRegisterer, Reporting, CodeCoverage, GtkDesigner, WinUIXamlDesigner, ClassDiagram, ContainerManager, IconEditor, Profiler, CodeQuality, Chat, RegExpTk | `src/AddIns/` |
+| Legacy SharpDevelop add-ins, kept with their history but not built or packed: CodeAnalysis, MachineSpecifications, AspNet.Mvc, Scripting, WixBinding, HelpViewer, UsageDataCollector, and Reporting's old `ICSharpCode.Reporting/Test` and `Packages` | `src/AddIns/` (not in `addins.txt`) |
 | Workflow Designer | `workflow-designer/` (needs the `externals/CoreWF` submodule) |
 | MewUI Designer | `mewui-designer/` |
 | MAUI Designer | `maui-designer/` (packed without its design hosts and language server, see below) |
