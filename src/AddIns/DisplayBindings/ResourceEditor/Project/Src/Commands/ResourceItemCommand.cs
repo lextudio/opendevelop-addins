@@ -99,9 +99,10 @@ namespace ResourceEditor.Commands
 		{
 		}
 		
+		/// <summary>The active resource editor, or null while another view (or none) is active.</summary>
 		public ResourceEditorViewModel ResourceEditor {
 			get {
-				return ((ResourceEditViewContent) SD.Workbench.ActiveViewContent).ResourceEditor;
+				return (SD.Workbench.ActiveViewContent as ResourceEditViewContent)?.ResourceEditor;
 			}
 		}
 		

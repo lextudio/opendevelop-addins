@@ -53,7 +53,11 @@ public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "Res
     [Fact]
     public async Task ResourceListContextMenu_Builds()
     {
-        // Its commands work on the active resource editor, so the menu is built with one open.
+        // Without a resource editor active its commands are disabled, not failing.
+        var idle = await Ide.InvokeAsync("od.menu.describe-path", "/OpenDevelop/Extensibility/ContextMenus/ResourceEditor.ResourceList");
+        Assert.True(idle.GetProperty("success").GetBoolean(), idle.ToString());
+        Assert.False(idle.GetProperty("items")[0].GetProperty("enabled").GetBoolean(), idle.ToString());
+
         string file = await WriteResxAsync();
         try
         {
