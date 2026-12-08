@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- The Regular Expressions Toolkit, written against OpenDevelop.Extensibility and built against the installed
+       OpenDevelop: the Addin SDK generates RegExpTk.addin from the [Contribution] classes, it runs in the add-in host
+       process, and its window is a Remote UI tool window the IDE renders. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <OpenDevelopAddInAttributes>copyright=prj:///doc/copyright.txt</OpenDevelopAddInAttributes>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>ICSharpCode.RegExpTk</RootNamespace>
+    <AssemblyName>RegExpTk</AssemblyName>
+    <Nullable>enable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+  </PropertyGroup>
+</Project>

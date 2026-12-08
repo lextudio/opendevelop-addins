@@ -1,0 +1,18 @@
+﻿<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- An in-process OpenDevelop.Extensibility extension built against the installed OpenDevelop: the Addin SDK generates
+       CodeQuality.addin from the [Contribution] classes, and the host provides the contracts and the IDE assemblies. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RootNamespace>ICSharpCode.CodeQuality</RootNamespace>
+    <AssemblyName>CodeQuality</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Roslyn reads the analysed assemblies' metadata; the matrix's tree is SharpTreeView. The IDE ships both. -->
+    <OpenDevelopHostReference Include="Microsoft.CodeAnalysis" />
+    <OpenDevelopHostReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <OpenDevelopHostReference Include="ICSharpCode.TreeView" />
+  </ItemGroup>
+</Project>
