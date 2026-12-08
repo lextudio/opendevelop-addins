@@ -12,11 +12,11 @@ and released together as `.odaddin` packages.
 | SourceAnalysis | StyleCop code analysis integration | All | ✅ Released |
 | AddinScout | Browses the loaded add-in tree | All | ✅ Released |
 | CppBinding | C++ project support | Windows | ✅ Released |
-| FiletypeRegisterer | Registers OpenDevelop file type associations and icons | All | ✅ Released |
+| FiletypeRegisterer | Registers OpenDevelop file type associations and icons | Windows | ✅ Released |
 | Reporting | Report designer | All | ✅ Released |
 | Workflow Designer | Visual designer for Windows Workflow Foundation (CoreWF) activities | All | ✅ Released |
 | MewUI Designer | Visual C# designer for Aprillz.MewUI applications | All | ✅ Released |
-| Stride Game Studio | Hosts the Stride asset and scene editors | Windows (packed on Windows) | ✅ Released |
+| Stride Game Studio | Hosts the Stride asset and scene editors | Windows, macOS | ✅ Released |
 | MAUI Designer | Visual designer for .NET MAUI XAML | All | ⚠️ Not released; loads, but no design surface yet ([why](#maui-designer-what-the-package-lacks)) |
 | CodeCoverage | Code coverage results and highlighting | All | 🧪 Not released yet |
 | GtkDesigner | GTK 4 UI designer (needs GTK 4 and libadwaita) | All | 🧪 Not released yet |
