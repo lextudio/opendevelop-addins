@@ -18,3 +18,5 @@ StrideGameStudio|stride-game-studio/Stride.OpenDevelop.AddIn/ICSharpCode.StrideG
 CodeCoverage|src/AddIns/Analysis/CodeCoverage/Project/CodeCoverage.csproj|-|none|
 # GTK 4 designer: the same OpenDevelop.Extensibility requirement as CodeCoverage. Needs GTK 4 (and libadwaita) installed.
 GtkDesigner|src/AddIns/DisplayBindings/GtkDesigner/GtkDesigner.csproj|-|none|
+# Class Diagram: an OpenDevelop.Extensibility extension like CodeCoverage (Roslyn model, MSAGL layout).
+ClassDiagram|src/AddIns/DisplayBindings/ClassDiagram/ClassDiagramAddin/ClassDiagramAddin.csproj|-|none|
