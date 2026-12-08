@@ -190,7 +190,7 @@ namespace HexEditor
 			public void Dispose() => dc.Pop();
 		}
 
-		static ClipScope Clip(DrawingContext dc, Rect rect) => new ClipScope(dc, rect);
+		static ClipScope ClipTo(DrawingContext dc, Rect rect) => new ClipScope(dc, rect);
 		#endregion
 
 		/// <summary>
@@ -575,7 +575,7 @@ namespace HexEditor
 
 		void PaintHeader(DrawingContext dc)
 		{
-			using (Clip(dc, headerRect)) {
+			using (ClipTo(dc, headerRect)) {
 				dc.DrawRectangle(Brushes.White, null, headerRect);
 				var rect = new Rect(headerRect.X + 1, headerRect.Y + 1, headerRect.Width + 5, fontheight);
 				DrawText(dc, headertext, Settings.OffsetFont, rect, new SolidColorBrush(Settings.OffsetForeColor), null);
@@ -585,7 +585,7 @@ namespace HexEditor
 		void PaintOffsetNumbers(DrawingContext dc)
 		{
 			int top = (int)vScrollBar.Value;
-			using (Clip(dc, sideRect)) {
+			using (ClipTo(dc, sideRect)) {
 				dc.DrawRectangle(Brushes.White, null, sideRect);
 
 				int count = top + this.GetMaxVisibleLines();
@@ -632,7 +632,7 @@ namespace HexEditor
 		void PaintHex(DrawingContext dc)
 		{
 			int top = (int)vScrollBar.Value;
-			using (Clip(dc, hexRect)) {
+			using (ClipTo(dc, hexRect)) {
 				dc.DrawRectangle(Brushes.White, null, hexRect);
 				StringBuilder builder = new StringBuilder();
 				int offset = GetOffsetForLine(top);
@@ -647,7 +647,7 @@ namespace HexEditor
 		void PaintText(DrawingContext dc)
 		{
 			int top = (int)vScrollBar.Value;
-			using (Clip(dc, textRect)) {
+			using (ClipTo(dc, textRect)) {
 				dc.DrawRectangle(Brushes.White, null, textRect);
 				int offset = GetOffsetForLine(top);
 				StringBuilder builder = new StringBuilder();
@@ -672,13 +672,13 @@ namespace HexEditor
 				if (hexinputmode) pos = GetPositionForOffset(caret.Offset - 1, 1);
 				var size = new Size(underscorewidth, fontheight);
 				var rect = new Rect(new Point(textRect.X + pos.X, textRect.Y + pos.Y), size);
-				using (Clip(dc, textRect)) dc.DrawRectangle(null, pen, rect);
+				using (ClipTo(dc, textRect)) dc.DrawRectangle(null, pen, rect);
 			} else {
 				Point pos = GetPositionForOffset(caret.Offset, 3);
 				pos.Y += 1;
 				var size = new Size(underscorewidth * 2, fontheight);
 				var rect = new Rect(new Point(hexRect.X + pos.X, hexRect.Y + pos.Y), size);
-				using (Clip(dc, hexRect)) dc.DrawRectangle(null, pen, rect);
+				using (ClipTo(dc, hexRect)) dc.DrawRectangle(null, pen, rect);
 			}
 		}
 
