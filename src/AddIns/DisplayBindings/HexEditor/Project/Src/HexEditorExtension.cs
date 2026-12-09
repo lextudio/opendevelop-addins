@@ -1,7 +1,9 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Input;
-using HexEditor.Commands;
 using HexEditor.View;
+using ICSharpCode.SharpDevelop;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
 
@@ -22,7 +24,7 @@ namespace HexEditor
 
 		/// <summary>The editor control's context menu, which <see cref="HexEditContainer"/> shows.</summary>
 		internal static CommandPlacement EditorContextMenu { get; } = CommandPlacement.ContextMenu("HexEditor.Editor");
-		static CommandPlacement CopyMenu { get; } = CommandPlacement.Submenu(EditorContextMenu, "Copy", "${res:HexEditor.Copy}", order: 20);
+		internal static CommandPlacement CopyMenu { get; } = CommandPlacement.Submenu(EditorContextMenu, "Copy", "${res:HexEditor.Copy}", order: 20);
 
 		// Not inserted before the text editor: HexEditDisplayBinding accepts every file but never prefers one, so the IDE
 		// asks it after the bindings declared before it.
@@ -36,24 +38,12 @@ namespace HexEditor
 		[Contribution]
 		public static HostContribution Cut { get; } = HostContribution.HostCommandItem(HostCommand.Cut, EditorContextMenu, order: 10);
 		[Contribution]
-		public static HostContribution CopyAsBinary { get; } = HostContribution.MenuCommand(typeof(CopyAsBinary), "${res:HexEditor.CopyAsBinary}", CopyMenu, order: 10);
-		[Contribution]
-		public static HostContribution CopyAsHexString { get; } = HostContribution.MenuCommand(typeof(CopyAsHexString), "${res:HexEditor.CopyAsHexString}", CopyMenu, order: 20);
-		[Contribution]
 		public static HostContribution Paste { get; } = HostContribution.HostCommandItem(HostCommand.Paste, EditorContextMenu, order: 30);
 		[Contribution]
 		public static HostContribution Delete { get; } = HostContribution.HostCommandItem(HostCommand.Delete, EditorContextMenu, order: 40);
 		[Contribution]
 		public static HostContribution SelectAll { get; } = HostContribution.RoutedCommandItem(typeof(HexEditorCommands), nameof(HexEditorCommands.SelectAll),
 			"${res:XML.MainMenu.EditMenu.SelectAll}", EditorContextMenu, separatorBefore: true, order: 50);
-		[Contribution]
-		public static HostContribution Save { get; } = HostContribution.MenuCommand(typeof(SaveFileCommand), "${res:XML.MainMenu.FileMenu.Save}", EditorContextMenu,
-			icon: "Icons.16x16.SaveIcon", separatorBefore: true, order: 60, shortcut: new CommandShortcut(ModifierKey.Control, "S"));
-		[Contribution]
-		public static HostContribution SaveAs { get; } = HostContribution.MenuCommand(typeof(SaveFileAsCommand), "${res:XML.MainMenu.FileMenu.SaveAs}", EditorContextMenu, order: 70);
-		[Contribution]
-		public static HostContribution Close { get; } = HostContribution.MenuCommand(typeof(CloseFileCommand), "${res:XML.MainMenu.FileMenu.Close}", EditorContextMenu,
-			separatorBefore: true, order: 80);
 	}
 
 	/// <summary>The routed commands the editor's context menu names, found in the add-in's own assembly.</summary>
@@ -65,8 +55,45 @@ namespace HexEditor
 
 namespace HexEditor.Commands
 {
-	// The IDE's file commands, in this assembly so the context menu can place them.
-	public sealed class SaveFileCommand : ICSharpCode.SharpDevelop.Commands.SaveFile { }
-	public sealed class SaveFileAsCommand : ICSharpCode.SharpDevelop.Commands.SaveFileAs { }
-	public sealed class CloseFileCommand : ICSharpCode.SharpDevelop.Commands.CloseFile { }
+	// The IDE's file commands, which act on the active window, placed in the editor's context menu.
+
+	[Contribution]
+	public sealed class SaveFileCommand : Command
+	{
+		public override CommandConfiguration CommandConfiguration => new("${res:XML.MainMenu.FileMenu.Save}") {
+			Placements = [HexEditorExtension.EditorContextMenu],
+			Icon = "Icons.16x16.SaveIcon",
+			SeparatorBefore = true,
+			Order = 60,
+			Shortcut = new CommandShortcut(ModifierKey.Control, "S"),
+		};
+
+		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+			=> SD.MainThread.InvokeAsync(() => new ICSharpCode.SharpDevelop.Commands.SaveFile().Run());
+	}
+
+	[Contribution]
+	public sealed class SaveFileAsCommand : Command
+	{
+		public override CommandConfiguration CommandConfiguration => new("${res:XML.MainMenu.FileMenu.SaveAs}") {
+			Placements = [HexEditorExtension.EditorContextMenu],
+			Order = 70,
+		};
+
+		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+			=> SD.MainThread.InvokeAsync(() => new ICSharpCode.SharpDevelop.Commands.SaveFileAs().Run());
+	}
+
+	[Contribution]
+	public sealed class CloseFileCommand : Command
+	{
+		public override CommandConfiguration CommandConfiguration => new("${res:XML.MainMenu.FileMenu.Close}") {
+			Placements = [HexEditorExtension.EditorContextMenu],
+			SeparatorBefore = true,
+			Order = 80,
+		};
+
+		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+			=> SD.MainThread.InvokeAsync(() => new ICSharpCode.SharpDevelop.Commands.CloseFile().Run());
+	}
 }

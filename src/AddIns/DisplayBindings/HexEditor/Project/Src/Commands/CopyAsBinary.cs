@@ -16,26 +16,32 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-using ICSharpCode.Core;
+using System.Threading;
+using System.Threading.Tasks;
+using HexEditor.View;
 using ICSharpCode.SharpDevelop;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace HexEditor.Commands
 {
 	/// <summary>
-	/// Description of CopyAsBinary
+	/// Copy &gt; CopyAsBinary in the editor's context menu: copies the active hex editor's selection.
 	/// </summary>
-	public class CopyAsBinary : AbstractMenuCommand
+	[Contribution]
+	public sealed class CopyAsBinary : Command
 	{
-		/// <summary>
-		/// Starts the command
-		/// </summary>
-		public override void Run()
-		{
-			Editor editor = Owner as Editor;
+		public override CommandConfiguration CommandConfiguration => new("${res:HexEditor.CopyAsBinary}") {
+			Placements = [HexEditorExtension.CopyMenu],
+			Order = 10,
+		};
 
-			if (editor != null) {
-				SD.Clipboard.SetText(editor.CopyAsBinary());
-			}
-		}
+		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+			=> SD.MainThread.InvokeAsync(() => {
+				Editor editor = HexEditView.ActiveEditor;
+				if (editor != null) {
+					SD.Clipboard.SetText(editor.CopyAsBinary());
+				}
+			});
 	}
 }

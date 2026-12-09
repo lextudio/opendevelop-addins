@@ -17,6 +17,19 @@ public sealed class HexEditorTests() : AddInTestBase("HexEditor", "HexEditor.add
         Assert.DoesNotContain("Could not find command", Ide.Output);
         Assert.DoesNotContain("Cannot find class", Ide.Output);
     }
+
+    /// <summary>Copy &gt; Copy as Hex String is a VS-shaped Command: its codon runs it in process, and with no hex
+    /// view active it does nothing instead of failing.</summary>
+    [Fact]
+    public async Task CopyAsHexString_RunsAsAnExtensionCommand()
+    {
+        var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/OpenDevelop/Extensibility/ContextMenus/HexEditor.Editor/Copy",
+            "HexEditor.Commands.CopyAsHexString");
+        Assert.True(ran.GetProperty("ran").GetBoolean(), ran.ToString());
+        Assert.Equal("extension", ran.GetProperty("kind").GetString());
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("at HexEditor.", Ide.Output);
+    }
 }
 public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "ResourceEditor.addin")
 {

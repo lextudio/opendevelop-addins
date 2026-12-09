@@ -35,6 +35,9 @@ namespace HexEditor.View
 	{
 		HexEditContainer hexEditContainer;
 
+		/// <summary>The active hex view's editor control (what its context menu acts on), or null.</summary>
+		internal static Editor ActiveEditor => (SD.Workbench.ActiveViewContent as HexEditView)?.hexEditContainer.hexEditControl;
+
 		public HexEditView(OpenedFile file)
 		{
 			hexEditContainer = new HexEditContainer();
