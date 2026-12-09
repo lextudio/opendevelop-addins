@@ -166,7 +166,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 
 		var selected = await app.InvokeAsync("od.gtk-designer.select", "runButton"); Assert.True(selected.GetProperty("success").GetBoolean(), selected.ToString());
 		status = await WaitForPropertyAdapterAsync();
-		Assert.Contains("GtkPropertyAdapter", status.GetProperty("propertyPadSelectedType").GetString());
+		Assert.Contains("ContributedDesignerPropertyAdapter", status.GetProperty("propertyPadSelectedType").GetString());
 		var multi = await app.InvokeAsync("od.gtk-designer.multi-select", "runButton,heading"); Assert.True(multi.GetProperty("success").GetBoolean(), multi.ToString());
 		Assert.Equal(new[] { "runButton", "heading" }, multi.GetProperty("selectedIds").EnumerateArray().Select(item => item.GetString()).ToArray());
 		status = await app.InvokeAsync("od.gtk-designer.status"); Assert.Equal(2, status.GetProperty("selectedIds").GetArrayLength()); Assert.True(status.GetProperty("propertyPadPropertyCount").GetInt32() > 0, status.ToString());
@@ -250,14 +250,14 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		var closed = await app.InvokeAsync("od.close-active-view"); Assert.True(closed.GetProperty("success").GetBoolean(), closed.ToString());
 		var reopened = await app.InvokeAsync("od.open-file", uiPath); Assert.True(reopened.GetProperty("opened").GetBoolean(), reopened.ToString());
 		var reopenedStatus = await WaitAsync(); Assert.Equal(5, reopenedStatus.GetProperty("elementCount").GetInt32()); Assert.True(reopenedStatus.GetProperty("nativeFrame").GetBoolean(), reopenedStatus.ToString());
-		var reselected = await app.InvokeAsync("od.gtk-designer.select", "entry1"); Assert.True(reselected.GetProperty("success").GetBoolean(), reselected.ToString()); Assert.Contains("GtkPropertyAdapter", reselected.GetProperty("propertyPadSelectedType").GetString());
+		var reselected = await app.InvokeAsync("od.gtk-designer.select", "entry1"); Assert.True(reselected.GetProperty("success").GetBoolean(), reselected.ToString()); Assert.Contains("ContributedDesignerPropertyAdapter", reselected.GetProperty("propertyPadSelectedType").GetString());
 
 		var mainHostProcessId = reopenedStatus.GetProperty("hostProcessId").GetInt32();
 		var mainDocumentId = reopenedStatus.GetProperty("hostDocumentId").GetString(); Assert.False(string.IsNullOrEmpty(mainDocumentId));
 		var openedSettings = await app.InvokeAsync("od.open-file", settingsUiPath); Assert.True(openedSettings.GetProperty("opened").GetBoolean(), openedSettings.ToString());
 		var settingsStatus = await WaitAsync("settingsWindow"); Assert.True(mainHostProcessId == settingsStatus.GetProperty("hostProcessId").GetInt32(), $"expected host {mainHostProcessId}: {settingsStatus}"); Assert.Equal(4, settingsStatus.GetProperty("elementCount").GetInt32());
 		Assert.NotEqual(mainDocumentId, settingsStatus.GetProperty("hostDocumentId").GetString()); Assert.Equal(2, settingsStatus.GetProperty("activeHostLeases").GetInt32());
-		var selectedSettings = await app.InvokeAsync("od.gtk-designer.select", "settingsHeading"); Assert.True(selectedSettings.GetProperty("success").GetBoolean(), selectedSettings.ToString()); Assert.Contains("GtkPropertyAdapter", selectedSettings.GetProperty("propertyPadSelectedType").GetString());
+		var selectedSettings = await app.InvokeAsync("od.gtk-designer.select", "settingsHeading"); Assert.True(selectedSettings.GetProperty("success").GetBoolean(), selectedSettings.ToString()); Assert.Contains("ContributedDesignerPropertyAdapter", selectedSettings.GetProperty("propertyPadSelectedType").GetString());
 		var editedSettings = await app.InvokeAsync("od.gtk-designer.properties.edit", "Label", "Advanced Preferences"); Assert.True(editedSettings.GetProperty("success").GetBoolean(), editedSettings.ToString());
 		var terminated = await app.InvokeAsync("od.gtk-designer.terminate-host"); Assert.True(terminated.GetProperty("success").GetBoolean(), terminated.ToString());
 		settingsStatus = await WaitForHostChangeAsync(mainHostProcessId, "settingsWindow"); Assert.True(settingsStatus.GetProperty("hostRecoveryCount").GetInt32() > 0, settingsStatus.ToString());
@@ -1024,7 +1024,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		var pad = await app.InvokeAsync("od.tools-pad.status");
 		Assert.Equal("AvalonEditViewContent", pad.GetProperty("activeView").GetString());
 		Assert.True(pad.GetProperty("hostsSharedToolbox").GetBoolean(), "the Source half lost the GTK toolbox: " + pad);
-		Assert.Equal("GtkDesignerViewContent", pad.GetProperty("sharedToolboxOwner").GetString());
+		Assert.Equal("ContributedDesignerViewContent", pad.GetProperty("sharedToolboxOwner").GetString());
 
 		// A drop with no container under it is refused, and the text is left alone.
 		var onRequires = text.IndexOf("<requires", StringComparison.Ordinal) + 2;
@@ -2024,7 +2024,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		await app.InvokeAsync("od.close-active-view");
 	}
 
-	/// <summary>The GTK 4 toolbox size (GtkDesignerViewContent.ToolNames).</summary>
+	/// <summary>The GTK 4 toolbox size (GtkToolbox.ToolNames).</summary>
 	const int GtkToolCount = 22;
 
 	[Fact]
@@ -2033,7 +2033,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		// Companion to WPF's DragToolboxItem_OntoDesignSurface_InsertsAndPersistsControl and
 		// WinUI's *_DragToolboxItemOntoDesignSurface_* (AddInTests.cs): drives a REAL synthetic
 		// mouse drag (press/drag-move/release) from the shared Tools pad onto the GTK host's
-		// rendered native preview, exercising GtkDesignerViewContent's own DragDrop.DoDragDrop
+		// rendered native preview, exercising the design view's own DragDrop.DoDragDrop
 		// wiring (toolbox.PreviewMouseMove -> the "hits" overlay canvas's Drop handler) - the
 		// existing od.gtk-designer.toolbox.insert-based test only covers the API shortcut.
 		var project = await app.ReopenSolutionAsync(projectPath); Assert.True(project.GetProperty("success").GetBoolean(), project.ToString());
@@ -2220,7 +2220,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5); JsonElement last = default;
 		while (DateTime.UtcNow < deadline) {
 			last = await app.InvokeAsync("od.gtk-designer.status");
-			if ((last.GetProperty("propertyPadSelectedType").GetString() ?? "").Contains("GtkPropertyAdapter", StringComparison.Ordinal)) return last;
+			if ((last.GetProperty("propertyPadSelectedType").GetString() ?? "").Contains("ContributedDesignerPropertyAdapter", StringComparison.Ordinal)) return last;
 			await Task.Delay(50, TestContext.Current.CancellationToken);
 		}
 		return last;

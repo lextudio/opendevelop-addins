@@ -202,7 +202,7 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.False(rejectedOrientation.GetProperty("success").GetBoolean(), rejectedOrientation.ToString());
 		var propertySelection = await app.InvokeAsync("od.mewui-designer.select", "heading");
 		Assert.True(propertySelection.GetProperty("success").GetBoolean(), propertySelection.ToString());
-		Assert.Contains("MewUIPropertyAdapter", propertySelection.GetProperty("propertyPadSelectedType").GetString());
+		Assert.Contains("ContributedDesignerPropertyAdapter", propertySelection.GetProperty("propertyPadSelectedType").GetString());
 		// Margin is absent from the fixture's Label markup. The MewUI snapshot only publishes
 		// authored attributes, so this exercises the adapter's fundamental-property fallback via
 		// the real shared Properties pad rather than the direct source mutation action.
@@ -484,7 +484,7 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		// Companion to WPF's/WinUI's/GTK's DragToolboxItem_On*_InsertsAndPersistsControl tests
 		// (AddInTests.cs, GtkDesignerTests.cs): drives a REAL synthetic mouse drag from the
 		// shared Tools pad onto the MewUI preview surface, exercising the DragDrop.DoDragDrop
-		// wiring on MewUIDesignerViewContent's toolbox/Preview() (added alongside this test -
+		// wiring on the generic design view's (ContributedDesignerViewContent) toolbox/Preview() (added alongside this test -
 		// previously only click-to-select existed on the preview, and od.mewui-designer.toolbox.insert
 		// only covered the API shortcut).
 		var openedProject = await app.ReopenSolutionAsync(projectPath);
@@ -613,7 +613,7 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		var pad = await app.InvokeAsync("od.tools-pad.status");
 		Assert.Equal("AvalonEditViewContent", pad.GetProperty("activeView").GetString());
 		Assert.True(pad.GetProperty("hostsSharedToolbox").GetBoolean(), "the Source half lost the MewUI toolbox: " + pad);
-		Assert.Equal("MewUIDesignerViewContent", pad.GetProperty("sharedToolboxOwner").GetString());
+		Assert.Equal("ContributedDesignerViewContent", pad.GetProperty("sharedToolboxOwner").GetString());
 
 		// A Label is not a container, and neither is a full content control: dropping into the
 		// QuickNotes heading's line goes to the root panel instead, never inside the Label.

@@ -1,12 +1,13 @@
 using System.Security.Cryptography;
 using System.Threading;
 using System.Xml.Linq;
+using ICSharpCode.GtkDesigner;
 using ICSharpCode.SharpDevelop.Designer.Remote;
 using StreamJsonRpc;
 
 namespace ICSharpCode.GtkDesigner.Host;
 
-sealed class GtkDesignerHostService : IDesignerChildService
+sealed partial class GtkDesignerHostService : IDesignerChildService
 {
 	readonly string expectedToken;
 	readonly ManualResetEventSlim shutdown = new(false);
@@ -29,7 +30,8 @@ sealed class GtkDesignerHostService : IDesignerChildService
 		DesignerHostHandshakeValidator.Validate(expectedToken, token, protocolVersion);
 		documents.Initialize(sessionId);
 		this.sessionId = sessionId;
-		return new HostHandshake { ProtocolVersion = DesignerProtocol.Version, Runtime = "GTK 4 document model", ProcessId = Environment.ProcessId, SessionId = sessionId };
+		return new HostHandshake { ProtocolVersion = DesignerProtocol.Version, Runtime = "GTK 4 document model", ProcessId = Environment.ProcessId, SessionId = sessionId,
+			Capabilities = new DesignerCapabilities { Runtime = "GTK 4 document model", ControlConcepts = new Dictionary<string, string>(GtkControlConcepts.All, StringComparer.Ordinal) } };
 	}
 
 	[JsonRpcMethod("session/open")]
@@ -419,6 +421,7 @@ sealed class GtkDesignerHostService : IDesignerChildService
 		if (GtkAdwaita.Requires(session.Editor.Text) && GtkAdwaita.Diagnostic.Length > 0) result.Diagnostics.Add(new DesignerDiagnostic { Severity = "Warning", Message = GtkAdwaita.Diagnostic });
 		foreach (var message in session.PreviewDiagnostics.Concat(session.ResourceDiagnostics).Distinct()) result.Diagnostics.Add(new DesignerDiagnostic { Severity = "Warning", Message = message });
 		if (!string.IsNullOrEmpty(session.RenderDiagnostic)) result.Diagnostics.Add(new DesignerDiagnostic { Severity = "Warning", Message = session.RenderDiagnostic });
+		Describe(session, result, renderNative);
 		return result;
 	}
 	/// <summary>The document as the preview's GtkBuilder gets it: no &lt;signal&gt;s (handlers are C#,

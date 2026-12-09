@@ -1202,7 +1202,7 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
     /// Until this test, AvalonEditViewContent.IToolsHost.ToolsContent returned the *WPF* toolbox
     /// unconditionally for every .xaml file - including WinUI/Uno ones - because it never checked
     /// XamlFrameworkDetector.Detect the way the Design-tab secondary view binding
-    /// (WinUIXamlDesignerDisplayBinding.CanAttachTo) already does. The Source tab of a Uno document
+    /// (through the WinUI and Uno dialects the designer declares) already does. The Source tab of a Uno document
     /// showed WPF-only controls in the Tools pad, and WinUIXamlToolbox's own drag payload only ever
     /// carried its ProGPU-canvas-specific data format - never the "ComponentTypeName" format
     /// AvalonEditViewContent.TextArea_Drop looks for - so a WinUI/Uno tool dropped onto the source

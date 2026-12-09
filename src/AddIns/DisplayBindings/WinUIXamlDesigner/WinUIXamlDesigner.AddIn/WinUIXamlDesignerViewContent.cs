@@ -56,6 +56,13 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	// whatever the Source view did, and reformatting a file the designer never touched.
 	bool wasChangedInDesigner;
 
+	/// <summary>The view the declared designer (<see cref="WinUIXamlDesignerExtension.WinUIXaml"/>) creates: the file's
+	/// framework is detected as the deleted display binding did.</summary>
+	public WinUIXamlDesignerViewContent(OpenedFile file)
+		: this(file, XamlFrameworkDetector.Detect(file.FileName.ToString()))
+	{
+	}
+
 	public WinUIXamlDesignerViewContent(OpenedFile file, XamlFrameworkContext framework) : base(file)
 	{
 		Framework = framework;

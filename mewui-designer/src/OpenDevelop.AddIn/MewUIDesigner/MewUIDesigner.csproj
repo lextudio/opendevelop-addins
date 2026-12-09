@@ -5,8 +5,9 @@
     <OpenDevelopDebugDevFlowPort Condition="'$(OpenDevelopDebugDevFlowPort)' == '' And '$(OD_TEST_MODE)' == '1'">9303</OpenDevelopDebugDevFlowPort>
 
     <Nullable>annotations</Nullable>
-    <OpenDevelopAddin>true</OpenDevelopAddin>
-    <OpenDevelopAddinKind>InProcess</OpenDevelopAddinKind>
+    <!-- An in-process OpenDevelop.Extensibility extension: the Addin SDK generates ICSharpCode.MewUIDesigner.addin from the
+         [Contribution] classes (MewUIDesignerExtension); the design tab is the IDE's generic contributed design view. -->
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <TargetFramework>net11.0-windows</TargetFramework>
     <!-- The published LibreWPF closure ships lib/net10.0 only; LibreWPF.Sdk derives these folders from the TargetFramework, so pin them back. -->
     <_ProGpuWpfManagedTransportRuntimeTfm>net10.0</_ProGpuWpfManagedTransportRuntimeTfm>
@@ -23,21 +24,19 @@
     <_HostRoslyn Include="$(OpenDevelopHostBin)Microsoft.CodeAnalysis*.dll" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Resources\MewUIXaml.xshd" />
-  </ItemGroup>
-  <ItemGroup>
     <Compile Remove="MewUIDocumentEditor.cs" />
-    <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" Private="false" />
-    <Reference Include="ICSharpCode.Designer.Shell" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Shell.dll" Private="false" />
-    <Reference Include="ICSharpCode.Designer.Presentation" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Presentation.dll" Private="false" />
-    <Reference Include="Xceed.Wpf.Toolkit" HintPath="$(OpenDevelopHostBin)Xceed.Wpf.Toolkit.dll" Private="false" />
+    <!-- The shared design canvas and the editor's TextMate grammars are other add-ins' assemblies, loaded once. -->
+    <OpenDevelopAddInReference Include="ICSharpCode.DesignerCanvas/ICSharpCode.DesignerCanvas.dll" />
+    <OpenDevelopAddInReference Include="ICSharpCode.AvalonEdit/ICSharpCode.AvalonEdit.AddIn.dll" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Remote" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Shell" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Presentation" />
+    <OpenDevelopHostReference Include="Xceed.Wpf.Toolkit" />
     <!-- Roslyn is the host's own (the code-behind handlers format and parse with it). -->
     <Reference Include="@(_HostRoslyn)" Private="false" />
-    <Reference Include="ICSharpCode.DesignerCanvas" HintPath="$(OpenDevelopHostBin)AddIns/DisplayBindings/DesignerCanvas/ICSharpCode.DesignerCanvas.dll" Private="false" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../MewUIDesigner.Host/MewUIDesigner.Host.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" />
-    <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" />
+    <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" ExcludeAssets="runtime" />
   </ItemGroup>
-  <ItemGroup><None Include="MewUIDesigner.addin" /></ItemGroup>
   <Target Name="DropPrivateDesignerPresentationCopy" AfterTargets="Build">
     <Delete Files="$(OutDir)ICSharpCode.Designer.Presentation.dll;$(OutDir)ICSharpCode.Designer.Presentation.pdb" />
   </Target>

@@ -213,9 +213,3 @@ public static class WorkflowDesignerDevFlowActions
 		return JsonSerializer.Serialize(new { success = view?.StepOutRunModel() == true });
 	}
 }
-
-/// <summary>Loads this addin before DevFlow performs its one-time action discovery.</summary>
-public sealed class RegisterDevFlowActionsCommand : ICSharpCode.Core.AbstractCommand
-{
-	public override void Run() { }
-}

@@ -25,6 +25,8 @@
     <Compile Include="..\GtkDesigner\GtkDropPlanner.cs" Link="GtkDropPlanner.cs" />
     <Compile Include="..\GtkDesigner\GtkPreviewSanitizer.cs" Link="GtkPreviewSanitizer.cs" />
     <Compile Include="..\GtkDesigner\GtkCustomWidgetPreview.cs" Link="GtkCustomWidgetPreview.cs" />
+    <Compile Include="..\GtkDesigner\GtkToolbox.cs" Link="GtkToolbox.cs" />
+    <Compile Include="..\GtkDesigner\GtkControlConcepts.cs" Link="GtkControlConcepts.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="GirCore.Gtk-4.0" Version="0.8.1" />

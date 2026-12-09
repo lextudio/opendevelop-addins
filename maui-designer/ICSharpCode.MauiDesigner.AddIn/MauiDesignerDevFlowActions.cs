@@ -534,9 +534,3 @@ public static class MauiDesignerDevFlowActions
     [DevFlowAction("od.maui-designer.redo", Description = "Redo the last undone designer edit")]
     public static string Redo() => Await(view => view.RedoAsync());
 }
-
-/// <summary>Loads this assembly at startup so DevFlow discovers the actions above.</summary>
-public sealed class RegisterMauiDevFlowActionsCommand : AbstractCommand
-{
-    public override void Run() { }
-}

@@ -3,8 +3,9 @@
     <OpenDevelopDebugDevFlowPort Condition="'$(OpenDevelopDebugDevFlowPort)' == '' And '$(OPENDEVELOP_ADDIN_TEST_DEVFLOW_PORT)' != ''">$(OPENDEVELOP_ADDIN_TEST_DEVFLOW_PORT)</OpenDevelopDebugDevFlowPort>
     <!-- OpenDevelopAppFixture sets OD_TEST_MODE only for integration-test host processes. -->
     <OpenDevelopDebugDevFlowPort Condition="'$(OpenDevelopDebugDevFlowPort)' == '' And '$(OD_TEST_MODE)' == '1'">9301</OpenDevelopDebugDevFlowPort>
-    <OpenDevelopAddin>true</OpenDevelopAddin>
-    <OpenDevelopAddinKind>InProcess</OpenDevelopAddinKind>
+    <!-- An in-process OpenDevelop.Extensibility extension: the Addin SDK generates ICSharpCode.WorkflowDesigner.addin from
+         the [Contribution] classes (WorkflowDesignerExtension). -->
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <TargetFramework>net11.0-windows</TargetFramework>
     <!-- The published LibreWPF closure ships lib/net10.0 only; LibreWPF.Sdk derives these folders from the TargetFramework, so pin them back (same block as OpenDevelop's Directory.Build.props). -->
     <_ProGpuWpfManagedTransportRuntimeTfm>net10.0</_ProGpuWpfManagedTransportRuntimeTfm>
@@ -27,7 +28,7 @@
          Keep this at the host's own pin (OpenDevelop's Directory.Packages.props): the attributes
          are discovered by the host's agent, so a lower compile-time version loads a second copy
          into the same process. -->
-    <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" />
+    <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" ExcludeAssets="runtime" />
     <!-- The referenced OpenDevelop projects require these BCL extension packages at the versions
          below; without an explicit floor the transitive graph below this project still resolves
          the older patch releases and restore fails with NU1605 (warnings are errors here). They
@@ -39,10 +40,11 @@
     <PackageReference Include="System.Windows.Extensions" Version="11.0.0-rc.2.26504.105" ExcludeAssets="runtime" />
   </ItemGroup>
   <ItemGroup>
-    <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" Private="false" />
-    <Reference Include="ICSharpCode.Designer.Shell" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Shell.dll" Private="false" />
+    <!-- The design canvas add-in owns the display binding a declared designer gets. -->
+    <OpenDevelopAddInReference Include="ICSharpCode.DesignerCanvas/ICSharpCode.DesignerCanvas.dll" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Remote" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Shell" />
   </ItemGroup>
-  <ItemGroup><None Include="WorkflowDesigner.addin" /></ItemGroup>
   <ItemGroup>
     <!-- Toolbar icons in the VS2017 Image Library's own pre-converted XAML vector format, embedded
          into THIS assembly rather than added to the host's ICSharpCode.Core.Presentation resources:

@@ -1,8 +1,9 @@
 ﻿<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
 
   <PropertyGroup>
-    <OpenDevelopAddin>true</OpenDevelopAddin>
-    <OpenDevelopAddinKind>InProcess</OpenDevelopAddinKind>
+    <!-- An in-process OpenDevelop.Extensibility extension: the Addin SDK generates ICSharpCode.MauiDesigner.addin from the
+         [Contribution] classes (MauiDesignerExtension). -->
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <TargetFramework>net11.0-windows</TargetFramework>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <UseWPF>true</UseWPF>
@@ -22,14 +23,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" Private="false" />
-    <Reference Include="ICSharpCode.Designer.Shell" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Shell.dll" Private="false" />
-    <Reference Include="ICSharpCode.Designer.Presentation" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Presentation.dll" Private="false" />
-    <!-- The shared design canvas (OpenDevelop's ICSharpCode.DesignerCanvas addin, MIT): this addin
-         supplies only its MAUI backend. Loaded from that addin at run time (see MauiDesigner.addin). -->
-    <Reference Include="ICSharpCode.DesignerCanvas" HintPath="$(OpenDevelopHostBin)AddIns/DisplayBindings/DesignerCanvas/ICSharpCode.DesignerCanvas.dll" Private="false" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Remote" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Shell" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Presentation" />
+    <!-- The shared design canvas (OpenDevelop's ICSharpCode.DesignerCanvas add-in, MIT): this add-in supplies only its
+         MAUI backend, and the canvas owns the display binding of a declared designer. Loaded from that add-in. -->
+    <OpenDevelopAddInReference Include="ICSharpCode.DesignerCanvas/ICSharpCode.DesignerCanvas.dll" />
     <!-- The shared Properties pad is Xceed's PropertyGrid: IPropertyGridEventSource for its Events view. -->
-    <Reference Include="Xceed.Wpf.Toolkit" HintPath="$(OpenDevelopHostBin)Xceed.Wpf.Toolkit.dll" Private="false" />
+    <OpenDevelopHostReference Include="Xceed.Wpf.Toolkit" />
     <!-- MIT siblings only. This addin is MIT-licensed and must not reference, link or source-include
          anything from ../../externals/MAUI-Designer/maui-designer-native (GPL); it talks to the GPL design host over DDP only. -->
     <ProjectReference Include="..\MAUIDesigner.Dialect\MAUIDesigner.Dialect.csproj" />
@@ -57,7 +58,7 @@
   </PropertyGroup>
 
   <!-- The MAUI XAML language server (maui-xaml-ls), bundled next to the addin under LanguageServer/
-       and registered for the MAUI dialect by MauiDesignerDisplayBinding.RegisterDialect. Built with
+       and registered for the MAUI dialect by MauiDesignerDialect.RegisterDialect. Built with
        the addin; not referenced - it is a separate process. -->
   <ItemGroup>
     <!-- maui-xaml-ls is built from OpenDevelop's XAML engine sources, which an installed OpenDevelop does not carry; the packaged add-in has no MAUI language service until the engine is available as a package. -->
@@ -99,7 +100,6 @@
 
 
   <ItemGroup>
-    <None Include="MauiDesigner.addin" />
     <!-- Compile-only: the OpenDevelop host supplies the DevFlow agent at runtime. Keep the
          version at the host's own pin (OpenDevelop's Directory.Packages.props): the attributes
          are discovered by the host's agent. -->

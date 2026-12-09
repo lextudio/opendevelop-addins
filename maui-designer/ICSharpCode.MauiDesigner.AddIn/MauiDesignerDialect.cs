@@ -6,8 +6,6 @@ using System.Xml;
 
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Editor;
-using ICSharpCode.SharpDevelop.Workbench;
 using ICSharpCode.SharpDevelop.LanguageServices.Xaml;
 
 using MAUIDesigner.Dialect;
@@ -15,30 +13,14 @@ using MAUIDesigner.Dialect;
 namespace ICSharpCode.MauiDesigner;
 
 /// <summary>
-/// Attaches the MAUI design surface to a .xaml file that belongs to the MAUI dialect.
-/// <para>
-/// The root element's namespace is the primary evidence, because markup is what actually
-/// decides which designer can service a file. The owning project's MAUI markers are the
-/// fallback for when the markup is not available yet, mirroring
-/// <c>XamlFrameworkDetector</c>, which likewise falls back to project markers.
-/// </para>
-/// <para>
-/// Ownership is declared rather than enforced by exclusion: this binding does not try to
-/// know which other designers exist. OpenDevelop's workbench attaches every secondary
-/// binding that answers <see cref="CanAttachTo"/>, so a dialect nobody has claimed would be
-/// picked up by the WPF binding as well. The <c>Dialects</c> property below is the hook for
-/// the workbench to route on once dialects are registered at runtime.
-/// </para>
+/// The MAUI dialect's registration. The design tab itself is declared (<see cref="MauiDesignerExtension.Maui"/>); this
+/// registers the dialect with a richer test than the declaration's claim can carry: a file is MAUI by its root element's
+/// namespace, or, while the markup is not available, by the owning project's MAUI markers (as
+/// <c>XamlFrameworkDetector</c> falls back to project markers). It also gives the dialect its source-editor toolbox and
+/// language server.
 /// </summary>
-public sealed class MauiDesignerDisplayBinding : IXamlDialectDisplayBinding
+public static class MauiDesignerDialect
 {
-    /// <summary>
-    /// The MAUI dialect this binding owns. Declaring it is what stops the WPF binding from
-    /// also claiming a MAUI file: the workbench routes on the dialect, so no other designer
-    /// has to be taught to decline MAUI.
-    /// </summary>
-    public IEnumerable<string> Dialects { get; } = [MauiXamlDialect.Dialect];
-
     /// <summary>
     /// Registers the MAUI dialect and the child host that serves it. Called once while the
     /// addin initialises; without it the workbench has no way to tell a MAUI file from a WPF
@@ -58,7 +40,7 @@ public sealed class MauiDesignerDisplayBinding : IXamlDialectDisplayBinding
 
         // ...and its markup is analysed by MAUI's own language server, bundled next to this addin,
         // never by another framework's.
-        var server = Path.Combine(Path.GetDirectoryName(typeof(MauiDesignerDisplayBinding).Assembly.Location)!,
+        var server = Path.Combine(Path.GetDirectoryName(typeof(MauiDesignerDialect).Assembly.Location)!,
             "LanguageServer", "maui-xaml-ls.dll");
         if (File.Exists(server))
             XamlLanguageServers.Register(MauiXamlDialect.Dialect, server);
@@ -105,41 +87,6 @@ public sealed class MauiDesignerDisplayBinding : IXamlDialectDisplayBinding
 
     /// <summary>Deployed child host, relative to this addin's folder.</summary>
     public const string HostAssemblyName = "MAUIDesigner.Host.dll";
-
-    public bool ReattachWhenParserServiceIsReady => false;
-
-    public bool CanAttachTo(IViewContent content)
-    {
-        if (content is null)
-        {
-            return false;
-        }
-
-        if (!string.Equals(
-                Path.GetExtension(content.PrimaryFileName), ".xaml", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        if (content.SecondaryViewContents.Any(view => view is MauiDesignerViewContent))
-        {
-            return false;
-        }
-
-        ReadRootElement(content.GetService<ITextEditor>()?.Document.Text, out string? rootLocalName, out string? rootNamespace);
-        return MauiXamlDialect.Matches(new MauiXamlProbe
-        {
-            FileName = content.PrimaryFileName,
-            RootLocalName = rootLocalName,
-            RootNamespace = rootNamespace,
-        });
-    }
-
-    public IViewContent[] CreateSecondaryViewContent(IViewContent viewContent)
-    {
-        ArgumentNullException.ThrowIfNull(viewContent);
-        return [new MauiDesignerViewContent(viewContent.PrimaryFile)];
-    }
 
     private static void ReadRootElement(
         string? text, out string? rootLocalName, out string? rootNamespace)

@@ -6,20 +6,20 @@ using StreamJsonRpc;
 
 namespace ICSharpCode.MewUIDesigner.Host;
 
-sealed class MewUIDesignerHostService : IDesignerChildService
+sealed partial class MewUIDesignerHostService : IDesignerChildService
 {
 	readonly string expectedToken; readonly ManualResetEventSlim shutdown = new(false); readonly DesignerDocumentRegistry<DocumentSession> documents = new();
 	string sessionId = "";
 	public MewUIDesignerHostService(string expectedToken) => this.expectedToken = expectedToken;
-	[JsonRpcMethod("initialize")] public HostHandshake Initialize(string token, int protocolVersion, string sessionId) { DesignerHostHandshakeValidator.Validate(expectedToken, token, protocolVersion); documents.Initialize(sessionId); this.sessionId = sessionId; return new HostHandshake { ProtocolVersion = DesignerProtocol.Version, Runtime = "MewUI MXAML model", ProcessId = Environment.ProcessId, SessionId = sessionId }; }
+	[JsonRpcMethod("initialize")] public HostHandshake Initialize(string token, int protocolVersion, string sessionId) { DesignerHostHandshakeValidator.Validate(expectedToken, token, protocolVersion); documents.Initialize(sessionId); this.sessionId = sessionId; return new HostHandshake { ProtocolVersion = DesignerProtocol.Version, Runtime = Runtime, ProcessId = Environment.ProcessId, SessionId = sessionId, Capabilities = Capabilities() }; }
 	[JsonRpcMethod("session/open")] public DesignerSessionState Open(DesignerDocumentRequest request) => Load(request.Snapshot, create: true); [JsonRpcMethod("session/update")] public DesignerSessionState Update(DesignerDocumentRequest request) => Load(request.Snapshot, create: false);
 	DesignerSessionState Load(DesignerDocumentSnapshot snapshot, bool create) { EnsureSession(snapshot.SessionId); var session = create ? GetOrCreate(snapshot.DocumentId) : Get(snapshot.DocumentId); session.Version = snapshot.Version; var file = snapshot.Files.FirstOrDefault(f => f.Kind == "Designer") ?? snapshot.Files.FirstOrDefault(); session.FileName = file?.FileName ?? snapshot.DesignerFileName; session.Document.Reset(file?.Text ?? ""); session.UndoDepth = session.RedoDepth = 0; return State(session); }
-	[JsonRpcMethod("design/set-property")] public DesignerSessionState SetProperty(string sessionId, string documentId, long baseVersion, string elementId, string propertyName, string value) => documents.Edit(sessionId, documentId, baseVersion, session => propertyName == "$name" ? session.Document.Rename(elementId, value) : session.Document.SetProperty(elementId, propertyName, value), "MewUI property mutation was rejected.", State, edited: Mutated);
+	[JsonRpcMethod("design/set-property")] public DesignerSessionState SetProperty(string sessionId, string documentId, long baseVersion, string elementId, string propertyName, string value) => documents.Edit(sessionId, documentId, baseVersion, session => IsIdentity(propertyName) ? session.Document.Rename(elementId, value) : session.Document.SetProperty(elementId, propertyName, value), "MewUI property mutation was rejected.", State, edited: Mutated);
 	/// <summary>Sets one property on several elements as one undo step (all-or-nothing).</summary>
 	[JsonRpcMethod("design/set-property-many")]
 	public DesignerSessionState SetPropertyMany(string sessionId, string documentId, long baseVersion, string[] elementIds, string propertyName, string value)
 	{
-		return documents.Edit(sessionId, documentId, baseVersion, session => !(elementIds == null || elementIds.Length == 0 || propertyName == "$name" || !session.Document.SetPropertyMany(elementIds, propertyName, value)), "MewUI multi-property mutation was rejected.", State, edited: Mutated);
+		return documents.Edit(sessionId, documentId, baseVersion, session => !(elementIds == null || elementIds.Length == 0 || IsIdentity(propertyName) || !session.Document.SetPropertyMany(elementIds, propertyName, value)), "MewUI multi-property mutation was rejected.", State, edited: Mutated);
 	}
 	/// <summary>Sets one Grid track (Rows/Columns entry) to Auto, Star or Pixel as one undo step.</summary>
 	[JsonRpcMethod("design/set-grid-track-unit")]
@@ -71,7 +71,7 @@ sealed class MewUIDesignerHostService : IDesignerChildService
 	}
 	/// <summary>Replaces a ComboBox/ListBox's &lt;Item&gt; strings from the shared list editor.</summary>
 	[JsonRpcMethod("design/set-items")] public DesignerSessionState SetItems(string sessionId, string documentId, long baseVersion, string elementId, DesignerCollectionItemEdit[] items) => documents.Edit(sessionId, documentId, baseVersion, session => session.Document.SetItems(elementId, (items ?? Array.Empty<DesignerCollectionItemEdit>()).Select(item => item.Text ?? "").ToList()), "MewUI items edit was rejected: a ComboBox or ListBox is required.", State, edited: Mutated);
-	[JsonRpcMethod("design/rename")] public DesignerSessionState Rename(string sessionId, string documentId, long baseVersion, string elementId, string newName) => SetProperty(sessionId, documentId, baseVersion, elementId, "$name", newName);
+	[JsonRpcMethod("design/rename")] public DesignerSessionState Rename(string sessionId, string documentId, long baseVersion, string elementId, string newName) => SetProperty(sessionId, documentId, baseVersion, elementId, "$id", newName);
 	[JsonRpcMethod("design/reorder")] public DesignerSessionState Reorder(string sessionId, string documentId, long baseVersion, string elementId, int delta) => documents.Edit(sessionId, documentId, baseVersion, session => session.Document.Reorder(elementId, delta), "MewUI reorder was rejected.", State, edited: Mutated);
 	[JsonRpcMethod("design/set-bounds")] public DesignerSessionState SetBounds(string sessionId, string documentId, long baseVersion, string elementId, double x, double y, double width, double height) => documents.Edit(sessionId, documentId, baseVersion, session => session.Document.SetCanvasBounds(elementId, x, y, width, height), "MewUI bounds mutation was rejected: only direct Canvas children can be positioned or resized.", State, edited: Mutated);
 	[JsonRpcMethod("design/undo")] public DesignerSessionState Undo(string sessionId, string documentId, long baseVersion) => documents.Edit(sessionId, documentId, baseVersion, session => session.Document.Undo(), "Nothing to undo.", State, edited: session => { session.UndoDepth--; session.RedoDepth++; session.Version++; });
@@ -100,10 +100,38 @@ sealed class MewUIDesignerHostService : IDesignerChildService
 	}
 	[JsonRpcMethod("design/hit-test")]
 	public DesignerHitTestResult HitTest(string sessionId, string documentId, long baseVersion, double x, double y) { EnsureSession(sessionId); var session = Get(documentId); EnsureVersion(session, baseVersion); var hit = session.Bounds.Where(p => x >= p.Value.X && y >= p.Value.Y && x <= p.Value.X + p.Value.Width && y <= p.Value.Y + p.Value.Height).OrderBy(p => p.Value.Width * p.Value.Height).FirstOrDefault(); return string.IsNullOrEmpty(hit.Key) ? new DesignerHitTestResult() : new DesignerHitTestResult { Hit = true, ComponentName = hit.Key, Chain = { hit.Key } }; }
+	static bool IsIdentity(string propertyName) => propertyName is "$id" or "$name";
 	static void Mutated(DocumentSession session) { session.UndoDepth++; session.RedoDepth = 0; session.Version++; }
 	// An unnamed element gets a synthetic, path-based id ("#0,2,1") so siblings stay distinct on the
 	// canvas; Name stays empty, and mutations addressed to such an id are rejected by the document.
-	static DesignerElementNode Node(MxamlObject n, string path) => new() { Id = string.IsNullOrEmpty(n.Name) ? "#" + path : n.Name, Name = n.Name, Type = n.Type, Properties = n.Attributes.Where(a => !a.IsEvent).Select(a => Property(n.Type, a)).Prepend(new DesignerPropertyInfo { Name = "$name", DisplayName = "Name", Value = n.Name, Category = "Identity", ShouldSerialize = true }).Concat(ItemsRow(n)).ToList(), Events = MewUIControlCatalog.Events.Select(name => new DesignerEventInfo { Name = name, Category = "MewUI Events", Handler = n.Attributes.FirstOrDefault(a => a.IsEvent && string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase))?.Value ?? "" }).ToList(), Children = n.Children.Select((c, i) => Node(c, path + "," + i)).ToList() };
+	// The identity row is "$id" (the generic design view shows it as Id and renames through it). A container takes
+	// children (HasContentCollection); a direct Canvas child is positioned (Absolute), every other child is laid out.
+	static DesignerElementNode Node(MxamlObject n, string path, string? parentType = null) => new() {
+		Id = string.IsNullOrEmpty(n.Name) ? "#" + path : n.Name, Name = n.Name, Type = n.Type, IsDesignable = true,
+		HasContentCollection = MewUIControlCatalog.IsContainer(n.Type) || n.Type == "Window",
+		LayoutMode = parentType == null ? DesignerLayoutMode.Unknown : parentType == "Canvas" ? DesignerLayoutMode.Absolute : DesignerLayoutMode.Flow,
+		Properties = n.Attributes.Where(a => !a.IsEvent).Select(a => Property(n.Type, a))
+			.Prepend(new DesignerPropertyInfo { Name = "$id", DisplayName = "Name", Value = n.Name, Category = "Identity", ShouldSerialize = true })
+			.Concat(ItemsRow(n)).Concat(FallbackProperties(n)).ToList(),
+		Events = MewUIControlCatalog.Events.Select(name => new DesignerEventInfo { Name = name, Category = "MewUI Events", Handler = n.Attributes.FirstOrDefault(a => a.IsEvent && string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase))?.Value ?? "" }).ToList(),
+		Children = n.Children.Select((c, i) => Node(c, path + "," + i, n.Type)).ToList() };
+
+	/// <summary>The fundamental properties the source does not set yet, so the Properties pad can add them; every
+	/// attribute the source does set is already a row of its own.</summary>
+	static IEnumerable<DesignerPropertyInfo> FallbackProperties(MxamlObject n)
+	{
+		var fallbacks = new List<DesignerPropertyInfo> {
+			new() { Name = "Text", Category = "Common" }, new() { Name = "Content", Category = "Common" },
+			new() { Name = "Margin", Category = "Layout" }, new() { Name = "Padding", Category = "Layout" },
+			new() { Name = "Spacing", Category = "Layout", Kind = "Number", Value = "0" },
+			new() { Name = "Background", Category = "Appearance" }, new() { Name = "Foreground", Category = "Appearance" },
+			new() { Name = "IsEnabled", Category = "Behavior", Kind = "Boolean", Value = "true" },
+		};
+		if (n.Type == "StackPanel")
+			fallbacks.Add(new DesignerPropertyInfo { Name = "Orientation", Category = "Layout", Kind = "Enum", Value = "Vertical", AllowedValues = { "Horizontal", "Vertical" } });
+		return fallbacks.Where(info => n.FindAttribute(info.Name) == null && MewUIControlCatalog.IsSupported(n.Type, info.Name))
+			.Select(info => { info.DisplayName = info.Name; info.ShouldSerialize = false; return info; });
+	}
 	static DesignerPropertyInfo Property(string type, MxamlAttribute attribute)
 	{
 		var kind = MewUIControlCatalog.KindOf(type, attribute.Name);

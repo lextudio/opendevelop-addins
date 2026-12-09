@@ -1,33 +1,19 @@
-// GTK's control types mapped onto OpenDevelop's shared control concepts, so that GTK Toolbox rows
-// and Document Outline rows get the same glyphs as every other framework's without Core having to
-// know that GTK spells its text box "Entry".
+// GTK's control types mapped onto OpenDevelop's shared control concepts. Shared by the IDE-side mapper
+// (GtkControlMapper) and the design host, which reports them in its handshake (DesignerCapabilities.ControlConcepts)
+// so a designer view with no GTK code still shows GTK rows with the shared glyphs and categories.
 //
-// The mappings live here rather than in DesignerToolboxCatalog because they change with GTK, not with
-// OpenDevelop: a GTK 4 upgrade that renames a class is a one-line fix in the file that already talks
-// about GTK. Each framework's addin owns its own map for the same reason.
-//
-// GTK supplies no per-control icons of its own, so these rows fall back to the shared concept
-// glyphs - which is the whole point: a framework with neither icons nor categories still reads
-// correctly.
+// The mappings live with the GTK designer rather than in DesignerToolboxCatalog because they change with GTK, not
+// with OpenDevelop: a GTK 4 upgrade that renames a class is a one-line fix here.
 
 using System;
 using System.Collections.Generic;
 
-using ICSharpCode.SharpDevelop.Designer.Presentation;
-
 namespace ICSharpCode.GtkDesigner
 {
-	/// <summary>GtkWidget class names (already stripped of their "Gtk" prefix by the normalizer) to
-	/// the shared concepts.</summary>
-	sealed class GtkControlMapper : IDesignerControlMapper
+	/// <summary>GtkWidget class names (stripped of their "Gtk"/"Adw" prefix) to the shared concepts.</summary>
+	static class GtkControlConcepts
 	{
-		public static readonly GtkControlMapper Instance = new();
-
-		GtkControlMapper() { }
-
-		public string FrameworkName => "GTK";
-
-		static readonly Dictionary<string, string> concepts = new(StringComparer.Ordinal) {
+		public static readonly IReadOnlyDictionary<string, string> All = new Dictionary<string, string>(StringComparer.Ordinal) {
 			// Containers. GTK's Box is the StackPanel analogue; CenterBox centers one child.
 			{ "Box", "Stack" },
 			{ "Grid", "Grid" },
@@ -119,16 +105,5 @@ namespace ICSharpCode.GtkDesigner
 			{ "ViewSwitcherBar", "Tab" },
 			{ "WindowTitle", "Label" },
 		};
-
-		public string? GetConcept(string typeName)
-		{
-			return typeName != null && concepts.TryGetValue(typeName, out var concept) ? concept : null;
-		}
-
-		public string? GetCategory(string typeName)
-		{
-			// GTK has no category concept of its own, so the shared one applies.
-			return null;
-		}
 	}
 }

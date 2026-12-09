@@ -95,9 +95,9 @@ public sealed class CppBindingTests() : AddInTestBase("CppBinding", "CppBinding.
 }
 public sealed class FiletypeRegistererTests() : AddInTestBase("FiletypeRegisterer", "ICSharpCode.FiletypeRegisterer.addin");
 public sealed class ReportingTests() : AddInTestBase("ICSharpCode.Reporting.Addin", "ICSharpCode.Reporting.addin");
-public sealed class WorkflowDesignerTests() : AddInTestBase("WorkflowDesigner", "WorkflowDesigner.addin");
+public sealed class WorkflowDesignerTests() : AddInTestBase("WorkflowDesigner", "ICSharpCode.WorkflowDesigner.addin");
 
-public sealed class MewUIDesignerTests() : AddInTestBase("MewUIDesigner", "MewUIDesigner.addin")
+public sealed class MewUIDesignerTests() : AddInTestBase("MewUIDesigner", "ICSharpCode.MewUIDesigner.addin")
 {
     [Fact]
     public async Task MxamlFile_OpensInTheMewUIDesigner()
@@ -132,6 +132,6 @@ public sealed class MewUIDesignerTests() : AddInTestBase("MewUIDesigner", "MewUI
     }
 }
 
-public sealed class MauiDesignerTests() : AddInTestBase("ICSharpCode.MauiDesigner.AddIn", "MauiDesigner.addin");
+public sealed class MauiDesignerTests() : AddInTestBase("ICSharpCode.MauiDesigner.AddIn", "ICSharpCode.MauiDesigner.addin");
 
 public sealed class StrideGameStudioTests() : AddInTestBase("ICSharpCode.StrideGameStudio", "ICSharpCode.StrideGameStudio.addin");

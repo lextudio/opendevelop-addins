@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" />
+    <!-- XmlToolboxDropPlanner, for drops onto the .mxaml source pane (design/plan-source-drop). -->
+    <Reference Include="ICSharpCode.Designer.Shell" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Shell.dll" />
     <Reference Include="ICSharpCode.Designer.Server" HintPath="$(OpenDevelopHostBin)AddIns/DisplayBindings/WpfDesign/Host/ICSharpCode.Designer.Server.dll" />
     <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
     <ProjectReference Include="../../Libraries/MewUI.Xaml/LeXtudio.MewUI.Xaml.csproj" />

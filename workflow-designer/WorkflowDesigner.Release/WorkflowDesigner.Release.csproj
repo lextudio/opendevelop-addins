@@ -14,7 +14,8 @@
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
     <AssemblyName>ICSharpCode.WorkflowDesigner</AssemblyName>
     <RootNamespace>ICSharpCode.WorkflowDesigner</RootNamespace>
-    <OpenDevelopAddinKind>InProcess</OpenDevelopAddinKind>
+    <!-- The manifest is generated from the [Contribution] classes (WorkflowDesignerExtension), as in ../WorkflowDesigner. -->
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <OpenDevelopDistributionBuild>true</OpenDevelopDistributionBuild>
     <!-- The release asset is WorkflowDesigner.odaddin, whatever this project is called. -->
     <OpenDevelopAddinPackageName>WorkflowDesigner</OpenDevelopAddinPackageName>
@@ -26,7 +27,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\WorkflowDesigner\*.cs" />
-    <OpenDevelopAddinManifest Include="..\WorkflowDesigner\WorkflowDesigner.addin" />
+    <OpenDevelopAddInReference Include="ICSharpCode.DesignerCanvas/ICSharpCode.DesignerCanvas.dll" />
     <EmbeddedResource Include="..\WorkflowDesigner\Icons\*.xaml" LogicalName="Icons.%(Filename)%(Extension)" />
     <!-- The child host is a separate, self-contained project (net10, its own closure); the add-in only needs it built and deployed. -->
     <ProjectReference Include="..\WorkflowDesigner.Host.Release\WorkflowDesigner.Host.Release.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" />

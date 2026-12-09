@@ -10,9 +10,9 @@ AddinScout|src/AddIns/Misc/AddinScout/Project/AddinScout.csproj|-|linux|
 CppBinding|src/AddIns/BackendBindings/CppBinding/CppBinding/CppBinding.csproj|-|linux|
 FiletypeRegisterer|src/AddIns/Misc/FiletypeRegisterer/Project/FiletypeRegisterer.csproj|-|linux|
 Reporting|src/AddIns/Misc/Reporting/ICSharpCode.Reporting.Addin/ICSharpCode.Reporting.Addin.csproj|src/AddIns/Misc/Reporting/ICSharpCode.Reporting.Addin/ICSharpCode.Reporting.addin|linux|
-WorkflowDesigner|workflow-designer/WorkflowDesigner.Release/WorkflowDesigner.Release.csproj|workflow-designer/WorkflowDesigner/WorkflowDesigner.addin|linux|
-MewUIDesigner|mewui-designer/src/OpenDevelop.AddIn/MewUIDesigner/MewUIDesigner.csproj|mewui-designer/src/OpenDevelop.AddIn/MewUIDesigner/MewUIDesigner.addin|linux|
-MauiDesigner|maui-designer/ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesigner.AddIn.csproj|maui-designer/ICSharpCode.MauiDesigner.AddIn/MauiDesigner.addin|none|
+WorkflowDesigner|workflow-designer/WorkflowDesigner.Release/WorkflowDesigner.Release.csproj|-|linux|
+MewUIDesigner|mewui-designer/src/OpenDevelop.AddIn/MewUIDesigner/MewUIDesigner.csproj|-|linux|
+MauiDesigner|maui-designer/ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesigner.AddIn.csproj|-|none|
 StrideGameStudio|stride-game-studio/Stride.OpenDevelop.AddIn/ICSharpCode.StrideGameStudio.csproj|stride-game-studio/Stride.OpenDevelop.AddIn/ICSharpCode.StrideGameStudio.addin|windows|-p:StrideEditorAnyCpu=true -p:StrideEditorHeadless=true -p:StrideGraphicsApis=Vulkan -p:StrideSkipAutoPack=true -p:StrideSkipUnitTests=true -p:ProGpuWpfCopyPackageRuntimeAssets=false -p:WarningLevel=0
 # Needs an OpenDevelop that ships OpenDevelop.Extensibility (after v5.9.8), so it is not released until OPENDEVELOP_TAG has one.
 CodeCoverage|src/AddIns/Analysis/CodeCoverage/Project/CodeCoverage.csproj|-|none|
