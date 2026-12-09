@@ -59,14 +59,17 @@ namespace ICSharpCode.CodeCoverage
 
 	/// <summary>
 	/// Run with Code Coverage in the test context menus (the Unit Tests pad's and the code's), after Run with Debugger,
-	/// and on the Unit Tests pad's toolbar. A toolbar placement does not keep InsertAfter, so the button follows the pad's
-	/// own buttons.
+	/// and on the Unit Tests pad's toolbar between its Run and Stop buttons.
 	/// </summary>
 	[Contribution]
 	public sealed class RunTestWithCodeCoverageCommand : CoverageRunCommand
 	{
 		public override CommandConfiguration CommandConfiguration => new("${res:ICSharpCode.UnitTesting.RunWithCoverage}") {
-			Placements = [CommandPlacement.KnownPlacements.UnitTestsContextMenu, CommandPlacement.KnownPlacements.UnitTestsToolBar],
+			Placements = [
+				CommandPlacement.KnownPlacements.UnitTestsContextMenu,
+				CommandPlacement.KnownPlacements.UnitTestsToolBar.WithInsertPosition(
+					insertBefore: typeof(StopTestsCommand).FullName, insertAfter: typeof(RunSelectedTestToolBarCommand).FullName),
+			],
 			Icon = CodeCoverageExtension.RunIcon,
 			EnabledWhen = CodeCoverageExtension.SolutionOpen,
 			InsertAfter = typeof(RunSelectedTestWithDebuggerCommand).FullName,

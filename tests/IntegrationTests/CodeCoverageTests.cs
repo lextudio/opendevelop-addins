@@ -102,6 +102,18 @@ public sealed class CodeCoverageTests() : AddInTestBase("CodeCoverage", "CodeCov
         Assert.False(Entry(items, "Stop tests").GetProperty("enabled").GetBoolean(), items.ToString());
     }
 
+    // Run with Code Coverage sits on the Unit Tests pad's toolbar between the pad's own Run and Stop buttons: its toolbar
+    // placement carries that position (CommandPlacement.WithInsertPosition).
+    [Fact]
+    public async Task UnitTestsPadToolBar_PutsRunWithCodeCoverageBetweenRunAndStop()
+    {
+        var items = Ok(await Ide.InvokeAsync("od.pad-toolbar.describe", "ICSharpCode.UnitTesting.UnitTestsPad")).GetProperty("items");
+        var tips = items.EnumerateArray().Select(i => i.TryGetProperty("toolTip", out var tip) ? tip.GetString() : null).ToList();
+        int run = tips.IndexOf("Run tests");
+        Assert.True(run >= 0, items.ToString());
+        Assert.Equal(new[] { "Run tests", "Run with code coverage", "Stop tests" }, tips.Skip(run).Take(3).ToArray());
+    }
+
     // The Code Coverage pad's toolbar: the toggle, then the Display Options drop-down with two check boxes, which follow
     // the options and flip when clicked.
     [Fact]
