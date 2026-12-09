@@ -56,8 +56,11 @@ public sealed class StrideOdaddinInstallTests
 				await first.InvokeAsync("od.test.queue-dialog-answer", "question", "[\"yes\"]");
 				Assert.True((await first.InvokeAsync("od.addin-manager.trust", Repository)).GetProperty("success").GetBoolean());
 				await first.InvokeAsync("od.addin-manager.refresh");
-				var state = await WaitAsync(first, s => Entries(s, "AvailableAddInsViewModel").Any(), "Stride Game Studio to be listed");
-				string name = Entries(state, "AvailableAddInsViewModel").Single().GetProperty("name").GetString()!;
+				// The IDE also trusts lextudio/opendevelop-addins by default, which the fake GitHub does not serve: its entry is an
+				// error placeholder, so pick the entry of the repository trusted here.
+				static bool IsStride(JsonElement e) => e.GetProperty("id").GetString() == Repository;
+				var state = await WaitAsync(first, s => Entries(s, "AvailableAddInsViewModel").Any(IsStride), "Stride Game Studio to be listed");
+				string name = Entries(state, "AvailableAddInsViewModel").Single(IsStride).GetProperty("name").GetString()!;
 				Assert.True((await first.InvokeAsync("od.addin-manager.install", "Available", name)).GetProperty("success").GetBoolean());
 				await WaitAsync(first, s => Entries(s, "InstalledAddInsViewModel").Any(e => e.GetProperty("id").GetString() == Identity), "the add-in to be installed");
 			}
