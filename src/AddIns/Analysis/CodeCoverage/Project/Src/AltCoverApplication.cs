@@ -51,7 +51,7 @@ namespace ICSharpCode.CodeCoverage
 	///                 run and merges it into the report from step 1, then restores the original
 	///                 (pre-instrumentation) assemblies from the "__Saved_..." backup.
 	///
-	/// <see cref="RunTestWithCodeCoverageCommand"/> (and friends) must run all three steps in
+	/// <see cref="CodeCoverageTestRun"/> must run all three steps in
 	/// order: GetPrepareProcessStartInfo() to completion, then the actual test-runner process
 	/// (unmodified - do NOT wrap it the way the old OpenCover runner used to),
 	/// then GetCollectProcessStartInfo() to completion.

@@ -21,15 +21,15 @@ namespace ICSharpCode.CodeCoverage
 			RequiresInProcessHosting = true,
 		};
 
-		static ActivationConstraint SolutionOpen { get; } = ActivationConstraint.SolutionState(SolutionState.Exists);
+		internal static ActivationConstraint SolutionOpen { get; } = ActivationConstraint.SolutionState(SolutionState.Exists);
 
 		/// <summary>The Code Coverage pad's toolbar, which <see cref="CodeCoverageControl"/> builds.</summary>
 		internal static CommandPlacement PadToolBar { get; } = CommandPlacement.PadToolBar("CodeCoveragePad");
-		static CommandPlacement DisplayOptions { get; } = CommandPlacement.ToolBarDropDown(PadToolBar, "CodeCoveragePadDisplayOptions",
+		internal static CommandPlacement DisplayOptions { get; } = CommandPlacement.ToolBarDropDown(PadToolBar, "CodeCoveragePadDisplayOptions",
 			"${res:ICSharpCode.CodeCoverage.DisplayOptions}", "Icons.16x16.Options", order: 20, separatorBefore: true);
 
 		const string CoverageTitle = "${res:ICSharpCode.UnitTesting.CodeCoverage}";
-		const string RunIcon = "CodeCoverage.Icons.16x16.Run";
+		internal const string RunIcon = "CodeCoverage.Icons.16x16.Run";
 
 		[Contribution]
 		public static HostContribution Pad { get; } = HostContribution.Pad(typeof(CodeCoveragePad), CoverageTitle,
@@ -39,30 +39,8 @@ namespace ICSharpCode.CodeCoverage
 		[Contribution]
 		public static HostContribution ProjectOptions { get; } = HostContribution.ProjectOptionsPanel(typeof(CodeCoverageProjectOptionsPanel), CoverageTitle);
 
-		// The pad's toolbar.
-		[Contribution]
-		public static HostContribution ToggleCoverage { get; } = HostContribution.MenuCommand(typeof(ToggleCodeCoverageCommand),
-			"${res:ICSharpCode.CodeCoverage.ToggleCodeCoverage}", PadToolBar, "CodeCoverage.Icons.16x16.File", checkBox: true, order: 10);
-		[Contribution]
-		public static HostContribution ShowVisitCount { get; } = HostContribution.MenuCommand(typeof(ShowVisitCountCommand),
-			"${res:ICSharpCode.CodeCoverage.ShowVisitCount}", DisplayOptions, checkBox: true, order: 10);
-		[Contribution]
-		public static HostContribution ShowSourceCode { get; } = HostContribution.MenuCommand(typeof(ShowSourceCodeCommand),
-			"${res:ICSharpCode.CodeCoverage.ShowSourceCode}", DisplayOptions, checkBox: true, order: 20);
-
-		// Run with Code Coverage, in the IDE's test menus beside the unit testing extension's own run commands.
-		[Contribution]
-		public static HostContribution RunSelected { get; } = HostContribution.MenuCommand(typeof(RunTestWithCodeCoverageCommand),
-			"${res:ICSharpCode.UnitTesting.RunWithCoverage}", CommandPlacement.KnownPlacements.UnitTestsContextMenu, RunIcon,
-			enabledWhen: SolutionOpen, insertAfter: typeof(RunSelectedTestWithDebuggerCommand).FullName);
-		[Contribution]
-		public static HostContribution ToolBarRunSelected { get; } = HostContribution.MenuCommand(typeof(RunTestWithCodeCoverageCommand),
-			"${res:ICSharpCode.UnitTesting.RunWithCoverage}", CommandPlacement.KnownPlacements.UnitTestsToolBar, RunIcon,
-			enabledWhen: SolutionOpen, insertAfter: typeof(RunSelectedTestCommand).FullName, insertBefore: typeof(StopTestsCommand).FullName);
-		[Contribution]
-		public static HostContribution RunAll { get; } = HostContribution.MenuCommand(typeof(RunAllTestsWithCodeCoverageCommand),
-			"${res:ICSharpCode.UnitTesting.RunAllWithCoverage}", CommandPlacement.KnownPlacements.TestMenu, RunIcon,
-			enabledWhen: SolutionOpen, insertAfter: typeof(RunAllTestsInSolutionCommand).FullName, insertBefore: typeof(RunAllTestsInProjectCommand).FullName);
+		// The pad toolbar's toggles (ToggleCodeCoverageCommand, ShowVisitCountCommand, ShowSourceCodeCommand) and the Run
+		// with Code Coverage commands (RunAllTestsWithCodeCoverageCommand.cs) are [Contribution] Commands.
 	}
 
 	/// <summary>Registers the coverage lens.</summary>

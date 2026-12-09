@@ -35,21 +35,10 @@ namespace ICSharpCode.CodeCoverage
 	/// Menu command selected after right clicking a test method in the text editor
 	/// to run tests with code coverage.
 	/// </summary>
-	public class RunTestWithCodeCoverageCommand : AbstractMenuCommand
+	public sealed class CodeCoverageTestRun
 	{
 		AltCoverCoverageRunner coverageRunner = new AltCoverCoverageRunner();
 		public static Task CurrentRunTask { get; private set; } = Task.CompletedTask;
-
-		// Disabled while tests run (the RunningTests condition of the old manifest).
-		public override bool IsEnabled {
-			get { return !RunningTests.IsRunning; }
-			set { }
-		}
-
-		public override void Run()
-		{
-			RunTestsWithCoverageAsync(GetTests(SD.GetRequiredService<ITestService>()).ToList());
-		}
 
 		/// <summary>
 		/// Runs the given tests with code coverage. Menu commands, DevFlow and the OpenLens test
@@ -61,7 +50,7 @@ namespace ICSharpCode.CodeCoverage
 		{
 			if (!CurrentRunTask.IsCompleted)
 				return CurrentRunTask;
-			var task = new RunTestWithCodeCoverageCommand().RunAsync(tests);
+			var task = new CodeCoverageTestRun().RunAsync(tests);
 			CurrentRunTask = task;
 			task.FireAndForget();
 			return task;
@@ -176,17 +165,12 @@ namespace ICSharpCode.CodeCoverage
 			return buildResults.Result == BuildResultCode.Success;
 		}
 
-		protected virtual IEnumerable<ITest> GetTests(ITestService testService)
-		{
-			return TestableCondition.GetTests(testService.OpenSolution, Owner);
-		}
-
 		void ClearCodeCoverageResults()
 		{
 			SD.MainThread.InvokeIfRequired(() => CodeCoverageService.ClearResults());
 		}
 
-		// RunAllTestsWithCodeCoverageCommand.GetTests() passes the *solution* root node (whose
+		// RunAllTestsWithCodeCoverageCommand passes the *solution* root node (whose
 		// ParentProject is always null - see TestSolution.ParentProject) rather than a test
 		// belonging directly to a project, so tests.First().ParentProject.Project would throw a
 		// NullReferenceException. Walk down to the first node that is itself an ITestProject, or

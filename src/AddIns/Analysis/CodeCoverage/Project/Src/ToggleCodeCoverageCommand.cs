@@ -16,20 +16,41 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-using System;
-using ICSharpCode.Core;
+using System.Threading;
+using System.Threading.Tasks;
+using ICSharpCode.SharpDevelop;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace ICSharpCode.CodeCoverage
 {
-	public class ToggleCodeCoverageCommand : AbstractCheckableMenuCommand
+	/// <summary>Shows or hides code coverage in the editors; checked while it is shown, which a coverage run also turns on.</summary>
+	[Contribution]
+	public sealed class ToggleCodeCoverageCommand : ToggleCommand
 	{
-		public override bool IsChecked {
-			get {
-				return CodeCoverageService.CodeCoverageHighlighted;
-			}
-			set {
-				CodeCoverageService.CodeCoverageHighlighted = value;
-			}
+		public override CommandConfiguration CommandConfiguration => new("${res:ICSharpCode.CodeCoverage.ToggleCodeCoverage}") {
+			Placements = [CodeCoverageExtension.PadToolBar],
+			Icon = "CodeCoverage.Icons.16x16.File",
+			Order = 10,
+		};
+
+		public override Task InitializeAsync(CancellationToken cancellationToken)
+		{
+			CodeCoverageService.CodeCoverageHighlightedChanged += UpdateChecked;
+			UpdateChecked();
+			return Task.CompletedTask;
 		}
+
+		void UpdateChecked() => IsChecked = CodeCoverageService.CodeCoverageHighlighted;
+
+		protected override void Dispose(bool isDisposing)
+		{
+			if (isDisposing)
+				CodeCoverageService.CodeCoverageHighlightedChanged -= UpdateChecked;
+			base.Dispose(isDisposing);
+		}
+
+		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+			=> SD.MainThread.InvokeAsync(() => CodeCoverageService.CodeCoverageHighlighted = !CodeCoverageService.CodeCoverageHighlighted);
 	}
 }

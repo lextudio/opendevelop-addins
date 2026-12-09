@@ -17,25 +17,86 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
-using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using ICSharpCode.SharpDevelop;
+using ICSharpCode.SharpDevelop.Extensibility;
 using ICSharpCode.UnitTesting;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace ICSharpCode.CodeCoverage
 {
-	public class RunAllTestsWithCodeCoverageCommand : RunTestWithCodeCoverageCommand
+	/// <summary>
+	/// A Run with Code Coverage command, in the IDE's test menus beside the unit testing extension's own run commands.
+	/// Like those, it is disabled while tests run: it follows <see cref="ITestService.RunningTestsChanged"/>.
+	/// </summary>
+	public abstract class CoverageRunCommand : Command
 	{
-		public override void Run()
+		ITestService testService;
+
+		public override Task InitializeAsync(CancellationToken cancellationToken)
 		{
-			ITestService testService = SD.GetRequiredService<ITestService>();
-			if (testService.OpenSolution != null) {
-				base.Run();
-			}
+			testService = SD.GetRequiredService<ITestService>();
+			testService.RunningTestsChanged += OnRunningTestsChanged;
+			UpdateState();
+			return Task.CompletedTask;
 		}
 
-		protected override IEnumerable<ITest> GetTests(ITestService testService)
+		void OnRunningTestsChanged(object sender, EventArgs e) => UpdateState();
+
+		void UpdateState() => SetEnabledState(testService.IsRunningTests ? false : null);
+
+		protected override void Dispose(bool isDisposing)
 		{
-			return new[] { testService.OpenSolution };
+			if (isDisposing && testService != null)
+				testService.RunningTestsChanged -= OnRunningTestsChanged;
+			base.Dispose(isDisposing);
 		}
+
+	}
+
+	/// <summary>
+	/// Run with Code Coverage in the test context menus (the Unit Tests pad's and the code's), after Run with Debugger,
+	/// and on the Unit Tests pad's toolbar. A toolbar placement does not keep InsertAfter, so the button follows the pad's
+	/// own buttons.
+	/// </summary>
+	[Contribution]
+	public sealed class RunTestWithCodeCoverageCommand : CoverageRunCommand
+	{
+		public override CommandConfiguration CommandConfiguration => new("${res:ICSharpCode.UnitTesting.RunWithCoverage}") {
+			Placements = [CommandPlacement.KnownPlacements.UnitTestsContextMenu, CommandPlacement.KnownPlacements.UnitTestsToolBar],
+			Icon = CodeCoverageExtension.RunIcon,
+			EnabledWhen = CodeCoverageExtension.SolutionOpen,
+			InsertAfter = typeof(RunSelectedTestWithDebuggerCommand).FullName,
+		};
+
+		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+			=> SD.MainThread.InvokeAsync(() => {
+				ITestService testService = SD.GetRequiredService<ITestService>();
+				CodeCoverageTestRun.RunTestsWithCoverageAsync(
+					TestableCondition.GetTests(testService.OpenSolution, SDExtensibilityHost.CallerOf(context)).ToList());
+			});
+	}
+
+	/// <summary>Analysis &gt; Test &gt; Run All Tests with Code Coverage: the whole solution's tests.</summary>
+	[Contribution]
+	public sealed class RunAllTestsWithCodeCoverageCommand : CoverageRunCommand
+	{
+		public override CommandConfiguration CommandConfiguration => new("${res:ICSharpCode.UnitTesting.RunAllWithCoverage}") {
+			Placements = [CommandPlacement.KnownPlacements.TestMenu],
+			Icon = CodeCoverageExtension.RunIcon,
+			EnabledWhen = CodeCoverageExtension.SolutionOpen,
+			InsertAfter = typeof(RunAllTestsInSolutionCommand).FullName,
+			InsertBefore = typeof(RunAllTestsInProjectCommand).FullName,
+		};
+
+		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+			=> SD.MainThread.InvokeAsync(() => {
+				ITestService testService = SD.GetRequiredService<ITestService>();
+				if (testService.OpenSolution != null)
+					CodeCoverageTestRun.RunTestsWithCoverageAsync(new ITest[] { testService.OpenSolution });
+			});
 	}
 }

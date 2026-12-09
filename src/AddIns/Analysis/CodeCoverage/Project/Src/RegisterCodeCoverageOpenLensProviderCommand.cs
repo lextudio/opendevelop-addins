@@ -79,7 +79,7 @@ namespace ICSharpCode.CodeCoverage
 				() => {
 					var method = resolveCurrentTest();
 					if (method != null)
-						RunTestWithCodeCoverageCommand.RunTestsWithCoverageAsync(new[] { method });
+						CodeCoverageTestRun.RunTestsWithCoverageAsync(new[] { method });
 				},
 				IconKey: "CodeCoverage.Icons.16x16.Run");
 		}

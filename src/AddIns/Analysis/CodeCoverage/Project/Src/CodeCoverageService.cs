@@ -67,6 +67,9 @@ namespace ICSharpCode.CodeCoverage
 			viewOpenedHooked = true;
 		}
 
+		/// <summary>Raised when <see cref="CodeCoverageHighlighted"/> changes, for the toolbar's toggle.</summary>
+		internal static event Action CodeCoverageHighlightedChanged;
+
 		/// <summary>
 		/// Shows/hides the code coverage in the source code.
 		/// </summary>
@@ -80,6 +83,7 @@ namespace ICSharpCode.CodeCoverage
 				CodeCoveragePad pad = CodeCoveragePad.Instance;
 				if (CodeCoverageOptions.CodeCoverageHighlighted != value) {
 					CodeCoverageOptions.CodeCoverageHighlighted = value;
+					CodeCoverageHighlightedChanged?.Invoke();
 					if (CodeCoverageResultsExist) {
 						if (value) {
 							ShowCodeCoverage();

@@ -31,7 +31,8 @@ namespace ICSharpCode.CodeCoverage
 					return "ITestService not available.";
 				if (testService.OpenSolution == null)
 					return "No test solution open.";
-				new RunAllTestsWithCodeCoverageCommand().Run();
+				// What Analysis > Test > Run All Tests with Code Coverage runs.
+				CodeCoverageTestRun.RunTestsWithCoverageAsync(new ITest[] { testService.OpenSolution });
 				return null;
 			});
 			if (error != null)
@@ -39,7 +40,7 @@ namespace ICSharpCode.CodeCoverage
 
 			// The command clears old results before adding the new one, so the result count is no completion signal; await
 			// the prepare/run/collect task the command exposes instead.
-			var coverageTask = RunTestWithCodeCoverageCommand.CurrentRunTask;
+			var coverageTask = CodeCoverageTestRun.CurrentRunTask;
 			if (coverageTask == null)
 				return JsonSerializer.Serialize(new { started = false, error = "Code coverage run task was not available." });
 

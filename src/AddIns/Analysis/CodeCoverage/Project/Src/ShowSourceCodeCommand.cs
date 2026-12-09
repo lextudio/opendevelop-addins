@@ -16,24 +16,38 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-using System;
-using ICSharpCode.Core;
+using System.Threading;
+using System.Threading.Tasks;
+using ICSharpCode.SharpDevelop;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace ICSharpCode.CodeCoverage
 {
-	public class ShowSourceCodeCommand : AbstractCheckableMenuCommand
+	/// <summary>Shows or hides the Code Coverage pad's source code panel.</summary>
+	[Contribution]
+	public sealed class ShowSourceCodeCommand : ToggleCommand
 	{
-		public override bool IsChecked {
-			get {
-				return CodeCoverageOptions.ShowSourceCodePanel;
-			}
-			set {
+		public override CommandConfiguration CommandConfiguration => new("${res:ICSharpCode.CodeCoverage.ShowSourceCode}") {
+			Placements = [CodeCoverageExtension.DisplayOptions],
+			Order = 20,
+		};
+
+		public override Task InitializeAsync(CancellationToken cancellationToken)
+		{
+			IsChecked = CodeCoverageOptions.ShowSourceCodePanel;
+			return Task.CompletedTask;
+		}
+
+		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+			=> SD.MainThread.InvokeAsync(() => {
+				bool value = !CodeCoverageOptions.ShowSourceCodePanel;
 				CodeCoverageOptions.ShowSourceCodePanel = value;
 				CodeCoveragePad pad = CodeCoveragePad.Instance;
 				if (pad != null) {
 					pad.ShowSourceCodePanel = value;
 				}
-			}
-		}
+				IsChecked = value;
+			});
 	}
 }

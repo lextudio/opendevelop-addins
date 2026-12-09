@@ -119,8 +119,7 @@ public sealed class CodeCoverageTests() : AddInTestBase("CodeCoverage", "CodeCov
         bool before = Entry(dropDown.GetProperty("items"), "Show Visit Count").GetProperty("isChecked").GetBoolean();
         var clicked = Ok(await Ide.InvokeAsync("od.pad-toolbar.click-drop-down-item", pad, "Display Options", "Show Visit Count"));
         Assert.True(clicked.GetProperty("executed").GetBoolean(), clicked.ToString());
-        Assert.Equal(!before, clicked.GetProperty("isChecked").GetBoolean());
-        // The menu item follows once the IDE requeries its commands.
+        // The command (a ToggleCommand) reports its new check state asynchronously; the menu item follows.
         Assert.True(await PollUntilAsync(async () =>
         {
             var after = Ok(await Ide.InvokeAsync("od.pad-toolbar.describe", pad)).GetProperty("items")[2];
