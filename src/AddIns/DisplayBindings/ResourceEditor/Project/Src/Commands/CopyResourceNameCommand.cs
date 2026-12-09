@@ -20,11 +20,19 @@ using System;
 using System.Linq;
 using System.Windows;
 using ResourceEditor.ViewModels;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace ResourceEditor.Commands
 {
-	class CopyResourceNameCommand : ResourceItemCommand
+	[Contribution]
+	public sealed class CopyResourceNameCommand : ResourceItemCommand
 	{
+		public override CommandConfiguration CommandConfiguration => new("${res:ResourceEditor.ResourceEdit.ContextMenu.CopyResourceName}") {
+			Placements = [ResourceEditorExtension.ResourceListContextMenu],
+			Order = 60,
+		};
+
 		public override void ExecuteWithResourceItems(System.Collections.Generic.IEnumerable<ResourceEditor.ViewModels.ResourceItem> resourceItems)
 		{
 			var firstSelectedItem = resourceItems.First();

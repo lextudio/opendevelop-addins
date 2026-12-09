@@ -21,11 +21,19 @@ using System.Linq;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
 using ResourceEditor.ViewModels;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace ResourceEditor.Commands
 {
-	class EditCommentCommand : ResourceItemCommand
+	[Contribution]
+	public sealed class EditCommentCommand : ResourceItemCommand
 	{
+		public override CommandConfiguration CommandConfiguration => new("${res:ResourceEditor.ResourceEdit.ContextMenu.EditComment}") {
+			Placements = [ResourceEditorExtension.ResourceListContextMenu],
+			Order = 70,
+		};
+
 		public override void ExecuteWithResourceItems(System.Collections.Generic.IEnumerable<ResourceEditor.ViewModels.ResourceItem> resourceItems)
 		{
 			var selectedItem = resourceItems.First();

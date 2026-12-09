@@ -65,6 +65,9 @@ namespace ResourceEditor.ViewModels
 		IResourceEditorView view;
 		
 		public event EventHandler<ChangedDirtyStateEventArgs> DirtyStateChanged;
+
+		/// <summary>Raised on the main thread when a resource editor's selection changes, for the context menu's commands.</summary>
+		internal static event Action SelectionStateChanged;
 		
 		public static readonly DependencyProperty SearchTermProperty =
 			DependencyProperty.Register("SearchTerm", typeof(string), typeof(ResourceEditorViewModel),
@@ -191,6 +194,7 @@ namespace ResourceEditor.ViewModels
 
 		void View_SelectionChanged(object sender, EventArgs e)
 		{
+			SelectionStateChanged?.Invoke();
 			if (longUpdateRunning)
 				return;
 			

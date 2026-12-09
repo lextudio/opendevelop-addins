@@ -19,15 +19,21 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using ICSharpCode.SharpDevelop;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 using ResourceEditor.ViewModels;
 
 namespace ResourceEditor.Commands
 {
 	/// <summary>
-	/// Represents a <see cref="ResourceEditor.ViewModels.ResourceItem"/>-related command.
+	/// A command of the resource list's context menu, acting on the active resource editor's selected items. It is
+	/// enabled while that editor's selection suits it, which it follows through
+	/// <see cref="ResourceEditorViewModel.SelectionStateChanged"/> and the active view.
 	/// </summary>
-	public class ResourceItemCommand : SimpleCommand
+	public abstract class ResourceItemCommand : Command
 	{
 		/// <summary>
 		/// Defines whether this command supports multiselection of items.
@@ -57,7 +63,18 @@ namespace ResourceEditor.Commands
 			}
 		}
 		
-		public override bool CanExecute(object parameter)
+		public override Task InitializeAsync(CancellationToken cancellationToken)
+			=> SD.MainThread.InvokeAsync(() => {
+				ResourceEditorViewModel.SelectionStateChanged += UpdateState;
+				SD.Workbench.ActiveViewContentChanged += ActiveViewContentChanged;
+				UpdateState();
+			});
+
+		void ActiveViewContentChanged(object sender, EventArgs e) => UpdateState();
+
+		void UpdateState() => SetEnabledState(CanExecute());
+
+		bool CanExecute()
 		{
 			if (ResourceEditor == null)
 				return false;
@@ -81,15 +98,17 @@ namespace ResourceEditor.Commands
 			return true;
 		}
 		
-		public override void Execute(object parameter)
-		{
-			var selectedResourceItems = GetSelectedItems();
-			if (!EmptySelectionAllowed && !selectedResourceItems.Any())
-				return;
-			if (!SupportsMultiSelections && (selectedResourceItems.Count() > 1))
-				return;
-			ExecuteWithResourceItems(selectedResourceItems);
-		}
+		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+			=> SD.MainThread.InvokeAsync(() => {
+				if (ResourceEditor == null)
+					return;
+				var selectedResourceItems = GetSelectedItems();
+				if (!EmptySelectionAllowed && !selectedResourceItems.Any())
+					return;
+				if (!SupportsMultiSelections && (selectedResourceItems.Count() > 1))
+					return;
+				ExecuteWithResourceItems(selectedResourceItems);
+			});
 		
 		/// <summary>
 		/// Executes command for the given set of selected resource items.
@@ -112,6 +131,16 @@ namespace ResourceEditor.Commands
 			if (editor != null)
 				return editor.GetSelectedItems();
 			return new ResourceItem[0];
+		}
+
+		protected override void Dispose(bool isDisposing)
+		{
+			if (isDisposing) {
+				ResourceEditorViewModel.SelectionStateChanged -= UpdateState;
+				if (SD.Workbench is { } workbench) // gone when the IDE shuts down
+					workbench.ActiveViewContentChanged -= ActiveViewContentChanged;
+			}
+			base.Dispose(isDisposing);
 		}
 	}
 }

@@ -23,11 +23,20 @@ using System.Linq;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
 using ResourceEditor.ViewModels;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace ResourceEditor.Commands
 {
-	class SaveEntryAsCommand : ResourceItemCommand
+	[Contribution]
+	public sealed class SaveEntryAsCommand : ResourceItemCommand
 	{
+		public override CommandConfiguration CommandConfiguration => new("${res:XML.MainMenu.FileMenu.SaveAs}") {
+			Placements = [ResourceEditorExtension.ResourceListContextMenu],
+			Order = 40,
+			SeparatorBefore = true,
+		};
+
 		public override System.Collections.Generic.IEnumerable<ResourceItemEditorType> AllowedTypes {
 			get {
 				return new ResourceItemEditorType[] {

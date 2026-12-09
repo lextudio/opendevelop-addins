@@ -19,11 +19,20 @@
 using System;
 using System.Linq;
 using ResourceEditor.ViewModels;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace ResourceEditor.Commands
 {
-	class AddStringEntryCommand : ResourceItemCommand
+	[Contribution]
+	public sealed class AddStringEntryCommand : ResourceItemCommand
 	{
+		public override CommandConfiguration CommandConfiguration => new("${res:ResourceEditor.ResourceEdit.ContextMenu.AddStringEntry}") {
+			Placements = [ResourceEditorExtension.ResourceListContextMenu],
+			Order = 10,
+			Shortcut = new CommandShortcut(ModifierKey.None, "Insert"),
+		};
+
 		public override bool EmptySelectionAllowed {
 			get {
 				return true;

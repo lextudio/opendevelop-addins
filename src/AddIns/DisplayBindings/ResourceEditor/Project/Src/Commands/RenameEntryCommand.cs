@@ -20,11 +20,20 @@ using System;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
 using ResourceEditor.ViewModels;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace ResourceEditor.Commands
 {
-	class RenameEntryCommand : ResourceItemCommand
+	[Contribution]
+	public sealed class RenameEntryCommand : ResourceItemCommand
 	{
+		public override CommandConfiguration CommandConfiguration => new("${res:ResourceEditor.ResourceEdit.ContextMenu.Rename}") {
+			Placements = [ResourceEditorExtension.ResourceListContextMenu],
+			Order = 50,
+			Shortcut = new CommandShortcut(ModifierKey.None, "F2"),
+		};
+
 		public override void ExecuteWithResourceItems(System.Collections.Generic.IEnumerable<ResourceEditor.ViewModels.ResourceItem> resourceItems)
 		{
 			var editor = ResourceEditor;

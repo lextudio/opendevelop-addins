@@ -19,11 +19,19 @@
 using System;
 using System.Linq;
 using ResourceEditor.ViewModels;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace ResourceEditor.Commands
 {
-	class AddBooleanEntryCommand : ResourceItemCommand
+	[Contribution]
+	public sealed class AddBooleanEntryCommand : ResourceItemCommand
 	{
+		public override CommandConfiguration CommandConfiguration => new("${res:ResourceEditor.ResourceEdit.ContextMenu.AddBooleanEntry}") {
+			Placements = [ResourceEditorExtension.ResourceListContextMenu],
+			Order = 20,
+		};
+
 		public override bool EmptySelectionAllowed {
 			get {
 				return true;

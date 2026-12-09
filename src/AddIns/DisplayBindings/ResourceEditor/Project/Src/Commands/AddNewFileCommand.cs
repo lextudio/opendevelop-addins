@@ -23,11 +23,19 @@ using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
 using Microsoft.Win32;
 using ResourceEditor.ViewModels;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace ResourceEditor.Commands
 {
-	class AddNewFileCommand : ResourceItemCommand
+	[Contribution]
+	public sealed class AddNewFileCommand : ResourceItemCommand
 	{
+		public override CommandConfiguration CommandConfiguration => new("${res:ResourceEditor.ResourceEdit.ContextMenu.AddFiles}") {
+			Placements = [ResourceEditorExtension.ResourceListContextMenu],
+			Order = 30,
+		};
+
 		public override bool EmptySelectionAllowed {
 			get {
 				return true;

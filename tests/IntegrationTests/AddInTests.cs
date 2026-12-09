@@ -54,7 +54,13 @@ public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "Res
     public async Task ResourceListContextMenu_Builds()
     {
         // Without a resource editor active its commands are disabled, not failing.
-        var idle = await Ide.InvokeAsync("od.menu.describe-path", "/OpenDevelop/Extensibility/ContextMenus/ResourceEditor.ResourceList");
+        JsonElement idle = default;
+        for (int i = 0; i < 100; i++) {
+            idle = await Ide.InvokeAsync("od.menu.describe-path", "/OpenDevelop/Extensibility/ContextMenus/ResourceEditor.ResourceList");
+            if (idle.GetProperty("success").GetBoolean() && !idle.GetProperty("items")[0].GetProperty("enabled").GetBoolean())
+                break;
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
         Assert.True(idle.GetProperty("success").GetBoolean(), idle.ToString());
         Assert.False(idle.GetProperty("items")[0].GetProperty("enabled").GetBoolean(), idle.ToString());
 
@@ -62,8 +68,16 @@ public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "Res
         try
         {
             await OpenAsync(file);
-            var menu = await Ide.InvokeAsync("od.menu.describe-path", "/OpenDevelop/Extensibility/ContextMenus/ResourceEditor.ResourceList");
+            // The commands follow the active editor: Add String Entry, allowed with no selection, turns enabled.
+            JsonElement menu = default;
+            for (int i = 0; i < 100; i++) {
+                menu = await Ide.InvokeAsync("od.menu.describe-path", "/OpenDevelop/Extensibility/ContextMenus/ResourceEditor.ResourceList");
+                if (menu.GetProperty("success").GetBoolean() && menu.GetProperty("items")[0].GetProperty("enabled").GetBoolean())
+                    break;
+                await Task.Delay(100, TestContext.Current.CancellationToken);
+            }
             Assert.True(menu.GetProperty("success").GetBoolean(), menu.ToString());
+            Assert.True(menu.GetProperty("items")[0].GetProperty("enabled").GetBoolean(), menu.ToString());
             // Add String, Add Boolean, Add Files, -, Save As, Rename, Copy Name, Edit Comment, Delete, -, Cut, Copy, Paste, -, Select All.
             Assert.Equal(15, menu.GetProperty("items").GetArrayLength());
             Assert.DoesNotContain("Could not find command", Ide.Output);
