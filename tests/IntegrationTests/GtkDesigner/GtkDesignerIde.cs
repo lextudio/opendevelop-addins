@@ -32,12 +32,13 @@ public sealed class GtkDesignerIde : IAsyncLifetime
 
     public Task<JsonElement> ReopenSolutionAsync(string path) => ide.InvokeAsync("od.open-solution", path);
 
-    /// <summary>Whether od.activate put the window in front: "foregrounded" on Windows, "nativeFocused" elsewhere.</summary>
+    /// <summary>Whether od.activate put the window in front: its verified "foregrounded" on Windows and macOS (where
+    /// injected input goes only to the frontmost application), "nativeFocused" on Linux, where it cannot verify that.</summary>
     static bool IsForegrounded(JsonElement activation)
     {
         if (activation.TryGetProperty("foregrounded", out var foreground) && foreground.ValueKind == JsonValueKind.True)
             return true;
-        return !OperatingSystem.IsWindows()
+        return OperatingSystem.IsLinux()
             && activation.TryGetProperty("nativeFocused", out var native)
             && native.ValueKind == JsonValueKind.True;
     }
