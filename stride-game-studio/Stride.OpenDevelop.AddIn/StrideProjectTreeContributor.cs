@@ -18,7 +18,7 @@ namespace ICSharpCode.StrideGameStudio
 	/// <summary>
 	/// Contributes a virtual "Assets" subtree under a Stride game project, derived from the
 	/// project's <c>.sdpkg</c> asset package. Registered via
-	/// <see cref="RegisterStrideProjectTreeContributorCommand"/> on <c>/SharpDevelop/Autostart</c>.
+	/// <see cref="RegisterStrideProjectTreeContributorCommand"/> at startup.
 	/// </summary>
 	public sealed class StrideProjectTreeContributor : IProjectTreeContributor
 	{

@@ -184,4 +184,61 @@ public sealed class MewUIDesignerTests() : AddInTestBase("MewUIDesigner", "ICSha
 
 public sealed class MauiDesignerTests() : AddInTestBase("ICSharpCode.MauiDesigner.AddIn", "ICSharpCode.MauiDesigner.addin");
 
-public sealed class StrideGameStudioTests() : AddInTestBase("ICSharpCode.StrideGameStudio", "ICSharpCode.StrideGameStudio.addin");
+public sealed class StrideGameStudioTests() : AddInTestBase("ICSharpCode.StrideGameStudio", "ICSharpCode.StrideGameStudio.addin")
+{
+    // The add-in's startup command registers its project tree contributor, which turns a Stride game's .sdpkg into an Assets
+    // subtree in the Projects pad. Uses the FirstPersonShooter template of the stride submodule.
+    [Fact]
+    public async Task StartupCommand_ShowsAStrideGamesAssetsInTheProjectsPad()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "addins.txt")))
+            root = root.Parent;
+        Assert.NotNull(root);
+        string gameDir = Path.Combine(root.FullName, "externals", "stride", "samples", "Templates", "FirstPersonShooter", "FirstPersonShooter",
+            "FirstPersonShooter.Game");
+        string game = Path.Combine(gameDir, "FirstPersonShooter.Game.csproj");
+        Assert.SkipUnless(File.Exists(game), "The stride submodule is not checked out: " + game);
+
+        // Opening the game generates a solution beside it and a "<Game>.Desktop" launcher project; leave the checkout as it was.
+        string generatedSolution = Path.Combine(gameDir, "FirstPersonShooter.Game.sln");
+        string generatedLauncher = Path.Combine(Path.GetDirectoryName(gameDir)!, "FirstPersonShooter.Desktop");
+        bool hadSolution = File.Exists(generatedSolution), hadLauncher = Directory.Exists(generatedLauncher);
+        try
+        {
+            var opened = await Ide.InvokeAsync("od.open-solution", game);
+            Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
+            string last = "";
+            for (var deadline = DateTime.UtcNow.AddSeconds(90); DateTime.UtcNow < deadline; await Task.Delay(500, TestContext.Current.CancellationToken))
+            {
+                var browser = await Ide.InvokeAsync("od.project-browser-state", "FirstPersonShooter.Game");
+                last = browser.ToString();
+                if (browser.GetProperty("success").GetBoolean()
+                    && Flatten(browser.GetProperty("project")).Where(n => n.GetProperty("name").GetString() == "Assets")
+                        .SelectMany(Flatten).Any(n => n.GetProperty("name").GetString()!.EndsWith(".sdscene", StringComparison.OrdinalIgnoreCase)))
+                    return;
+            }
+            Assert.Fail("The game's .sdscene did not show under Assets: " + last + "\n" + Ide.Output);
+        }
+        finally
+        {
+            try
+            {
+                if (!hadSolution && File.Exists(generatedSolution))
+                    File.Delete(generatedSolution);
+                if (!hadLauncher && Directory.Exists(generatedLauncher))
+                    Directory.Delete(generatedLauncher, true);
+            }
+            catch (IOException) { }
+        }
+    }
+
+    static IEnumerable<JsonElement> Flatten(JsonElement node)
+    {
+        yield return node;
+        if (node.TryGetProperty("children", out var children) && children.ValueKind == JsonValueKind.Array)
+            foreach (var child in children.EnumerateArray())
+                foreach (var descendant in Flatten(child))
+                    yield return descendant;
+    }
+}

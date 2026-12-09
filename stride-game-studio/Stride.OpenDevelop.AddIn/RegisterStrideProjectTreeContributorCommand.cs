@@ -1,16 +1,19 @@
 // Copyright (c) 2026 LeXtudio. MIT-licensed (see repository root LICENSE).
 //
-// Autostart command that registers the Stride .sdpkg tree contribution. Declared on
-// /SharpDevelop/Autostart (see ICSharpCode.StrideGameStudio.addin) so this addin's assembly loads
-// at OpenDevelop startup and the contributor is in place before any solution tree is built -
-// same pattern as XamlBinding/ILSpyAddIn's RegisterDevFlowActionsCommand.
+// Startup command that registers the Stride .sdpkg tree contribution. It runs at every OpenDevelop
+// startup (CommandConfiguration.RunAtStartup), once the workbench is up, so the contributor is in
+// place before any solution tree is built.
 
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Project;
 using ICSharpCode.SharpDevelop.Services;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace ICSharpCode.StrideGameStudio
 {
@@ -18,9 +21,14 @@ namespace ICSharpCode.StrideGameStudio
 	/// Registers <see cref="StrideProjectTreeContributor"/> so Solution Explorer shows the
 	/// .sdpkg-backed Assets subtree under every Stride game project.
 	/// </summary>
-	public sealed class RegisterStrideProjectTreeContributorCommand : AbstractCommand
+	[Contribution]
+	public sealed class RegisterStrideProjectTreeContributorCommand : Command
 	{
-		public override void Run()
+		public override CommandConfiguration CommandConfiguration => new("Register the Stride project tree") {
+			RunAtStartup = true,
+		};
+
+		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
 		{
 			ProjectTreeContributorRegistry.Register(new StrideProjectTreeContributor());
 
@@ -30,6 +38,7 @@ namespace ICSharpCode.StrideGameStudio
 			// a modal prompt on every solution open would be noise for a one-time, reversible
 			// scaffold the user can just delete.
 			SD.ProjectService.SolutionOpened += SolutionOpened;
+			return Task.CompletedTask;
 		}
 
 		static void SolutionOpened(object sender, SolutionEventArgs e)

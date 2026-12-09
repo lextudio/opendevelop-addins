@@ -10,6 +10,7 @@
          none. A host that ships its own list is always preferred. -->
     <OpenDevelopHostManifest Condition="'$(OpenDevelopHostManifest)' == '' And '$(OpenDevelopHostBin)' != '' And !Exists('$(OpenDevelopHostBin)OpenDevelop.host-assemblies.txt')">$(MSBuildThisFileDirectory)OpenDevelop.host-assemblies.txt</OpenDevelopHostManifest>
     <OpenDevelopAddin>true</OpenDevelopAddin>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <OpenDevelopAddinKind>InProcess</OpenDevelopAddinKind>
     <!-- Test-only: exposes the SDK-started child on a second DevFlow port. An ordinary developer
          launch leaves this empty and therefore retains the SDK default -devflow:off. -->
@@ -341,5 +342,4 @@
     <Delete Files="@(_StrideDropFile)" />
     <RemoveDir Directories="$(OutputPath)runtimes/win-x64/native/sdk;$(OutputPath)runtimes/win-arm64/native/sdk;$(OutputPath)runtimes/linux-x64/native/sdk;$(OutputPath)runtimes/linux-arm64/native/sdk;$(OutputPath)runtimes/osx-arm64/native/sdk" />
   </Target>
-  <ItemGroup><None Include="ICSharpCode.StrideGameStudio.addin" /></ItemGroup>
 </Project>

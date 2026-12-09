@@ -656,7 +656,7 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 		Assert.False(string.IsNullOrEmpty(configDir), "No -configdir: value: the child would share the developer's profile.");
 
 		// ── Debug the second instance, breaking inside the addin ────────────────────────────
-		// The addin's autostart command runs while the child workbench initializes, so the
+		// The addin's startup command runs once the child workbench is up, so the
 		// breakpoint is reached without driving the child's UI (which would be impossible anyway:
 		// it uses a dedicated DevFlow endpoint in the suite, avoiding a collision with the parent).
 		var addinSource = Path.Combine(Path.GetDirectoryName(addinProjectPath)!,
@@ -682,7 +682,7 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 			// The frame really is the addin's autostart command, not a same-named file elsewhere.
 			var stack = await app.InvokeAsync("od.debug.call-stack");
 			Assert.Contains(stack.EnumerateArray(),
-				f => (f.GetProperty("Name").GetString() ?? string.Empty).Contains("Run"));
+				f => (f.GetProperty("Name").GetString() ?? string.Empty).Contains("ExecuteCommandAsync"));
 
 			// Instance isolation actually took effect on disk.
 			Assert.True(Directory.Exists(configDir),
