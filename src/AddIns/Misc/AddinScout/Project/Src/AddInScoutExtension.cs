@@ -1,10 +1,9 @@
 using System;
 using OpenDevelop.Extensibility;
-using OpenDevelop.Extensibility.Commands;
 
 namespace AddInScout
 {
-	/// <summary>AddIn Scout, written against OpenDevelop.Extensibility: a Tools menu command showing the AddInTree.</summary>
+	/// <summary>AddIn Scout, written against OpenDevelop.Extensibility: its Tools menu command (AddInScoutCommand) shows the AddInTree.</summary>
 	[Contribution]
 	public sealed class AddInScoutExtension : Extension
 	{
@@ -13,9 +12,5 @@ namespace AddInScout
 				"Display AddIn Information"),
 			RequiresInProcessHosting = true,
 		};
-
-		[Contribution]
-		public static HostContribution ShowAddInScout { get; } = HostContribution.MenuCommand(typeof(AddInScoutCommand),
-			"AddIn Scout", CommandPlacement.KnownPlacements.ToolsMenu);
 	}
 }

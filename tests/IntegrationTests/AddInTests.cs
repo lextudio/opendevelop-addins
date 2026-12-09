@@ -73,7 +73,30 @@ public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "Res
     }
 }
 public sealed class SourceAnalysisTests() : AddInTestBase("SourceAnalysis", "SourceAnalysis.addin");
-public sealed class AddinScoutTests() : AddInTestBase("AddinScout", "AddinScout.addin");
+public sealed class AddinScoutTests() : AddInTestBase("AddinScout", "AddinScout.addin")
+{
+    const string ViewType = "AddInScout.AddInScoutViewContent";
+
+    /// <summary>Tools > AddIn Scout, a VS-shaped Command, opens the add-in tree view.</summary>
+    [Fact]
+    public async Task AddInScout_OpensFromTheToolsMenu()
+    {
+        var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Tools", "AddInScout.AddInScoutCommand");
+        Assert.True(ran.GetProperty("ran").GetBoolean(), "The AddIn Scout command did not run: " + ran);
+        try {
+            string typeName = "";
+            for (int i = 0; i < 100 && typeName != ViewType; i++) {
+                var view = await Ide.InvokeAsync("od.active-view");
+                typeName = view.TryGetProperty("typeName", out var name) ? name.GetString() ?? "" : "";
+                if (typeName != ViewType)
+                    await Task.Delay(100, TestContext.Current.CancellationToken);
+            }
+            Assert.Equal(ViewType, typeName);
+        } finally {
+            await Ide.InvokeAsync("od.close-active-view");
+        }
+    }
+}
 public sealed class CppBindingTests() : AddInTestBase("CppBinding", "CppBinding.addin")
 {
     /// <summary>The binding declares InstallationTargetOperatingSystems = Windows (its .vcxproj projects need Visual

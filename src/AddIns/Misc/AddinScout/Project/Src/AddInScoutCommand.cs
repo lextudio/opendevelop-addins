@@ -17,18 +17,23 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
-using ICSharpCode.Core;
+using System.Threading;
+using System.Threading.Tasks;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace AddInScout
 {
-	public class AddInScoutCommand : AbstractMenuCommand
+	/// <summary>Tools > AddIn Scout: opens the view that browses the AddInTree.</summary>
+	[Contribution]
+	public sealed class AddInScoutCommand : Command
 	{
-		public override void Run() 
-		{
-			AddInScoutViewContent vw = new AddInScoutViewContent();
-			SD.Workbench.ShowView(vw);
-		}
+		public override CommandConfiguration CommandConfiguration => new("AddIn Scout") {
+			Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+		};
+
+		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+			=> SD.MainThread.InvokeAsync(() => SD.Workbench.ShowView(new AddInScoutViewContent()));
 	}
 }

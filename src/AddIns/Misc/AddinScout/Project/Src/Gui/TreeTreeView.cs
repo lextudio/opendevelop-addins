@@ -37,11 +37,11 @@ namespace AddInScout
 			
 			treeView.ImageList = new ImageList();
 			treeView.ImageList.ColorDepth = ColorDepth.Depth32Bit;
-			treeView.ImageList.Images.Add(IconService.GetBitmap("Icons.16x16.Class"));
-			treeView.ImageList.Images.Add(IconService.GetBitmap("Icons.16x16.Collection"));
-			treeView.ImageList.Images.Add(IconService.GetBitmap("Icons.16x16.OpenCollection"));
-			treeView.ImageList.Images.Add(IconService.GetBitmap("Icons.16x16.ClosedFolderBitmap"));
-			treeView.ImageList.Images.Add(IconService.GetBitmap("Icons.16x16.OpenFolderBitmap"));
+			treeView.ImageList.Images.Add(AddinTreeView.GetBitmap("Icons.16x16.Class"));
+			treeView.ImageList.Images.Add(AddinTreeView.GetBitmap("Icons.16x16.Collection"));
+			treeView.ImageList.Images.Add(AddinTreeView.GetBitmap("Icons.16x16.OpenCollection"));
+			treeView.ImageList.Images.Add(AddinTreeView.GetBitmap("Icons.16x16.ClosedFolderBitmap"));
+			treeView.ImageList.Images.Add(AddinTreeView.GetBitmap("Icons.16x16.OpenFolderBitmap"));
 			
 			treeView.Dock = DockStyle.Fill;
 			Controls.Add(treeView);

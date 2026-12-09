@@ -30,6 +30,9 @@ namespace AddInScout
 	{
 		public TreeView treeView = new TreeView();
 		
+		// Icons that exist only as WPF images have no bitmap: keep the image indexes with a blank one.
+		internal static System.Drawing.Image GetBitmap(string name) => IconService.GetBitmap(name) ?? new System.Drawing.Bitmap(16, 16);
+
 		public AddinTreeView()
 		{
 //			treeView.BorderStyle = BorderStyle.;
@@ -40,11 +43,11 @@ namespace AddInScout
 			
 			treeView.ImageList = new ImageList();
 			treeView.ImageList.ColorDepth = ColorDepth.Depth32Bit;
-			treeView.ImageList.Images.Add(IconService.GetBitmap("Icons.16x16.Class"));
-			treeView.ImageList.Images.Add(IconService.GetBitmap("Icons.16x16.Collection"));
-			treeView.ImageList.Images.Add(IconService.GetBitmap("Icons.16x16.OpenCollection"));
-			treeView.ImageList.Images.Add(IconService.GetBitmap("Icons.16x16.ClosedFolderBitmap"));
-			treeView.ImageList.Images.Add(IconService.GetBitmap("Icons.16x16.OpenFolderBitmap"));
+			treeView.ImageList.Images.Add(GetBitmap("Icons.16x16.Class"));
+			treeView.ImageList.Images.Add(GetBitmap("Icons.16x16.Collection"));
+			treeView.ImageList.Images.Add(GetBitmap("Icons.16x16.OpenCollection"));
+			treeView.ImageList.Images.Add(GetBitmap("Icons.16x16.ClosedFolderBitmap"));
+			treeView.ImageList.Images.Add(GetBitmap("Icons.16x16.OpenFolderBitmap"));
 			
 			treeView.Dock = DockStyle.Fill;
 			Controls.Add(treeView);
