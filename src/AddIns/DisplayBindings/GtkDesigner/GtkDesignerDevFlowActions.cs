@@ -362,7 +362,7 @@ public static class GtkDesignerDevFlowActions
 		if (view == null) return JsonSerializer.Serialize(new { success = false, error = "GTK designer is not loaded" });
 		if (!view.IsToolboxType(typeName)) return JsonSerializer.Serialize(new { success = false, error = "Unknown toolbox item: " + typeName });
 		if (view.ToolboxRow(typeName, out var error) is not { } container) return JsonSerializer.Serialize(new { success = false, error });
-		return JsonSerializer.Serialize(GetScreenBounds(container));
+		return JsonSerializer.Serialize(DesignerSurfaceGeometryProbe.ScreenBoundsToJson(DesignerSurfaceGeometryProbe.ScreenBoundsOf(container, container.RenderSize)));
 	}
 
 	[DevFlowAction("od.gtk-designer.query-element-screen-bounds", Description = "Get the real on-screen bounds of a rendered GtkBuilder object in the active designer's native preview, for driving a synthetic mouse drag")]
@@ -371,17 +371,7 @@ public static class GtkDesignerDevFlowActions
 		var view = Activate();
 		if (view == null) return JsonSerializer.Serialize(new { success = false, error = "GTK designer is not loaded" });
 		if (view.ScreenBoundsOf(id) is not { } bounds) return JsonSerializer.Serialize(new { success = false, error = "No rendered native target for: " + id });
-		return JsonSerializer.Serialize(new { success = true, x = bounds.X, y = bounds.Y, width = bounds.Width, height = bounds.Height, centerX = bounds.X + bounds.Width / 2, centerY = bounds.Y + bounds.Height / 2 });
-	}
-
-	static object GetScreenBounds(UIElement element)
-	{
-		var topLeft = element.PointToScreen(new Point(0, 0));
-		var bottomRight = element.PointToScreen(new Point(element.RenderSize.Width, element.RenderSize.Height));
-		return new {
-			success = true, x = topLeft.X, y = topLeft.Y, width = bottomRight.X - topLeft.X, height = bottomRight.Y - topLeft.Y,
-			centerX = (topLeft.X + bottomRight.X) / 2, centerY = (topLeft.Y + bottomRight.Y) / 2
-		};
+		return JsonSerializer.Serialize(DesignerSurfaceGeometryProbe.ScreenBoundsToJson(bounds));
 	}
 
 	static PropertyGrid? PropertyGrid => (SD.Services.GetService(typeof(IPropertyPadHost)) as IPropertyPadHost)?.Grid;

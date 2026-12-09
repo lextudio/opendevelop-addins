@@ -330,12 +330,7 @@ public static class WinUIXamlDesignerDevFlowActions
 		}
 		// The descriptor definition's source binding carries ValidatesOnExceptions; its error
 		// is not copied to PropertyItem's forwarding binding.
-		string bindingError = null;
-		var bindingTarget = item.GetBindingExpression(PropertyItem.ValueProperty)?.DataItem as DependencyObject;
-		if (bindingTarget != null && System.Windows.Controls.Validation.GetHasError(bindingTarget)) {
-			var errors = System.Windows.Controls.Validation.GetErrors(bindingTarget);
-			bindingError = errors.Count > 0 ? errors[0].ErrorContent?.ToString() : "Unknown validation error";
-		}
+		var bindingError = DesignerSurfaceGeometryProbe.ValueBindingError(item, PropertyItem.ValueProperty);
 		return JsonSerializer.Serialize(new {
 			success = bindingError == null,
 			error = bindingError,
