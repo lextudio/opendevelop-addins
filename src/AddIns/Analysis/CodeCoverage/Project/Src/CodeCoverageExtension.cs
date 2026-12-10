@@ -5,6 +5,7 @@ using ICSharpCode.SharpDevelop;
 using ICSharpCode.UnitTesting;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
+using OpenDevelop.Extensibility.Editor;
 
 namespace ICSharpCode.CodeCoverage
 {
@@ -43,7 +44,10 @@ namespace ICSharpCode.CodeCoverage
 		// with Code Coverage commands (RunAllTestsWithCodeCoverageCommand.cs) are [Contribution] Commands.
 	}
 
-	/// <summary>Registers the coverage lens.</summary>
+	/// <summary>
+	/// Asks for the coverage lenses again after a coverage run, and adds Run with Coverage to the test lens's menu (UnitTesting
+	/// cannot reference this add-in).
+	/// </summary>
 	[Contribution]
 	public sealed class CodeCoverageStartupCommand : Command
 	{
@@ -52,6 +56,9 @@ namespace ICSharpCode.CodeCoverage
 		};
 
 		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
-			=> SD.MainThread.InvokeAsync(() => new RegisterCodeCoverageOpenLensProviderCommand().Run());
+			=> SD.MainThread.InvokeAsync(() => {
+				TestLensMenuContributors.Register(new RunTestWithCoverageMenuContributor());
+				CodeCoverageService.ResultsChanged += (_, _) => Extensibility.Editor().InvalidateCodeLenses<CodeCoverageCodeLensProvider>();
+			});
 	}
 }

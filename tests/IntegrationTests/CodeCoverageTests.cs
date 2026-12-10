@@ -196,5 +196,9 @@ public sealed class CodeCoverageTests() : AddInTestBase("CodeCoverage", "CodeCov
         Assert.Equal(sourcePath, markers.GetProperty("fileName").GetString());
         Assert.True(markers.GetProperty("markerServiceAvailable").GetBoolean());
         Assert.True(markers.GetProperty("coloredMarkerCount").GetInt32() > 0, "Expected colored (visited) markers: " + markers);
+
+        // The editor's lens says how much of each method the tests ran.
+        Assert.True(await PollUntilAsync(async () => (await Ide.GetUITreeTextAsync()).Contains("100% covered"), TimeSpan.FromSeconds(30)),
+            "The coverage lens never appeared.\n" + Ide.Output);
     }
 }

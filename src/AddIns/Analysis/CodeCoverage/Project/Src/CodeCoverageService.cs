@@ -43,7 +43,7 @@ namespace ICSharpCode.CodeCoverage
 		static CodeCoverageService()
 		{
 			// IWorkbench is not registered yet when this type is first touched from
-			// RegisterCodeCoverageOpenLensProviderCommand.Run() (runs during
+			// CodeCoverageStartupCommand (runs during
 			// CoreStartup.RunInitialization(), before WorkbenchStartup.InitializeWorkbench()'s
 			// `SD.Services.AddService(typeof(IWorkbench), workbench)`). A static constructor that
 			// throws is permanently cached by the runtime - every later access (including from

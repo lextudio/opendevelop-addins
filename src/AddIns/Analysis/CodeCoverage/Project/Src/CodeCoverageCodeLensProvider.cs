@@ -17,69 +17,67 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using ICSharpCode.SharpDevelop.LanguageServices.OpenLens;
+using ICSharpCode.SharpDevelop;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
+using OpenDevelop.Extensibility.Editor;
 
 namespace ICSharpCode.CodeCoverage
 {
 	/// <summary>
-	/// "N% covered" lens (doc/technotes/openlens.md §10.5), attaching to the same
-	/// method/constructor/property anchors <c>LanguageOpenLensAnchorProvider</c> already discovers -
-	/// this class contributes an additional lens to those rows, it doesn't discover its own anchors.
+	/// "N% covered" lens (doc/technotes/openlens.md §10.5), on the methods,
+	/// constructors and properties the language service reports.
 	///
 	/// Sourced entirely from <see cref="CodeCoverageService.Results"/> (the last run's in-memory
 	/// results - no persisted cache, matching how the CodeCoverage pad itself works) and refreshed
 	/// via <see cref="CodeCoverageService.ResultsChanged"/>, not on every keystroke (doc §10.5/§13).
 	///
-	/// Matching an anchor to a <see cref="CodeCoverageMethod"/> is by file + member name only, not by
+	/// Matching an element to a <see cref="CodeCoverageMethod"/> is by file + member name only, not by
 	/// full symbol signature - overload resolution isn't attempted, so two overloads of the same
 	/// name in the same file would be conflated. Good enough for a first cut; doc §17.2 discusses the
 	/// same tradeoff for reference counts.
 	/// </summary>
-	public sealed class CodeCoverageOpenLensProvider : IOpenLensProvider
+	[Contribution]
+	public sealed class CodeCoverageCodeLensProvider : ExtensionPart, ICodeLensProvider, ITextViewExtensionConfigurationProvider
 	{
-		public const string LensId = "coverage";
+		public CodeLensProviderConfiguration CodeLensProviderConfiguration => new("Code coverage") { Priority = 2 };
 
-		public string Id => "CodeCoverage";
-		public int Order => 2;
+		public TextViewExtensionConfiguration TextViewExtensionConfiguration => new(".cs", ".vb");
 
-		public bool CanHandle(OpenLensDocumentContext context) =>
-			context.FileName.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
-			|| context.FileName.EndsWith(".vb", StringComparison.OrdinalIgnoreCase);
-
-		public Task<IReadOnlyList<OpenLensItem>> ProvideAsync(
-			OpenLensDocumentContext context, IReadOnlyList<OpenLensAnchor> anchors, CancellationToken cancellationToken)
+		public Task<CodeLens> TryCreateCodeLensAsync(CodeElement codeElement, CodeElementContext codeElementContext, CancellationToken cancellationToken)
 		{
-			// Cheap: CodeCoverageService.Results is already in memory, no I/O - so this resolves
-			// immediately (IsResolved: true) rather than deferring to ResolveAsync, unlike the
-			// reference/implementation lenses which need an actual (expensive) backend query.
-			var items = new List<OpenLensItem>();
-			foreach (var anchor in anchors) {
-				if (anchor.Kind is not (OpenLensAnchorKind.Method or OpenLensAnchorKind.Constructor or OpenLensAnchorKind.Property or OpenLensAnchorKind.Indexer))
-					continue;
-				if (anchor.DisplayName == null)
-					continue;
-
-				var coverage = FindCoverage(context.FileName, anchor.DisplayName);
-				if (coverage == null)
-					continue;
-
-				var (visited, total) = coverage.Value;
-				string title = total == 0 ? "not covered" : (visited * 100 / total) + "% covered";
-				items.Add(new OpenLensItem(
-					ProviderId: Id, LensId: LensId, AnchorId: anchor.AnchorId, Order: 2,
-					Presentation: new OpenLensPresentation(title),
-					Command: new OpenLensCommand("OpenLens.RunAction", (Action)(() => CodeCoverageService.CodeCoverageHighlighted = true)),
-					ResolveData: null, IsResolved: true));
-			}
-			return Task.FromResult<IReadOnlyList<OpenLensItem>>(items);
+			var kind = codeElement.Kind;
+			bool hasCode = kind == CodeElementKind.KnownValues.Method || kind == CodeElementKind.KnownValues.Constructor
+				|| kind == CodeElementKind.KnownValues.Property || kind == CodeElementKind.KnownValues.Indexer;
+			if (!hasCode || string.IsNullOrEmpty(codeElement.Description))
+				return Task.FromResult<CodeLens>(null);
+			// Cheap: CodeCoverageService.Results is already in memory.
+			var coverage = FindCoverage(codeElementContext.Document.FilePath, MemberName(codeElement));
+			return Task.FromResult<CodeLens>(coverage is var (visited, total)
+				? new CodeCoverageCodeLens(total == 0 ? "not covered" : (visited * 100 / total) + "% covered") : null);
 		}
 
-		public Task<OpenLensItem> ResolveAsync(OpenLensDocumentContext context, OpenLensItem item, CancellationToken cancellationToken) =>
-			Task.FromResult(item);
+		// The language service describes a method as "Name(Int32)" and a constructor as "Type()"; the coverage results have
+		// "Name" and ".ctor".
+		static string MemberName(CodeElement element)
+		{
+			if (element.Kind == CodeElementKind.KnownValues.Constructor)
+				return ".ctor";
+			int parameters = element.Description.IndexOf('(');
+			return parameters < 0 ? element.Description : element.Description.Substring(0, parameters);
+		}
+
+		sealed class CodeCoverageCodeLens(string text) : InvokableCodeLens
+		{
+			public override Task<CodeLensLabel> GetLabelAsync(CodeElementContext codeElementContext, CancellationToken cancellationToken)
+				=> Task.FromResult(new CodeLensLabel { Text = text });
+
+			public override Task ExecuteAsync(CodeElementContext codeElementContext, IClientContext clientContext, CancellationToken cancellationToken)
+				=> SD.MainThread.InvokeAsync(() => { CodeCoverageService.CodeCoverageHighlighted = true; });
+		}
 
 		static (int Visited, int Total)? FindCoverage(string fileName, string memberName)
 		{
@@ -106,9 +104,9 @@ namespace ICSharpCode.CodeCoverage
 		{
 			if (method.Name == memberName)
 				return true;
-			// A property anchor's DisplayName is the property's own name ("Foo"), but coverage
+			// A property element's description is the property's own name ("Foo"), but coverage
 			// data is recorded against its compiler-generated get_Foo/set_Foo accessor methods -
-			// both accessors count toward the same anchor's coverage.
+			// both accessors count toward the same property's coverage.
 			if (method.IsProperty && (method.Name == "get_" + memberName || method.Name == "set_" + memberName))
 				return true;
 			return false;

@@ -150,6 +150,9 @@ public sealed class AddInIde : IAsyncDisposable
         return JsonDocument.Parse(raw).RootElement.Clone();
     }
 
+    /// <summary>The IDE's visual tree as the JSON text DevFlow answers with, to look for a text that is on screen.</summary>
+    public Task<string> GetUITreeTextAsync() => http.GetStringAsync($"{baseUrl}/api/v1/ui/tree");
+
     /// <summary>Posts a native input action (press, move, drag-move, release, keydown, keyup) to DevFlow's
     /// /api/v1/ui/actions endpoint, which injects real OS input into the IDE window.</summary>
     public async Task<JsonElement> PostUiActionAsync(string action, object body)
