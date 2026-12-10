@@ -234,7 +234,8 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		// The menu's own enablement (the shared rules, evaluated as opening it would): first child -> only the later moves.
 		var atFirst = await ContextEnabledAsync();
 		Assert.False(atFirst["move-first"]); Assert.False(atFirst["move-earlier"]); Assert.True(atFirst["move-later"]); Assert.True(atFirst["move-last"]);
-		Assert.True(atFirst["wrap-GtkBox"]); Assert.True(atFirst["wrap-GtkFrame"]); Assert.False(atFirst["unwrap"]); Assert.True(atFirst["delete"]); Assert.False(atFirst["paste-here"]);
+		Assert.True(atFirst["wrap-GtkBox"]); Assert.True(atFirst["wrap-GtkFrame"]); Assert.False(atFirst.GetValueOrDefault("unwrap"));   // a host verb that does not apply is left out of the menu
+		Assert.True(atFirst["delete"]); Assert.False(atFirst["paste-here"]);
 		Assert.False((await app.InvokeAsync("od.gtk-designer.clipboard", "move-earlier")).GetProperty("success").GetBoolean());
 		var movedLast = await app.InvokeAsync("od.gtk-designer.clipboard", "move-last"); Assert.True(movedLast.GetProperty("success").GetBoolean(), movedLast.ToString());
 		var atLast = await ContextEnabledAsync();
@@ -250,6 +251,9 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		var closed = await app.InvokeAsync("od.close-active-view"); Assert.True(closed.GetProperty("success").GetBoolean(), closed.ToString());
 		var reopened = await app.InvokeAsync("od.open-file", uiPath); Assert.True(reopened.GetProperty("opened").GetBoolean(), reopened.ToString());
 		var reopenedStatus = await WaitAsync(); Assert.Equal(5, reopenedStatus.GetProperty("elementCount").GetInt32()); Assert.True(reopenedStatus.GetProperty("nativeFrame").GetBoolean(), reopenedStatus.ToString());
+		// The IDE draws the window around the client area the host rendered, as GNOME would.
+		var windowFrame = (await app.InvokeAsync("od.designer.status")).GetProperty("windowFrame");
+		Assert.Equal("GTK Designer Fixture", windowFrame.GetProperty("title").GetString()); Assert.Equal("Gnome", windowFrame.GetProperty("style").GetString());
 		var reselected = await app.InvokeAsync("od.gtk-designer.select", "entry1"); Assert.True(reselected.GetProperty("success").GetBoolean(), reselected.ToString()); Assert.Contains("ContributedDesignerPropertyAdapter", reselected.GetProperty("propertyPadSelectedType").GetString());
 
 		var mainHostProcessId = reopenedStatus.GetProperty("hostProcessId").GetInt32();
@@ -2244,7 +2248,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 	async Task<JsonElement> WaitForHostChangeAsync(int previousPid, string rootId)
 	{
 		var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30); JsonElement last = default;
-		while (DateTime.UtcNow < deadline) { last = await app.InvokeAsync("od.gtk-designer.status"); if (last.TryGetProperty("active", out var active) && active.GetBoolean() && last.GetProperty("hostProcessId").GetInt32() != previousPid && last.GetProperty("rootId").GetString() == rootId && last.GetProperty("nativeFrame").GetBoolean()) return last; await Task.Delay(100, TestContext.Current.CancellationToken); }
+		while (DateTime.UtcNow < deadline) { last = await app.InvokeAsync("od.gtk-designer.status"); if (last.TryGetProperty("active", out var active) && active.GetBoolean() && last.GetProperty("hostProcessId").GetInt32() is var pid && pid != 0 && pid != previousPid && last.GetProperty("hostRecoveryCount").GetInt32() > 0 && !last.GetProperty("renderPending").GetBoolean() && last.GetProperty("rootId").GetString() == rootId && last.GetProperty("nativeFrame").GetBoolean()) return last; await Task.Delay(100, TestContext.Current.CancellationToken); }
 		return last;
 	}
 	static void CopyDirectory(string source, string destination)

@@ -121,7 +121,7 @@ public static class GtkDesignerDevFlowActions
 	{
 		var view = Activate();
 		return view == null ? DesignerDevFlowResults.Failure("GTK designer is not active")
-			: JsonSerializer.Serialize(new { success = true, commands = view.DescribeContextCommands().Select(entry => new { header = entry.Header, command = entry.Command, enabled = entry.Enabled }) });
+			: JsonSerializer.Serialize(new { success = true, commands = view.DescribeContextCommands().Select(entry => new { header = entry.Header, command = VerbName(entry.Header) ?? entry.Command, enabled = entry.Enabled }) });
 	}
 
 	[DevFlowAction("od.gtk-designer.multi-select", Description = "Replace the GTK designer selection set; first id is primary")]
@@ -141,7 +141,7 @@ public static class GtkDesignerDevFlowActions
 	public static string HitTest(double x, double y) { var view = Activate(); var ok = view?.HitTest(x, y) == true; return JsonSerializer.Serialize(new { success = ok, selectedId = view?.SelectedId }); }
 
 	[DevFlowAction("od.gtk-designer.toolbox.insert", Description = "Insert a GTK 4 control from the real Tools catalogue")]
-	public static string Insert(string className) { var view = Activate(); var ok = view != null && view.IsToolboxType(className) && view.AddByType(className); return JsonSerializer.Serialize(new { success = ok, elementCount = view?.ElementCount ?? 0, selectedId = view?.SelectedId }); }
+	public static string Insert(string className) { var view = Activate(); var ok = view != null && view.IsToolboxType(className) && view.AddByType(className); return JsonSerializer.Serialize(new { success = ok, elementCount = view?.ElementCount ?? 0, selectedId = view?.SelectedId, diagnostic = view?.DiagnosticText }); }
 
 	[DevFlowAction("od.gtk-designer.toolbox.filter", Description = "Filter the GTK Toolbox using the common catalogue semantics")]
 	public static string FilterToolbox(string text) { var view = Activate(); view?.FilterToolbox(text); return DesignerDevFlowResults.ToolboxFilter(view != null, view?.ToolboxFilterText, view?.ToolboxItemCount ?? 0, view?.SelectedToolboxType); }
@@ -150,7 +150,7 @@ public static class GtkDesignerDevFlowActions
 	public static string EditProperty(string propertyName, string value)
 	{
 		var view = Activate(); var grid = PropertyGrid; if (view == null || grid?.SelectedObject == null) return DesignerDevFlowResults.Failure("GTK selection is not bound to the shared Properties pad");
-		var item = grid.Properties?.OfType<PropertyItem>().FirstOrDefault(p => p.PropertyName == propertyName);
+		var item = grid.Properties?.OfType<PropertyItem>().FirstOrDefault(p => string.Equals(p.PropertyName, propertyName, StringComparison.OrdinalIgnoreCase));
 		if (item == null) return JsonSerializer.Serialize(new { success = false, error = "Property not found", propertyNames = grid.Properties?.OfType<PropertyItem>().Select(p => p.PropertyName).ToArray() });
 		item.Value = value; return JsonSerializer.Serialize(new { success = true, selectedIds = view.SelectedIds, primarySelectedId = view.SelectedId, propertyName, after = item.Value?.ToString() });
 	}
@@ -161,7 +161,7 @@ public static class GtkDesignerDevFlowActions
 		var view = Activate(); var grid = PropertyGrid;
 		if (view == null || grid?.SelectedObject is not ContributedDesignerPropertyAdapter)
 			return DesignerDevFlowResults.Failure("Properties pad has no selected GTK design item");
-		var item = grid.Properties?.OfType<PropertyItem>().FirstOrDefault(candidate => candidate.PropertyName == propertyName);
+		var item = grid.Properties?.OfType<PropertyItem>().FirstOrDefault(candidate => string.Equals(candidate.PropertyName, propertyName, StringComparison.OrdinalIgnoreCase));
 		var button = (item?.Editor as DockPanel)?.Children.OfType<Button>().FirstOrDefault(candidate => candidate.Name == ContributedItemsCollectionEditor.EditButtonName);
 		if (button == null || !button.IsEnabled)
 			return DesignerDevFlowResults.Failure("Properties pad did not render an enabled items editor button: " + propertyName);
@@ -189,7 +189,7 @@ public static class GtkDesignerDevFlowActions
 	public static string ResetProperty(string propertyName)
 	{
 		var view = Activate(); var selected = PropertyGrid?.SelectedObject;
-		var descriptor = selected == null ? null : TypeDescriptor.GetProperties(selected).Find(propertyName, false);
+		var descriptor = selected == null ? null : TypeDescriptor.GetProperties(selected).Find(propertyName, true);
 		if (view == null || descriptor == null) return DesignerDevFlowResults.Failure("Property not found: " + propertyName);
 		if (!descriptor.CanResetValue(selected!)) return JsonSerializer.Serialize(new { success = false, error = "Property cannot be reset (not set in the file?)", propertyName });
 		descriptor.ResetValue(selected!);
@@ -220,6 +220,9 @@ public static class GtkDesignerDevFlowActions
 
 	[DevFlowAction("od.gtk-designer.delete", Description = "Delete the selected GTK object")]
 	public static async Task<string> Delete() { var view = Activate(); var success = view != null && await view.DeleteSelectedAsync(); return JsonSerializer.Serialize(new { success, elementCount = view?.ElementCount ?? 0 }); }
+
+	/// <summary>The automation name of a wrap verb's menu text (the inverse of <see cref="VerbText"/>), or null.</summary>
+	static string? VerbName(string header) => header == "Unwrap" ? "unwrap" : header.StartsWith("Wrap/", StringComparison.Ordinal) ? "wrap-" + header.Substring("Wrap/".Length) : null;
 
 	/// <summary>The context menu's GTK commands are the host's verbs; the automation names map onto their menu text.</summary>
 	static string? VerbText(string command)

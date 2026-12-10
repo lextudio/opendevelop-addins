@@ -71,7 +71,21 @@
     <Copy SourceFiles="@(_MauiLanguageServerFile)" DestinationFiles="@(_MauiLanguageServerFile->'$(OutputPath)LanguageServer/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="BundleDesignHosts" AfterTargets="Build">
+  <!-- A package build (OpenDevelopDistributionBuild) builds the hosts first, against the designer protocol of the same
+       installed OpenDevelop as the add-in: the model-only host everywhere, the native macOS host on a Mac. Each runs as a
+       command of its own, so the GPL projects never enter this project's build graph. The iOS and Android hosts need their
+       workloads and take long; build them by hand (README.md) and they are bundled below. -->
+  <Target Name="BuildDesignHosts" AfterTargets="Build" BeforeTargets="BundleDesignHosts"
+          Condition="'$(OpenDevelopDistributionBuild)' == 'true' And '$(MauiBuildDesignHosts)' != 'false' And Exists('$(MauiDesignHostRoot)OpenDevelopProtocol.targets')">
+    <PropertyGroup>
+      <_MauiHostBuild>&quot;$(NetCoreRoot)dotnet&quot; build -c $(Configuration) --disable-build-servers -nologo -v:quiet -p:WarningLevel=0 -p:OpenDevelopHostBin=&quot;$(OpenDevelopHostBin)&quot;</_MauiHostBuild>
+    </PropertyGroup>
+    <Exec Command="$(_MauiHostBuild) MAUIDesigner.Ddp.Host/MAUIDesigner.Ddp.Host.csproj -p:UseAppHost=false" WorkingDirectory="$(MauiDesignHostRoot)" />
+    <Exec Condition="$([MSBuild]::IsOSPlatform('OSX'))"
+          Command="SDKROOT=&quot;%24(xcrun --sdk macosx --show-sdk-path)&quot; $(_MauiHostBuild) MAUIDesigner.Host/MAUIDesigner.Host.csproj -r $(_MauiRid)" WorkingDirectory="$(MauiDesignHostRoot)" />
+  </Target>
+
+  <Target Name="BundleDesignHosts" AfterTargets="Build" BeforeTargets="OpenDevelopPruneHostPayload;PackOdAddin">
     <Warning Condition="!Exists('$(MauiModelHostOutput)MAUIDesigner.Ddp.Host.dll')"
              Text="The MAUI model-only design host is not built ($(MauiModelHostOutput)); build ../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Ddp.Host first to bundle it." />
     <ItemGroup Condition="Exists('$(MauiModelHostOutput)MAUIDesigner.Ddp.Host.dll')">

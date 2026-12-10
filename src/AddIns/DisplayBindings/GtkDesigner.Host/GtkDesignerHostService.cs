@@ -715,6 +715,8 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 		}
 	}
 	DesignerElementNode Node(DocumentSession session, GtkUiNode node, string? parentClass = null) { session.NativeBounds.TryGetValue(node.Id, out var bounds); return new() { Id = node.Id, Name = node.Id, Type = node.ClassName, X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height,
+		// The IDE adds a clicked toolbox item and a paste to the nearest node that says it takes children.
+		HasContentCollection = GtkDropPlanner.Containers.Contains(node.ClassName),
 		Properties = GtkPropertyMetadata.PropertiesFor(node, parentClass).Prepend(new DesignerPropertyInfo { Name = "$id", DisplayName = "ID", Value = node.Id, Category = "Identity" })
 			.Concat(ItemsRow(session, node)).ToList(),
 		Events = GtkPropertyMetadata.SignalsFor(node.ClassName, SignalsFor).Select(name => new DesignerEventInfo { Name = name, Category = "GTK Signals", Handler = session.Editor.GetSignals(node.Id).GetValueOrDefault(name) ?? "" }).ToList(),

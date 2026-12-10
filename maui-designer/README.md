@@ -8,7 +8,7 @@ This folder is **MIT-licensed** (see `LICENSE`). The rest of this repository, in
 | `ICSharpCode.MauiDesigner.AddIn` | MIT | The in-process OpenDevelop addin: display binding, view content, the design canvas (built on OpenDevelop's shared designer presentation), Properties/Outline/Toolbox integration, DevFlow actions |
 | `MAUIDesigner.Ddp.Client` | MIT | The DDP client that starts and talks to the design host |
 | `MAUIDesigner.Dialect` | MIT | "Is this .xaml file MAUI?" (markup/project evidence) |
-| `ICSharpCode.MauiDesigner.IntegrationTests` | MIT | The addin + real host, driven inside OpenDevelop |
+| `../tests/IntegrationTests/MauiDesigner` | MIT | The packed addin + real host, driven inside OpenDevelop |
 | `../maui-designer-native/MAUIDesigner.Host`, `MAUIDesigner.Ddp.Host`, `MAUIDesigner.Ddp`, `MAUIDesigner.Fresh.Core` | GPL-3.0 | The DDP design host apps and the document model behind them |
 
 **The boundary.** Nothing here references, links or source-includes anything from
@@ -24,22 +24,19 @@ addin's `Host/` folder (`BundleDesignHosts` target; override `MauiDesignHostRoot
 
 ## Build and test (macOS)
 
+The hosts and the addin build against an installed OpenDevelop (`OPENDEVELOP_APP_PATH`, default
+`/Applications/OpenDevelop.app`); no OpenDevelop checkout is needed.
+
 ```bash
-export OPENDEVELOP_ROOT=/path/to/OpenDevelop
-export SDKROOT=$(xcrun --sdk macosx --show-sdk-path)       # the CLT 27 linker rejects its own SDK
-# 1. the GPL hosts
-dotnet build ../maui-designer-native/MAUIDesigner.Ddp.Host/MAUIDesigner.Ddp.Host.csproj
-dotnet build ../maui-designer-native/MAUIDesigner.Host/MAUIDesigner.Host.csproj
-# 2. the MIT addin (bundles the hosts into bin/Debug/Host)
-dotnet build ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesigner.AddIn.csproj
-dotnet test ICSharpCode.MauiDesigner.AddIn.Tests/ICSharpCode.MauiDesigner.AddIn.Tests.csproj
-dotnet test MAUIDesigner.Dialect.Tests/MAUIDesigner.Dialect.Tests.csproj
-# 3. integration: a parent OpenDevelop runs the addin project; the Addin SDK starts a second
-#    OpenDevelop with -addindir:<bin> -devflow:9302 (CoreWF's pattern). The host must be at least
-#    the OpenDevelop version the addin was built against.
-export OPENDEVELOP_APP_PATH=$OPENDEVELOP_ROOT/src/Main/SharpDevelop/bin/Debug/net10.0-windows/OpenDevelop
-dotnet build ICSharpCode.MauiDesigner.IntegrationTests/ICSharpCode.MauiDesigner.IntegrationTests.csproj
-dotnet run --project ICSharpCode.MauiDesigner.IntegrationTests/ICSharpCode.MauiDesigner.IntegrationTests.csproj --no-build
+cd ..                                # the opendevelop-addins root
+./pack.sh MauiDesigner               # builds the GPL hosts, then packs the addin with them
+dotnet test maui-designer/ICSharpCode.MauiDesigner.AddIn.Tests/ICSharpCode.MauiDesigner.AddIn.Tests.csproj
+dotnet test maui-designer/MAUIDesigner.Dialect.Tests/MAUIDesigner.Dialect.Tests.csproj
+cd tests/IntegrationTests
+dotnet run -c Release -- -class OpenDevelopAddIns.IntegrationTests.MauiDesignerTests
 ```
+
+The iOS simulator and Android hosts are built by hand, with `-p:OpenDevelopHostBin=<folder of the OpenDevelop
+executable>` (and `-r iossimulator-arm64` for iOS).
 
 The GPL side's design notes and progress log are in `../maui-designer-native/OPENDEVELOP-ADDIN.md`.

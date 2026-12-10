@@ -145,7 +145,134 @@ public sealed class CppBindingTests() : AddInTestBase("CppBinding", "CppBinding.
 }
 public sealed class FiletypeRegistererTests() : AddInTestBase("FiletypeRegisterer", "ICSharpCode.FiletypeRegisterer.addin");
 public sealed class ReportingTests() : AddInTestBase("ICSharpCode.Reporting.Addin", "ICSharpCode.Reporting.addin");
-public sealed class WorkflowDesignerTests() : AddInTestBase("WorkflowDesigner", "ICSharpCode.WorkflowDesigner.addin");
+public sealed class WorkflowDesignerTests() : AddInTestBase("WorkflowDesigner", "ICSharpCode.WorkflowDesigner.addin")
+{
+    /// <summary>A workflow opens in the designer, validates, runs, stops at a breakpoint and steps, and takes toolbox
+    /// inserts, undo/redo and moves between containers.</summary>
+    [Fact]
+    public async Task WorkflowXaml_OpensRunsDebugsAndEdits()
+    {
+        var workflow = Path.Combine(Path.GetTempPath(), "od-it-workflow-" + Guid.NewGuid().ToString("N") + ".xaml");
+        await File.WriteAllTextAsync(workflow, """
+            <Activity xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+                      xmlns:s="clr-namespace:System.Activities.Statements;assembly=System.Activities">
+              <s:Sequence DisplayName="Integration sequence">
+                <s:Delay Duration="00:00:00.2" />
+                <s:Delay Duration="00:00:00.2" />
+                <s:WriteLine Text="OpenDevelop CoreWF integration" />
+              </s:Sequence>
+            </Activity>
+            """, TestContext.Current.CancellationToken);
+        try
+        {
+            var opened = await Ide.InvokeAsync("od.open-file", workflow);
+            Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
+            var designer = await Ide.InvokeAsync("od.activate-secondary-view", workflow,
+                "ICSharpCode.WorkflowDesigner.WorkflowDesignerViewContent");
+            Assert.True(designer.GetProperty("success").GetBoolean(), designer.ToString());
+            Assert.Equal("ICSharpCode.WorkflowDesigner.WorkflowDesignerViewContent", designer.GetProperty("typeName").GetString());
+            var status = await Ide.InvokeAsync("od.workflow-designer.status");
+            Assert.True(status.GetProperty("active").GetBoolean(), status.ToString());
+            Assert.True(status.GetProperty("hostProcessId").GetInt32() > 0, status.ToString());
+            Assert.True(status.GetProperty("elementCount").GetInt32() >= 2, status.ToString());
+
+            var validation = await Ide.InvokeAsync("od.workflow-designer.validate");
+            Assert.True(validation.GetProperty("success").GetBoolean(), validation.ToString());
+            Assert.True(validation.GetProperty("isValid").GetBoolean(), validation.ToString());
+            var run = await Ide.InvokeAsync("od.workflow-designer.run");
+            Assert.True(run.GetProperty("success").GetBoolean(), run.ToString());
+            Assert.True(run.GetProperty("trace").GetArrayLength() > 0, run.ToString());
+
+            var leaf = await Ide.InvokeAsync("od.workflow-designer.select", "0");
+            Assert.True(leaf.GetProperty("success").GetBoolean(), leaf.ToString());
+            var breakpoint = await Ide.InvokeAsync("od.workflow-designer.breakpoint.toggle");
+            Assert.True(breakpoint.GetProperty("success").GetBoolean(), breakpoint.ToString());
+            Assert.Contains("0", breakpoint.GetProperty("breakpointElementIds").EnumerateArray().Select(id => id.GetString()));
+            var started = await Ide.InvokeAsync("od.workflow-designer.debug.start");
+            Assert.True(started.GetProperty("success").GetBoolean(), started.ToString());
+            System.Text.Json.JsonElement debug = default;
+            for (var attempt = 0; attempt < 30; attempt++) {
+                debug = await Ide.InvokeAsync("od.workflow-designer.debug.state");
+                Assert.True(debug.TryGetProperty("isPaused", out var paused), debug.ToString());
+                if (paused.GetBoolean()) break;
+                await Task.Delay(100, TestContext.Current.CancellationToken);
+            }
+            Assert.True(debug.GetProperty("isPaused").GetBoolean(), debug.ToString());
+            Assert.Equal("0", debug.GetProperty("currentElementId").GetString());
+            var callStack = debug.GetProperty("callStack").EnumerateArray().ToArray();
+            Assert.Equal(2, callStack.Length);
+            Assert.Equal("", callStack[0].GetProperty("elementId").GetString());
+            Assert.Equal("0", callStack[1].GetProperty("elementId").GetString());
+            Assert.Equal("Delay", callStack[1].GetProperty("typeName").GetString());
+            Assert.Contains(debug.GetProperty("liveTrace").EnumerateArray().Select(entry => entry.GetString()), entry => entry?.Contains("Executing", StringComparison.Ordinal) == true);
+            var stepped = await Ide.InvokeAsync("od.workflow-designer.debug.step");
+            Assert.True(stepped.GetProperty("success").GetBoolean(), stepped.ToString());
+            for (var attempt = 0; attempt < 30; attempt++) {
+                debug = await Ide.InvokeAsync("od.workflow-designer.debug.state");
+                if (debug.GetProperty("isPaused").GetBoolean() && debug.GetProperty("currentElementId").GetString() == "1") break;
+                await Task.Delay(100, TestContext.Current.CancellationToken);
+            }
+            Assert.True(debug.GetProperty("isPaused").GetBoolean(), debug.ToString());
+            Assert.Equal("1", debug.GetProperty("currentElementId").GetString());
+            var continued = await Ide.InvokeAsync("od.workflow-designer.debug.continue");
+            Assert.True(continued.GetProperty("success").GetBoolean(), continued.ToString());
+            for (var attempt = 0; attempt < 30; attempt++) {
+                debug = await Ide.InvokeAsync("od.workflow-designer.debug.state");
+                if (debug.GetProperty("runCompleted").GetBoolean()) break;
+                await Task.Delay(100, TestContext.Current.CancellationToken);
+            }
+            Assert.True(debug.GetProperty("runCompleted").GetBoolean(), debug.ToString());
+            Assert.True(debug.GetProperty("succeeded").GetBoolean(), debug.ToString());
+            var active = await Ide.InvokeAsync("od.active-view");
+            Assert.Equal(workflow, active.GetProperty("fileName").GetString());
+            Assert.Equal("ICSharpCode.WorkflowDesigner.WorkflowDesignerViewContent", active.GetProperty("typeName").GetString());
+
+            // Exercise toolbox + history after the execution test has consumed the original
+            // workflow. These calls remain against the same external addin child instance.
+            var selected = await Ide.InvokeAsync("od.workflow-designer.select", "");
+            Assert.True(selected.GetProperty("success").GetBoolean(), selected.ToString());
+            var inserted = await Ide.InvokeAsync("od.workflow-designer.toolbox.insert", "WriteLine");
+            Assert.True(inserted.GetProperty("success").GetBoolean(), inserted.ToString());
+            var undo = await Ide.InvokeAsync("od.workflow-designer.undo");
+            Assert.True(undo.GetProperty("success").GetBoolean(), undo.ToString());
+            var redo = await Ide.InvokeAsync("od.workflow-designer.redo");
+            Assert.True(redo.GetProperty("success").GetBoolean(), redo.ToString());
+
+            // A generic activity carries its type argument in the toolbox item's type name, the
+            // same form the type-argument prompt produces when one is dropped.
+            var rootSelected = await Ide.InvokeAsync("od.workflow-designer.select", "");
+            Assert.True(rootSelected.GetProperty("success").GetBoolean(), rootSelected.ToString());
+            var beforeGeneric = (await Ide.InvokeAsync("od.workflow-designer.status")).GetProperty("elementCount").GetInt32();
+            var genericInsert = await Ide.InvokeAsync("od.workflow-designer.toolbox.insert",
+                "System.Activities.Statements.ForEach`1, System.Activities|System.String");
+            Assert.True(genericInsert.GetProperty("success").GetBoolean(), genericInsert.ToString());
+            Assert.True(genericInsert.GetProperty("elementCount").GetInt32() > beforeGeneric, genericInsert.ToString());
+            var genericId = genericInsert.GetProperty("selectedElementId").GetString();
+            Assert.False(string.IsNullOrEmpty(genericId), genericInsert.ToString());
+            var genericStatus = await Ide.InvokeAsync("od.workflow-designer.status");
+            Assert.Equal("ForEach`1", genericStatus.GetProperty("selectedElementType").GetString());
+
+            // The workflow must still validate: a dropped generic loop is seeded with an empty
+            // sequence of its own element type rather than a null required argument.
+            var genericValidation = await Ide.InvokeAsync("od.workflow-designer.validate");
+            Assert.True(genericValidation.GetProperty("isValid").GetBoolean(), genericValidation.ToString());
+
+            // Moving an activity into another container keeps the subtree, so the element count
+            // does not change.
+            var movedInto = await Ide.InvokeAsync("od.workflow-designer.move-into", "0", genericId + ".$foreach-body");
+            Assert.True(movedInto.GetProperty("success").GetBoolean(), movedInto.ToString());
+            var refusedMove = await Ide.InvokeAsync("od.workflow-designer.move-into", genericId!, genericId!);
+            Assert.False(refusedMove.GetProperty("success").GetBoolean(), refusedMove.ToString());
+
+            var imports = await Ide.InvokeAsync("od.workflow-designer.imports");
+            Assert.Contains("System", imports.GetProperty("imports").EnumerateArray().Select(entry => entry.GetString()));
+        }
+        finally
+        {
+            File.Delete(workflow);
+        }
+    }
+}
 
 public sealed class MewUIDesignerTests() : AddInTestBase("MewUIDesigner", "ICSharpCode.MewUIDesigner.addin")
 {
@@ -180,9 +307,94 @@ public sealed class MewUIDesignerTests() : AddInTestBase("MewUIDesigner", "ICSha
         }
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
     }
-}
 
-public sealed class MauiDesignerTests() : AddInTestBase("ICSharpCode.MauiDesigner.AddIn", "ICSharpCode.MauiDesigner.addin");
+    /// <summary>The shared od.designer.* actions, which work on any designer an extension declares, edit, save and
+    /// recover this one.</summary>
+    [Fact]
+    public async Task SharedDesignerActions_EditSaveAndRecoverTheDocument()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS() || OperatingSystem.IsWindows(), "The MewUI host renders on macOS and Windows only.");
+        string dir = Path.Combine(Path.GetTempPath(), "od-it-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        string file = Path.Combine(dir, "MainWindow.mxaml");
+        await File.WriteAllTextAsync(file, """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="Sample.MainWindow" Name="MainWindow" Title="Sample">
+              <StackPanel Name="rootPanel" Spacing="8">
+                <Label Name="heading" Text="Hello"/>
+              </StackPanel>
+            </Window>
+            """, TestContext.Current.CancellationToken);
+        try
+        {
+            await OpenAsync(file);
+            var status = await WaitForStatusAsync(s => s.GetProperty("elementCount").GetInt32() == 3 && s.GetProperty("hasFrame").GetBoolean());
+            Assert.Equal("ICSharpCode.MewUIDesigner.MewUI", status.GetProperty("designer").GetString());
+            // The IDE draws the window around the client area the host rendered.
+            Assert.Equal("Sample", status.GetProperty("windowFrame").GetProperty("title").GetString());
+            Assert.Equal(file, status.GetProperty("file").GetString());
+            Assert.Contains("Button", status.GetProperty("toolbox").EnumerateArray().Select(t => t.GetString()));
+            int hostProcess = status.GetProperty("hostProcessId").GetInt32();
+            Assert.True(hostProcess > 0, status.ToString());
+
+            string heading = FindId(await Ide.InvokeAsync("od.designer.tree"), "heading");
+            Accepted(await Ide.InvokeAsync("od.designer.select", heading));
+            Accepted(await Ide.InvokeAsync("od.designer.set-property", heading, "Text", "Changed"));
+
+            Accepted(await Ide.InvokeAsync("od.designer.select", FindId(await Ide.InvokeAsync("od.designer.tree"), "rootPanel")));
+            Accepted(await Ide.InvokeAsync("od.designer.add", "Button"));
+            await WaitForStatusAsync(s => s.GetProperty("elementCount").GetInt32() == 4);
+            string saved = await SaveAsync(file);
+            Assert.True(saved.Contains("Text=\"Changed\""), saved);
+            Assert.Contains("<Button", saved);
+
+            // The new control stays selected, so deleting the selection takes it out again.
+            Accepted(await Ide.InvokeAsync("od.designer.delete-selected"));
+            await WaitForStatusAsync(s => s.GetProperty("elementCount").GetInt32() == 3);
+
+            Accepted(await Ide.InvokeAsync("od.designer.restart-host"));
+            status = await WaitForStatusAsync(s => s.GetProperty("elementCount").GetInt32() == 3 && s.GetProperty("hasFrame").GetBoolean());
+            Assert.NotEqual(hostProcess, status.GetProperty("hostProcessId").GetInt32());
+            heading = FindId(await Ide.InvokeAsync("od.designer.tree"), "heading");
+            Accepted(await Ide.InvokeAsync("od.designer.set-property", heading, "Text", "After recovery"));
+            saved = await SaveAsync(file);
+            Assert.True(saved.Contains("Text=\"After recovery\""), saved);
+            Assert.DoesNotContain("<Button", saved);
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+
+        void Accepted(JsonElement result)
+            => Assert.True(result.TryGetProperty("accepted", out var accepted) && accepted.GetBoolean(), result + "\n" + Ide.Output);
+    }
+
+    async Task<JsonElement> WaitForStatusAsync(Func<JsonElement, bool> ready)
+    {
+        JsonElement status = default;
+        for (var deadline = DateTime.UtcNow.AddSeconds(60); DateTime.UtcNow < deadline; await Task.Delay(300, TestContext.Current.CancellationToken))
+        {
+            status = await Ide.InvokeAsync("od.designer.status");
+            if (status.TryGetProperty("found", out var found) && found.GetBoolean() && ready(status)) return status;
+        }
+        Assert.Fail("The designer never reached the expected state: " + status + "\n" + Ide.Output);
+        return status;
+    }
+
+    async Task<string> SaveAsync(string file)
+    {
+        var saved = await Ide.InvokeAsync("od.file.save", file);
+        Assert.True(saved.TryGetProperty("success", out var ok) && ok.GetBoolean(), saved.ToString());
+        return await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
+    }
+
+    static string FindId(JsonElement tree, string name)
+    {
+        return Find(tree.GetProperty("root")) ?? throw new Xunit.Sdk.XunitException(name + " is not in the tree: " + tree);
+
+        string? Find(JsonElement node) => node.GetProperty("Name").GetString() == name
+            ? node.GetProperty("Id").GetString()
+            : node.GetProperty("children").EnumerateArray().Select(Find).FirstOrDefault(id => id != null);
+    }
+}
 
 public sealed class StrideGameStudioTests() : AddInTestBase("ICSharpCode.StrideGameStudio", "ICSharpCode.StrideGameStudio.addin")
 {

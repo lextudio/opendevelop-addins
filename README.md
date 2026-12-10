@@ -17,7 +17,7 @@ and released together as `.odaddin` packages.
 | Workflow Designer | Visual designer for Windows Workflow Foundation (CoreWF) activities | All | ✅ Released |
 | MewUI Designer | Visual C# designer for Aprillz.MewUI applications | All | ✅ Released |
 | Stride Game Studio | Hosts the Stride asset and scene editors | Windows, macOS | ✅ Released |
-| MAUI Designer | Visual designer for .NET MAUI XAML | All | ⚠️ Not released; loads, but no design surface yet ([why](#maui-designer-what-the-package-lacks)) |
+| MAUI Designer | Visual designer for .NET MAUI XAML | All | ⚠️ Not released; packed locally only ([details](#maui-designer-what-the-package-contains)) |
 | CodeCoverage | Code coverage results and highlighting | All | 🧪 Not released yet |
 | GtkDesigner | GTK 4 UI designer (needs GTK 4 and libadwaita) | All | 🧪 Not released yet |
 | WinUIXamlDesigner | WinUI / Uno XAML designer | All (Microsoft WinUI host: Windows) | 🧪 Not released yet |
@@ -47,7 +47,7 @@ MachineSpecifications, AspNet.Mvc, WixBinding, HelpViewer, UsageDataCollector, a
 | Everything not listed below | `src/AddIns/` |
 | Workflow Designer | `workflow-designer/` (needs the `externals/CoreWF` submodule) |
 | MewUI Designer | `mewui-designer/` |
-| MAUI Designer | `maui-designer/` (packed without its design hosts and language server) |
+| MAUI Designer | `maui-designer/` (needs the `externals/MAUI-Designer` submodule for its design hosts) |
 | Stride Game Studio | `stride-game-studio/` (needs the `externals/stride` submodule; about 77 MB packed, the build takes 10 minutes) |
 
 `addins.txt` is the source of truth for what is packed and which release runner packs it (`none`: local only); keep this table in step with it. `VERSION` is the one version of every add-in; `pack.sh` stamps it into each manifest, and a release tag `vX.Y.Z` overrides it.
@@ -56,6 +56,7 @@ MachineSpecifications, AspNet.Mvc, WixBinding, HelpViewer, UsageDataCollector, a
 
 ```bash
 git submodule update --init externals/CoreWF     # only for the Workflow Designer
+git submodule update --init externals/MAUI-Designer  # only for the MAUI Designer
 ./pack.sh                  # every add-in -> artifacts/odaddin/<package>.odaddin
 ./pack.sh HexEditor        # one add-in
 ./build.sh src/AddIns/DisplayBindings/HexEditor/Project/HexEditor.csproj   # a plain build
@@ -83,12 +84,16 @@ Push a tag `vX.Y.Z`: `.github/workflows/release-odaddins.yml` builds every add-i
 (`OPENDEVELOP_TAG`, default `v5.9.8`) and attaches all `.odaddin` files to one GitHub release. A manual run is a rehearsal
 that only uploads the packages as a run artifact.
 
-## MAUI Designer: what the package lacks
+## MAUI Designer: what the package contains
 
-The package contains the add-in only. The design hosts (macOS, iOS simulator, Android, model-only) are built from
-`externals/MAUI-Designer/maui-designer-native`, a separate GPL repository whose projects still reference an OpenDevelop
-source tree, and the XAML language server needs OpenDevelop's XAML engine sources. Until those two are built against an
-installed OpenDevelop (and the engine is available as a package), the add-in loads but cannot open a MAUI design surface.
+`./pack.sh MauiDesigner` also builds the design hosts from `externals/MAUI-Designer/maui-designer-native`, a separate GPL
+repository, against the installed OpenDevelop: the model-only host on every OS and, on macOS, the native host that renders the
+page (needs Xcode and the .NET macOS workload). `-p:MauiBuildDesignHosts=false` leaves them out.
+
+- The iOS simulator and Android hosts are not built by the pack; the projects build the same way
+  (`-p:OpenDevelopHostBin=<folder of the OpenDevelop executable>`) and are bundled when their output exists.
+- The XAML language server is missing: it needs OpenDevelop's XAML engine, which is not available as a package.
+- The package is not released, because it contains GPL-3.0 programs.
 
 ## Contributing
 

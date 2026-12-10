@@ -66,17 +66,7 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
         var opened = await _app.InvokeAsync("od.open-file", xamlPath);
         Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
 
-        JsonElement status = default;
-        // Materialization compiles the document through Roslyn and loads a collectible preview
-        // assembly before ProGPU presents its first frame, so poll on "rendered", not on "active".
-        var ready = await WinUIDesignerIde.PollUntilAsync(async () =>
-        {
-            status = await _app.InvokeAsync("od.winui-designer.status");
-            return status.TryGetProperty("active", out var active) && active.GetBoolean()
-                && status.GetProperty("rendered").GetBoolean();
-        }, TimeSpan.FromSeconds(60), initialDelayMs: 100, maxDelayMs: 500);
-
-        Assert.True(ready, status.ToString());
+        var status = await WaitForRenderedAsync();
         Assert.Equal("Uno", status.GetProperty("framework").GetString());
         Assert.True(status.GetProperty("toolboxSearchHosted").GetBoolean(), status.ToString());
         var filteredTools = await _app.InvokeAsync("od.winui-designer.toolbox.filter", "button");
