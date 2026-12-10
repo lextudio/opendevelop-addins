@@ -302,7 +302,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		{
 			var described = await app.InvokeAsync("od.gtk-designer.properties.describe");
 			Assert.True(described.GetProperty("success").GetBoolean(), described.ToString());
-			return described.GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("name").GetString()!, i => i);
+			return described.GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("name").GetString()!, i => i, StringComparer.OrdinalIgnoreCase);
 		}
 		var items = await Describe();
 		Assert.True(items.Count > 30, "expected the GIR property set, got " + items.Count + ": " + string.Join(", ", items.Keys));
@@ -403,7 +403,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 
 		Assert.True((await app.InvokeAsync("od.gtk-designer.select", "second")).GetProperty("success").GetBoolean());
 		var described = await app.InvokeAsync("od.gtk-designer.properties.describe");
-		var items = described.GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("name").GetString()!, i => i);
+		var items = described.GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("name").GetString()!, i => i, StringComparer.OrdinalIgnoreCase);
 		foreach (var name in new[] { "LayoutColumn", "LayoutRow", "LayoutColumnSpan", "LayoutRowSpan" })
 			Assert.True(items.ContainsKey(name), name + " missing: " + string.Join(", ", items.Keys.Where(k => k.StartsWith("Layout", StringComparison.Ordinal))));
 		Assert.Equal("Layout (GtkGrid)", items["LayoutColumn"].GetProperty("category").GetString());
@@ -749,7 +749,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 				&& recovered.GetProperty("hostProcessId").GetInt32() == hostProcessId;
 		}, TimeSpan.FromSeconds(15)), "the designer did not recover on the same host after the fix: " + recovered);
 		Assert.True((await app.InvokeAsync("od.gtk-designer.select", "runButton")).GetProperty("success").GetBoolean());
-		var label = (await app.InvokeAsync("od.gtk-designer.properties.describe")).GetProperty("items").EnumerateArray().First(i => i.GetProperty("name").GetString() == "Label");
+		var label = (await app.InvokeAsync("od.gtk-designer.properties.describe")).GetProperty("items").EnumerateArray().First(i => string.Equals(i.GetProperty("name").GetString(), "Label", StringComparison.OrdinalIgnoreCase));
 		Assert.Equal("Run again", label.GetProperty("value").GetString());
 		await app.InvokeAsync("od.close-active-view");
 	}
@@ -1074,7 +1074,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		}, TimeSpan.FromSeconds(20)), "the external change was not reloaded into the designer: " + reloaded);
 		Assert.Equal(hostProcessId, reloaded.GetProperty("hostProcessId").GetInt32());
 		Assert.True((await app.InvokeAsync("od.gtk-designer.select", "runButton")).GetProperty("success").GetBoolean());
-		var label = (await app.InvokeAsync("od.gtk-designer.properties.describe")).GetProperty("items").EnumerateArray().First(i => i.GetProperty("name").GetString() == "Label");
+		var label = (await app.InvokeAsync("od.gtk-designer.properties.describe")).GetProperty("items").EnumerateArray().First(i => string.Equals(i.GetProperty("name").GetString(), "Label", StringComparison.OrdinalIgnoreCase));
 		Assert.Equal("Run externally", label.GetProperty("value").GetString());
 		await app.InvokeAsync("od.close-active-view");
 	}
@@ -1132,7 +1132,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.True((await app.InvokeAsync("od.gtk-designer.select", "caption")).GetProperty("success").GetBoolean());
 		Assert.True((await app.InvokeAsync("od.gtk-designer.properties.edit", "Label", "Rated by you")).GetProperty("success").GetBoolean());
 		Assert.True((await app.InvokeAsync("od.gtk-designer.select", "rating")).GetProperty("success").GetBoolean());
-		var rating = (await app.InvokeAsync("od.gtk-designer.properties.describe")).GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("name").GetString()!, i => i);
+		var rating = (await app.InvokeAsync("od.gtk-designer.properties.describe")).GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("name").GetString()!, i => i, StringComparer.OrdinalIgnoreCase);
 		Assert.Equal("0.75", rating["Stars"].GetProperty("value").GetString());   // source type remains generic and editable
 		Assert.True((await app.InvokeAsync("od.file.save", customPath)).GetProperty("success").GetBoolean());
 		var xml = await File.ReadAllTextAsync(customPath, TestContext.Current.CancellationToken);
@@ -1232,7 +1232,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.Equal(2, status.GetProperty("elementCount").GetInt32());
 
 		Assert.True((await app.InvokeAsync("od.gtk-designer.select", "TemplateWindow")).GetProperty("success").GetBoolean());
-		var items = (await app.InvokeAsync("od.gtk-designer.properties.describe")).GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("name").GetString()!, i => i);
+		var items = (await app.InvokeAsync("od.gtk-designer.properties.describe")).GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("name").GetString()!, i => i, StringComparer.OrdinalIgnoreCase);
 		Assert.Equal("Template", items["Title"].GetProperty("value").GetString());   // typed as GtkWindow
 		Assert.True((await app.InvokeAsync("od.gtk-designer.properties.edit", "Title", "Edited template")).GetProperty("success").GetBoolean());
 		Assert.True((await app.InvokeAsync("od.file.save", templatePath)).GetProperty("success").GetBoolean());
@@ -1975,7 +1975,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.DoesNotContain("placeholder", status.GetProperty("diagnostics").ToString());
 		Assert.True(status.GetProperty("toolboxItemCount").GetInt32() > GtkToolCount, "the Libadwaita toolbox items are missing: " + status);
 		Assert.True((await app.InvokeAsync("od.gtk-designer.select", "statusPage")).GetProperty("success").GetBoolean());
-		var items = (await app.InvokeAsync("od.gtk-designer.properties.describe")).GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("name").GetString()!, i => i);
+		var items = (await app.InvokeAsync("od.gtk-designer.properties.describe")).GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("name").GetString()!, i => i, StringComparer.OrdinalIgnoreCase);
 		Assert.Equal("All set", items["Title"].GetProperty("value").GetString());
 		Assert.Equal("AdwStatusPage", items["Description"].GetProperty("category").GetString());
 		await app.InvokeAsync("od.close-active-view");

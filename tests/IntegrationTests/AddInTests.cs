@@ -144,7 +144,7 @@ public sealed class CppBindingTests() : AddInTestBase("CppBinding", "CppBinding.
     }
 }
 public sealed class FiletypeRegistererTests() : AddInTestBase("FiletypeRegisterer", "ICSharpCode.FiletypeRegisterer.addin");
-public sealed class ReportingTests() : AddInTestBase("ICSharpCode.Reporting.Addin", "ICSharpCode.Reporting.addin");
+public sealed class ReportingTests() : AddInTestBase("ICSharpCode.Reporting.Addin", "ICSharpCode.Reporting.Addin.addin");
 public sealed class WorkflowDesignerTests() : AddInTestBase("WorkflowDesigner", "ICSharpCode.WorkflowDesigner.addin")
 {
     /// <summary>A workflow opens in the designer, validates, runs, stops at a breakpoint and steps, and takes toolbox

@@ -20,7 +20,8 @@ public sealed class ContainerManagerTests() : AddInTestBase("ContainerManager", 
         JsonElement details = default;
         for (int i = 0; i < 100; i++) {
             details = await Ide.InvokeAsync("od.extension-tool-window.read", window, "DetailsText");
-            if (details.GetProperty("success").GetBoolean())
+            // The window exists before the add-in host's data reaches it, and then the text is still empty.
+            if (details.GetProperty("success").GetBoolean() && details.GetProperty("text").GetString() != "")
                 break;
             await Task.Delay(100, TestContext.Current.CancellationToken);
         }
