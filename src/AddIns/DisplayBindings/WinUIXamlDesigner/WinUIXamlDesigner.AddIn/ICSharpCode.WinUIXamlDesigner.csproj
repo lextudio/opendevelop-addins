@@ -12,6 +12,8 @@
        (WinUIXamlDesigner.MicrosoftHost.csproj) and deploys itself to MicrosoftHost/. -->
   <PropertyGroup>
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <!-- The designer API, which is outside the API's compatibility promise (OpenDevelop.Extensibility.Designers). -->
+    <NoWarn>$(NoWarn);ODEXT001</NoWarn>
     <!-- The sources annotate nullability with '?' throughout; the annotation context must be
          enabled for those annotations to be legal, without turning the warning context on for
          legacy files that were never audited. -->

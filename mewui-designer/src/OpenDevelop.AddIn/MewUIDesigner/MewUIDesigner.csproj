@@ -8,6 +8,8 @@
     <!-- An in-process OpenDevelop.Extensibility extension: the Addin SDK generates ICSharpCode.MewUIDesigner.addin from the
          [Contribution] classes (MewUIDesignerExtension); the design tab is the IDE's generic contributed design view. -->
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <!-- The designer API, which is outside the API's compatibility promise (OpenDevelop.Extensibility.Designers). -->
+    <NoWarn>$(NoWarn);ODEXT001</NoWarn>
     <TargetFramework>net11.0-windows</TargetFramework>
     <!-- The published LibreWPF closure ships lib/net10.0 only; LibreWPF.Sdk derives these folders from the TargetFramework, so pin them back. -->
     <_ProGpuWpfManagedTransportRuntimeTfm>net10.0</_ProGpuWpfManagedTransportRuntimeTfm>

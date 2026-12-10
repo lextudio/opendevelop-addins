@@ -4,6 +4,8 @@
     <!-- An in-process OpenDevelop.Extensibility extension: the Addin SDK generates ICSharpCode.MauiDesigner.addin from the
          [Contribution] classes (MauiDesignerExtension). -->
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <!-- The designer API, which is outside the API's compatibility promise (OpenDevelop.Extensibility.Designers). -->
+    <NoWarn>$(NoWarn);ODEXT001</NoWarn>
     <TargetFramework>net11.0-windows</TargetFramework>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <UseWPF>true</UseWPF>

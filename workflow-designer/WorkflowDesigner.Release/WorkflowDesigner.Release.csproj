@@ -16,6 +16,8 @@
     <RootNamespace>ICSharpCode.WorkflowDesigner</RootNamespace>
     <!-- The manifest is generated from the [Contribution] classes (WorkflowDesignerExtension), as in ../WorkflowDesigner. -->
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <!-- The designer API, which is outside the API's compatibility promise (OpenDevelop.Extensibility.Designers). -->
+    <NoWarn>$(NoWarn);ODEXT001</NoWarn>
     <OpenDevelopDistributionBuild>true</OpenDevelopDistributionBuild>
     <!-- The release asset is WorkflowDesigner.odaddin, whatever this project is called. -->
     <OpenDevelopAddinPackageName>WorkflowDesigner</OpenDevelopAddinPackageName>

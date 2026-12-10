@@ -301,7 +301,7 @@ namespace ICSharpCode.ContainerManager
 		async Task BuildAsync()
 		{
 			var solution = await extensibility.Workspaces().GetSolutionAsync(CancellationToken.None).ConfigureAwait(false);
-			var contextDirectory = solution == null ? "" : Path.GetDirectoryName(solution.FilePath) ?? "";
+			var contextDirectory = solution == null ? "" : Path.GetDirectoryName(solution.Path) ?? "";
 			var form = new FormData(new[] { ("Context directory", contextDirectory), ("Tag", ""), ("Containerfile (optional)", "") });
 			if (!await ShowFormAsync(form, "Build Image").ConfigureAwait(false))
 				return;
