@@ -1,0 +1,22 @@
+name: Feature Request
+description: Suggest an improvement to an add-in that is already here
+labels: ["enhancement"]
+body:
+  - type: input
+    id: addin
+    attributes:
+      label: Add-in
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true

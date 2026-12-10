@@ -33,8 +33,8 @@ and released together as `.odaddin` packages.
 
 - ✅ **Released**: attached to every GitHub release.
 - ⚠️ **Partial**: builds and packs locally, not attached to releases; a known part is missing.
-- 🧪 **Not released yet**: builds and packs locally; built on `OpenDevelop.Extensibility`, so it is released once the
-  OpenDevelop release the job builds against (`OPENDEVELOP_TAG`) ships that API.
+- 🧪 **Not released yet**: builds and packs locally; built on `OpenDevelop.Extensibility`, so it needs
+  OpenDevelop 6.0.0 or later and is released once the job builds against that version (`OPENDEVELOP_TAG`).
 
 Archived, not built or packed (kept with their SharpDevelop history in `src/AddIns/`): CodeAnalysis,
 MachineSpecifications, AspNet.Mvc, WixBinding, HelpViewer, UsageDataCollector, and Reporting's old
@@ -89,3 +89,14 @@ The package contains the add-in only. The design hosts (macOS, iOS simulator, An
 `externals/MAUI-Designer/maui-designer-native`, a separate GPL repository whose projects still reference an OpenDevelop
 source tree, and the XAML language server needs OpenDevelop's XAML engine sources. Until those two are built against an
 installed OpenDevelop (and the engine is available as a package), the add-in loads but cannot open a MAUI design surface.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Only MIT-licensed add-ins are accepted, and a new add-in needs an approved
+proposal before a pull request; approval is not guaranteed.
+
+## License
+
+The add-ins are licensed under the [MIT License](LICENSE). Third-party components and the submodules in `externals/` keep
+their own licenses. The MAUI design hosts in `externals/MAUI-Designer` are GPL-3.0 programs of their own: the MIT-licensed
+add-in runs them as separate processes and links to none of their code.
