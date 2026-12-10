@@ -4,8 +4,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
+using ICSharpCode.SharpDevelop.Extensibility;
 using ICSharpCode.SharpDevelop.LanguageServices;
 using Microsoft.DotNet.Interactive.Http.Parsing;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
@@ -237,18 +240,20 @@ namespace OpenDevelop.HttpClient
         }
     }
 
-    public class RegisterHttpLanguageServiceCommand : AbstractCommand
+    /// <summary>Registers the language service of .http and .rest files with the IDE when it starts.</summary>
+    [Contribution]
+    public sealed class RegisterHttpLanguageServiceCommand : MainThreadCommand
     {
-        IDisposable? registration;
+        public override CommandConfiguration CommandConfiguration => new("Register the HTTP language service") {
+            RunAtStartup = true,
+        };
 
-        public override void Run()
+        protected override void Run(IClientContext context)
         {
             var registry = SD.GetRequiredService<LanguageServiceRegistry>();
-            registration = registry.RegisterExtension(".http", new HttpLanguageService());
-            registry.RegisterExtension(".rest", new HttpLanguageService());
-            LoggingService.Debug("Registered HTTP language service.");
+            var service = new HttpLanguageService();
+            registry.RegisterExtension(".http", service);
+            registry.RegisterExtension(".rest", service);
         }
-
-        public void Dispose() => registration?.Dispose();
     }
 }

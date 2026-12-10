@@ -1,30 +1,25 @@
-<Project Sdk="LibreWPF.Sdk">
+<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- An in-process OpenDevelop.Extensibility extension built against the installed OpenDevelop: the Addin SDK generates
+       OpenDevelop.HttpClient.addin from the [Contribution] classes, and the host provides the contracts and the IDE
+       assemblies. Parsing/ holds the sources of Microsoft.DotNet.Interactive.Http.Parsing (MIT). -->
   <PropertyGroup>
-    <OpenDevelopAddin>true</OpenDevelopAddin>
-    <OpenDevelopAddinKind>InProcess</OpenDevelopAddinKind>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <TargetFramework>net11.0-windows</TargetFramework>
     <RootNamespace>OpenDevelop.HttpClient</RootNamespace>
     <AssemblyName>OpenDevelop.HttpClient</AssemblyName>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <OpenDevelopAddinPackageName>HttpClient</OpenDevelopAddinPackageName>
+    <Nullable>annotations</Nullable>
     <UseWPF>true</UseWPF>
-    <OutputPath>$(OpenDevelopRoot)AddIns\Misc\HttpClient\</OutputPath>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
-
-  <!-- SDK auto-includes all .cs files in the project directory; no explicit Compile needed. -->
-
   <ItemGroup>
-    <EmbeddedResource Include="Resources\Http.xshd" />
+    <!-- The parser's text and diagnostic types; the IDE ships Roslyn. -->
+    <OpenDevelopHostReference Include="Microsoft.CodeAnalysis" />
+    <OpenDevelopHostReference Include="ICSharpCode.LanguageServices.Contracts" />
+    <!-- ITextMateGrammarProvider. -->
+    <OpenDevelopAddInReference Include="ICSharpCode.AvalonEdit/ICSharpCode.AvalonEdit.AddIn.dll" />
   </ItemGroup>
-
   <ItemGroup>
-    <None Include="OpenDevelop.HttpClient.addin" CopyToOutputDirectory="Always" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="$(OpenDevelopRoot)src\Main\Base\Project\ICSharpCode.SharpDevelop.csproj" Private="false" />
-    <ProjectReference Include="$(OpenDevelopRoot)src\Main\Core\Project\ICSharpCode.Core.csproj" Private="false" />
-    <PackageReference Include="Microsoft.CodeAnalysis" Version="5.6.0" />
+    <None Include="TextMate\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

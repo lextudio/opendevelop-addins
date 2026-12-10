@@ -3,13 +3,22 @@ using System.Windows;
 using System.Windows.Controls;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class ShowHistoryPadCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class ShowHistoryPadCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("Show HTTP History Window") {
+            ItemId = "ShowHttpHistoryPad",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 10,
+        };
+
+        protected override void Run(IClientContext context)
         {
             var window = new Window
             {

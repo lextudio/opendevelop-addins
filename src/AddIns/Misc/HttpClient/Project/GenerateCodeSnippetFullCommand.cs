@@ -5,15 +5,26 @@ using System.Windows;
 using System.Windows.Controls;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using ICSharpCode.SharpDevelop.Editor;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class GenerateCodeSnippetFullCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class GenerateCodeSnippetFullCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("Generate Code Snippet (Full)") {
+            ItemId = "GenerateCodeSnippetFull",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            EnabledWhen = HttpClientExtension.HttpFileActive,
+            Order = 14,
+        };
+
+        protected override void Run(IClientContext context)
         {
-            var editor = SD.Workbench.ActiveViewContent as ICSharpCode.SharpDevelop.Editor.ITextEditor;
+            var editor = SD.GetActiveViewContentService<ITextEditor>();
             if (editor is null)
             {
                 MessageService.ShowMessage("No active text editor.");

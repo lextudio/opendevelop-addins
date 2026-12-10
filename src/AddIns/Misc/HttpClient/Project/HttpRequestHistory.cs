@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Net.Http;
 using System.Text;
+using ICSharpCode.Core;
 
 namespace OpenDevelop.HttpClient
 {
@@ -10,9 +11,8 @@ namespace OpenDevelop.HttpClient
     /// </summary>
     public static class HttpRequestHistory
     {
-        private static readonly string HistoryDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            ".opendevelop-httpclient");
+        // Beside the IDE's other settings, so each configuration directory keeps its own history.
+        private static string HistoryDir => Path.Combine(PropertyService.ConfigDirectory, "HttpClient");
 
         private static string HistoryFile => Path.Combine(HistoryDir, "history.txt");
 

@@ -1,0 +1,8 @@
+{
+  "name": "http",
+  "description": "HTTP request file grammar written for OpenDevelop (MIT).",
+  "contributes": {
+    "languages": [{ "id": "http", "extensions": [".http", ".rest"] }],
+    "grammars": [{ "language": "http", "scopeName": "source.http", "path": "./syntaxes/http.tmLanguage.json" }]
+  }
+}

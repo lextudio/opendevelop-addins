@@ -4,7 +4,9 @@ using System.Net.Http;
 using System.Text;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
@@ -17,9 +19,16 @@ namespace OpenDevelop.HttpClient
         public static string? LastContentType { get; set; }
     }
 
-    public sealed class SaveResponseBodyCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class SaveResponseBodyCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("Save HTTP Response Body") {
+            ItemId = "SaveHttpResponseBody",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 5,
+        };
+
+        protected override void Run(IClientContext context)
         {
             if (string.IsNullOrEmpty(LastResponseStore.LastResponseBody))
             {

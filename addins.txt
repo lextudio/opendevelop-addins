@@ -38,3 +38,5 @@ RegExpTk|src/AddIns/Misc/RegExpTk/Project/RegExpTk.csproj|-|none|
 # Data (Database Explorer): an in-process OpenDevelop.Extensibility extension carrying its object model, shared controls
 # and SQL Server driver.
 Data|src/AddIns/DisplayBindings/Data/ICSharpCode.Data.Addin/ICSharpCode.Data.Addin.csproj|-|none|
+# HTTP Client: an in-process OpenDevelop.Extensibility extension (.http/.rest files and the commands that send them).
+HttpClient|src/AddIns/Misc/HttpClient/Project/OpenDevelop.HttpClient.csproj|-|none|

@@ -3,13 +3,22 @@ using System.IO;
 using System.Text;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class SaveResponseBodyOnlyCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class SaveResponseBodyOnlyCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("Save HTTP Response Body Only") {
+            ItemId = "SaveHttpResponseBodyOnly",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 6,
+        };
+
+        protected override void Run(IClientContext context)
         {
             if (string.IsNullOrEmpty(LastResponseStore.LastResponseBody))
             {

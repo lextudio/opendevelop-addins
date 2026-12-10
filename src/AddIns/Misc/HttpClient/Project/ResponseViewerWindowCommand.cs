@@ -6,13 +6,22 @@ using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class ResponseViewerWindowCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class ResponseViewerWindowCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("Show HTTP Response Viewer") {
+            ItemId = "ShowResponseViewer",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 8,
+        };
+
+        protected override void Run(IClientContext context)
         {
             if (string.IsNullOrEmpty(LastResponseStore.LastResponseBody))
             {

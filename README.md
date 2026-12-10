@@ -29,6 +29,7 @@ and released together as `.odaddin` packages.
 | Chat | Runs coding-agent CLIs inside the IDE | All | 🧪 Not released yet |
 | RegExpTk | Regular expression toolkit | All | 🧪 Not released yet |
 | Data | Database explorer (SQL Server) | All | 🧪 Not released yet |
+| HttpClient | Sends the HTTP requests of `.http` / `.rest` files ([README](src/AddIns/Misc/HttpClient/README.md)) | All | 🧪 Not released yet |
 
 - ✅ **Released**: attached to every GitHub release.
 - ⚠️ **Partial**: builds and packs locally, not attached to releases; a known part is missing.

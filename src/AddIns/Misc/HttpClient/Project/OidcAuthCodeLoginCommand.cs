@@ -1,13 +1,22 @@
 using System;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class OidcAuthCodeLoginCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class OidcAuthCodeLoginCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("OIDC Browser Login") {
+            ItemId = "OidcAuthCodeLogin",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 12,
+        };
+
+        protected override void Run(IClientContext context)
         {
             var authority = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "https://login.microsoftonline.com/common";
             var clientId = Environment.GetEnvironmentVariable("OIDC_CLIENT_ID") ?? "";

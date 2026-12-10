@@ -1,12 +1,21 @@
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class ViewHistoryCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class ViewHistoryCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("View HTTP Request History") {
+            ItemId = "ViewHttpHistory",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 2,
+        };
+
+        protected override void Run(IClientContext context)
         {
             var history = HttpRequestHistory.GetHistory();
             if (string.IsNullOrEmpty(history))
@@ -18,9 +27,16 @@ namespace OpenDevelop.HttpClient
         }
     }
 
-    public sealed class ClearHistoryCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class ClearHistoryCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("Clear HTTP Request History") {
+            ItemId = "ClearHttpHistory",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 3,
+        };
+
+        protected override void Run(IClientContext context)
         {
             HttpRequestHistory.Clear();
             MessageService.ShowMessage("Request history cleared.");

@@ -2,16 +2,26 @@ using System;
 using System.Text.Json;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
 using ICSharpCode.SharpDevelop.Editor;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class FormatRequestBodyCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class FormatRequestBodyCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("Format HTTP Request Body") {
+            ItemId = "FormatHttpBody",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            EnabledWhen = HttpClientExtension.HttpFileActive,
+            Order = 15,
+        };
+
+        protected override void Run(IClientContext context)
         {
-            var editor = SD.Workbench.ActiveViewContent as ITextEditor;
+            var editor = SD.GetActiveViewContentService<ITextEditor>();
             if (editor is null)
             {
                 MessageService.ShowMessage("No active text editor.");
@@ -21,7 +31,7 @@ namespace OpenDevelop.HttpClient
             var text = editor.Document.Text;
             // Try to format JSON bodies
             // Simple approach: find JSON blocks and format them
-            var lines = text.Split('\n');
+            var lines = text.Replace("\r\n", "\n").Split('\n');
             var result = new System.Text.StringBuilder();
             foreach (var line in lines)
             {
@@ -44,7 +54,8 @@ namespace OpenDevelop.HttpClient
                     result.AppendLine(line);
                 }
             }
-            editor.Document.Text = result.ToString();
+            // AppendLine ended the last line too; keep the document's own ending.
+            editor.Document.Text = result.ToString().TrimEnd('\r', '\n') + (text.EndsWith('\n') ? Environment.NewLine : "");
         }
     }
 }

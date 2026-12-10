@@ -1,12 +1,21 @@
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class SwitchEnvironmentCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class SwitchEnvironmentCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("Switch HTTP Environment") {
+            ItemId = "SwitchHttpEnvironment",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 4,
+        };
+
+        protected override void Run(IClientContext context)
         {
             var envs = HttpEnvironmentManager.Environments;
             if (envs.Count == 0)

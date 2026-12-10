@@ -9,24 +9,29 @@ using Microsoft.CodeAnalysis;
 using Microsoft.DotNet.Interactive.Http.Parsing;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using ICSharpCode.SharpDevelop.Editor;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class RegisterServicesCommand : AbstractCommand
+    [Contribution]
+    public sealed class SendRequestCommand : MainThreadCommand
     {
-        public override void Run()
-        {
-            // Register any services needed by the HTTP client addin.
-            // For now, no special services are required.
-        }
-    }
+        public override CommandConfiguration CommandConfiguration => new("Send HTTP Request") {
+            ItemId = "SendHttpRequest",
+            Placements = [
+                CommandPlacement.KnownPlacements.ToolsMenu,
+                CommandPlacement.KnownPlacements.TextEditorContextMenu.WithVisibleWhen(HttpClientExtension.HttpFileActive),
+            ],
+            EnabledWhen = HttpClientExtension.HttpFileActive,
+            Order = 1,
+        };
 
-    public sealed class SendRequestCommand : AbstractMenuCommand
-    {
         private static System.Threading.CancellationTokenSource? _cts;
 
-        public override void Run()
+        protected override void Run(IClientContext context)
         {
             if (_cts is not null && !_cts.IsCancellationRequested)
             {
@@ -39,7 +44,7 @@ namespace OpenDevelop.HttpClient
 
         static async Task SendRequestAsync()
         {
-            var editor = SD.Workbench.ActiveViewContent as ICSharpCode.SharpDevelop.Editor.ITextEditor;
+            var editor = SD.GetActiveViewContentService<ITextEditor>();
             if (editor is null)
             {
                 MessageService.ShowMessage("No active text editor.");
@@ -446,18 +451,6 @@ namespace OpenDevelop.HttpClient
 
                         request.Headers.Authorization = null; // Remove manual auth header
                         AwsSignatureV4.Sign(request, accessKey, secretKey, sessionToken, region, service);
-                    }
-                }
-                {
-                    var param = request.Headers.Authorization.Parameter ?? "";
-                    var parts = param.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                    if (parts.Length >= 2)
-                    {
-                        var username = parts[0];
-                        var password = parts[1];
-                        handler.Credentials = new System.Net.NetworkCredential(username, password);
-                        // Remove the manual Authorization header so handler can manage it
-                        request.Headers.Authorization = null;
                     }
                 }
 

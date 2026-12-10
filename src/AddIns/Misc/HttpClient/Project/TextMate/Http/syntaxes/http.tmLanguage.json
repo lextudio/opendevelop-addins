@@ -1,0 +1,113 @@
+{
+  "name": "HTTP",
+  "scopeName": "source.http",
+  "comment": "HTTP request file (.http, .rest) grammar written for OpenDevelop (MIT): request separators, comments with @directives, file variables, request lines, headers, and JSON or XML bodies. {{variables}} are injected so that they also show inside the body's own language.",
+  "patterns": [
+    { "include": "#separator" },
+    { "include": "#comment" },
+    { "include": "#file-variable" },
+    { "include": "#status-line" },
+    { "include": "#request-line" },
+    { "include": "#query-continuation" },
+    { "include": "#json-body" },
+    { "include": "#file-body" },
+    { "include": "#xml-body" },
+    { "include": "#header" }
+  ],
+  "injections": {
+    "L:source.http -comment -variable.other.http": {
+      "patterns": [{ "include": "#variable" }]
+    }
+  },
+  "repository": {
+    "separator": {
+      "match": "^\\s*(###)(.*)$",
+      "captures": {
+        "1": { "name": "keyword.control.separator.http" },
+        "2": { "name": "entity.name.section.http" }
+      }
+    },
+    "comment": {
+      "patterns": [
+        {
+          "name": "comment.line.http",
+          "match": "^\\s*(?:#|//)\\s*(@[A-Za-z][\\w-]*)(.*)$",
+          "captures": { "1": { "name": "keyword.other.directive.http" } }
+        },
+        { "name": "comment.line.http", "match": "^\\s*(?:#|//).*$" }
+      ]
+    },
+    "variable": {
+      "name": "variable.other.http",
+      "match": "\\{\\{[^{}]*\\}\\}"
+    },
+    "file-variable": {
+      "match": "^\\s*(@[\\w.-]+)\\s*(=)\\s*(.*)$",
+      "captures": {
+        "1": { "name": "variable.other.definition.http" },
+        "2": { "name": "keyword.operator.assignment.http" },
+        "3": { "name": "string.unquoted.http", "patterns": [{ "include": "#variable" }] }
+      }
+    },
+    "status-line": {
+      "match": "^\\s*(HTTP/\\d+(?:\\.\\d+)?)\\s+(\\d{3})(.*)$",
+      "captures": {
+        "1": { "name": "keyword.other.version.http" },
+        "2": { "name": "constant.numeric.status.http" },
+        "3": { "name": "string.unquoted.http" }
+      }
+    },
+    "request-line": {
+      "patterns": [
+        {
+          "match": "^\\s*(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|CONNECT|QUERY|WEBSOCKET|WS)\\s+(.*?)(?:\\s+(HTTP/\\d+(?:\\.\\d+)?))?\\s*$",
+          "captures": {
+            "1": { "name": "keyword.control.method.http" },
+            "2": { "name": "string.unquoted.url.http", "patterns": [{ "include": "#variable" }] },
+            "3": { "name": "keyword.other.version.http" }
+          }
+        },
+        {
+          "match": "^\\s*(https?://\\S+)\\s*$",
+          "captures": { "1": { "name": "string.unquoted.url.http", "patterns": [{ "include": "#variable" }] } }
+        }
+      ]
+    },
+    "query-continuation": {
+      "match": "^\\s+([?&])([^=\\s]+)(=)?(.*)$",
+      "captures": {
+        "1": { "name": "keyword.operator.http" },
+        "2": { "name": "entity.other.attribute-name.http", "patterns": [{ "include": "#variable" }] },
+        "3": { "name": "keyword.operator.assignment.http" },
+        "4": { "name": "string.unquoted.http", "patterns": [{ "include": "#variable" }] }
+      }
+    },
+    "header": {
+      "match": "^([A-Za-z][A-Za-z0-9-]*)\\s*(:)\\s*(.*)$",
+      "captures": {
+        "1": { "name": "entity.name.tag.header.http" },
+        "2": { "name": "punctuation.separator.http" },
+        "3": { "name": "string.unquoted.http", "patterns": [{ "include": "#variable" }] }
+      }
+    },
+    "json-body": {
+      "name": "meta.body.json.http",
+      "begin": "^\\s*(?=\\{(?!\\{)|\\[)",
+      "end": "^(?=\\s*###)",
+      "patterns": [{ "include": "source.json" }]
+    },
+    "file-body": {
+      "match": "^\\s*(<@?[A-Za-z0-9-]*)\\s+(.+)$",
+      "captures": {
+        "1": { "name": "keyword.operator.file.http" },
+        "2": { "name": "string.unquoted.path.http" }
+      }
+    },
+    "xml-body": {
+      "name": "meta.body.xml.http",
+      "begin": "^\\s*(?=<[?!/A-Za-z])",
+      "end": "^(?=\\s*###)",
+      "patterns": [{ "include": "text.xml" }]
+    }
+  }
+}

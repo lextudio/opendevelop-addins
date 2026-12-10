@@ -4,13 +4,22 @@ using System.Windows;
 using System.Windows.Controls;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class GenerateCodeSnippetUICommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class GenerateCodeSnippetUICommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("Generate Code Snippet (UI)") {
+            ItemId = "GenerateCodeSnippetUI",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 13,
+        };
+
+        protected override void Run(IClientContext context)
         {
             // For now, generate a Python snippet from the last response/request
             // Full implementation would parse the current request

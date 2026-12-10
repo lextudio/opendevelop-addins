@@ -3,16 +3,26 @@ using System.Text;
 using System.Text.Json;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
 using ICSharpCode.SharpDevelop.Editor;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class IndentRequestBodyCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class IndentRequestBodyCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("Indent HTTP Request Body") {
+            ItemId = "IndentHttpBody",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            EnabledWhen = HttpClientExtension.HttpFileActive,
+            Order = 16,
+        };
+
+        protected override void Run(IClientContext context)
         {
-            var editor = SD.Workbench.ActiveViewContent as ITextEditor;
+            var editor = SD.GetActiveViewContentService<ITextEditor>();
             if (editor is null)
             {
                 MessageService.ShowMessage("No active text editor.");
@@ -20,7 +30,7 @@ namespace OpenDevelop.HttpClient
             }
 
             var text = editor.Document.Text;
-            var lines = text.Split('\n');
+            var lines = text.Replace("\r\n", "\n").Split('\n');
             var result = new StringBuilder();
             var inBody = false;
             var bodyBuffer = new StringBuilder();
@@ -76,7 +86,8 @@ namespace OpenDevelop.HttpClient
                 result.Append(FormatBody(bodyBuffer.ToString()));
             }
 
-            editor.Document.Text = result.ToString();
+            // AppendLine ended the last line too; keep the document's own ending.
+            editor.Document.Text = result.ToString().TrimEnd('\r', '\n') + (text.EndsWith('\n') ? Environment.NewLine : "");
         }
 
         static string FormatBody(string body)

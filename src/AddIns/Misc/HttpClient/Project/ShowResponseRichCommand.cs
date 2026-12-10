@@ -5,13 +5,22 @@ using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class ShowResponseRichCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class ShowResponseRichCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("Show HTTP Response (Rich View)") {
+            ItemId = "ShowHttpResponseRich",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 7,
+        };
+
+        protected override void Run(IClientContext context)
         {
             if (string.IsNullOrEmpty(LastResponseStore.LastResponseBody))
             {

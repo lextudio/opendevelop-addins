@@ -6,7 +6,9 @@ using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
@@ -57,9 +59,16 @@ namespace OpenDevelop.HttpClient
         }
     }
 
-    public sealed class ViewImageResponseCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class ViewImageResponseCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("View Image Response") {
+            ItemId = "ViewImageResponse",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 9,
+        };
+
+        protected override void Run(IClientContext context)
         {
             if (LastResponseStore.LastResponseBody is null)
             {

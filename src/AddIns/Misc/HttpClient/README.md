@@ -21,38 +21,9 @@ An OpenDevelop add-in that provides HTTP client support for `.http` and `.rest` 
 
 ## Installation
 
-### From OpenDevelop AddIn Manager (Recommended)
-
-1. Open OpenDevelop
-2. Go to **Tools > Options > AddIns > Trusted repositories**
-3. Add `lextudio/opendevelop-httpclient` as a trusted repository
-4. Open **Tools > AddIn Manager**
-5. Search for "HTTP Client" and install
-6. Restart OpenDevelop
-
-### From GitHub Release
-
-1. Download the latest `.odaddin` file from [Releases](https://github.com/lextudio/opendevelop-httpclient/releases)
-2. In OpenDevelop, go to **Tools > AddIn Manager > Install from file**
-3. Select the downloaded `.odaddin` file
-4. Restart OpenDevelop
-
-### From Source
-
-```bash
-# Clone the repository
-git clone https://github.com/lextudio/opendevelop-httpclient.git
-cd opendevelop-httpclient
-
-# Set OpenDevelop root
-export OPENDEVELOP_ROOT=/path/to/OpenDevelop
-
-# Build
-cd src/OpenDevelop.HttpClient
-dotnet build OpenDevelop.HttpClient.csproj -p:OpenDevelopRoot=/path/to/OpenDevelop/
-```
-
-The build output is deployed to `$(OpenDevelopRoot)AddIns/Misc/HttpClient/`.
+Build the package from the repository root with `./pack.sh HttpClient`, then install
+`artifacts/odaddin/HttpClient.odaddin` with **Tools > AddIn Manager > Install from file** and restart OpenDevelop. It needs
+an OpenDevelop that ships `OpenDevelop.Extensibility`, so it is not attached to releases yet.
 
 ## Usage
 
@@ -74,7 +45,7 @@ Content-Type: application/json
 }
 ```
 
-3. Place cursor on a request and press **Tools > Send HTTP Request** (or right-click > Send Request)
+3. Place cursor on a request and press **Tools > Send HTTP Request** (or right-click > Send HTTP Request)
 4. View the response in a new document tab
 
 ### Variables
@@ -89,7 +60,7 @@ Authorization: Bearer {{token}}
 
 ### Environments
 
-Create `http-client.env.json` in your workspace:
+Create `http-client.env.json` beside the `.http` file:
 
 ```json
 {
@@ -124,25 +95,18 @@ Authorization: AWS accessKey secretKey region:us-east-1 service:s3
 
 ## Architecture
 
-This add-in leverages [Microsoft.DotNet.Interactive.Http.Parsing](https://github.com/dotnet/interactive/tree/main/src/Microsoft.DotNet.Interactive.Http.Parsing) (MIT licensed) for parsing `.http` files and converting parsed requests to .NET `HttpRequestMessage` objects. The parser source is embedded in the `Parsing/` directory.
+This add-in leverages [Microsoft.DotNet.Interactive.Http.Parsing](https://github.com/dotnet/interactive/tree/main/src/Microsoft.DotNet.Interactive.Http.Parsing) (MIT licensed) for parsing `.http` files and converting parsed requests to .NET `HttpRequestMessage` objects. The parser source is embedded in the `Project/Parsing/` directory.
 
-## Building
+## Building and testing
 
-```bash
-# Set OpenDevelop root
-export OPENDEVELOP_ROOT=/path/to/OpenDevelop
-
-# Build
-cd src/OpenDevelop.HttpClient
-dotnet build OpenDevelop.HttpClient.csproj -p:OpenDevelopRoot=/path/to/OpenDevelop/
-```
-
-## Testing
+From the repository root:
 
 ```bash
-cd tests/HttpClient.Tests
-dotnet test HttpClient.Tests.csproj
+./build.sh src/AddIns/Misc/HttpClient/Project/OpenDevelop.HttpClient.csproj
+./build.sh src/AddIns/Misc/HttpClient/Tests/HttpClient.Tests.csproj   # then run the built executable
 ```
+
+The IDE journeys are `HttpClientTests` in `tests/IntegrationTests`.
 
 ## License
 

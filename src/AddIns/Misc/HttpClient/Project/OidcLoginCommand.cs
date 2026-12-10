@@ -2,13 +2,22 @@ using System;
 using System.Threading;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
-    public sealed class OidcLoginCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class OidcLoginCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("OIDC Device Code Login") {
+            ItemId = "OidcLogin",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 11,
+        };
+
+        protected override void Run(IClientContext context)
         {
             var authority = Environment.GetEnvironmentVariable("OIDC_AUTHORITY") ?? "https://login.microsoftonline.com/common";
             var clientId = Environment.GetEnvironmentVariable("OIDC_CLIENT_ID") ?? "";

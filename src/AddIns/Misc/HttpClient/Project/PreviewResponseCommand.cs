@@ -2,7 +2,9 @@ using System;
 using System.Text;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Gui;
+using ICSharpCode.SharpDevelop.Extensibility;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 
 namespace OpenDevelop.HttpClient
 {
@@ -14,9 +16,16 @@ namespace OpenDevelop.HttpClient
         Exchange
     }
 
-    public sealed class PreviewResponseCommand : AbstractMenuCommand
+    [Contribution]
+    public sealed class PreviewResponseCommand : MainThreadCommand
     {
-        public override void Run()
+        public override CommandConfiguration CommandConfiguration => new("Preview HTTP Response") {
+            ItemId = "PreviewHttpResponse",
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Order = 17,
+        };
+
+        protected override void Run(IClientContext context)
         {
             // Show a dialog to choose preview option
             var options = new[] { "Full Response", "Headers Only", "Body Only", "Exchange (Request + Response)" };
