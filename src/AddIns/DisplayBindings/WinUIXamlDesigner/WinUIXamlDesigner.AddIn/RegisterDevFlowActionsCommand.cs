@@ -1,10 +1,6 @@
 using System;
-using System.Linq;
 using System.Reflection;
-using System.Windows;
-using System.Windows.Controls;
 using ICSharpCode.Core;
-using ICSharpCode.SharpDevelop.Gui;
 namespace ICSharpCode.WinUIXamlDesigner;
 public sealed class RegisterDevFlowActionsCommand
 {
@@ -88,70 +84,4 @@ public sealed class RegisterDevFlowActionsCommand
 			?? System.Runtime.Loader.AssemblyLoadContext.Default;
 		return context.LoadFromAssemblyPath(path).GetType(assemblyQualifiedTypeName.Substring(0, comma).Trim(), throwOnError: false);
 	}
-}
-
-/// <summary>Tools &gt; Options &gt; Experimental Features. This selects only the Microsoft WinUI renderer;
-/// Uno projects always route to their dedicated Uno host.</summary>
-public sealed class WinUIXamlDesignerOptions : OptionPanel
-{
-	const string Surface = "surface";
-	const string Microsoft = "microsoft";
-	readonly ComboBox runtime = new() {
-		MinWidth = 440,
-		HorizontalAlignment = HorizontalAlignment.Left,
-		DisplayMemberPath = "Label",
-		SelectedValuePath = "Value"
-	};
-
-	public WinUIXamlDesignerOptions()
-	{
-		runtime.ItemsSource = new[] {
-			new RuntimeOption(Surface, ResourceService.GetString("Dialog.Options.IDEOptions.ExperimentalFeatures.SurfaceHost")),
-			new RuntimeOption(Microsoft, ResourceService.GetString("Dialog.Options.IDEOptions.ExperimentalFeatures.MicrosoftHost"))
-		};
-		var selected = PropertyService.Get(RegisterDevFlowActionsCommand.RuntimePreferenceProperty,
-			RegisterDevFlowActionsCommand.DefaultRuntimePreference)?.Trim();
-		runtime.SelectedValue = WinUIRuntimeSelection.ToOptionsChoice(selected);
-
-		var panel = new StackPanel { Margin = new Thickness(8) };
-		panel.Children.Add(new TextBlock {
-			Text = ResourceService.GetString("Dialog.Options.IDEOptions.ExperimentalFeatures.Title"),
-			Margin = new Thickness(0, 0, 0, 4)
-		});
-		panel.Children.Add(runtime);
-		panel.Children.Add(new TextBlock {
-			Text = ResourceService.GetString("Dialog.Options.IDEOptions.ExperimentalFeatures.Description"),
-			TextWrapping = TextWrapping.Wrap,
-			MaxWidth = 560,
-			Margin = new Thickness(0, 10, 0, 0)
-		});
-		Content = panel;
-	}
-
-	public override bool SaveOptions()
-	{
-		// Leave the stored value alone unless the choice changed: the page cannot show "uno", and must not overwrite it.
-		var stored = PropertyService.Get(RegisterDevFlowActionsCommand.RuntimePreferenceProperty,
-			RegisterDevFlowActionsCommand.DefaultRuntimePreference);
-		var toStore = WinUIRuntimeSelection.ValueToStore(stored, runtime.SelectedValue as string ?? Surface);
-		if (toStore != null)
-			PropertyService.Set(RegisterDevFlowActionsCommand.RuntimePreferenceProperty, toStore);
-		return base.SaveOptions();
-	}
-
-	sealed record RuntimeOption(string Value, string Label);
-
-	/// <summary>The choices the page offers, as (stored value, label); for the DevFlow action that drives this page.</summary>
-	internal System.Collections.Generic.IReadOnlyList<(string Value, string Label)> Choices
-		=> runtime.Items.OfType<RuntimeOption>().Select(option => (option.Value, option.Label)).ToList();
-
-	/// <summary>The value of the choice currently selected in the page's combo box (what a click on an entry sets).</summary>
-	internal string SelectedChoice {
-		get => runtime.SelectedValue as string;
-		set => runtime.SelectedValue = value;
-	}
-
-	/// <summary>The text blocks the page shows, in order (title and explanation).</summary>
-	internal System.Collections.Generic.IReadOnlyList<string> Texts
-		=> (Content as Panel)?.Children.OfType<TextBlock>().Select(block => block.Text).ToList() ?? new System.Collections.Generic.List<string>();
 }

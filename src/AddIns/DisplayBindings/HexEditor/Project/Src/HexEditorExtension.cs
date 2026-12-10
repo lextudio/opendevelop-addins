@@ -4,8 +4,11 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using HexEditor.View;
 using ICSharpCode.SharpDevelop;
+using ICSharpCode.SharpDevelop.Extensibility;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
+using OpenDevelop.Extensibility.Settings;
+using OpenDevelop.Extensibility.ToolWindows;
 
 namespace HexEditor
 {
@@ -33,9 +36,6 @@ namespace HexEditor
 			title: "Hex editor", id: "HexEditor");
 
 		[Contribution]
-		public static HostContribution Options { get; } = HostContribution.OptionsPanel(typeof(HexEditOptionsPanel), "Hex Editor", OptionsCategory.Tools);
-
-		[Contribution]
 		public static HostContribution Cut { get; } = HostContribution.HostCommandItem(HostCommand.Cut, EditorContextMenu, order: 10);
 		[Contribution]
 		public static HostContribution Paste { get; } = HostContribution.HostCommandItem(HostCommand.Paste, EditorContextMenu, order: 30);
@@ -44,6 +44,18 @@ namespace HexEditor
 		[Contribution]
 		public static HostContribution SelectAll { get; } = HostContribution.RoutedCommandItem(typeof(HexEditorCommands), nameof(HexEditorCommands.SelectAll),
 			"${res:XML.MainMenu.EditMenu.SelectAll}", EditorContextMenu, separatorBefore: true, order: 50);
+	}
+
+	/// <summary>Tools &gt; Options &gt; Tools &gt; Hex Editor.</summary>
+	[Contribution]
+	public sealed class HexEditorOptionsPage : OptionsPage
+	{
+		public override OptionsPageConfiguration OptionsPageConfiguration => new("Hex Editor") {
+			ParentCategory = KnownSettingCategories.Tools,
+		};
+
+		public override Task<RemoteUserControl> GetContentAsync(CancellationToken cancellationToken)
+			=> WpfControlWrapper.CreateOptionsPageAsync(() => new HexEditOptionsPanel(), panel => panel.SaveOptions(), cancellationToken);
 	}
 
 	/// <summary>The routed commands the editor's context menu names, found in the add-in's own assembly.</summary>

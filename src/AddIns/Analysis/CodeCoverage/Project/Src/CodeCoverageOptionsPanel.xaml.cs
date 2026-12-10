@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.Text;
 using System.Windows;
@@ -30,7 +31,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 
 using ICSharpCode.Core;
-using ICSharpCode.SharpDevelop.Gui;
 using ICSharpCode.SharpDevelop.Widgets;
 
 namespace ICSharpCode.CodeCoverage
@@ -38,7 +38,7 @@ namespace ICSharpCode.CodeCoverage
 	/// <summary>
 	/// Interaction logic for CodeCoverageOptionsPanelXaml.xaml
 	/// </summary>
-	public partial class CodeCoverageOptionsPanel : OptionPanel
+	public partial class CodeCoverageOptionsPanel : UserControl, INotifyPropertyChanged
 	{
 
 		public CodeCoverageOptionsPanel()
@@ -52,12 +52,16 @@ namespace ICSharpCode.CodeCoverage
 			DisplayItem = DisplayItems[0];
 		}
 
+		public event PropertyChangedEventHandler PropertyChanged;
+
+		void RaisePropertyChanged(string propertyName) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
 		CodeCoverageDisplayItem displayItem;
 
 		public CodeCoverageDisplayItem DisplayItem {
 			get { return displayItem; }
 			set { displayItem = value;
-				base.RaisePropertyChanged(() => DisplayItem);
+				RaisePropertyChanged(nameof(DisplayItem));
 				ShowColors();
 			}
 		}
@@ -69,7 +73,7 @@ namespace ICSharpCode.CodeCoverage
 			get { return foreGroundColor; }
 			set {
 				foreGroundColor = value;
-				RaisePropertyChanged(() => ForeGroundColor);
+				RaisePropertyChanged(nameof(ForeGroundColor));
 				DisplayItem.ForeColor = SetColor(ForeGroundColor);
 			}
 		}
@@ -80,13 +84,13 @@ namespace ICSharpCode.CodeCoverage
 		public Color BackGroundColor {
 			get { return backGroundColor; }
 			set { backGroundColor = value;
-				RaisePropertyChanged(() => BackGroundColor);
+				RaisePropertyChanged(nameof(BackGroundColor));
 				DisplayItem.BackColor = SetColor(BackGroundColor);
 			}
 		}
 
 
-		public override bool SaveOptions()
+		public void SaveOptions()
 		{
 			bool codeCoverageColorsChanged = false;
 
@@ -101,7 +105,6 @@ namespace ICSharpCode.CodeCoverage
 			if (codeCoverageColorsChanged) {
 				CodeCoverageService.RefreshCodeCoverageHighlights();
 			}
-			return base.SaveOptions();
 		}
 
 		private void ShowColors()

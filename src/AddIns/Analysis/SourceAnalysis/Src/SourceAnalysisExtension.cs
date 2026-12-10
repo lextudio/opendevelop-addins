@@ -1,5 +1,10 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
+using ICSharpCode.SharpDevelop.Extensibility;
 using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Settings;
+using OpenDevelop.Extensibility.ToolWindows;
 
 namespace ICSharpCode.SourceAnalysis
 {
@@ -7,7 +12,7 @@ namespace ICSharpCode.SourceAnalysis
 	[Contribution]
 	public sealed class SourceAnalysisExtension : Extension
 	{
-		const string Title = "${res:AddIns.SourceAnalysis.Title}";
+		internal const string Title = "${res:AddIns.SourceAnalysis.Title}";
 
 		public override ExtensionConfiguration ExtensionConfiguration => new() {
 			Metadata = new ExtensionMetadata("ICSharpCode.SourceAnalysis", new Version(1, 0), "Matt Everson", "SourceAnalysis",
@@ -17,8 +22,17 @@ namespace ICSharpCode.SourceAnalysis
 
 		[Contribution]
 		public static HostContribution ProjectOptions { get; } = HostContribution.ProjectOptionsPanel(typeof(AnalysisProjectOptionsPanel), Title);
+	}
 
-		[Contribution]
-		public static HostContribution Options { get; } = HostContribution.OptionsPanel(typeof(AnalysisIdeOptionsPanel), Title, OptionsCategory.Tools);
+	/// <summary>Tools &gt; Options &gt; Tools &gt; StyleCop: where StyleCop is. Its buttons act at once, so accepting the dialog stores nothing.</summary>
+	[Contribution]
+	public sealed class SourceAnalysisOptionsPage : OptionsPage
+	{
+		public override OptionsPageConfiguration OptionsPageConfiguration => new(SourceAnalysisExtension.Title) {
+			ParentCategory = KnownSettingCategories.Tools,
+		};
+
+		public override Task<RemoteUserControl> GetContentAsync(CancellationToken cancellationToken)
+			=> WpfControlWrapper.CreateAsync(() => new AnalysisIdeOptionsPanel(), cancellationToken);
 	}
 }

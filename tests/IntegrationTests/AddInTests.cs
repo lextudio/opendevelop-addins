@@ -30,6 +30,23 @@ public sealed class HexEditorTests() : AddInTestBase("HexEditor", "HexEditor.add
         await Task.Delay(500, TestContext.Current.CancellationToken);
         Assert.DoesNotContain("at HexEditor.", Ide.Output);
     }
+
+    /// <summary>Tools &gt; Options &gt; Tools &gt; Hex Editor is an OptionsPage over the add-in's own control: what the dialog's OK
+    /// stores, the next page shows.</summary>
+    [Fact]
+    public async Task OptionsPage_StoresWhatItShows()
+    {
+        async Task<string> PageAsync(string value)
+        {
+            var page = await Ide.InvokeAsync("od.options.extension-options-page", "HexEditor.HexEditorOptionsPage", "sizeToFitBox", value);
+            Assert.True(page.GetProperty("success").GetBoolean(), page.ToString());
+            return page.GetProperty("value").GetString()!;
+        }
+        string original = await PageAsync(""), other = original == "True" ? "False" : "True";
+        await PageAsync(other);
+        Assert.Equal(other, await PageAsync(""));
+        await PageAsync(original);
+    }
 }
 public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "ResourceEditor.addin")
 {

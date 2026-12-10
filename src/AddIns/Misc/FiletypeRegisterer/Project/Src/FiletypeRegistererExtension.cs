@@ -1,5 +1,10 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
+using ICSharpCode.SharpDevelop.Extensibility;
 using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Settings;
+using OpenDevelop.Extensibility.ToolWindows;
 
 namespace ICSharpCode.FiletypeRegisterer
 {
@@ -15,9 +20,17 @@ namespace ICSharpCode.FiletypeRegisterer
 				"Registers files in the Windows Explorer for #Develop"),
 			RequiresInProcessHosting = true,
 		};
+	}
 
-		[Contribution]
-		public static HostContribution Options { get; } = HostContribution.OptionsPanel(typeof(RegisterFiletypesPanel),
-			"${res:ICSharpCode.SharpDevelop.Gui.Dialogs.OptionPanels.RegisterFiletypesPanel.PanelName}", OptionsCategory.General);
+	/// <summary>Tools &gt; Options &gt; General &gt; Register File Types.</summary>
+	[Contribution]
+	public sealed class RegisterFiletypesOptionsPage : OptionsPage
+	{
+		public override OptionsPageConfiguration OptionsPageConfiguration => new("${res:ICSharpCode.SharpDevelop.Gui.Dialogs.OptionPanels.RegisterFiletypesPanel.PanelName}") {
+			ParentCategory = KnownSettingCategories.General,
+		};
+
+		public override Task<RemoteUserControl> GetContentAsync(CancellationToken cancellationToken)
+			=> WpfControlWrapper.CreateOptionsPageAsync(() => new RegisterFiletypesPanel(), panel => panel.SaveOptions(), cancellationToken);
 	}
 }

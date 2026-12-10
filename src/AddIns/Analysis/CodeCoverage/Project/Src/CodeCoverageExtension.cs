@@ -2,10 +2,13 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using ICSharpCode.SharpDevelop;
+using ICSharpCode.SharpDevelop.Extensibility;
 using ICSharpCode.UnitTesting;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
 using OpenDevelop.Extensibility.Editor;
+using OpenDevelop.Extensibility.Settings;
+using OpenDevelop.Extensibility.ToolWindows;
 
 namespace ICSharpCode.CodeCoverage
 {
@@ -29,19 +32,29 @@ namespace ICSharpCode.CodeCoverage
 		internal static CommandPlacement DisplayOptions { get; } = CommandPlacement.ToolBarDropDown(PadToolBar, "CodeCoveragePadDisplayOptions",
 			"${res:ICSharpCode.CodeCoverage.DisplayOptions}", "Icons.16x16.Options", order: 20, separatorBefore: true);
 
-		const string CoverageTitle = "${res:ICSharpCode.UnitTesting.CodeCoverage}";
+		internal const string CoverageTitle = "${res:ICSharpCode.UnitTesting.CodeCoverage}";
 		internal const string RunIcon = "CodeCoverage.Icons.16x16.Run";
 
 		[Contribution]
 		public static HostContribution Pad { get; } = HostContribution.Pad(typeof(CodeCoveragePad), CoverageTitle,
 			OpenDevelop.Extensibility.ToolWindows.ToolWindowPlacement.Bottom, icon: "CodeCoverage.Icons.16x16.Pad", category: "Tools", hidden: true);
 		[Contribution]
-		public static HostContribution Options { get; } = HostContribution.OptionsPanel(typeof(CodeCoverageOptionsPanel), CoverageTitle, OptionsCategory.Tools);
-		[Contribution]
 		public static HostContribution ProjectOptions { get; } = HostContribution.ProjectOptionsPanel(typeof(CodeCoverageProjectOptionsPanel), CoverageTitle);
 
 		// The pad toolbar's toggles (ToggleCodeCoverageCommand, ShowVisitCountCommand, ShowSourceCodeCommand) and the Run
 		// with Code Coverage commands (RunAllTestsWithCodeCoverageCommand.cs) are [Contribution] Commands.
+	}
+
+	/// <summary>Tools &gt; Options &gt; Tools &gt; Code Coverage: the colours of covered and uncovered code.</summary>
+	[Contribution]
+	public sealed class CodeCoverageOptionsPage : OptionsPage
+	{
+		public override OptionsPageConfiguration OptionsPageConfiguration => new(CodeCoverageExtension.CoverageTitle) {
+			ParentCategory = KnownSettingCategories.Tools,
+		};
+
+		public override Task<RemoteUserControl> GetContentAsync(CancellationToken cancellationToken)
+			=> WpfControlWrapper.CreateOptionsPageAsync(() => new CodeCoverageOptionsPanel(), panel => panel.SaveOptions(), cancellationToken);
 	}
 
 	/// <summary>

@@ -18,6 +18,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -39,8 +40,10 @@ namespace ICSharpCode.SourceAnalysis
 	/// <summary>
 	/// Interaction logic for AnalysisIdeOptionsPanelXaml.xaml
 	/// </summary>
-	public partial class AnalysisIdeOptionsPanel : OptionPanel
+	public partial class AnalysisIdeOptionsPanel : UserControl, INotifyPropertyChanged
 	{
+		public event PropertyChangedEventHandler PropertyChanged;
+
 		private bool enableModifyStyleCopSettings;
 		
 		public AnalysisIdeOptionsPanel()
@@ -67,7 +70,7 @@ namespace ICSharpCode.SourceAnalysis
 		public bool EnableModifyStyleCopSettings {
 			get { return enableModifyStyleCopSettings; }
 			set { enableModifyStyleCopSettings = value;
-				base.RaisePropertyChanged("EnableModifyStyleCopSettings");
+				PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(EnableModifyStyleCopSettings)));
 			}
 		}
 		

@@ -21,7 +21,6 @@ using System.Windows;
 using System.Windows.Controls;
 
 using ICSharpCode.Core;
-using ICSharpCode.SharpDevelop.Gui;
 
 namespace ICSharpCode.FiletypeRegisterer
 {
@@ -29,7 +28,7 @@ namespace ICSharpCode.FiletypeRegisterer
 	/// Options page that associates file types with OpenDevelop (Windows registry). Built in code: the former
 	/// WinForms panel (XmlFormsOptionPanel + designer file) no longer has a host base class.
 	/// </summary>
-	public class RegisterFiletypesPanel : OptionPanel
+	public class RegisterFiletypesPanel : UserControl
 	{
 		sealed class ListEntry
 		{
@@ -64,13 +63,6 @@ namespace ICSharpCode.FiletypeRegisterer
 			panel.Children.Add(caption);
 			panel.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
 			Content = panel;
-		}
-
-		public override void LoadOptions()
-		{
-			base.LoadOptions();
-			entries.Clear();
-			list.Children.Clear();
 			foreach (FiletypeAssociation assoc in FiletypeAssociations.GetList()) {
 				var entry = new ListEntry(assoc);
 				entries.Add(entry);
@@ -78,7 +70,7 @@ namespace ICSharpCode.FiletypeRegisterer
 			}
 		}
 
-		public override bool SaveOptions()
+		public void SaveOptions()
 		{
 			foreach (ListEntry entry in entries) {
 				bool newChecked = entry.Box.IsChecked == true;
@@ -90,7 +82,6 @@ namespace ICSharpCode.FiletypeRegisterer
 					}
 				}
 			}
-			return base.SaveOptions();
 		}
 	}
 }

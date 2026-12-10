@@ -12,8 +12,8 @@ namespace ICSharpCode.WinUIXamlDesigner;
 
 /// <summary>
 /// The visual designer for WinUI 3 and Uno Platform XAML, as an in-process OpenDevelop.Extensibility extension: its design
-/// view is drawn on the shared design canvas (the ICSharpCode.DesignerCanvas extension's assembly), so the view, its
-/// options page and its Hot Reload adapter are host contributions.
+/// view is drawn on the shared design canvas (the ICSharpCode.DesignerCanvas extension's assembly), so the view
+/// and its Hot Reload adapter are host contributions; its options page is <see cref="WinUIXamlDesignerOptionsProvider"/>.
 /// </summary>
 [Contribution]
 public sealed class WinUIXamlDesignerExtension : Extension
@@ -45,11 +45,6 @@ public sealed class WinUIXamlDesignerExtension : Extension
 		},
 		View = typeof(WinUIXamlDesignerViewContent),
 	};
-
-	/// <summary>The designer's runtime choice (Experimental Features).</summary>
-	[Contribution]
-	public static HostContribution Options { get; } = HostContribution.OptionsPanel(typeof(WinUIXamlDesignerOptions),
-		"${res:Dialog.Options.IDEOptions.ExperimentalFeatures.PanelName}", OptionsCategory.General);
 
 	/// <summary>
 	/// Runtime Hot Reload for Windows App SDK (WinUI 3) applications. The agent and its native TAPs are deployed beside the

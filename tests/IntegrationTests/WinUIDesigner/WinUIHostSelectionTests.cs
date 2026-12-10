@@ -120,7 +120,6 @@ public sealed class WinUIHostSelectionTests
     [Fact]
     public async Task OptionsPage_OffersBothHosts_AndSavingAChoiceChangesTheStoredRuntime()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "The WinUI hosts are Windows-only.");
         var work = Path.Combine(Path.GetTempPath(), "WinUIHostSelection-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(work);
         try
@@ -167,7 +166,6 @@ public sealed class WinUIHostSelectionTests
     [Fact]
     public async Task OptionsPage_AcceptingWithoutAChange_LeavesAStoredUnoChoiceAlone()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "The WinUI hosts are Windows-only.");
         var work = Path.Combine(Path.GetTempPath(), "WinUIHostSelection-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(work);
         try

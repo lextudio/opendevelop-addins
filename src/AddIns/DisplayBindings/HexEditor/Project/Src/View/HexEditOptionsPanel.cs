@@ -35,7 +35,7 @@ namespace HexEditor.View
 	/// same approach already used for <see cref="HexEditContainer"/> and
 	/// <see cref="FontChooserDialog"/>.
 	/// </summary>
-	public class HexEditOptionsPanel : OptionPanel
+	public class HexEditOptionsPanel : UserControl
 	{
 		readonly CheckBox sizeToFitBox;
 		readonly NumericUpDown bytesPerLine;
@@ -58,6 +58,7 @@ namespace HexEditor.View
 			grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
 			sizeToFitBox = new CheckBox {
+				Name = "sizeToFitBox",
 				Content = StringParser.Parse("${res:AddIns.HexEditor.SizeToFit}"),
 				Margin = new Thickness(0, 5, 0, 0),
 			};
@@ -156,11 +157,11 @@ namespace HexEditor.View
 				.AddValueChanged(offsetColorPicker, (s, e) => offsetPreview.Foreground = new SolidColorBrush(offsetColorPicker.Value));
 			DependencyPropertyDescriptor.FromProperty(ColorPickerButton.ValueProperty, typeof(ColorPickerButton))
 				.AddValueChanged(dataColorPicker, (s, e) => dataPreview.Foreground = new SolidColorBrush(dataColorPicker.Value));
+			LoadOptions();
 		}
 
-		public override void LoadOptions()
+		void LoadOptions()
 		{
-			base.LoadOptions();
 			sizeToFitBox.IsChecked = Settings.FitToWidth;
 			viewModes.SelectedValue = Settings.ViewMode;
 			bytesPerLine.Value = Settings.BytesPerLine;
@@ -174,7 +175,7 @@ namespace HexEditor.View
 			SetPreview(dataPreview, dataFont);
 		}
 
-		public override bool SaveOptions()
+		public void SaveOptions()
 		{
 			Settings.FitToWidth = sizeToFitBox.IsChecked == true;
 			if (viewModes.SelectedValue is ViewMode viewMode) Settings.ViewMode = viewMode;
@@ -183,7 +184,6 @@ namespace HexEditor.View
 			Settings.DataForeColor = dataColorPicker.Value;
 			Settings.OffsetFont = offsetFont;
 			Settings.DataFont = dataFont;
-			return base.SaveOptions();
 		}
 
 		void FontChooserClick(object sender, RoutedEventArgs e)

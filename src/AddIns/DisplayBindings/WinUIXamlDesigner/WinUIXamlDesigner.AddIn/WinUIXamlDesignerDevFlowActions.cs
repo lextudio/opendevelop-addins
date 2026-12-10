@@ -1200,7 +1200,7 @@ public static class WinUIXamlDesignerDevFlowActions
 			{
 				foreach (var descriptor in descriptors) {
 					path.Add(descriptor.Label);
-					if (descriptor.ID == "WinUIXamlDesignerOptions")
+					if (descriptor.ID == typeof(WinUIXamlDesignerOptionsProvider).FullName)
 						return descriptor;
 					var inner = Find(descriptor.ChildOptionPanelDescriptors);
 					if (inner != null)
@@ -1211,14 +1211,17 @@ public static class WinUIXamlDesignerDevFlowActions
 			}
 			var found = Find(node.BuildChildItems<IOptionPanelDescriptor>(null));
 			if (found == null || !found.HasOptionPanel)
-				return JsonSerializer.Serialize(new { success = false, error = "The WinUIXamlDesignerOptions page is not in the Options tree." });
+				return JsonSerializer.Serialize(new { success = false, error = "The WinUI designer's page is not in the Options tree." });
 			var panel = found.OptionPanel;
 			panel.LoadOptions();
-			if (panel is not WinUIXamlDesignerOptions page)
+			if (panel is not ICSharpCode.SharpDevelop.Extensibility.ExtensionSettingsPanel page
+				|| page.Editor(WinUIXamlDesignerOptionsProvider.RuntimeSetting) is not System.Windows.Controls.ComboBox box)
 				return JsonSerializer.Serialize(new { success = false, error = "The page is a " + panel?.GetType().FullName });
-			var before = page.SelectedChoice;
+			var items = box.Items.OfType<System.Windows.Controls.ComboBoxItem>().ToArray();
+			string Selected() => (box.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag as string;
+			var before = Selected();
 			if (choice != null)
-				page.SelectedChoice = choice;
+				box.SelectedItem = items.FirstOrDefault(item => (string)item.Tag == choice);
 			if (save && !page.SaveOptions())
 				return JsonSerializer.Serialize(new { success = false, error = "SaveOptions refused." });
 			var stored = ICSharpCode.Core.PropertyService.Get(RegisterDevFlowActionsCommand.RuntimePreferenceProperty, RegisterDevFlowActionsCommand.DefaultRuntimePreference);
@@ -1226,10 +1229,10 @@ public static class WinUIXamlDesignerDevFlowActions
 				success = true,
 				path = path.ToArray(),
 				label = found.Label,
-				choices = page.Choices.Select(item => new { value = item.Value, label = item.Label }).ToArray(),
+				choices = items.Select(item => new { value = item.Tag as string, label = item.Content?.ToString() }).ToArray(),
 				selectedBefore = before,
-				selected = page.SelectedChoice,
-				texts = page.Texts.ToArray(),
+				selected = Selected(),
+				texts = page.Captions.OfType<System.Windows.Controls.TextBlock>().Select(block => block.Text).ToArray(),
 				stored,
 				resolvedOnNextStart = WinUIRuntimeSelection.Resolve(null, stored, out _)
 			});

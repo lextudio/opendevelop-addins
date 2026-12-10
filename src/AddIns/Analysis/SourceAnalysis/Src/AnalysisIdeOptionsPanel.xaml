@@ -1,7 +1,6 @@
-<gui:OptionPanel x:Class="ICSharpCode.SourceAnalysis.AnalysisIdeOptionsPanel"
+<UserControl x:Class="ICSharpCode.SourceAnalysis.AnalysisIdeOptionsPanel"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:core="http://icsharpcode.net/sharpdevelop/core"
-                 xmlns:gui="clr-namespace:ICSharpCode.SharpDevelop.Gui;assembly=ICSharpCode.SharpDevelop"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 	
 	<GroupBox Header="StyleCop">
@@ -22,4 +21,4 @@
 		</StackPanel>
 	</GroupBox>
 
-</gui:OptionPanel>
+</UserControl>

@@ -85,6 +85,15 @@ public sealed class CodeCoverageTests() : AddInTestBase("CodeCoverage", "CodeCov
         Assert.True(result.GetProperty("available").GetBoolean(), result.ToString());
     }
 
+    /// <summary>Tools &gt; Options &gt; Tools &gt; Code Coverage shows the add-in's colour page as an OptionsPage.</summary>
+    [Fact]
+    public async Task OptionsPage_ShowsTheColourList()
+    {
+        var page = await Ide.InvokeAsync("od.options.extension-options-page", "ICSharpCode.CodeCoverage.CodeCoverageOptionsPage", "displayItemsListBox", "");
+        Assert.True(page.GetProperty("success").GetBoolean(), page.ToString());
+        Assert.Contains("Items.Count:3", page.GetProperty("value").GetString());
+    }
+
     // Analysis > Test is created by the Unit Testing extension; Code Coverage inserts its item after Run All. With a
     // solution open and no run going, the run commands are enabled and Stop is not.
     [Fact]
