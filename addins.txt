@@ -5,11 +5,11 @@
 #   extra build arguments: passed to dotnet build after the common ones, separated by spaces.
 HexEditor|src/AddIns/DisplayBindings/HexEditor/Project/HexEditor.csproj|-|linux|
 ResourceEditor|src/AddIns/DisplayBindings/ResourceEditor/Project/ResourceEditor.csproj|-|linux|
-SourceAnalysis|src/AddIns/Analysis/SourceAnalysis/SourceAnalysis.csproj|src/AddIns/Analysis/SourceAnalysis/SourceAnalysis.addin|linux|
+SourceAnalysis|src/AddIns/Analysis/SourceAnalysis/SourceAnalysis.csproj|-|linux|
 AddinScout|src/AddIns/Misc/AddinScout/Project/AddinScout.csproj|-|linux|
 CppBinding|src/AddIns/BackendBindings/CppBinding/CppBinding/CppBinding.csproj|-|linux|
 FiletypeRegisterer|src/AddIns/Misc/FiletypeRegisterer/Project/FiletypeRegisterer.csproj|-|linux|
-Reporting|src/AddIns/Misc/Reporting/ICSharpCode.Reporting.Addin/ICSharpCode.Reporting.Addin.csproj|src/AddIns/Misc/Reporting/ICSharpCode.Reporting.Addin/ICSharpCode.Reporting.addin|linux|
+Reporting|src/AddIns/Misc/Reporting/ICSharpCode.Reporting.Addin/ICSharpCode.Reporting.Addin.csproj|-|linux|
 WorkflowDesigner|workflow-designer/WorkflowDesigner.Release/WorkflowDesigner.Release.csproj|-|linux|
 MewUIDesigner|mewui-designer/src/OpenDevelop.AddIn/MewUIDesigner/MewUIDesigner.csproj|-|linux|
 MauiDesigner|maui-designer/ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesigner.AddIn.csproj|-|none|

@@ -6,7 +6,7 @@ using System.Windows.Controls;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop.Gui;
 namespace ICSharpCode.WinUIXamlDesigner;
-public sealed class RegisterDevFlowActionsCommand : AbstractCommand
+public sealed class RegisterDevFlowActionsCommand
 {
 	/// <summary>
 	/// Selects which WinUI runtime host backs the designer: <c>uno</c> (out-of-process Uno
@@ -37,7 +37,7 @@ public sealed class RegisterDevFlowActionsCommand : AbstractCommand
 	const string SurfaceBootstrap =
 		"ICSharpCode.WinUIXamlDesigner.UnoDesignHost.SurfaceDesignRuntimeHostBootstrap, ICSharpCode.WinUIXamlDesigner.UnoDesignHost";
 
-	public override void Run()
+	public void Run()
 	{
 		// The environment variable wins (tests pin a backend with it); otherwise the stored preference, then the default.
 		// Same values, read once at start-up.

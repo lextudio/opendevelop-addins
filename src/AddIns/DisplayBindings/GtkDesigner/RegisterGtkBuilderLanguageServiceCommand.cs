@@ -11,11 +11,11 @@ namespace ICSharpCode.GtkDesigner
 	/// the navigation commands all resolve the service through
 	/// <see cref="LanguageServiceRegistry"/>, so nothing else has to know about GtkBuilder.
 	/// </summary>
-	public sealed class RegisterGtkBuilderLanguageServiceCommand : AbstractCommand, IDisposable
+	public sealed class RegisterGtkBuilderLanguageServiceCommand : IDisposable
 	{
 		IDisposable registration;
 
-		public override void Run()
+		public void Run()
 		{
 			registration = SD.GetRequiredService<LanguageServiceRegistry>()
 				.RegisterExtension(".ui", new GtkUiLanguageService());

@@ -11,12 +11,12 @@ namespace ICSharpCode.WinUIXamlDesigner
 	/// has its own server reading only those. XamlBinding's ".xaml" resolver routes a file to the
 	/// server registered for its runtime (see <see cref="XamlLanguageServers"/>).
 	/// </summary>
-	public sealed class RegisterXamlLanguageServersCommand : AbstractCommand, IDisposable
+	public sealed class RegisterXamlLanguageServersCommand : IDisposable
 	{
 		IDisposable winui;
 		IDisposable uno;
 
-		public override void Run()
+		public void Run()
 		{
 			winui = Register(XamlLanguageServers.MicrosoftWinUI, "WinUIXamlLanguageServer", "WinUiXaml.LanguageServer.dll", "--framework", "winui");
 			uno = Register(XamlLanguageServers.Uno, "UnoXamlLanguageServer", "WinUiXaml.LanguageServer.dll", "--framework", "uno");

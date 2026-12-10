@@ -4,7 +4,7 @@ using ICSharpCode.Translations;
 namespace ICSharpCode.GtkDesigner;
 
 /// <summary>Registers the GtkBuilder source with the Translations addin, so Update Translations picks up .ui files.</summary>
-public sealed class RegisterGtkTranslationSourceCommand : AbstractCommand
+public sealed class RegisterGtkTranslationSourceCommand
 {
-	public override void Run() => TranslatableStringSources.Register(new GtkTranslatableSource());
+	public void Run() => TranslatableStringSources.Register(new GtkTranslatableSource());
 }

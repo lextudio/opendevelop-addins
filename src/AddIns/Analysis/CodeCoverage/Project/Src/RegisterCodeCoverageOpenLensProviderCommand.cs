@@ -31,13 +31,13 @@ namespace ICSharpCode.CodeCoverage
 	/// CodeCoverage AddIn owns its own lens contribution rather than the OpenLens host needing to
 	/// know CodeCoverage exists.
 	/// </summary>
-	public sealed class RegisterCodeCoverageOpenLensProviderCommand : AbstractCommand, IDisposable
+	public sealed class RegisterCodeCoverageOpenLensProviderCommand : IDisposable
 	{
 		IDisposable registration;
 		IDisposable menuContributorRegistration;
 		OpenLensProviderRegistry registry;
 
-		public override void Run()
+		public void Run()
 		{
 			registry = SD.GetRequiredService<OpenLensProviderRegistry>();
 			registration = registry.RegisterProvider(new CodeCoverageOpenLensProvider());

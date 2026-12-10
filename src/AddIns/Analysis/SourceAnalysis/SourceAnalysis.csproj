@@ -1,5 +1,8 @@
 <Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- An in-process OpenDevelop.Extensibility extension: the Addin SDK generates the manifest from the
+       [Contribution] classes. -->
   <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <EnableDefaultItems>false</EnableDefaultItems>
@@ -8,9 +11,8 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Resources\Settings.SourceAnalysis" />
-    <!-- Imported into every build through the manifest's AdditionalTargetFiles entry (${AddInPath:ICSharpCode.SourceAnalysis}/...). -->
+    <!-- Imported into the Check commands' builds (CustomAfterMicrosoftCommonTargets). -->
     <Content Include="SharpDevelop.SourceAnalysis.targets" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="SourceAnalysis.addin" />
     <Compile Include="Configuration\AssemblyInfo.cs" />
     <Compile Include="Src\AnalysisIdeOptionsPanel.xaml.cs">
       <DependentUpon>AnalysisIdeOptionsPanel.xaml</DependentUpon>
@@ -20,6 +22,7 @@
     </Compile>
     <Compile Include="Src\StyleCopWrapper.cs" />
     <Compile Include="Src\CheckCurrentProjectCommand.cs" />
+    <Compile Include="Src\SourceAnalysisExtension.cs" />
     <Page Include="Src\AnalysisIdeOptionsPanel.xaml" />
     <Page Include="Src\AnalysisOptionsPanel.xaml" />
   </ItemGroup>

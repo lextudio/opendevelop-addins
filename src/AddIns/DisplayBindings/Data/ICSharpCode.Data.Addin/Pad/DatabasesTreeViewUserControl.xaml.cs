@@ -64,9 +64,7 @@ namespace ICSharpCode.Data.Addin.Pad
 
         private void btnAddConnection_Click(object sender, RoutedEventArgs e)
         {
-            AddDatabaseCommand addDatabaseCommand = new AddDatabaseCommand();
-            addDatabaseCommand.Owner = this;
-            addDatabaseCommand.Run();
+            AddDatabaseCommand.Run(this);
         }
 
         #endregion

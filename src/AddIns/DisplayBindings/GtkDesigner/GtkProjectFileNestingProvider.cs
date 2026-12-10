@@ -44,11 +44,11 @@ sealed class GtkProjectFileNestingProvider : IProjectFileNestingProvider
 	}
 }
 
-public sealed class RegisterGtkProjectFileNestingCommand : AbstractCommand, IDisposable
+public sealed class RegisterGtkProjectFileNestingCommand : IDisposable
 {
 	IDisposable? registration;
 
-	public override void Run() => registration ??= ProjectFileNestingProviderRegistry.Register(new GtkProjectFileNestingProvider());
+	public void Run() => registration ??= ProjectFileNestingProviderRegistry.Register(new GtkProjectFileNestingProvider());
 
 	public void Dispose() => registration?.Dispose();
 }

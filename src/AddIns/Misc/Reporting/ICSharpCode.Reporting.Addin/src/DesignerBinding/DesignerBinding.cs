@@ -14,7 +14,7 @@ using ICSharpCode.Core;
 using ICSharpCode.Reporting.Factories;
 using ICSharpCode.Reporting.Items;
 using ICSharpCode.SharpDevelop.Workbench;
-using ICSharpCode.Reporting.Addin.Commands;
+using ICSharpCode.Reporting.Addin.Views;
 using ICSharpCode.Reporting.Addin.Factory;
 using ICSharpCode.Reporting.Addin.ReportWizard;
 
@@ -44,10 +44,7 @@ namespace ICSharpCode.Reporting.Addin.DesignerBinding {
 		
 		public IViewContent CreateContentForFile(OpenedFile file)
 		{
-			var viewCmd = new CreateDesignerCommand(file);
-			viewCmd.Run();
-			LoggingService.Info("DesignerBinding -> Designer started");
-			return viewCmd.DesignerView;
+			return new DesignerView(file, new DesignerGenerator());
 		}
 	}
 }

@@ -60,27 +60,36 @@ namespace ICSharpCode.Reporting.Addin.Services
 	*/
 		public override void ShowContextMenu(CommandID menuID, int x, int y)
 		{
-			string contextMenuPath = "/SharpDevelop/ReportDesigner/ContextMenus/";
 			var selectionService = (ISelectionService)base.GetService(typeof(ISelectionService));
 			
 			if (selectionService != null) {
-				if (menuID == MenuCommands.TraySelectionMenu) {
-					contextMenuPath += "TraySelectionMenu";
-				}
-				else if (selectionService.PrimarySelection is RootReportModel) {
-					System.Console.WriteLine("found Root");
-					contextMenuPath += "ContainerMenu";
-				}
-				else if (selectionService.PrimarySelection is BaseSection) {
-					System.Console.WriteLine("found baseSection");
-					contextMenuPath += "ContainerMenu";
-				}
-				else {
-					contextMenuPath += "SelectionMenu";
-				}
-				
-				Point p = panel.PointToClient(new Point(x, y));
-				MenuService.ShowContextMenu(this, contextMenuPath, panel, p.X, p.Y);
+				// Only report items have a menu: the report itself, its sections and the tray have none.
+				if (menuID == MenuCommands.TraySelectionMenu || selectionService.PrimarySelection is RootReportModel or BaseSection)
+					return;
+				var menu = MenuService.CreateContextMenu(this, ReportingExtension.SelectionMenu.AddInTreePath);
+				if (menu == null)
+					return;
+				// After the menu service's own handler, which fills the menu each time it opens.
+				menu.Opening += delegate { AddVerbs(menu.Items); };
+				menu.Show(panel, panel.PointToClient(new Point(x, y)));
+			}
+		}
+
+		/// <summary>The designer verbs of the selected item, a group of their own at the menu's end.</summary>
+		void AddVerbs(ToolStripItemCollection items)
+		{
+			if (Verbs.Count > 0)
+				items.Add(new ToolStripSeparator());
+			foreach (DesignerVerb verb in Verbs) {
+				var item = new ToolStripMenuItem(verb.Text) { Enabled = verb.Enabled };
+				item.Click += delegate {
+					try {
+						verb.Invoke();
+					} catch (Exception ex) {
+						ICSharpCode.Core.MessageService.ShowException(ex);
+					}
+				};
+				items.Add(item);
 			}
 		}
 	}

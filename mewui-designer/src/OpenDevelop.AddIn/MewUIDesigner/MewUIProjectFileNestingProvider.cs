@@ -30,11 +30,11 @@ sealed class MewUIProjectFileNestingProvider : IProjectFileNestingProvider
 }
 
 /// <summary>Registers MewUI's file support and nesting when the add-in loads.</summary>
-public sealed class RegisterMewUIProjectFileNestingCommand : AbstractCommand, IDisposable
+public sealed class RegisterMewUIProjectFileNestingCommand : IDisposable
 {
 	IDisposable? registration;
 
-	public override void Run() => registration ??= ProjectFileNestingProviderRegistry.Register(new MewUIProjectFileNestingProvider());
+	public void Run() => registration ??= ProjectFileNestingProviderRegistry.Register(new MewUIProjectFileNestingProvider());
 
 	public void Dispose() => registration?.Dispose();
 }

@@ -17,22 +17,21 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
-using ICSharpCode.Core;
+using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Project;
 
 namespace ICSharpCode.CppBinding.Project
 {
-	public class SpecifyCliRuntimeLibraryCommand : AbstractCommand
+	public class SpecifyCliRuntimeLibraryCommand : SimpleCommand
 	{
 		/// <summary>
 		/// Adds the runtime library metadata to ClCompile items in project file.
 		/// Creates ItemDefinitionGroup sections for Debug and Release configurations.
 		/// </summary>
-		public override void Run()
+		public override void Execute(object parameter)
 		{
-			if (!(Owner is MSBuildBasedProject))
+			if (parameter is not MSBuildBasedProject project)
 				throw new ArgumentException("Project must be an MSBuild based project.");
-			MSBuildBasedProject project = (MSBuildBasedProject)Owner;
 			
 			if ("true".Equals(project.GetEvaluatedProperty("CLRSupport"), StringComparison.OrdinalIgnoreCase))
 			{

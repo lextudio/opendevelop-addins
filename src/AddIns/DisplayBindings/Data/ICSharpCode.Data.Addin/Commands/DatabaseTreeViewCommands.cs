@@ -28,9 +28,10 @@ using ICSharpCode.SharpDevelop;
 
 namespace ICSharpCode.Data.Addin.Commands
 {
-    public class AddDatabaseCommand : AbstractCommand
+    static class AddDatabaseCommand
     {
-        public override void Run()
+        /// <summary>Asks for a connection and adds its database to <paramref name="explorer"/>.</summary>
+        public static void Run(DatabasesTreeViewUserControl explorer)
         {
             ConnectionWizardWindow connectionWizardWindow = new ConnectionWizardWindow();
             connectionWizardWindow.Owner = SD.Workbench.MainWindow;
@@ -39,21 +40,12 @@ namespace ICSharpCode.Data.Addin.Commands
             {
                 if (connectionWizardWindow.SelectedDatabase.LoadDatabase())
                 {
-                    // Run from the explorer's own Add Connection button, which is the owner.
-                    ((DatabasesTreeViewUserControl)Owner).Databases.Add(connectionWizardWindow.SelectedDatabase);
+                    explorer.Databases.Add(connectionWizardWindow.SelectedDatabase);
                     connectionWizardWindow.Close();
                 }
             });
 
             connectionWizardWindow.ShowDialog();
-        }
-    }
-
-    public class RemoveDatabaseCommand : AbstractCommand 
-    {
-        public override void Run()
-        {
-
         }
     }
 }

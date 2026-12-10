@@ -1,5 +1,8 @@
 <Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- An in-process OpenDevelop.Extensibility extension: the Addin SDK generates ICSharpCode.Reporting.Addin.addin from the
+       [Contribution] classes. -->
   <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
@@ -9,9 +12,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Configuration\AssemblyInfo.cs" />
-    <Compile Include="src\Commands\DesignerVerbSubmenuBuilder.cs" />
     <Compile Include="src\Commands\FormsCommands.cs" />
-    <Compile Include="src\Commands\ViewCommands.cs" />
+    <Compile Include="src\ReportingExtension.cs" />
     <Compile Include="src\DesignableItems\AbstractGraphicItem.cs" />
     <Compile Include="src\DesignableItems\AbstractItem.cs" />
     <Compile Include="src\DesignableItems\BaseCircleItem.cs" />
@@ -110,8 +112,7 @@
     <Compile Include="src\XML\ReportDefinitionParser.cs" />
     <Compile Include="src\XML\ReportDesignerWriter.cs" />
     <Compile Include="src\XML\XmlHelper.cs" />
-    <None Include="EmptyReport.xft" />
-    <None Include="ICSharpCode.Reporting.addin" />
+    <EmbeddedResource Include="Templates\EmptyReport.xft" />
     <EmbeddedResource Include="src\Dialogs\EditorDialog.resx">
       <DependentUpon>EditorDialog.cs</DependentUpon>
     </EmbeddedResource>
