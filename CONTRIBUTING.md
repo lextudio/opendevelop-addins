@@ -2,10 +2,10 @@
 
 Thanks for helping to improve the OpenDevelop add-ins.
 
-This repository holds optional add-ins that the OpenDevelop maintainers look after and release together. It is not a
-catalog of every add-in. If you are not sure that your work belongs here, read
-[Where does your change belong?](https://github.com/lextudio/OpenDevelop/blob/master/CONTRIBUTING.md#where-does-your-change-belong)
-first. It compares this repository with OpenDevelop itself and with a repository of your own.
+This repository holds optional add-ins that the OpenDevelop maintainers look after and release together. It is not a catalog
+of every add-in. If you are not sure that your work belongs here, read [Where does your change
+belong?](https://github.com/lextudio/OpenDevelop/blob/master/CONTRIBUTING.md#where-does-your-change-belong) first. It
+compares this repository with OpenDevelop itself and with a repository of your own.
 
 ## Improving an existing add-in
 
@@ -25,15 +25,16 @@ of these conditions:
   A separate program that the add-in only talks to across a process boundary may have its own license, as the design
   hosts of the MAUI Designer do.
 - **Useful to many OpenDevelop users,** and not better placed in the IDE itself.
-- **Built on [`OpenDevelop.Extensibility`](https://github.com/lextudio/opendevelop-extensibility),** not on the AddIn-tree
-  API inherited from SharpDevelop, which is deprecated in OpenDevelop 6.0.0.
+- **Built on
+  [`OpenDevelop.Extensibility`](https://github.com/lextudio/opendevelop-docs/blob/master/extensibility/README.md),** not on
+  the AddIn-tree API inherited from SharpDevelop, which is deprecated in OpenDevelop 6.0.0.
 - **Maintainable.** It builds with the scripts here, has at least a load test, and does not depend on a service or a tool
   that the maintainers cannot use.
 
 **Approval is not guaranteed, even if all conditions are met.** Every accepted add-in has to be maintained and released
 with the others, so some good proposals will be declined. You can still publish the add-in from your own repository, and
 users can install it from the AddIn Manager in the same way. See
-[Packaging and publishing](https://github.com/lextudio/opendevelop-extensibility/blob/master/docs/publishing.md).
+[Packaging and publishing](https://github.com/lextudio/opendevelop-docs/blob/master/extensibility/publishing.md).
 
 The maintainers may also stop releasing an add-in that nobody maintains or uses any more.
 
