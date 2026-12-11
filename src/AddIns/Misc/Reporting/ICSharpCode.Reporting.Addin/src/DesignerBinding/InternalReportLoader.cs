@@ -72,10 +72,10 @@ namespace ICSharpCode.Reporting.Addin.DesignerBinding
 		void UpdateStatusbar ()
 		{
 			string message;
-			if (generator.ViewContent.PrimaryFile.IsDirty) {
-				message = String.Format(CultureInfo.CurrentCulture,"Create Report <{0}> ...",Path.GetFileName(generator.ViewContent.PrimaryFile.FileName));
+			if (generator.ViewContent.HasUnsavedChanges) {
+				message = String.Format(CultureInfo.CurrentCulture,"Create Report <{0}> ...",Path.GetFileName(generator.ViewContent.FileName));
 			} else {
-				message = String.Format(CultureInfo.CurrentCulture,"Load  Report <{0}> ...",Path.GetFileName(generator.ViewContent.PrimaryFile.FileName));
+				message = String.Format(CultureInfo.CurrentCulture,"Load  Report <{0}> ...",Path.GetFileName(generator.ViewContent.FileName));
 			}
 			SD.StatusBar.SetMessage(message);
 		}

@@ -7,13 +7,14 @@ using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Extensibility;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
+using OpenDevelop.Extensibility.Documents;
 using OpenDevelop.Extensibility.Settings;
 using OpenDevelop.Extensibility.ToolWindows;
 
 namespace HexEditor
 {
 	/// <summary>
-	/// The hex editor, written against OpenDevelop.Extensibility: a display binding that opens any file, its options page,
+	/// The hex editor, written against OpenDevelop.Extensibility: a document editor that opens any file, its options page,
 	/// and the right-click menu of its editor control.
 	/// </summary>
 	[Contribution]
@@ -29,12 +30,6 @@ namespace HexEditor
 		internal static CommandPlacement EditorContextMenu { get; } = CommandPlacement.ContextMenu("HexEditor.Editor");
 		internal static CommandPlacement CopyMenu { get; } = CommandPlacement.Submenu(EditorContextMenu, "Copy", "${res:HexEditor.Copy}", order: 20);
 
-		// Not inserted before the text editor: HexEditDisplayBinding accepts every file but never prefers one, so the IDE
-		// asks it after the bindings declared before it.
-		[Contribution]
-		public static HostContribution DisplayBinding { get; } = HostContribution.DisplayBinding(typeof(HexEditDisplayBinding), ".", secondary: false,
-			title: "Hex editor", id: "HexEditor");
-
 		[Contribution]
 		public static HostContribution Cut { get; } = HostContribution.HostCommandItem(HostCommand.Cut, EditorContextMenu, order: 10);
 		[Contribution]
@@ -44,6 +39,19 @@ namespace HexEditor
 		[Contribution]
 		public static HostContribution SelectAll { get; } = HostContribution.RoutedCommandItem(typeof(HexEditorCommands), nameof(HexEditorCommands.SelectAll),
 			"${res:XML.MainMenu.EditMenu.SelectAll}", EditorContextMenu, separatorBefore: true, order: 50);
+	}
+
+	/// <summary>The hex editor: offered in Open With for every file, and the default for none.</summary>
+	[Contribution]
+	public sealed class HexDocumentEditor : DocumentEditor
+	{
+		public override DocumentEditorConfiguration DocumentEditorConfiguration => new("Hex editor", DocumentEditorConfiguration.AnyFile) {
+			IsDefault = false,
+			UsesStreams = true,
+		};
+
+		public override Task<RemoteUserControl> GetContentAsync(CancellationToken cancellationToken)
+			=> WpfControlWrapper.CreateAsync(() => new HexEditContainer(), cancellationToken);
 	}
 
 	/// <summary>Tools &gt; Options &gt; Tools &gt; Hex Editor.</summary>

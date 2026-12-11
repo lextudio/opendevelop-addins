@@ -22,13 +22,14 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 
 using HexEditor.Util;
 using ICSharpCode.Core;
 using ICSharpCode.Core.Presentation;
 using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Widgets;
-using ICSharpCode.SharpDevelop.Workbench;
+using ICSharpCode.SharpDevelop.Extensibility;
 
 namespace HexEditor.View
 {
@@ -38,9 +39,12 @@ namespace HexEditor.View
 	/// designer-generated layout, since a WPF ToolBar/Grid is simple enough not to need a
 	/// dedicated .xaml file.
 	/// </summary>
-	public class HexEditContainer : Grid
+	public class HexEditContainer : Grid, IDocumentStreamControl
 	{
 		internal readonly Editor hexEditControl;
+
+		/// <summary>The active hex editor's control (what its context menu acts on), or null.</summary>
+		internal static Editor ActiveEditor => SD.GetActiveViewContentService<HexEditContainer>()?.hexEditControl;
 
 		readonly ToggleButton tbSizeToFit;
 		readonly NumericUpDown tSTBCharsPerLine;
@@ -107,6 +111,26 @@ namespace HexEditor.View
 			GotFocus += (s, e) => hexEditControl.Focus();
 
 			Init();
+			hexEditControl.DocumentChanged += delegate {
+				Changed?.Invoke(this, EventArgs.Empty);
+				CommandManager.InvalidateRequerySuggested();
+			};
+			hexEditControl.Selection.SelectionChanged += delegate { CommandManager.InvalidateRequerySuggested(); };
+			AddCommands();
+		}
+
+		// The IDE's Edit menu and shortcuts reach the editor as the standard commands.
+		void AddCommands()
+		{
+			void Add(ICommand command, Action execute, Func<bool> canExecute)
+				=> CommandBindings.Add(new CommandBinding(command, (s, e) => { if (canExecute()) execute(); }, (s, e) => e.CanExecute = canExecute()));
+			Add(ApplicationCommands.Cut, () => SD.Clipboard.SetText(Cut()), () => HasSomethingSelected);
+			Add(ApplicationCommands.Copy, () => SD.Clipboard.SetText(Copy()), () => HasSomethingSelected);
+			Add(ApplicationCommands.Paste, () => Paste(SD.Clipboard.GetText()), () => true);
+			Add(ApplicationCommands.Delete, Delete, () => HasSomethingSelected);
+			Add(ApplicationCommands.SelectAll, SelectAll, () => true);
+			Add(ApplicationCommands.Undo, Undo, () => CanUndo);
+			Add(ApplicationCommands.Redo, Redo, () => CanRedo);
 		}
 
 		bool loaded = false;
@@ -164,15 +188,17 @@ namespace HexEditor.View
 			}
 		}
 
-		public void LoadFile(OpenedFile file, Stream stream)
+		public event EventHandler Changed;
+
+		public void Load(string fileName, Stream stream)
 		{
-			hexEditControl.LoadFile(file, stream);
+			hexEditControl.LoadFile(fileName, stream);
 			hexEditControl.InvalidateVisual();
 		}
 
-		public void SaveFile(OpenedFile file, Stream stream)
+		public void Save(string fileName, Stream stream)
 		{
-			hexEditControl.SaveFile(file, stream);
+			hexEditControl.SaveFile(stream);
 			hexEditControl.InvalidateVisual();
 		}
 

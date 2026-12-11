@@ -38,7 +38,7 @@ namespace HexEditor.Commands
 
 		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
 			=> SD.MainThread.InvokeAsync(() => {
-				Editor editor = HexEditView.ActiveEditor;
+				Editor editor = HexEditContainer.ActiveEditor;
 				if (editor != null) {
 					SD.Clipboard.SetText(editor.CopyAsHexString());
 				}

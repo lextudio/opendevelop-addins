@@ -98,17 +98,14 @@ namespace ICSharpCode.CodeCoverage
 				VSMacCoverageRepositoryAdapter.Save(project, fileName);
 			}
 
-			// Creating the pad must happen before DisplayCodeCoverageResults: ShowResults
-			// only populates an existing CodeCoveragePad instance. The old condition was
-			// inverted and brought the pad forward only when critical errors existed, so a
-			// successful run kept its valid results entirely invisible.
+			// Show the pad the results go to.
 			if (run.ResultFiles.Any())
 				SD.MainThread.InvokeIfRequired(ShowCodeCoverageResultsPad);
 			// Running with coverage is an explicit request to display coverage. Enable the
 			// editor overlay before ShowResults so its refresh paints already-open editors;
 			// ViewOpened then paints files reached by double-clicking a coverage node.
 			if (run.ResultFiles.Any())
-				CodeCoverageService.CodeCoverageHighlighted = true;
+				SD.MainThread.InvokeIfRequired(() => CodeCoverageService.CodeCoverageHighlighted = true);
 			DisplayCodeCoverageResults(coverageResultsReader);
 		}
 

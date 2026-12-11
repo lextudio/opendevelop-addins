@@ -31,7 +31,6 @@ namespace HexEditor.Util
 	public class BufferManager
 	{
 		internal Editor parent;
-		OpenedFile currentFile;
 
 		/// <summary>
 		/// Currently used, but not good for really big files (like 590 MB)
@@ -61,14 +60,13 @@ namespace HexEditor.Util
 		/// <summary>
 		/// Loads the data from a stream (synchronously - there is no background thread here).
 		/// </summary>
-		public void Load(OpenedFile file, Stream stream)
+		public void Load(string fileName, Stream stream)
 		{
-			this.currentFile = file;
 			this.buffer.Clear();
 
 			parent.IsEnabled = false;
 
-			if (File.Exists(currentFile.FileName)) {
+			if (File.Exists(fileName)) {
 				try {
 					BinaryReader reader = new BinaryReader(stream, System.Text.Encoding.Default);
 
@@ -80,7 +78,7 @@ namespace HexEditor.Util
 					MessageService.ShowErrorFormatted("${res:FileUtilityService.FileSizeTooBig}");
 				}
 			} else {
-				MessageService.ShowErrorFormatted("${res:Fileutility.CantFindFileError}", currentFile.FileName);
+				MessageService.ShowErrorFormatted("${res:Fileutility.CantFindFileError}", fileName);
 			}
 
 			parent.InvalidateVisual();
@@ -97,7 +95,7 @@ namespace HexEditor.Util
 		/// <summary>
 		/// Writes all data to a stream.
 		/// </summary>
-		public void Save(OpenedFile file, Stream stream)
+		public void Save(Stream stream)
 		{
 			BinaryWriter writer = new BinaryWriter(stream);
 			writer.Write(this.buffer.ToArray());

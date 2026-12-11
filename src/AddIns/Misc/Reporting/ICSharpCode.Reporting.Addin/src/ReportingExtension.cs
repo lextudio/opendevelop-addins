@@ -1,9 +1,12 @@
 using System;
-using ICSharpCode.Reporting.Addin.DesignerBinding;
+using System.Threading;
+using System.Threading.Tasks;
 using ICSharpCode.Reporting.Addin.ReportWizard;
+using ICSharpCode.SharpDevelop.Extensibility;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
 using OpenDevelop.Extensibility.Documents;
+using OpenDevelop.Extensibility.ToolWindows;
 
 namespace ICSharpCode.Reporting.Addin
 {
@@ -27,10 +30,6 @@ namespace ICSharpCode.Reporting.Addin
 		public static FileType Reports { get; } = new("ICSharpCode.Reporting.Report", "SharpDevelop Reports", ".srd") { MimeType = "text/xml" };
 
 		[Contribution]
-		public static HostContribution Designer { get; } = HostContribution.DisplayBinding(typeof(ReportDesignerBinding), @"\.srd$", secondary: false,
-			insertBefore: "Text");
-
-		[Contribution]
 		public static HostContribution Templates { get; } = HostContribution.EmbeddedTemplates(typeof(ReportingExtension), "ICSharpCode.Reporting.Addin.Templates");
 
 		/// <summary>Run by the report template (its RunCommand path).</summary>
@@ -46,5 +45,15 @@ namespace ICSharpCode.Reporting.Addin
 		public static HostContribution SelectionPaste { get; } = HostContribution.HostCommandItem(HostCommand.Paste, SelectionMenu, order: 40);
 		[Contribution]
 		public static HostContribution SelectionDelete { get; } = HostContribution.HostCommandItem(HostCommand.Delete, SelectionMenu, order: 50);
+	}
+
+	/// <summary>The report designer: the design surface, the report's XML and its preview.</summary>
+	[Contribution]
+	public sealed class ReportDocumentEditor : DocumentEditor
+	{
+		public override DocumentEditorConfiguration DocumentEditorConfiguration => new("Report Designer", ".srd") { UsesStreams = true };
+
+		public override Task<RemoteUserControl> GetContentAsync(CancellationToken cancellationToken)
+			=> WpfControlWrapper.CreateAsync(() => new Views.DesignerView(new DesignerBinding.DesignerGenerator()), cancellationToken);
 	}
 }

@@ -20,7 +20,12 @@ using System.Windows.Forms.Design;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop.Gui;
 using ICSharpCode.SharpDevelop.WinForms;
-using ICSharpCode.SharpDevelop.Workbench;
+using ICSharpCode.Reporting.Factories;
+using ICSharpCode.Reporting.Items;
+using ICSharpCode.Reporting.WpfReportViewer;
+using ICSharpCode.Reporting.Xml;
+using ICSharpCode.SharpDevelop;
+using ICSharpCode.SharpDevelop.Extensibility;
 using ICSharpCode.Reporting.Addin.DesignableItems;
 using ICSharpCode.Reporting.Addin.DesignerBinding;
 using ICSharpCode.Reporting.Addin.Services;
@@ -30,9 +35,9 @@ using ICSharpCode.Reporting.Addin.UndoRedo;
 namespace ICSharpCode.Reporting.Addin.Views
 {
 	/// <summary>
-	/// Description of the view content
+	/// The report designer's content: tabs with the design surface, the report's XML and its preview.
 	/// </summary>
-	public class DesignerView : AbstractViewContent,IHasPropertyContainer, IToolsHost,IUndoHandler,IClipboardHandler
+	public class DesignerView : System.Windows.Controls.TabControl, IDocumentStreamControl, IServiceProvider, IDisposable, IHasPropertyContainer, IToolsHost, IUndoHandler, IClipboardHandler
 	{
 		readonly IDesignerGenerator generator;
 		ReportDesignerUndoEngine undoEngine;
@@ -46,21 +51,62 @@ namespace ICSharpCode.Reporting.Addin.Views
 		DefaultServiceContainer defaultServiceContainer;
 		DesignSurface designSurface;
 		
-		public DesignerView (OpenedFile openedFile,IDesignerGenerator generator) : base(openedFile){
-			if (openedFile == null) {
-				throw new ArgumentNullException("openedFile");
-			}
-			LoggingService.Info("DesignerView: Load from: " + openedFile.FileName);
-			
-			TabPageText = ResourceService.GetString("SharpReport.Design");
-			
+		readonly CustomWindowsFormsHost surfaceHost;
+		readonly RichTextBox xmlBox = new RichTextBox {
+			Dock = DockStyle.Fill, ReadOnly = true, BackColor = System.Drawing.SystemColors.Desktop, ForeColor = System.Drawing.Color.White,
+		};
+		readonly WpfReportViewer.WpfReportViewer viewer = new WpfReportViewer.WpfReportViewer();
+		readonly System.Windows.Controls.TabItem xmlTab, previewTab;
+
+		public DesignerView(IDesignerGenerator generator)
+		{
 			this.generator = generator;
 			this.generator.Attach(this);
-			//Start Toolbox
 			ToolboxProvider.AddViewContent(this);
+
+			// The design surface handles its own shortcuts; the IDE's commands reach it through IClipboardHandler and IUndoHandler.
+			surfaceHost = SD.WinForms.CreateWindowsFormsHost(this);
+			var xmlHost = SD.WinForms.CreateWindowsFormsHost(null, processShortcutsInWPF: true);
+			xmlHost.Child = xmlBox;
+			TabStripPlacement = System.Windows.Controls.Dock.Bottom;
+			Items.Add(new System.Windows.Controls.TabItem { Header = ResourceService.GetString("SharpReport.Design"), Content = surfaceHost });
+			Items.Add(xmlTab = new System.Windows.Controls.TabItem { Header = "XmlView", Content = xmlHost });
+			Items.Add(previewTab = new System.Windows.Controls.TabItem { Header = "WpfPreview", Content = viewer });
+			SelectedIndex = 0;
 		}
 
-	
+		/// <summary>The report's path.</summary>
+		public string FileName { get; private set; } = string.Empty;
+
+		/// <summary>Whether the report was changed here since it was loaded or saved.</summary>
+		public bool HasUnsavedChanges { get; private set; }
+
+		public event EventHandler Changed;
+
+		/// <summary>The interfaces the IDE's commands look for on a document.</summary>
+		public object GetService(Type serviceType) => serviceType.IsInstanceOfType(this) ? this : null;
+
+		// The other tabs show the design as it is when the user opens them.
+		protected override void OnSelectionChanged(System.Windows.Controls.SelectionChangedEventArgs e)
+		{
+			base.OnSelectionChanged(e);
+			if (!ReferenceEquals(e.OriginalSource, this) || loader == null)
+				return;
+			if (SelectedItem == xmlTab)
+				xmlBox.Text = ReportFileContent;
+			else if (SelectedItem == previewTab)
+				ShowPreview();
+		}
+
+		void ShowPreview()
+		{
+			var model = new ModelLoader().Load(loader.SerializeModel().DocumentElement) as ReportModel;
+			var factory = new ReportingFactory();
+			var creator = factory.ReportCreator(model);
+			creator.BuildExportList();
+			viewer.SetBinding(new PreviewViewModel(factory.ReportModel.ReportSettings, creator.Pages));
+		}
+
 		void LoadDesigner (Stream stream) {
 			LoggingService.Info("ReportDesigner LoadDesigner_Start");
 			panel = CreatePanel();
@@ -80,7 +126,6 @@ namespace ICSharpCode.Reporting.Addin.Views
 				new ICSharpCode.Reporting.Addin.Services.MenuCommandService(panel, designSurface));
 			
 			defaultServiceContainer.AddService(typeof(MemberRelationshipService),new DefaultMemberRelationshipService());
-			defaultServiceContainer.AddService(typeof(OpenedFile),base.PrimaryFile);
 			
 			LoggingService.Info("Load DesignerOptionService");
 			var designerOptionService = CreateDesignerOptions();
@@ -135,7 +180,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 		{
 			LoggingService.Debug("ReportDesigner: CreateAndInitServiceContainer...");
 			var serviceContainer = new DefaultServiceContainer();
-			serviceContainer.AddService(typeof(IUIService), new UIService());
+			serviceContainer.AddService(typeof(System.Windows.Forms.Design.IUIService), new UIService());
 			serviceContainer.AddService(typeof(IToolboxService),new ICSharpCode.Reporting.Addin.Services.ToolboxService());
 			serviceContainer.AddService(typeof(IHelpService), new HelpService());
 			return serviceContainer;
@@ -196,7 +241,8 @@ namespace ICSharpCode.Reporting.Addin.Views
 		void MakeDirty()
 		{
 			hasUnmergedChanges = true;
-			PrimaryFile.MakeDirty();
+			HasUnsavedChanges = true;
+			Changed?.Invoke(this, EventArgs.Empty);
 		}
 		
 		#endregion
@@ -462,7 +508,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 		
 		public void ShowSourceCode()
 		{
-			WorkbenchWindow.SwitchView(1);
+			SelectedItem = xmlTab;
 		}
 		
 		#endregion
@@ -485,23 +531,9 @@ namespace ICSharpCode.Reporting.Addin.Views
 			hasUnmergedChanges = false;
 		}
 
-		void SetupSecondaryView()
-		{
-			if (!SecondaryViewContents.OfType<XmlView>().Any())
-			{
-				var xmlView = new XmlView(generator, this);
-				SecondaryViewContents.Add(xmlView);
-			}
-			if (!SecondaryViewContents.OfType<WpfPreview>().Any())
-			{
-				var preview = new WpfPreview(loader, this);
-				SecondaryViewContents.Add(preview);
-			}
-		}
-		
 		public string ReportFileContent {
 			get {
-				if (IsDirty) {
+				if (hasUnmergedChanges) {
 					MergeFormChanges();
 				}
 				return reportFileContent; }
@@ -510,38 +542,57 @@ namespace ICSharpCode.Reporting.Addin.Views
 		
 		#endregion
 		
-		#region overrides
-		
-		/// <summary>
-		/// The <see cref="System.Windows.Forms.Control"/> representing the view
-		/// </summary>
-		public override object Control {
-			get {return panel;}
-		}
-		
-		
-		public override void Load(OpenedFile file, Stream stream)
+		#region Document
+
+		byte[] loaded = Array.Empty<byte>();
+
+		public void Load(string fileName, Stream stream)
 		{
-			LoggingService.Debug("ReportDesigner: Load from: " + file.FileName);
-			base.Load(file, stream);
-			LoadDesigner(stream);
-			SetupSecondaryView();
+			LoggingService.Debug("ReportDesigner: Load from: " + fileName);
+			FileName = fileName;
+			DisposeSurface();
+			var copy = new MemoryStream();
+			stream.CopyTo(copy);
+			loaded = copy.ToArray();
+			copy.Position = 0;
+			LoadDesigner(copy);
+			surfaceHost.Child = panel;
+			HasUnsavedChanges = false;
+			SelectedIndex = 0;
 		}
-		
-		
-		public override void Save(OpenedFile file, Stream stream)
+
+		/// <summary>Writes the report: as it was read while it is unchanged, so a designer round trip does not reformat it.</summary>
+		public void Save(string fileName, Stream stream)
 		{
-			if (IsDirty) {
-				if (hasUnmergedChanges) {
-					MergeFormChanges();
-				}
-				using(var writer = new StreamWriter(stream)) {
+			FileName = fileName;
+			if (HasUnsavedChanges) {
+				var content = new MemoryStream();
+				using (var writer = new StreamWriter(content, leaveOpen: true))
 					writer.Write(ReportFileContent);
-				}
+				loaded = content.ToArray();
+				HasUnsavedChanges = false;
 			}
+			stream.Write(loaded, 0, loaded.Length);
 		}
-		
+
+		void DisposeSurface()
+		{
+			unloading = true;
+			surfaceHost.Child = null;
+			undoEngine = null;
+			loader = null;
+			designSurface?.Dispose();
+			designSurface = null;
+			panel?.Dispose();
+			panel = null;
+		}
+
+		public void Dispose()
+		{
+			DisposeSurface();
+			xmlBox.Dispose();
+		}
+
 		#endregion
 	}
-	
 }

@@ -36,9 +36,6 @@ namespace ICSharpCode.CodeCoverage
 		internal const string RunIcon = "CodeCoverage.Icons.16x16.Run";
 
 		[Contribution]
-		public static HostContribution Pad { get; } = HostContribution.Pad(typeof(CodeCoveragePad), CoverageTitle,
-			OpenDevelop.Extensibility.ToolWindows.ToolWindowPlacement.Bottom, icon: "CodeCoverage.Icons.16x16.Pad", category: "Tools", hidden: true);
-		[Contribution]
 		public static HostContribution ProjectOptions { get; } = HostContribution.ProjectOptionsPanel(typeof(CodeCoverageProjectOptionsPanel), CoverageTitle);
 
 		// The pad toolbar's toggles (ToggleCodeCoverageCommand, ShowVisitCountCommand, ShowSourceCodeCommand) and the Run

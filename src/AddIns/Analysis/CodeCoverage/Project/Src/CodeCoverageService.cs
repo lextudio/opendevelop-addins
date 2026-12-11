@@ -80,7 +80,6 @@ namespace ICSharpCode.CodeCoverage
 			}
 			set {
 				TryHookViewOpened();
-				CodeCoveragePad pad = CodeCoveragePad.Instance;
 				if (CodeCoverageOptions.CodeCoverageHighlighted != value) {
 					CodeCoverageOptions.CodeCoverageHighlighted = value;
 					CodeCoverageHighlightedChanged?.Invoke();
@@ -92,9 +91,7 @@ namespace ICSharpCode.CodeCoverage
 						}
 					}
 				}
-				if (pad != null) {
-					pad.UpdateToolbar();
-				}
+				CodeCoveragePadViewModel.Instance.UpdateToolbar();
 			}
 		}
 
@@ -119,10 +116,7 @@ namespace ICSharpCode.CodeCoverage
 		/// </summary>
 		public static void ClearResults()
 		{
-			CodeCoveragePad pad = CodeCoveragePad.Instance;
-			if (pad != null) {
-				pad.ClearCodeCoverageResults();
-			}
+			CodeCoveragePadViewModel.Instance.ClearCodeCoverageResults();
 			HideCodeCoverage();
 			results.Clear();
 			ResultsChanged?.Invoke(null, EventArgs.Empty);
@@ -135,10 +129,7 @@ namespace ICSharpCode.CodeCoverage
 		public static void ShowResults(CodeCoverageResults results)
 		{
 			CodeCoverageService.results.Add(results);
-			CodeCoveragePad pad = CodeCoveragePad.Instance;
-			if (pad != null) {
-				pad.ShowResults(results);
-			}
+			CodeCoveragePadViewModel.Instance.ShowResults(results);
 			RefreshCodeCoverageHighlights();
 			ResultsChanged?.Invoke(null, EventArgs.Empty);
 		}

@@ -1443,9 +1443,9 @@ namespace HexEditor
 		#endregion
 
 		#region file functions
-		public void LoadFile(OpenedFile file, Stream stream)
+		public void LoadFile(string fileName, Stream stream)
 		{
-			buffer.Load(file, stream);
+			buffer.Load(fileName, stream);
 		}
 
 		internal void LoadingFinished()
@@ -1457,9 +1457,9 @@ namespace HexEditor
 			InvalidateVisual();
 		}
 
-		public void SaveFile(OpenedFile file, Stream stream)
+		public void SaveFile(Stream stream)
 		{
-			buffer.Save(file, stream);
+			buffer.Save(stream);
 		}
 		#endregion
 

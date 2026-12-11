@@ -27,7 +27,6 @@
     <Compile Include="src\DesignableItems\BaseDataItem.cs" />
     <Compile Include="src\DesignableItems\Group_SortColumns.cs" />
     <Compile Include="src\DesignableItems\ReportSettings.cs" />
-    <Compile Include="src\DesignerBinding\DesignerBinding.cs" />
     <Compile Include="src\DesignerBinding\DesignerGenerator.cs" />
     <Compile Include="src\DesignerBinding\IDesignerGenerator.cs" />
     <Compile Include="src\DesignerBinding\InternalReportLoader.cs" />
@@ -106,8 +105,6 @@
     <Compile Include="src\TypeProvider\TypeProviderHelper.cs" />
     <Compile Include="src\UndoRedo\ReportDesignerUndoEngine.cs" />
     <Compile Include="src\Views\DesignerView.cs" />
-    <Compile Include="src\Views\WpfPreview.cs" />
-    <Compile Include="src\Views\XmlView.cs" />
     <Compile Include="src\XML\MycroWriter.cs" />
     <Compile Include="src\XML\ReportDefinitionParser.cs" />
     <Compile Include="src\XML\ReportDesignerWriter.cs" />

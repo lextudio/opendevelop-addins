@@ -21,55 +21,32 @@ using System;
 using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Project;
 using ICSharpCode.ILSpy.Util;
-using ICSharpCode.ILSpy.ViewModels;
 
 namespace ICSharpCode.CodeCoverage
 {
-	/// <summary>
-	/// Modern (doc/technotes/ilspy.md "Legacy Pad migration", 2026-08-09) replacement for the
-	/// legacy AddInTree-registered <see cref="CodeCoveragePad"/> (AddInTree pad id
-	/// "CodeCoveragePad"). Not a MEF part - the AddIn's assembly is never scanned by
-	/// <c>OpenDevelopMefHost</c> - so it is constructed with a plain <c>new</c> by the
-	/// <see cref="CodeCoveragePad"/> shim on first real use and registered with the real docking
-	/// host via <c>IPaneModelHost.Add</c>.
-	/// </summary>
-	sealed class CodeCoveragePadViewModel : ToolPaneModel
+	/// <summary>What the Code Coverage pad shows, kept for the session whether or not the pad is open.</summary>
+	sealed class CodeCoveragePadViewModel
 	{
-		bool disposed;
+		static CodeCoveragePadViewModel instance;
+
+		/// <summary>The pad's content, created on first use. Call on the main thread.</summary>
+		public static CodeCoveragePadViewModel Instance => instance ??= new CodeCoveragePadViewModel();
+
 		readonly CodeCoverageControl codeCoverageControl;
-		readonly IDisposable solutionClosedSubscription;
-		readonly IDisposable solutionOpenedSubscription;
 
-		public CodeCoveragePadViewModel()
+		CodeCoveragePadViewModel()
 		{
-			Title = ICSharpCode.Core.StringParser.Parse("${res:ICSharpCode.UnitTesting.CodeCoverage}");
-			ContentId = "CodeCoveragePad";
-			IsVisible = false; // Matches the legacy Pad's `defaultPosition = "Bottom, Hidden"`.
-			IsCloseable = true;
-			LegacyPadClass = typeof(CodeCoveragePad).FullName;
-			PreferredDockSide = ICSharpCode.ILSpy.ViewModels.PreferredDockSide.Bottom;
-
 			codeCoverageControl = new CodeCoverageControl();
 			codeCoverageControl.UpdateToolbar();
-			Content = codeCoverageControl;
 
-			solutionClosedSubscription = MessageBus<SolutionClosedMessageEventArgs>.Subscribe(SolutionClosed);
-			solutionOpenedSubscription = MessageBus<SolutionOpenedMessageEventArgs>.Subscribe(SolutionLoaded);
+			MessageBus<SolutionClosedMessageEventArgs>.Subscribe(SolutionClosed);
+			MessageBus<SolutionOpenedMessageEventArgs>.Subscribe(SolutionLoaded);
 
 			ShowSourceCodePanel = CodeCoverageOptions.ShowSourceCodePanel;
 			ShowVisitCountPanel = CodeCoverageOptions.ShowVisitCountPanel;
 		}
 
-		public void Dispose()
-		{
-			if (!disposed) {
-				disposed = true;
-				solutionClosedSubscription.Dispose();
-				solutionOpenedSubscription.Dispose();
-				// CodeCoverageControl is a plain WPF UserControl now (no ElementHost/WinForms
-				// child controls needing an explicit Dispose() the way the old version did).
-			}
-		}
+		public CodeCoverageControl Control => codeCoverageControl;
 
 		public void UpdateToolbar()
 		{

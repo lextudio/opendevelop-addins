@@ -43,10 +43,7 @@ namespace ICSharpCode.CodeCoverage
 			=> SD.MainThread.InvokeAsync(() => {
 				bool value = !CodeCoverageOptions.ShowVisitCountPanel;
 				CodeCoverageOptions.ShowVisitCountPanel = value;
-				CodeCoveragePad pad = CodeCoveragePad.Instance;
-				if (pad != null) {
-					pad.ShowVisitCountPanel = value;
-				}
+				CodeCoveragePadViewModel.Instance.ShowVisitCountPanel = value;
 				IsChecked = value;
 			});
 	}

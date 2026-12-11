@@ -26,6 +26,6 @@ namespace ICSharpCode.Reporting.Addin.Commands
 		};
 
 		public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
-			=> SD.MainThread.InvokeAsync(() => (SD.Workbench?.ActiveViewContent as DesignerView)?.ShowSourceCode());
+			=> SD.MainThread.InvokeAsync(() => SD.GetActiveViewContentService<DesignerView>()?.ShowSourceCode());
 	}
 }
