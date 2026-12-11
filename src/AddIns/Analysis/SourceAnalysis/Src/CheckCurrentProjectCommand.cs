@@ -16,14 +16,14 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Project;
-using ICSharpCode.SharpDevelop.Project.Commands;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
+using OpenDevelop.Extensibility.Shell;
 
 namespace ICSharpCode.SourceAnalysis
 {
@@ -40,21 +40,22 @@ namespace ICSharpCode.SourceAnalysis
 			EnabledWhen = CanCheck,
 		};
 
-		public sealed override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
-			=> SD.MainThread.InvokeAsync(() => new StyleCopBuild().Run());
-
-		/// <summary>The IDE's project build, which saves the files and offers to stop the debugger first.</summary>
-		sealed class StyleCopBuild : BuildProject
+		public sealed override async Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
 		{
-			public override async void StartBuild()
-			{
-				var options = new BuildOptions(BuildTarget.Rebuild);
-				options.TargetForDependencies = BuildTarget.Build;
-				options.ProjectAdditionalProperties["RunSourceAnalysis"] = "true";
-				options.ProjectAdditionalProperties["StyleCopFile"] = StyleCopWrapper.FindStyleCopPath() ?? string.Empty;
-				options.ProjectAdditionalProperties["CustomAfterMicrosoftCommonTargets"] = Path.Combine(
-					Path.GetDirectoryName(typeof(StyleCopBuild).Assembly.Location), "SharpDevelop.SourceAnalysis.targets");
-				CallbackMethod(await SD.BuildService.BuildAsync(this.ProjectToBuild, options));
+			var project = await Extensibility.Workspaces().GetActiveProjectAsync(context, cancellationToken);
+			if (project == null)
+				return;
+			var properties = new Dictionary<string, string> {
+				["RunSourceAnalysis"] = "true",
+				["StyleCopFile"] = StyleCopWrapper.FindStyleCopPath() ?? string.Empty,
+				["CustomAfterMicrosoftCommonTargets"] = Path.Combine(
+					Path.GetDirectoryName(typeof(CheckCurrentProjectCommand).Assembly.Location), "SharpDevelop.SourceAnalysis.targets"),
+			};
+			try {
+				// The violations are build messages: the Errors pad lists them.
+				await Extensibility.Workspaces().RebuildAsync([project.Path], properties, cancellationToken);
+			} catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException) {
+				await Extensibility.Shell().ShowPromptAsync(ex.Message, PromptOptions.OK, cancellationToken);
 			}
 		}
 	}
