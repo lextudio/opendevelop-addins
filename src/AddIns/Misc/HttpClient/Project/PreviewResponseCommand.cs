@@ -29,7 +29,7 @@ namespace OpenDevelop.HttpClient
         {
             // Show a dialog to choose preview option
             var options = new[] { "Full Response", "Headers Only", "Body Only", "Exchange (Request + Response)" };
-            var selected = MessageService.ShowCustomDialog("Preview Response", "Select preview option:", 0, 1, options);
+            var selected = SD.MessageService.ShowCustomDialog("Preview Response", "Select preview option:", 0, 1, options);
 
             if (selected < 0 || selected >= options.Length)
                 return;
@@ -42,7 +42,7 @@ namespace OpenDevelop.HttpClient
         {
             if (string.IsNullOrEmpty(LastResponseStore.LastResponseBody))
             {
-                MessageService.ShowMessage("No response to preview. Send a request first.");
+                SD.MessageService.ShowMessage("No response to preview. Send a request first.");
                 return;
             }
 

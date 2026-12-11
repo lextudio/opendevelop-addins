@@ -186,7 +186,7 @@ public partial class HeapReportView : UserControl
 		}
 		catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
 		{
-			MessageService.ShowError(exception.Message);
+			SD.MessageService.ShowError(exception.Message);
 		}
 	}
 
@@ -207,7 +207,7 @@ public partial class HeapReportView : UserControl
 		}
 		catch (ProfilingException exception)
 		{
-			MessageService.ShowError(exception.Message);
+			SD.MessageService.ShowError(exception.Message);
 		}
 		finally
 		{

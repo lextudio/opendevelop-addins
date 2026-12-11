@@ -50,11 +50,11 @@ internal static class CaptureCoordinator
 		}
 		catch (ProfilingException exception)
 		{
-			MessageService.ShowError(StringParser.Format("${res:AddIns.Profiler.Capture.Failed}", exception.Message));
+			SD.MessageService.ShowError(StringParser.Format("${res:AddIns.Profiler.Capture.Failed}", exception.Message));
 		}
 		catch (Exception exception)
 		{
-			MessageService.ShowException(exception, StringParser.Parse("${res:AddIns.Profiler.Capture.UnexpectedFailure}"));
+			SD.MessageService.ShowException(exception, StringParser.Parse("${res:AddIns.Profiler.Capture.UnexpectedFailure}"));
 		}
 	}
 
@@ -69,8 +69,8 @@ internal static class CaptureCoordinator
 	{
 		// The project selected in the Projects pad, else the solution's startup project (what Visual Studio's profiler
 		// profiles), so the command also works with nothing selected.
-		var project = ProjectService.CurrentProject
-			?? ProjectService.OpenSolution?.StartupProject
+		var project = SD.ProjectService.CurrentProject
+			?? SD.ProjectService.CurrentSolution?.StartupProject
 			?? throw new ProfilingException(StringParser.Parse("${res:AddIns.Profiler.Messages.NoStartableProjectFound}"));
 		// Only projects built on AbstractProject can describe how they start; every project type in the
 		// product does, and a library or other non-startable project is reported like the Run command does.
@@ -168,8 +168,8 @@ internal static class CaptureCoordinator
 		return debugger.DebuggedProcessId switch
 		{
 			{ } debugged when debugged != processId => true,
-			{ } => MessageService.AskQuestion(StringParser.Format("${res:AddIns.Profiler.Capture.DebuggedProcessStopped}", processId)),
-			null => MessageService.AskQuestion(StringParser.Parse("${res:AddIns.Profiler.Capture.DebuggerStopped}")),
+			{ } => SD.MessageService.AskQuestion(StringParser.Format("${res:AddIns.Profiler.Capture.DebuggedProcessStopped}", processId)),
+			null => SD.MessageService.AskQuestion(StringParser.Parse("${res:AddIns.Profiler.Capture.DebuggerStopped}")),
 		};
 	}
 

@@ -72,7 +72,7 @@ namespace AddInScout
 				}
 			} else if (selectedItem.Text.Equals("filename", StringComparison.OrdinalIgnoreCase)) {
 				
-				FileService.OpenFile(selectedItem.SubItems[1].Text);
+				SD.FileService.OpenFile(FileName.Create(selectedItem.SubItems[1].Text));
 			}
 			
 			Cursor.Current = Cursors.Default;

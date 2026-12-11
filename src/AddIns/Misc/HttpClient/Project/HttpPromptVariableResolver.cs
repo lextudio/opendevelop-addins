@@ -45,7 +45,7 @@ namespace OpenDevelop.HttpClient
                 ? $"Enter value for '{varName}':"
                 : $"{description} (for '{varName}'):";
 
-            return ICSharpCode.Core.MessageService.ShowInputBox("HTTP Request", message, "");
+            return ICSharpCode.SharpDevelop.SD.MessageService.ShowInputBox("HTTP Request", message, "");
         }
     }
 }

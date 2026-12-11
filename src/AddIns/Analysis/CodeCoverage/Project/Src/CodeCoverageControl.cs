@@ -284,7 +284,7 @@ namespace ICSharpCode.CodeCoverage
 		{
 			var sequencePoint = listView.SelectedItem as CodeCoverageSequencePoint;
 			if (sequencePoint != null && sequencePoint.Document.Length > 0) {
-				FileService.JumpToFilePosition(sequencePoint.Document, sequencePoint.Line, sequencePoint.Column);
+				SD.FileService.JumpToFilePosition(FileName.Create(sequencePoint.Document), sequencePoint.Line, sequencePoint.Column);
 			}
 		}
 
@@ -319,7 +319,7 @@ namespace ICSharpCode.CodeCoverage
 			string fileName = textEditorFileName;
 			if (fileName != null) {
 				var caret = textEditor.TextArea.Caret;
-				FileService.JumpToFilePosition(fileName, caret.Line, caret.Column);
+				SD.FileService.JumpToFilePosition(FileName.Create(fileName), caret.Line, caret.Column);
 			}
 		}
 	}

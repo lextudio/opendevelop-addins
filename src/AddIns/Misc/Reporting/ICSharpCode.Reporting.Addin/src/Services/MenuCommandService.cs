@@ -86,7 +86,7 @@ namespace ICSharpCode.Reporting.Addin.Services
 					try {
 						verb.Invoke();
 					} catch (Exception ex) {
-						ICSharpCode.Core.MessageService.ShowException(ex);
+						ICSharpCode.SharpDevelop.SD.MessageService.ShowException(ex);
 					}
 				};
 				items.Add(item);

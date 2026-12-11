@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using ICSharpCode.SharpDevelop;
 using ICSharpCode.Core;
 namespace ICSharpCode.WinUIXamlDesigner;
 public sealed class RegisterDevFlowActionsCommand
@@ -39,7 +40,7 @@ public sealed class RegisterDevFlowActionsCommand
 		// Same values, read once at start-up.
 		var selection = WinUIRuntimeSelection.Resolve(
 			Environment.GetEnvironmentVariable(RuntimeSelectionVariable),
-			PropertyService.Get(RuntimePreferenceProperty, DefaultRuntimePreference),
+			SD.PropertyService.Get(RuntimePreferenceProperty, DefaultRuntimePreference),
 			out var unrecognized);
 		if (unrecognized != null) {
 			LoggingService.Warn(

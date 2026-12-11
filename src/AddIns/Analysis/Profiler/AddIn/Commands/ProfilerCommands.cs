@@ -133,8 +133,7 @@ public sealed class ProfileSelectedTestsCommand : Command
 		var testService = SD.GetRequiredService<ITestService>();
 		if (testService.IsRunningTests)
 			return;
-		var pad = SD.Workbench.GetPad(typeof(UnitTestsPad))?.PadContent as UnitTestsPad;
-		var tests = TestableCondition.GetTests(testService.OpenSolution, pad?.TreeView).ToList();
+		var tests = TestableCondition.GetTests(testService.OpenSolution, UnitTestsPadContent.Instance.TreeView).ToList();
 		CaptureCoordinator.ProfileTests(tests);
 	}
 }

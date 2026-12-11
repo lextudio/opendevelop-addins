@@ -25,7 +25,7 @@ namespace OpenDevelop.HttpClient
         {
             if (string.IsNullOrEmpty(LastResponseStore.LastResponseBody))
             {
-                MessageService.ShowMessage("No response to display. Send a request first.");
+                SD.MessageService.ShowMessage("No response to display. Send a request first.");
                 return;
             }
 

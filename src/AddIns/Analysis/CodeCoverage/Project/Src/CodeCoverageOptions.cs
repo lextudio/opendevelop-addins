@@ -18,6 +18,7 @@
 
 using System;
 using System.Drawing;
+using ICSharpCode.SharpDevelop;
 using ICSharpCode.Core;
 
 namespace ICSharpCode.CodeCoverage
@@ -44,7 +45,7 @@ namespace ICSharpCode.CodeCoverage
 
 		static CodeCoverageOptions()
 		{
-			properties = PropertyService.NestedProperties(OptionsProperty);
+			properties = SD.PropertyService.NestedProperties(OptionsProperty);
 		}
 
 		public static Properties Properties {

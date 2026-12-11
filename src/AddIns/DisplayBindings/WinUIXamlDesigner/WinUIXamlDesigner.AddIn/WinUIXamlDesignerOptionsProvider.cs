@@ -1,5 +1,6 @@
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop.Extensibility;
+using ICSharpCode.SharpDevelop;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Settings;
 
@@ -24,13 +25,13 @@ public sealed class WinUIXamlDesignerOptionsProvider : ExternalSettingsProvider
 				.BoundTo(() => WinUIRuntimeSelection.ToOptionsChoice(Stored), Store),
 		});
 
-	static string Stored => PropertyService.Get(RegisterDevFlowActionsCommand.RuntimePreferenceProperty, RegisterDevFlowActionsCommand.DefaultRuntimePreference);
+	static string Stored => SD.PropertyService.Get(RegisterDevFlowActionsCommand.RuntimePreferenceProperty, RegisterDevFlowActionsCommand.DefaultRuntimePreference);
 
 	static void Store(string choice)
 	{
 		// Leave the stored value alone unless the choice changed: the page cannot show "uno", and must not overwrite it.
 		string value = WinUIRuntimeSelection.ValueToStore(Stored, choice);
 		if (value != null)
-			PropertyService.Set(RegisterDevFlowActionsCommand.RuntimePreferenceProperty, value);
+			SD.PropertyService.Set(RegisterDevFlowActionsCommand.RuntimePreferenceProperty, value);
 	}
 }

@@ -403,7 +403,7 @@ public sealed class ClassDiagramView : ContentControl
             if (e.ClickCount == 1)
                 SelectType(type.Name);
             else if (e.ClickCount == 2)
-                FileService.JumpToFilePosition(type.SourceFile, type.SourceLine, 1);
+                SD.FileService.JumpToFilePosition(ICSharpCode.Core.FileName.Create(type.SourceFile), type.SourceLine, 1);
         };
         header.MouseRightButtonUp += delegate {
             state.Collapsed = !state.Collapsed;
@@ -512,7 +512,7 @@ public sealed class ClassDiagramView : ContentControl
             row.SetResourceReference(TextBlock.ForegroundProperty, "Foreground");
             row.MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e) {
                 if (e.ClickCount == 2) {
-                    FileService.JumpToFilePosition(sourceFile, member.SourceLine, 1);
+                    SD.FileService.JumpToFilePosition(ICSharpCode.Core.FileName.Create(sourceFile), member.SourceLine, 1);
                     e.Handled = true;
                 }
             };

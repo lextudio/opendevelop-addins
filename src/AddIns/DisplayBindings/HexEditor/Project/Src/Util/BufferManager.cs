@@ -18,6 +18,7 @@
 
 using System;
 using System.IO;
+using ICSharpCode.SharpDevelop;
 
 using ICSharpCode.AvalonEdit.Utils;
 using ICSharpCode.Core;
@@ -75,10 +76,10 @@ namespace HexEditor.Util
 						UpdateProgress((int)(this.buffer.Count / (double)reader.BaseStream.Length * 100));
 					}
 				} catch (OutOfMemoryException) {
-					MessageService.ShowErrorFormatted("${res:FileUtilityService.FileSizeTooBig}");
+					SD.MessageService.ShowErrorFormatted("${res:FileUtilityService.FileSizeTooBig}");
 				}
 			} else {
-				MessageService.ShowErrorFormatted("${res:Fileutility.CantFindFileError}", fileName);
+				SD.MessageService.ShowErrorFormatted("${res:Fileutility.CantFindFileError}", fileName);
 			}
 
 			parent.InvalidateVisual();

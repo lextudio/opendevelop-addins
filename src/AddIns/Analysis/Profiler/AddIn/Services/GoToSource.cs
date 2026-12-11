@@ -45,7 +45,7 @@ internal static class GoToSource
 	{
 		if (await FindAsync(frameName) is not { } location)
 			return false;
-		FileService.JumpToFilePosition(location.FileName, location.Line, location.Column);
+		SD.FileService.JumpToFilePosition(ICSharpCode.Core.FileName.Create(location.FileName), location.Line, location.Column);
 		return true;
 	}
 }

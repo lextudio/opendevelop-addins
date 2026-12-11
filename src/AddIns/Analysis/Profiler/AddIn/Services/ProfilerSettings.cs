@@ -1,4 +1,5 @@
 using ICSharpCode.Core;
+using ICSharpCode.SharpDevelop;
 
 namespace OpenDevelop.Profiler.AddIn.Services;
 
@@ -11,15 +12,15 @@ internal static class ProfilerSettings
 	/// <summary>How many captures are kept; starting a capture removes the oldest finished ones beyond this.</summary>
 	public static int RetainedSessions
 	{
-		get => Math.Max(1, PropertyService.Get("Profiler.RetainedSessions", DefaultRetainedSessions));
-		set => PropertyService.Set("Profiler.RetainedSessions", Math.Max(1, value));
+		get => Math.Max(1, SD.PropertyService.Get("Profiler.RetainedSessions", DefaultRetainedSessions));
+		set => SD.PropertyService.Set("Profiler.RetainedSessions", Math.Max(1, value));
 	}
 
 	/// <summary>A capture of at least this many megabytes is confirmed before it is opened.</summary>
 	public static int LargeCaptureMegabytes
 	{
-		get => Math.Max(1, PropertyService.Get("Profiler.LargeCaptureMegabytes", DefaultLargeCaptureMegabytes));
-		set => PropertyService.Set("Profiler.LargeCaptureMegabytes", Math.Max(1, value));
+		get => Math.Max(1, SD.PropertyService.Get("Profiler.LargeCaptureMegabytes", DefaultLargeCaptureMegabytes));
+		set => SD.PropertyService.Set("Profiler.LargeCaptureMegabytes", Math.Max(1, value));
 	}
 
 	public static long LargeCaptureBytes => LargeCaptureMegabytes * 1024L * 1024L;
@@ -30,14 +31,14 @@ internal static class ProfilerSettings
 	/// </summary>
 	public static bool ScanHeapContents
 	{
-		get => PropertyService.Get("Profiler.ScanHeapContents", false);
-		set => PropertyService.Set("Profiler.ScanHeapContents", value);
+		get => SD.PropertyService.Get("Profiler.ScanHeapContents", false);
+		set => SD.PropertyService.Set("Profiler.ScanHeapContents", value);
 	}
 
 	/// <summary>Where captures are stored; empty means <c>.od/profiling</c> in the solution folder.</summary>
 	public static string StoreFolder
 	{
-		get => PropertyService.Get("Profiler.StoreFolder", string.Empty);
-		set => PropertyService.Set("Profiler.StoreFolder", value.Trim());
+		get => SD.PropertyService.Get("Profiler.StoreFolder", string.Empty);
+		set => SD.PropertyService.Set("Profiler.StoreFolder", value.Trim());
 	}
 }

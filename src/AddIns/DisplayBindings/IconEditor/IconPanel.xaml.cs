@@ -178,7 +178,7 @@ namespace ICSharpCode.IconEditor
 				}
 				catch (Exception ex)
 				{
-					ICSharpCode.Core.MessageService.ShowHandledException(ex);
+					ICSharpCode.SharpDevelop.SD.MessageService.ShowHandledException(ex);
 				}
 			}
 		}
@@ -193,7 +193,7 @@ namespace ICSharpCode.IconEditor
 		{
 			if ((int)iconSize.Width != newBitmap.PixelWidth || (int)iconSize.Height != newBitmap.PixelHeight)
 			{
-				int r = ICSharpCode.Core.MessageService.ShowCustomDialog(
+				int r = ICSharpCode.SharpDevelop.SD.MessageService.ShowCustomDialog(
 					"Import Image",
 					string.Format("The image has size {0}x{1}, but size {2}x{3} is expected.",
 						newBitmap.PixelWidth, newBitmap.PixelHeight, iconSize.Width, iconSize.Height),
@@ -290,7 +290,7 @@ namespace ICSharpCode.IconEditor
 			}
 			catch (Exception ex)
 			{
-				ICSharpCode.Core.MessageService.ShowHandledException(ex);
+				ICSharpCode.SharpDevelop.SD.MessageService.ShowHandledException(ex);
 			}
 			e.Handled = true;
 		}

@@ -26,10 +26,10 @@ internal static class ClassDiagramProjectSources
         document.Save(fileName);
         if (!project.Items.OfType<FileProjectItem>().Any(item => item.FileName == fileName)) {
             var item = new FileProjectItem(project, ItemType.Content) { FileName = fileName };
-            ProjectService.AddProjectItem(project, item);
+            project.Items.Add(item);
             project.Save();
         }
-        FileService.OpenFile(fileName);
+        SD.FileService.OpenFile(FileName.Create(fileName));
     }
 
     public static IReadOnlyList<string> GetSourceFiles(IProject project)

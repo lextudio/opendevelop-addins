@@ -21,6 +21,7 @@ using System.ComponentModel.Design;
 using System.IO;
 using System.Reflection;
 using System.Xml;
+using ICSharpCode.SharpDevelop;
 
 using ICSharpCode.Core;
 using ICSharpCode.Reporting.Factories;
@@ -62,7 +63,7 @@ namespace ICSharpCode.Reporting.Addin.DesignerBinding
 					var section = o as ICSharpCode.Reporting.Addin.DesignableItems.BaseSection;
 					host.Container.Add(section);
 				} catch (Exception e) {
-					MessageService.ShowException(e);
+					SD.MessageService.ShowException(e);
 				}
 			}
 			return reportModel;

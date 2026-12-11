@@ -47,7 +47,7 @@ namespace OpenDevelop.HttpClient
             var editor = SD.GetActiveViewContentService<ITextEditor>();
             if (editor is null)
             {
-                MessageService.ShowMessage("No active text editor.");
+                SD.MessageService.ShowMessage("No active text editor.");
                 return;
             }
 
@@ -76,7 +76,7 @@ namespace OpenDevelop.HttpClient
 
             if (requests.Count == 0)
             {
-                MessageService.ShowMessage("No HTTP request found in the document.");
+                SD.MessageService.ShowMessage("No HTTP request found in the document.");
                 return;
             }
 
@@ -188,14 +188,14 @@ namespace OpenDevelop.HttpClient
                 var sb = new StringBuilder();
                 foreach (var d in result.Diagnostics)
                     sb.AppendLine(d.GetMessage());
-                MessageService.ShowMessage("Failed to build request:\n" + sb.ToString());
+                SD.MessageService.ShowMessage("Failed to build request:\n" + sb.ToString());
                 return;
             }
 
             var request = result.Value;
             if (request is null || request.RequestUri is null)
             {
-                MessageService.ShowMessage("Invalid request: missing URL.");
+                SD.MessageService.ShowMessage("Invalid request: missing URL.");
                 return;
             }
 
@@ -205,7 +205,7 @@ namespace OpenDevelop.HttpClient
             {
                 if (request.RequestUri is null)
                 {
-                    MessageService.ShowMessage("Invalid WebSocket URL.");
+                    SD.MessageService.ShowMessage("Invalid WebSocket URL.");
                     return;
                 }
                 try
@@ -217,7 +217,7 @@ namespace OpenDevelop.HttpClient
                 }
                 catch (Exception ex)
                 {
-                    MessageService.ShowMessage("WebSocket failed: " + ex.Message);
+                    SD.MessageService.ShowMessage("WebSocket failed: " + ex.Message);
                 }
                 finally
                 {
@@ -264,7 +264,7 @@ namespace OpenDevelop.HttpClient
                     }
                     else
                     {
-                        MessageService.ShowMessage($"File not found: {fullPath}");
+                        SD.MessageService.ShowMessage($"File not found: {fullPath}");
                         return;
                     }
                 }
@@ -363,7 +363,7 @@ namespace OpenDevelop.HttpClient
                         }
                         else
                         {
-                            MessageService.ShowMessage("OAuth2 authentication failed.");
+                            SD.MessageService.ShowMessage("OAuth2 authentication failed.");
                             return;
                         }
                     }
@@ -389,7 +389,7 @@ namespace OpenDevelop.HttpClient
                         }
                         else
                         {
-                            MessageService.ShowMessage("Cognito authentication failed.");
+                            SD.MessageService.ShowMessage("Cognito authentication failed.");
                             return;
                         }
                     }
@@ -416,7 +416,7 @@ namespace OpenDevelop.HttpClient
                         }
                         else
                         {
-                            MessageService.ShowMessage("Azure AD authentication failed.");
+                            SD.MessageService.ShowMessage("Azure AD authentication failed.");
                             return;
                         }
                     }
@@ -519,11 +519,11 @@ namespace OpenDevelop.HttpClient
             }
             catch (OperationCanceledException)
             {
-                MessageService.ShowMessage("Request cancelled.");
+                SD.MessageService.ShowMessage("Request cancelled.");
             }
             catch (Exception ex)
             {
-                MessageService.ShowMessage("Request failed: " + ex.Message);
+                SD.MessageService.ShowMessage("Request failed: " + ex.Message);
             }
             finally
             {

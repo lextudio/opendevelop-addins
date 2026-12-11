@@ -24,6 +24,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using ICSharpCode.SharpDevelop;
 
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop.Dom;
@@ -82,7 +83,7 @@ namespace ICSharpCode.SourceAnalysis
 					settingsFile = CopyFromMaster();
 				}
 				else {
-					MessageService.ShowWarning("No settings file found to modify.");
+					SD.MessageService.ShowWarning("No settings file found to modify.");
 					return;
 				}
 			}
@@ -96,7 +97,7 @@ namespace ICSharpCode.SourceAnalysis
 			string parameters = "\"" + settingsFile + "\"";
 			if (!File.Exists(executable)) {
 				LoggingService.Debug("StyleCopSettingsEditor.exe: " + executable);
-				MessageService.ShowWarning("Unable to find the StyleCop Settings editor. Please specify the StyleCop location in Tools Options.");
+				SD.MessageService.ShowWarning("Unable to find the StyleCop Settings editor. Please specify the StyleCop location in Tools Options.");
 				return;
 			}
 		
@@ -108,7 +109,7 @@ namespace ICSharpCode.SourceAnalysis
 		
 		private bool ConfirmReplaceMissingFile()
 		{
-			return  MessageService.AskQuestion("A settings file is not present. Would you like to copy the master into the " +
+			return  SD.MessageService.AskQuestion("A settings file is not present. Would you like to copy the master into the " +
 			                             "project folder?",
 			                             "Missing Settings File");
 		}
@@ -116,7 +117,7 @@ namespace ICSharpCode.SourceAnalysis
 		
 		private bool ConfirmSwitchFromMaster()
 		{
-			return MessageService.AskQuestion("You are currently using the master settings file. Do you want to make a "
+			return SD.MessageService.AskQuestion("You are currently using the master settings file. Do you want to make a "
 			                                  + "copy in the project folder instead?",
 			                                  "Using Master Settings File");
 		}

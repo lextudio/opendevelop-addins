@@ -72,14 +72,14 @@ namespace OpenDevelop.HttpClient
         {
             if (LastResponseStore.LastResponseBody is null)
             {
-                MessageService.ShowMessage("No response to display. Send a request first.");
+                SD.MessageService.ShowMessage("No response to display. Send a request first.");
                 return;
             }
 
             var ct = LastResponseStore.LastContentType?.ToLowerInvariant() ?? "";
             if (!ct.StartsWith("image/"))
             {
-                MessageService.ShowMessage("Last response is not an image.");
+                SD.MessageService.ShowMessage("Last response is not an image.");
                 return;
             }
 
@@ -91,7 +91,7 @@ namespace OpenDevelop.HttpClient
             }
             catch (Exception ex)
             {
-                MessageService.ShowMessage("Failed to display image: " + ex.Message);
+                SD.MessageService.ShowMessage("Failed to display image: " + ex.Message);
             }
         }
     }

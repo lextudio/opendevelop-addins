@@ -28,6 +28,7 @@ using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using ICSharpCode.SharpDevelop;
 
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop.Gui;
@@ -85,7 +86,7 @@ namespace ICSharpCode.SourceAnalysis
 				if (StyleCopWrapper.IsStyleCopPath(path)) {
 					StyleCopPath = path;
 				} else {
-					MessageService.ShowError(string.Format("Directory does not contain StyleCop (*{0}).", StyleCopWrapper.STYLE_COP_FILE));
+					SD.MessageService.ShowError(string.Format("Directory does not contain StyleCop (*{0}).", StyleCopWrapper.STYLE_COP_FILE));
 				}
 			}
 			ShowStatus();
@@ -99,7 +100,7 @@ namespace ICSharpCode.SourceAnalysis
 
 			if (!File.Exists(executable)) {
 				LoggingService.Debug("StyleCopSettingsEditor.exe: " + executable);
-				MessageService.ShowWarning("Unable to find the StyleCop Settings editor. Please specify the StyleCop location in Tools Options.");
+				SD.MessageService.ShowWarning("Unable to find the StyleCop Settings editor. Please specify the StyleCop location in Tools Options.");
 				return;
 			}
 			
@@ -112,10 +113,10 @@ namespace ICSharpCode.SourceAnalysis
 		
 		public static string StyleCopPath {
 			get {
-				return PropertyService.Get("SourceAnalysis.StyleCopPath", String.Empty);
+				return SD.PropertyService.Get("SourceAnalysis.StyleCopPath", String.Empty);
 			}
 			set {
-				PropertyService.Set("SourceAnalysis.StyleCopPath", value);
+				SD.PropertyService.Set("SourceAnalysis.StyleCopPath", value);
 			}
 		}
 	}

@@ -71,7 +71,7 @@ namespace ICSharpCode.Reporting.Addin.Services
 		
 		public void ShowHelpFromUrl(string helpUrl)
 		{
-			FileService.OpenFile("browser://" + helpUrl);
+			SD.FileService.OpenFile(FileName.Create("browser://" + helpUrl));
 		}
 	}
 }

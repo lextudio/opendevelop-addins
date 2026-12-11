@@ -16,29 +16,15 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 
 using ICSharpCode.Core;
-using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Workbench;
 
 namespace ICSharpCode.StrideGameStudio
 {
-	public sealed class StridePackageDisplayBinding : IDisplayBinding
-	{
-		public bool IsPreferredBindingForFile(FileName fileName) => CanCreateContentForFile(fileName);
-
-		public bool CanCreateContentForFile(FileName fileName)
-			=> string.Equals(Path.GetExtension(fileName), ".sdpkg", StringComparison.OrdinalIgnoreCase);
-
-		public double AutoDetectFileContent(FileName fileName, Stream fileContent, string detectedMimeType) => 0;
-
-		public IViewContent CreateContentForFile(OpenedFile file) => new StridePackageView(file);
-	}
-
 	/// <summary>
 	/// Fused Stride package/scene view: hosts the LIVE windowed viewport (GPU presents directly
 	/// to a native overlay window, no CPU readback) with a small info bar reporting what was
 	/// parsed from the .sdpkg.
 	/// </summary>
-	public sealed class StridePackageView : AbstractViewContent
+	public sealed class StridePackageView : StrideDocumentControl
 	{
 	// A read-only TextBox rather than a TextBlock: this panel is where session-load failures and
 	// their stack traces surface, and a TextBlock's text cannot be selected, so there is no way to
@@ -70,12 +56,10 @@ namespace ICSharpCode.StrideGameStudio
 	// Capped so a long stack trace scrolls inside the info bar instead of pushing the viewport
 	// (row 1) off the tab entirely.
 	readonly ScrollViewer scroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 260 };
-	readonly System.Windows.Controls.Grid root = new();
+	System.Windows.Controls.Grid root => this;
 
-	public StridePackageView(OpenedFile file)
+	public StridePackageView()
 	{
-		Files.Add(file);
-		TabPageText = Path.GetFileName(file.FileName) ?? "Stride package";
 		root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = System.Windows.GridLength.Auto });
 		root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = new System.Windows.GridLength(1, System.Windows.GridUnitType.Star) });
 		scroll.Content = text;
@@ -101,19 +85,16 @@ namespace ICSharpCode.StrideGameStudio
 				ICSharpCode.Core.LoggingService.Warn("[StrideGameStudio] copying panel text failed: " + ex);
 			}
 		};
-		text.Text = $"Stride package: {PrimaryFileName}\n\nLoading package details...";
 	}
 
-	public override object Control => root;
-
-	public override void Load(OpenedFile file, Stream stream)
+	protected override void Load(string path)
 	{
 		// Real PackageSession.Load runs on a background thread inside SessionViewModel.
 		// OpenSession (see StrideEditorHost) - kick it off here and hop back to the UI thread
 		// only to update the label, so this view's Load never blocks the UI thread (the lesson
 		// from the earlier "PackageSession.Load hangs on the UI thread" finding).
 		var dispatcher = Dispatcher.CurrentDispatcher;
-		var path = file.FileName.ToString();
+		text.Text = $"Stride package: {path}\n\nLoading package details...";
 		_ = LoadSessionAsync(path, dispatcher);
 	}
 
@@ -155,11 +136,6 @@ namespace ICSharpCode.StrideGameStudio
 			ICSharpCode.Core.LoggingService.Error("[StrideGameStudio] session load failed: " + ex);
 		}
 	}
-
-		public override void Save(OpenedFile file, Stream stream)
-		{
-			// Read-only skeleton slice; the real editors own saving later.
-		}
 
 		void SwapViewport(FrameworkElement newViewport)
 		{

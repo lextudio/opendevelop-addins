@@ -170,7 +170,7 @@ namespace ICSharpCode.IconEditor
 				var sameSizeEntries = activeIconFile.Icons.Where(entry => entry.Width == width && entry.Height == height);
 				if (sameSizeEntries.Any(entry => entry.ColorDepth == colorDepth))
 				{
-					ICSharpCode.Core.MessageService.ShowMessage("This icon already contains an image with the specified format.", "Icon Editor");
+					ICSharpCode.SharpDevelop.SD.MessageService.ShowMessage("This icon already contains an image with the specified format.", "Icon Editor");
 					return;
 				}
 				IconEntry sourceEntry = sameSizeEntries.OrderByDescending(entry => entry.ColorDepth).FirstOrDefault();

@@ -68,10 +68,10 @@ namespace ICSharpCode.CodeQuality.Gui
 
 		void AddCurrentProjectAssemblyClick(object sender, RoutedEventArgs e)
 		{
-			if (ProjectService.CurrentProject == null)
+			if (SD.ProjectService.CurrentProject == null)
 				return;
 
-			string fileName = ProjectService.CurrentProject.OutputAssemblyFullPath;
+			string fileName = SD.ProjectService.CurrentProject.OutputAssemblyFullPath;
 			if (!File.Exists(fileName))
 			{
 				MessageBox.Show("Project output assembly not found! Please build it first!");

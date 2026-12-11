@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using ICSharpCode.SharpDevelop;
 using ICSharpCode.Core;
 using OpenDevelop.Extensibility.Documents;
 using OpenDevelop.Profiler.Cpu;
@@ -86,7 +87,7 @@ public sealed class ProfilerReportControl : ContentControl
 			// threshold avoids asking about every ordinary dump.
 			var kind = await Task.Run(() => ReportLoader.Detect(path));
 			var threshold = ProfilerSettings.LargeCaptureBytes * (kind == CaptureKind.Dump ? 10 : 1);
-			if (ReportLoader.IsLarge(size, threshold) && !MessageService.AskQuestion(
+			if (ReportLoader.IsLarge(size, threshold) && !SD.MessageService.AskQuestion(
 					StringParser.Format("${res:AddIns.Profiler.Report.LargeCapture}", ReportFormat.Bytes(size))))
 			{
 				Content = Message(StringParser.Parse("${res:AddIns.Profiler.Report.NotOpened}"));

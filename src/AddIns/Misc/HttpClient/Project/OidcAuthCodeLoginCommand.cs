@@ -24,7 +24,7 @@ namespace OpenDevelop.HttpClient
 
             if (string.IsNullOrEmpty(clientId))
             {
-                MessageService.ShowMessage("Set OIDC_CLIENT_ID environment variable first.");
+                SD.MessageService.ShowMessage("Set OIDC_CLIENT_ID environment variable first.");
                 return;
             }
 
@@ -39,16 +39,16 @@ namespace OpenDevelop.HttpClient
                 if (token is not null)
                 {
                     Environment.SetEnvironmentVariable("OIDC_ACCESS_TOKEN", token);
-                    MessageService.ShowMessage("OIDC login successful. Token stored in OIDC_ACCESS_TOKEN.");
+                    SD.MessageService.ShowMessage("OIDC login successful. Token stored in OIDC_ACCESS_TOKEN.");
                 }
                 else
                 {
-                    MessageService.ShowMessage("OIDC login failed.");
+                    SD.MessageService.ShowMessage("OIDC login failed.");
                 }
             }
             catch (Exception ex)
             {
-                MessageService.ShowMessage("OIDC error: " + ex.Message);
+                SD.MessageService.ShowMessage("OIDC error: " + ex.Message);
             }
         }
     }

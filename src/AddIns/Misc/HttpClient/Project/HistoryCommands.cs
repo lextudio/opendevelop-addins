@@ -20,7 +20,7 @@ namespace OpenDevelop.HttpClient
             var history = HttpRequestHistory.GetHistory();
             if (string.IsNullOrEmpty(history))
             {
-                MessageService.ShowMessage("No request history yet.");
+                SD.MessageService.ShowMessage("No request history yet.");
                 return;
             }
             SD.FileService.NewFile("HttpHistory.txt", System.Text.Encoding.UTF8.GetBytes(history));
@@ -39,7 +39,7 @@ namespace OpenDevelop.HttpClient
         protected override void Run(IClientContext context)
         {
             HttpRequestHistory.Clear();
-            MessageService.ShowMessage("Request history cleared.");
+            SD.MessageService.ShowMessage("Request history cleared.");
         }
     }
 }

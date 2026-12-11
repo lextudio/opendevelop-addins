@@ -119,7 +119,7 @@ public partial class SessionsWindow : Window
 	{
 		if (Selected is not { } row)
 			return;
-		if (!MessageService.AskQuestion("${res:AddIns.Profiler.Sessions.DeleteConfirm}"))
+		if (!SD.MessageService.AskQuestion("${res:AddIns.Profiler.Sessions.DeleteConfirm}"))
 			return;
 		ProfilerWorkspace.OpenStore().Delete(row.Handle);
 		Reload();

@@ -20,7 +20,7 @@ namespace OpenDevelop.HttpClient
             var envs = HttpEnvironmentManager.Environments;
             if (envs.Count == 0)
             {
-                MessageService.ShowMessage("No environments configured. Add http-client.env.json to your workspace.");
+                SD.MessageService.ShowMessage("No environments configured. Add http-client.env.json to your workspace.");
                 return;
             }
 
@@ -29,7 +29,7 @@ namespace OpenDevelop.HttpClient
                 names[i] = envs[i].Name;
 
             var current = HttpEnvironmentManager.ActiveEnvironment.Name;
-            var selected = MessageService.ShowCustomDialog(
+            var selected = SD.MessageService.ShowCustomDialog(
                 "Switch Environment",
                 "Select environment:",
                 0, 1,
@@ -38,7 +38,7 @@ namespace OpenDevelop.HttpClient
             if (selected >= 0 && selected < envs.Count)
             {
                 HttpEnvironmentManager.SetActiveEnvironment(envs[selected]);
-                MessageService.ShowMessage($"Switched to environment: {envs[selected].Name}");
+                SD.MessageService.ShowMessage($"Switched to environment: {envs[selected].Name}");
             }
         }
     }

@@ -187,7 +187,7 @@ namespace ICSharpCode.CodeCoverage
 		protected void OpenFile(string fileName)
 		{
 			if (FileExists(fileName)) {
-				FileService.OpenFile(fileName);
+				SD.FileService.OpenFile(ICSharpCode.Core.FileName.Create(fileName));
 			}
 		}
 
@@ -199,7 +199,7 @@ namespace ICSharpCode.CodeCoverage
 		protected void JumpToFilePosition(string fileName, int line, int column)
 		{
 			if (FileExists(fileName)) {
-				FileService.JumpToFilePosition(fileName, line, column);
+				SD.FileService.JumpToFilePosition(ICSharpCode.Core.FileName.Create(fileName), line, column);
 			}
 		}
 	}

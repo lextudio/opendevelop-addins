@@ -1224,7 +1224,7 @@ public static class WinUIXamlDesignerDevFlowActions
 				box.SelectedItem = items.FirstOrDefault(item => (string)item.Tag == choice);
 			if (save && !page.SaveOptions())
 				return JsonSerializer.Serialize(new { success = false, error = "SaveOptions refused." });
-			var stored = ICSharpCode.Core.PropertyService.Get(RegisterDevFlowActionsCommand.RuntimePreferenceProperty, RegisterDevFlowActionsCommand.DefaultRuntimePreference);
+			var stored = SD.PropertyService.Get(RegisterDevFlowActionsCommand.RuntimePreferenceProperty, RegisterDevFlowActionsCommand.DefaultRuntimePreference);
 			return JsonSerializer.Serialize(new {
 				success = true,
 				path = path.ToArray(),

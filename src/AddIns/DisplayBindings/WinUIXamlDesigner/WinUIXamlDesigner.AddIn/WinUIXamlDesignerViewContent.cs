@@ -520,12 +520,12 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		var oldName = SelectedElementName;
 		if (string.IsNullOrEmpty(oldName) || editor.FindElement(oldName) == null)
 			return;
-		var newName = MessageService.ShowInputBox("Rename", "Enter a new element name:", oldName)?.Trim();
+		var newName = SD.MessageService.ShowInputBox("Rename", "Enter a new element name:", oldName)?.Trim();
 		if (string.IsNullOrEmpty(newName) || string.Equals(oldName, newName, StringComparison.Ordinal))
 			return;
 		if (!RenameSelectedElement(newName, out var error))
 		{
-			MessageService.ShowError(error);
+			SD.MessageService.ShowError(error);
 		}
 	}
 
@@ -1167,7 +1167,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	{
 		var sourcePath = editor.GetElementPath(element);
 		if (!editor.TryGetRichTextRuns(element, out var runs)) {
-			MessageService.ShowError("Formatted text can be edited only when it has one paragraph containing direct Run elements.");
+			SD.MessageService.ShowError("Formatted text can be edited only when it has one paragraph containing direct Run elements.");
 			return;
 		}
 		if (!RichTextRunEditorDialog.Edit(Window.GetWindow(root), runs, out var changed))
@@ -1175,7 +1175,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		try {
 			editor.SetRichTextRuns(element, changed);
 		} catch (Exception exception) {
-			MessageService.ShowError(exception.Message);
+			SD.MessageService.ShowError(exception.Message);
 			return;
 		}
 		ApplyDocumentChange();

@@ -19,6 +19,7 @@
 using System;
 using System.IO;
 using System.Xml;
+using ICSharpCode.SharpDevelop;
 
 using ICSharpCode.Core;
 
@@ -26,7 +27,7 @@ namespace ICSharpCode.SourceAnalysis
 {
 	public static class StyleCopWrapper
 	{		
-	    public static readonly string MasterSettingsFileName = Path.Combine(PropertyService.ConfigDirectory, @"Settings.SourceAnalysis");
+	    public static readonly string MasterSettingsFileName = Path.Combine(SD.PropertyService.ConfigDirectory, @"Settings.SourceAnalysis");
 	    public const string STYLE_COP_FILE = "StyleCop.dll";
 	    
 		public static bool IsStyleCopPath(string styleCopPath)

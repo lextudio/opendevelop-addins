@@ -25,35 +25,16 @@ using Stride.Assets.Presentation.AssetEditors.PrefabEditor.ViewModels;
 using Stride.Assets.Presentation.ViewModel;
 
 using ICSharpCode.Core;
-using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Workbench;
 
 namespace ICSharpCode.StrideGameStudio
 {
-	public sealed class StridePrefabDisplayBinding : IDisplayBinding
-	{
-		// Force StrideEditorHost's bootstrap (assembly/native resolvers, STRIDE_SOURCE_ROOT, preloaded
-		// libSDL2) to run BEFORE the JIT resolves any Stride type this binding references.
-		static StridePrefabDisplayBinding()
-			=> System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(StrideEditorHost).TypeHandle);
-
-		public bool IsPreferredBindingForFile(FileName fileName) => CanCreateContentForFile(fileName);
-
-		public bool CanCreateContentForFile(FileName fileName)
-			=> string.Equals(Path.GetExtension(fileName), ".sdprefab", StringComparison.OrdinalIgnoreCase);
-
-		public double AutoDetectFileContent(FileName fileName, Stream fileContent, string detectedMimeType) => 0;
-
-		public IViewContent CreateContentForFile(OpenedFile file) => new StridePrefabAssetView(file);
-	}
-
 	/// <summary>
 	/// A Stride prefab asset in the fused prefab editor. The heavy work (find the owning .sdpkg,
 	/// open the session, resolve the PrefabViewModel) is off the UI thread; the view shows a status
 	/// label until the editor is ready, then swaps in <see cref="StrideSceneEditorViewport"/> with
 	/// a prefab editor view model factory.
 	/// </summary>
-	public sealed class StridePrefabAssetView : AbstractViewContent
+	public sealed class StridePrefabAssetView : StrideDocumentControl
 	{
 		readonly TextBox text = new()
 		{
@@ -65,25 +46,20 @@ namespace ICSharpCode.StrideGameStudio
 			Background = System.Windows.Media.Brushes.Transparent,
 			IsInactiveSelectionHighlightEnabled = true
 		};
-		readonly Grid root = new();
+		Grid root => this;
 		StrideSceneEditorViewport editor;
 		FrameworkElement activeContent;
 
-		public StridePrefabAssetView(OpenedFile file)
+		public StridePrefabAssetView()
 		{
-			Files.Add(file);
-			TabPageText = Path.GetFileName(file.FileName) ?? "Stride prefab";
 			root.Children.Add(text);
 			activeContent = text;
-			text.Text = $"Stride prefab: {PrimaryFileName}\n\nLoading prefab editor...";
 		}
 
-		public override object Control => root;
-
-		public override void Load(OpenedFile file, Stream stream)
+		protected override void Load(string path)
 		{
 			var dispatcher = Dispatcher.CurrentDispatcher;
-			var path = file.FileName.ToString();
+			text.Text = $"Stride prefab: {path}\n\nLoading prefab editor...";
 			_ = LoadPrefabAsync(path, dispatcher);
 		}
 
@@ -198,11 +174,6 @@ namespace ICSharpCode.StrideGameStudio
 			editor = viewport;
 			activeContent = viewport;
 			root.Children.Add(viewport);
-		}
-
-		public override void Save(OpenedFile file, Stream stream)
-		{
-			// Read-only host; the prefab editor owns saving through its own path later.
 		}
 	}
 }

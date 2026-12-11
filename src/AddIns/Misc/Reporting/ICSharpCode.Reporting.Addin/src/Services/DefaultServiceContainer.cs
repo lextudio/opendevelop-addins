@@ -103,7 +103,7 @@ namespace ICSharpCode.Reporting.Addin.Services{
 					try {
 						disposeMe.Dispose();
 					} catch (Exception e) {
-						ICSharpCode.Core.MessageService.ShowException(e, "Exception while disposing " + disposeMe);
+						ICSharpCode.SharpDevelop.SD.MessageService.ShowException(e, "Exception while disposing " + disposeMe);
 					}
 				}
 			}

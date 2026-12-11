@@ -1,8 +1,12 @@
 // Copyright (c) 2026 LeXtudio. MIT-licensed (see repository root LICENSE).
 
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Documents;
+using OpenDevelop.Extensibility.ToolWindows;
 
 namespace ICSharpCode.StrideGameStudio
 {
@@ -18,21 +22,38 @@ namespace ICSharpCode.StrideGameStudio
 				"Hosts the Stride asset/scene editors inside OpenDevelop."),
 			RequiresInProcessHosting = true,
 		};
+	}
 
-		// Nothing else opens .sdpkg packages.
-		[Contribution]
-		public static HostContribution PackageEditor { get; } = HostContribution.DisplayBinding(typeof(StridePackageDisplayBinding), @"\.sdpkg$",
-			secondary: false, id: "StrideGameStudioPackage");
+	/// <summary>The editor of .sdpkg packages.</summary>
+	[Contribution]
+	public sealed class StridePackageEditor : DocumentEditor
+	{
+		public override DocumentEditorConfiguration DocumentEditorConfiguration => new("Stride Package", ".sdpkg") { UsesStreams = true };
 
-		// Scene assets open in the fused scene editor (single session: whichever scene was opened last owns the one native
-		// overlay window).
-		[Contribution]
-		public static HostContribution SceneEditor { get; } = HostContribution.DisplayBinding(typeof(StrideSceneAssetDisplayBinding), @"\.sdscene$",
-			secondary: false, id: "StrideGameStudioScene");
+		public override Task<RemoteUserControl> GetContentAsync(CancellationToken cancellationToken)
+			=> StrideDocumentControl.CreateAsync<StridePackageView>(cancellationToken);
+	}
 
-		// Prefab assets open in the fused prefab editor (the scene editor's viewport with a PrefabEditorViewModel factory).
-		[Contribution]
-		public static HostContribution PrefabEditor { get; } = HostContribution.DisplayBinding(typeof(StridePrefabDisplayBinding), @"\.sdprefab$",
-			secondary: false, id: "StrideGameStudioPrefab");
+	/// <summary>
+	/// The fused scene editor of .sdscene assets (single session: whichever scene was opened last owns the one native overlay
+	/// window).
+	/// </summary>
+	[Contribution]
+	public sealed class StrideSceneEditor : DocumentEditor
+	{
+		public override DocumentEditorConfiguration DocumentEditorConfiguration => new("Stride Scene", ".sdscene") { UsesStreams = true };
+
+		public override Task<RemoteUserControl> GetContentAsync(CancellationToken cancellationToken)
+			=> StrideDocumentControl.CreateAsync<StrideSceneAssetView>(cancellationToken);
+	}
+
+	/// <summary>The fused prefab editor of .sdprefab assets: the scene editor's viewport with a PrefabEditorViewModel.</summary>
+	[Contribution]
+	public sealed class StridePrefabEditor : DocumentEditor
+	{
+		public override DocumentEditorConfiguration DocumentEditorConfiguration => new("Stride Prefab", ".sdprefab") { UsesStreams = true };
+
+		public override Task<RemoteUserControl> GetContentAsync(CancellationToken cancellationToken)
+			=> StrideDocumentControl.CreateAsync<StridePrefabAssetView>(cancellationToken);
 	}
 }

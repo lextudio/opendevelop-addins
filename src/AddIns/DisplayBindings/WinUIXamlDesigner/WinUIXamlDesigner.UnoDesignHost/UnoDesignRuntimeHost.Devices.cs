@@ -578,7 +578,7 @@ sealed partial class UnoDesignRuntimeHost : IWinUIXamlChrome, IWinUIXamlDevicePr
 		var property = RememberedDeviceProperty();
 		if (property.Length == 0)
 			return null;
-		try { return PropertyService.Get(property, "") is { Length: > 0 } id ? id : null; }
+		try { return SD.PropertyService.Get(property, "") is { Length: > 0 } id ? id : null; }
 		catch (Exception) { return null; }
 	}
 
@@ -587,7 +587,7 @@ sealed partial class UnoDesignRuntimeHost : IWinUIXamlChrome, IWinUIXamlDevicePr
 		var property = RememberedDeviceProperty();
 		if (property.Length == 0)
 			return;
-		try { PropertyService.Set(property, id); }
+		try { SD.PropertyService.Set(property, id); }
 		catch (Exception) { /* a settings write must never break the preview */ }
 	}
 

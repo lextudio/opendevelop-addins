@@ -341,7 +341,7 @@ public partial class CpuReportView : UserControl
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			MessageService.ShowError(exception.Message);
+			SD.MessageService.ShowError(exception.Message);
 		}
 	}
 
@@ -362,7 +362,7 @@ public partial class CpuReportView : UserControl
 		}
 		catch (ProfilingException exception)
 		{
-			MessageService.ShowError(exception.Message);
+			SD.MessageService.ShowError(exception.Message);
 		}
 		finally
 		{

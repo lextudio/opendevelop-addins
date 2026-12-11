@@ -18,6 +18,7 @@
 
 using System;
 using System.Windows.Media;
+using ICSharpCode.SharpDevelop;
 
 using ICSharpCode.Core;
 
@@ -29,7 +30,7 @@ namespace HexEditor.Util
 	/// </summary>
 	public class Settings
 	{
-		static Properties properties = PropertyService.NestedProperties("HexEditorOptions");
+		static Properties properties = SD.PropertyService.NestedProperties("HexEditorOptions");
 
 		public static Properties Properties {
 			get {

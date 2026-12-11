@@ -22,7 +22,7 @@ namespace OpenDevelop.HttpClient
         {
             if (string.IsNullOrEmpty(LastResponseStore.LastResponseBody))
             {
-                MessageService.ShowMessage("No response body to save. Send a request first.");
+                SD.MessageService.ShowMessage("No response body to save. Send a request first.");
                 return;
             }
 

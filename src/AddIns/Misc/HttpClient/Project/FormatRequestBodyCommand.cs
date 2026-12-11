@@ -24,7 +24,7 @@ namespace OpenDevelop.HttpClient
             var editor = SD.GetActiveViewContentService<ITextEditor>();
             if (editor is null)
             {
-                MessageService.ShowMessage("No active text editor.");
+                SD.MessageService.ShowMessage("No active text editor.");
                 return;
             }
 

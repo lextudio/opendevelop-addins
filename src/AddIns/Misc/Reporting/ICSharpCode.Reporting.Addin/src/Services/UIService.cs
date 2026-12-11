@@ -66,17 +66,17 @@ namespace ICSharpCode.Reporting.Addin.Services
 		#region Show error functions
 		public void ShowError(Exception ex)
 		{
-			MessageService.ShowError(ex.ToString());
+			SD.MessageService.ShowError(ex.ToString());
 		}
 		
 		public void ShowError(string message)
 		{
-			MessageService.ShowError(message);
+			SD.MessageService.ShowError(message);
 		}
 		
 		public void ShowError(Exception ex, string message)
 		{
-			MessageService.ShowError(message + Environment.NewLine + ex.ToString());
+			SD.MessageService.ShowError(message + Environment.NewLine + ex.ToString());
 		}
 		#endregion
 		

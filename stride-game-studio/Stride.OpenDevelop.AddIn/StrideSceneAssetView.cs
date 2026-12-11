@@ -23,38 +23,15 @@ using System.Windows.Threading;
 using Stride.Assets.Presentation.ViewModel;
 
 using ICSharpCode.Core;
-using ICSharpCode.SharpDevelop;
-using ICSharpCode.SharpDevelop.Workbench;
 
 namespace ICSharpCode.StrideGameStudio
 {
-	public sealed class StrideSceneAssetDisplayBinding : IDisplayBinding
-	{
-		// Force StrideEditorHost's bootstrap (assembly/native resolvers, STRIDE_SOURCE_ROOT, preloaded
-		// libSDL2) to run BEFORE the JIT resolves any Stride type this binding references. Otherwise
-		// the first .sdscene open hits a Stride assembly's module initializer with no resolvers in
-		// place and throws TypeInitializationException (measured, first open). NOTE: a bare
-		// `typeof(StrideEditorHost)` does NOT run the static cctor - it must be forced via
-		// RunClassConstructor, or the first open still fails.
-		static StrideSceneAssetDisplayBinding()
-			=> System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(StrideEditorHost).TypeHandle);
-
-		public bool IsPreferredBindingForFile(FileName fileName) => CanCreateContentForFile(fileName);
-
-		public bool CanCreateContentForFile(FileName fileName)
-			=> string.Equals(Path.GetExtension(fileName), ".sdscene", StringComparison.OrdinalIgnoreCase);
-
-		public double AutoDetectFileContent(FileName fileName, Stream fileContent, string detectedMimeType) => 0;
-
-		public IViewContent CreateContentForFile(OpenedFile file) => new StrideSceneAssetView(file);
-	}
-
 	/// <summary>
 	/// A Stride scene asset in the fused scene editor. The heavy work (find the owning .sdpkg, open
 	/// the session, resolve the SceneViewModel) is off the UI thread; the view shows a status label
 	/// until the editor is ready, then swaps in <see cref="StrideSceneEditorViewport"/>.
 	/// </summary>
-	public sealed class StrideSceneAssetView : AbstractViewContent
+	public sealed class StrideSceneAssetView : StrideDocumentControl
 	{
 		readonly System.Windows.Controls.TextBox text = new()
 		{
@@ -66,25 +43,20 @@ namespace ICSharpCode.StrideGameStudio
 			Background = System.Windows.Media.Brushes.Transparent,
 			IsInactiveSelectionHighlightEnabled = true
 		};
-		readonly System.Windows.Controls.Grid root = new();
+		System.Windows.Controls.Grid root => this;
 		StrideSceneEditorViewport editor;
 		FrameworkElement activeContent;
 
-		public StrideSceneAssetView(OpenedFile file)
+		public StrideSceneAssetView()
 		{
-			Files.Add(file);
-			TabPageText = Path.GetFileName(file.FileName) ?? "Stride scene";
 			root.Children.Add(text);
 			activeContent = text;
-			text.Text = $"Stride scene: {PrimaryFileName}\n\nLoading scene editor...";
 		}
 
-		public override object Control => root;
-
-		public override void Load(OpenedFile file, Stream stream)
+		protected override void Load(string path)
 		{
 			var dispatcher = Dispatcher.CurrentDispatcher;
-			var path = file.FileName.ToString();
+			text.Text = $"Stride scene: {path}\n\nLoading scene editor...";
 			_ = LoadSceneAsync(path, dispatcher);
 		}
 
@@ -208,11 +180,6 @@ namespace ICSharpCode.StrideGameStudio
 			editor = viewport;
 			activeContent = viewport;
 			root.Children.Add(viewport);
-		}
-
-		public override void Save(OpenedFile file, Stream stream)
-		{
-			// Read-only host; the scene editor owns saving through its own path later.
 		}
 	}
 }

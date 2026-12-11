@@ -1,5 +1,6 @@
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop.Project;
+using ICSharpCode.SharpDevelop;
 using OpenDevelop.Profiler.Sessions;
 
 namespace OpenDevelop.Profiler.AddIn.Services;
@@ -14,7 +15,7 @@ internal static class ProfilerWorkspace
 	/// </summary>
 	public static ProfilingSessionStore OpenStore()
 	{
-		var solution = ProjectService.OpenSolution;
+		var solution = SD.ProjectService.CurrentSolution;
 		var testRoot = Environment.GetEnvironmentVariable("OD_TEST_MODE") == "1"
 			? Environment.GetEnvironmentVariable("OD_TEST_PROFILER_STORE") : null;
 		var root = ProfilerSettings.StoreFolder is { Length: > 0 } custom
@@ -22,7 +23,7 @@ internal static class ProfilerWorkspace
 			: !string.IsNullOrWhiteSpace(testRoot)
 			? testRoot
 			: solution is null
-			? Path.Combine(PropertyService.ConfigDirectory.ToString(), "profiling")
+			? Path.Combine(SD.PropertyService.ConfigDirectory.ToString(), "profiling")
 			: Path.Combine(solution.Directory.ToString(), ".od", "profiling");
 		if (solution is not null && string.IsNullOrEmpty(ProfilerSettings.StoreFolder) && string.IsNullOrWhiteSpace(testRoot))
 			MigrateLegacyStore(solution.Directory.ToString(), root);
@@ -56,7 +57,7 @@ internal static class ProfilerWorkspace
 	/// <summary>Assembly names of the open solution's projects, for Just My Code.</summary>
 	public static IReadOnlyList<string> SolutionAssemblyNames()
 	{
-		var solution = ProjectService.OpenSolution;
+		var solution = SD.ProjectService.CurrentSolution;
 		if (solution is null)
 			return [];
 		return solution.Projects

@@ -27,7 +27,7 @@ namespace OpenDevelop.HttpClient
             var editor = SD.GetActiveViewContentService<ITextEditor>();
             if (editor is null)
             {
-                MessageService.ShowMessage("No active text editor.");
+                SD.MessageService.ShowMessage("No active text editor.");
                 return;
             }
 
@@ -42,7 +42,7 @@ namespace OpenDevelop.HttpClient
 
             if (requests.Count == 0)
             {
-                MessageService.ShowMessage("No HTTP request found.");
+                SD.MessageService.ShowMessage("No HTTP request found.");
                 return;
             }
 
@@ -71,7 +71,7 @@ namespace OpenDevelop.HttpClient
             var result = targetRequest.TryGetHttpRequestMessage(bind);
             if (!result.IsSuccessful || result.Value is null)
             {
-                MessageService.ShowMessage("Failed to build request.");
+                SD.MessageService.ShowMessage("Failed to build request.");
                 return;
             }
 

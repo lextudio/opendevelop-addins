@@ -344,7 +344,7 @@ namespace ICSharpCode.CppBinding.Project
 			string fileName = Path.Combine(project.Directory, rcFileName);
 			FileProjectItem rcFileItem = new FileProjectItem(project, project.GetDefaultItemType(fileName));
 			rcFileItem.Include = FileUtility.GetRelativePath(project.Directory, fileName);
-			ProjectService.AddProjectItem(project, rcFileItem);
+			project.Items.Add(rcFileItem);
 			return fileName;
 		}
 		
@@ -381,7 +381,7 @@ namespace ICSharpCode.CppBinding.Project
 							
 						} catch (OutOfMemoryException) {
 							this.applicationIconImage.Source = null;
-							MessageService.ShowErrorFormatted("${res:Dialog.ProjectOptions.ApplicationSettings.InvalidIconFile}",
+							SD.MessageService.ShowErrorFormatted("${res:Dialog.ProjectOptions.ApplicationSettings.InvalidIconFile}",
 							                                  FileUtility.NormalizePath(appIconPath));
 						}
 					} else {
@@ -425,17 +425,17 @@ namespace ICSharpCode.CppBinding.Project
 				}
 				defaultManifest = defaultManifest.Replace("\t", SD.EditorControlService.GlobalOptions.IndentationString);
 				File.WriteAllText(manifestFile, defaultManifest, System.Text.Encoding.UTF8);
-				FileService.FireFileCreated(manifestFile, false);
+				SD.FileService.FireFileCreated(manifestFile, false);
 			}
 			
 			if (!base.Project.IsFileInProject(FileName.Create(manifestFile))) {
 				FileProjectItem newItem = new FileProjectItem(base.Project, ItemType.None);
 				newItem.Include = "app.manifest";
-				ProjectService.AddProjectItem(base.Project, newItem);
+				base.Project.Items.Add(newItem);
 				ProjectBrowserPad.RefreshView();
 			}
 			
-			FileService.OpenFile(manifestFile);
+			SD.FileService.OpenFile(FileName.Create(manifestFile));
 			
 			this.applicationManifestComboBox.Items.Insert(0,"app.manifest");
 			this.applicationManifestComboBox.SelectedIndex = 0;

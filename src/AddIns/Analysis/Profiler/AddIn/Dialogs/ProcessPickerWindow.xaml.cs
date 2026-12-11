@@ -77,7 +77,7 @@ public partial class ProcessPickerWindow : Window
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			MessageService.ShowError(exception.Message);
+			SD.MessageService.ShowError(exception.Message);
 		}
 		finally
 		{
