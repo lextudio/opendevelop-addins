@@ -36,9 +36,8 @@ and released together as `.odaddin` packages.
 - 🧪 **Not released yet**: builds and packs locally; built on `OpenDevelop.Extensibility`, so it needs
   OpenDevelop 6.0.0 or later and is released once the job builds against that version (`OPENDEVELOP_TAG`).
 
-Archived, not built or packed (kept with their SharpDevelop history in `src/AddIns/`): CodeAnalysis,
-MachineSpecifications, AspNet.Mvc, WixBinding, HelpViewer, UsageDataCollector, and Reporting's old
-`ICSharpCode.Reporting/Test` and `Packages`. (Scripting stays in OpenDevelop, where PackageManagement builds on it.)
+Archived, not built or packed (kept with their SharpDevelop history in `src/AddIns/`): AspNet.Mvc,
+WixBinding, and Reporting's old `ICSharpCode.Reporting/Test` and `Packages`. (Scripting stays in OpenDevelop, where PackageManagement builds on it.)
 
 ### Where the sources are
 
