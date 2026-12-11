@@ -11,9 +11,6 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="UserControls\DatabaseTreeViewPad.cs" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\ICSharpCode.Data.Core.UI\ICSharpCode.Data.Core.UI.csproj" />
     <ProjectReference Include="..\ICSharpCode.Data.Core\ICSharpCode.Data.Core.csproj" />
     <!-- Not referenced in code: DatabaseDriver finds drivers by scanning its own folder for ICSharpCode.Data.*.dll, so

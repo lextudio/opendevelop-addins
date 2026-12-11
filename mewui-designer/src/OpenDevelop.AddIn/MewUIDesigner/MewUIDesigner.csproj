@@ -26,7 +26,6 @@
     <_HostRoslyn Include="$(OpenDevelopHostBin)Microsoft.CodeAnalysis*.dll" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="MewUIDocumentEditor.cs" />
     <!-- The shared design canvas and the editor's TextMate grammars are other add-ins' assemblies, loaded once. -->
     <OpenDevelopAddInReference Include="ICSharpCode.DesignerCanvas/ICSharpCode.DesignerCanvas.dll" />
     <OpenDevelopAddInReference Include="ICSharpCode.AvalonEdit/ICSharpCode.AvalonEdit.AddIn.dll" />

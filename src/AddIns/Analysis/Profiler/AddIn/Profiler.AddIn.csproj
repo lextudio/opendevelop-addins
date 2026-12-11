@@ -2,9 +2,8 @@
   <!-- The IDE side of the Profiler: commands, the capture window, and the WPF report views over
        OpenDevelop.Profiler.Core. An in-process OpenDevelop.Extensibility extension (RequiresInProcessHosting) built
        against the installed OpenDevelop: the Addin SDK generates its manifest from the [Contribution] classes and
-       the host provides the contracts and the IDE assemblies. Replaces the SharpDevelop-era add-in, whose
-       capture engine is kept under Controller/ (CLR profiler hooks, x86, .NET Framework 4.5); see the OpenDevelop repository's
-       doc/technotes/profiler.md. -->
+       the host provides the contracts and the IDE assemblies. Replaces the SharpDevelop-era add-in and
+       its x86 .NET Framework capture engine; see the OpenDevelop repository's doc/technotes/profiler.md. -->
   <PropertyGroup>
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <TargetFramework>net11.0-windows</TargetFramework>
