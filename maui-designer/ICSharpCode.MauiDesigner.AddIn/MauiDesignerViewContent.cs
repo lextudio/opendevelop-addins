@@ -482,7 +482,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         var property = RememberedWindowSizeProperty(projectFile);
         if (property.Length == 0)
             return null;
-        try { return WindowSizes.TryParse(PropertyService.Get(property, "")); }
+        try { return WindowSizes.TryParse(SD.PropertyService.Get(property, "")); }
         catch (Exception) { return null; }
     }
 
@@ -491,7 +491,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         var property = RememberedWindowSizeProperty(projectFile);
         if (property.Length == 0)
             return;
-        try { PropertyService.Set(property, WindowSizes.Key(size)); }
+        try { SD.PropertyService.Set(property, WindowSizes.Key(size)); }
         catch (Exception) { /* a settings write must never break the preview */ }
     }
 
@@ -1141,7 +1141,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
             return null;
         try
         {
-            return PropertyService.Get(property, "") is { Length: > 0 } key ? key : null;
+            return SD.PropertyService.Get(property, "") is { Length: > 0 } key ? key : null;
         }
         catch (Exception)
         {
@@ -1156,7 +1156,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
             return;
         try
         {
-            PropertyService.Set(property, targetKey);
+            SD.PropertyService.Set(property, targetKey);
         }
         catch (Exception)
         {

@@ -62,7 +62,7 @@ public sealed class MauiToolbox
             SharedToolbox.Instance.AddItems(items);
     }
 
-    internal static string CachePath => Path.Combine(PropertyService.ConfigDirectory, "MauiDesigner", "toolbox-cache.json");
+    internal static string CachePath => Path.Combine(SD.PropertyService.ConfigDirectory, "MauiDesigner", "toolbox-cache.json");
 
     internal static DesignerCapabilities? LoadCache()
     {
