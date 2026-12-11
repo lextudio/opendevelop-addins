@@ -27,17 +27,4 @@ namespace ICSharpCode.GtkDesigner
 			registration = null;
 		}
 	}
-
-	/// <summary>
-	/// Opens completion for GtkBuilder files. The XML triggers are different from C#'s: '&lt;' starts an element
-	/// name, '=' and quotes start an attribute value, and a space inside a tag continues with the next
-	/// attribute. The service decides what the position means and returns nothing elsewhere, so a space in a
-	/// label does not open a window.
-	/// </summary>
-	public sealed class GtkUiCodeCompletionBinding : LanguageServiceCodeCompletionBinding
-	{
-		protected override bool IsTriggerCharacter(char ch)
-			=> ch == '<' || ch == '"' || ch == '\'' || ch == '=' || ch == ' ' || ch == ':' || ch == '.' || ch == '-' || ch == '_'
-				|| char.IsLetterOrDigit(ch);
-	}
 }

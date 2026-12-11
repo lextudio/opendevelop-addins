@@ -75,6 +75,38 @@ public sealed class HttpClientTests() : AddInTestBase("HttpClient", "OpenDevelop
         Assert.Contains("{\"name\":\"test\"}", request);
     }
 
+    /// <summary>The editor asks the extension for Ctrl+Space's completion and for the tooltip of a variable.</summary>
+    [Fact]
+    public async Task Editor_CompletesNames_AndShowsAVariablesValue()
+    {
+        await WriteAsync("http-client.env.json", "{ \"$shared\": { \"path\": \"items\" } }");
+        const string text = "GET http://localhost/{{$timestamp}}\n";
+        await OpenAsync(await WriteAsync("tooltip.http", text));
+        JsonElement toolTip = default;
+        for (int i = 0; i < 100; i++) {
+            toolTip = await Ide.InvokeAsync("od.editor.tooltip", text.IndexOf("timestamp", StringComparison.Ordinal));
+            if (toolTip.GetProperty("success").GetBoolean() && toolTip.GetProperty("handled").GetBoolean())
+                break;
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+        Assert.StartsWith("$timestamp = ", toolTip.GetProperty("text").GetString());
+
+        // "{{$time" at the end of the document is completed as a whole.
+        await Ide.InvokeAsync("od.editor.type-text", "{{$time", text.Length);
+        JsonElement status = default;
+        await Ide.InvokeAsync("od.editor.complete");
+        for (int i = 0; i < 100; i++) {
+            status = await Ide.InvokeAsync("od.editor.completion-status");
+            // The window selects its item once it is shown.
+            if (status.GetProperty("open").GetBoolean() && status.GetProperty("selected").ValueKind == JsonValueKind.String)
+                break;
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+        Assert.True(status.GetProperty("open").GetBoolean(), status.ToString());
+        Assert.Equal("{{$time", status.GetProperty("typed").GetString());
+        Assert.Equal("{{$timestamp}}", status.GetProperty("selected").GetString());
+    }
+
     /// <summary>Formatting keeps everything but the JSON body, and the end of the file.</summary>
     [Fact]
     public async Task FormatRequestBody_IndentsTheJsonBody()

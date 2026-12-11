@@ -24,10 +24,17 @@ public sealed class GtkDesignerExtension : Extension
 
 	/// <summary>
 	/// GtkBuilder .ui files are plain XML; this reuses the standard XML grammar under a dedicated name so uninstalling the
-	/// extension cleanly removes .ui highlighting too.
+	/// extension cleanly removes .ui highlighting too. Completion comes from the extension's own in-process language service
+	/// (<see cref="GtkUiLanguageService"/>, GIR-driven: there is no dedicated GtkBuilder language server; generic XML servers
+	/// only know the RELAX NG grammar). It is asked through the editor's language server client, and these triggers are XML's:
+	/// '&lt;' starts an element name, '=' and quotes an attribute value, and a space inside a tag the next attribute. The service
+	/// returns nothing where they mean something else, so a space in a label does not open a window.
 	/// </summary>
 	[Contribution]
 	public static FileType GtkUi { get; } = new("ICSharpCode.GtkDesigner.GtkUi", "GtkBuilder UI", ".ui") {
+		UsesLanguageServer = true,
+		UsesLanguageServerOutline = false,
+		CompletionTriggerCharacters = "<\"'= :.-0123456789",
 	};
 
 	/// <summary>The id of <see cref="Gtk4"/>, which is also its display binding's id.</summary>
@@ -46,13 +53,6 @@ public sealed class GtkDesignerExtension : Extension
 		CodeBehind = typeof(GtkCodeBehindProvider),
 		HostLauncher = typeof(GtkHostLauncher),
 	};
-
-	/// <summary>
-	/// GtkBuilder completion comes from the extension's own in-process language service (GIR-driven: there is no dedicated
-	/// GtkBuilder language server; generic XML servers only know the RELAX NG grammar).
-	/// </summary>
-	[Contribution]
-	public static HostContribution Completion { get; } = HostContribution.CodeCompletionBinding(typeof(GtkUiCodeCompletionBinding), ".ui");
 }
 
 /// <summary>

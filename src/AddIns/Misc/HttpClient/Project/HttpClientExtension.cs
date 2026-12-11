@@ -33,13 +33,6 @@ namespace OpenDevelop.HttpClient
         [Contribution]
         public static HostContribution Grammars { get; } =
             HostContribution.ContractImplementation(typeof(ITextMateGrammarProvider), typeof(HttpTextMateGrammars));
-
-        [Contribution]
-        public static HostContribution Completion { get; } =
-            HostContribution.CodeCompletionBinding(typeof(HttpCodeCompletionBinding), ".http", ".rest");
-
-        [Contribution]
-        public static HostContribution ToolTips { get; } = HostContribution.TextEditorToolTipProvider(typeof(HttpToolTipProvider));
     }
 
     /// <summary>Registers the request file grammar this add-in ships under TextMate/Http.</summary>
