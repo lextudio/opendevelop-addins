@@ -14,29 +14,29 @@ WorkflowDesigner|workflow-designer/WorkflowDesigner.Release/WorkflowDesigner.Rel
 MewUIDesigner|mewui-designer/src/OpenDevelop.AddIn/MewUIDesigner/MewUIDesigner.csproj|-|linux|
 MauiDesigner|maui-designer/ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesigner.AddIn.csproj|-|none|
 StrideGameStudio|stride-game-studio/Stride.OpenDevelop.AddIn/ICSharpCode.StrideGameStudio.csproj|-|windows|-p:StrideEditorAnyCpu=true -p:StrideEditorHeadless=true -p:StrideGraphicsApis=Vulkan -p:StrideSkipAutoPack=true -p:StrideSkipUnitTests=true -p:ProGpuWpfCopyPackageRuntimeAssets=false -p:WarningLevel=0
-# Needs an OpenDevelop that ships OpenDevelop.Extensibility (after v5.9.8), so it is not released until OPENDEVELOP_TAG has one.
-CodeCoverage|src/AddIns/Analysis/CodeCoverage/Project/CodeCoverage.csproj|-|none|
+# Needs an OpenDevelop that ships OpenDevelop.Extensibility (v6.0.0-rc1 and later).
+CodeCoverage|src/AddIns/Analysis/CodeCoverage/Project/CodeCoverage.csproj|-|linux|
 # GTK 4 designer: the same OpenDevelop.Extensibility requirement as CodeCoverage. Needs GTK 4 (and libadwaita) installed.
 GtkDesigner|src/AddIns/DisplayBindings/GtkDesigner/GtkDesigner.csproj|-|none|
 # WinUI and Uno XAML designer: the same OpenDevelop.Extensibility requirement as CodeCoverage, plus the designer protocol
 # (DesignerProtocol/) of an OpenDevelop that ships it. The Microsoft WinUI host is built separately on Windows.
 WinUIXamlDesigner|src/AddIns/DisplayBindings/WinUIXamlDesigner/WinUIXamlDesigner.AddIn/ICSharpCode.WinUIXamlDesigner.csproj|-|none|
 # Class Diagram: an OpenDevelop.Extensibility extension like CodeCoverage (Roslyn model, MSAGL layout).
-ClassDiagram|src/AddIns/DisplayBindings/ClassDiagram/ClassDiagramAddin/ClassDiagramAddin.csproj|-|none|
+ClassDiagram|src/AddIns/DisplayBindings/ClassDiagram/ClassDiagramAddin/ClassDiagramAddin.csproj|-|linux|
 # Container Manager: an out-of-process OpenDevelop.Extensibility extension (Remote UI, runs in the add-in host).
-ContainerManager|src/AddIns/Misc/ContainerManager/ContainerManager.csproj|-|none|
+ContainerManager|src/AddIns/Misc/ContainerManager/ContainerManager.csproj|-|linux|
 # Icon Editor: an in-process OpenDevelop.Extensibility extension (a binary document editor for .ico/.cur).
-IconEditor|src/AddIns/DisplayBindings/IconEditor/IconEditor.csproj|-|none|
+IconEditor|src/AddIns/DisplayBindings/IconEditor/IconEditor.csproj|-|linux|
 # Profiler: an in-process OpenDevelop.Extensibility extension (EventPipe CPU and heap capture, report views).
-Profiler|src/AddIns/Analysis/Profiler/AddIn/Profiler.AddIn.csproj|-|none|
+Profiler|src/AddIns/Analysis/Profiler/AddIn/Profiler.AddIn.csproj|-|linux|
 # Code Quality: an in-process OpenDevelop.Extensibility extension (the assembly dependency matrix).
-CodeQuality|src/AddIns/Analysis/CodeQuality/CodeQuality.csproj|-|none|
+CodeQuality|src/AddIns/Analysis/CodeQuality/CodeQuality.csproj|-|linux|
 # Chat: an out-of-process OpenDevelop.Extensibility extension (Remote UI; starts the coding-agent CLIs in the add-in host).
-Chat|src/AddIns/Misc/Chat/Project/OpenDevelop.Chat.csproj|-|none|
+Chat|src/AddIns/Misc/Chat/Project/OpenDevelop.Chat.csproj|-|linux|
 # Regular Expressions Toolkit: an out-of-process OpenDevelop.Extensibility extension (Remote UI).
-RegExpTk|src/AddIns/Misc/RegExpTk/Project/RegExpTk.csproj|-|none|
+RegExpTk|src/AddIns/Misc/RegExpTk/Project/RegExpTk.csproj|-|linux|
 # Data (Database Explorer): an in-process OpenDevelop.Extensibility extension carrying its object model, shared controls
 # and SQL Server driver.
-Data|src/AddIns/DisplayBindings/Data/ICSharpCode.Data.Addin/ICSharpCode.Data.Addin.csproj|-|none|
+Data|src/AddIns/DisplayBindings/Data/ICSharpCode.Data.Addin/ICSharpCode.Data.Addin.csproj|-|linux|
 # HTTP Client: an in-process OpenDevelop.Extensibility extension (.http/.rest files and the commands that send them).
-HttpClient|src/AddIns/Misc/HttpClient/Project/OpenDevelop.HttpClient.csproj|-|none|
+HttpClient|src/AddIns/Misc/HttpClient/Project/OpenDevelop.HttpClient.csproj|-|linux|
