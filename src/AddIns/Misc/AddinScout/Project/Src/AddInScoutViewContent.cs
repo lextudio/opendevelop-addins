@@ -19,6 +19,7 @@
 using System;
 using System.Windows.Forms;
 using ICSharpCode.Core;
+using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Gui;
 using ICSharpCode.SharpDevelop.Workbench;
 
@@ -27,10 +28,12 @@ namespace AddInScout
 	public class AddInScoutViewContent : AbstractViewContent
 	{
 		Control control = null;
+		// The workbench shows WPF content only: a bare WinForms control as Control rendered a blank tab.
+		ICSharpCode.SharpDevelop.WinForms.CustomWindowsFormsHost host;
 		
 		public override object Control {
 			get {
-				return control;
+				return host;
 			}
 		}
 		
@@ -43,6 +46,8 @@ namespace AddInScout
 		public override void Dispose()
 		{
 			base.Dispose();
+			host.Child = null;
+			host.Dispose();
 			control.Dispose();
 		}
 		
@@ -102,6 +107,8 @@ namespace AddInScout
 			p.Controls.Add(tab);
 			
 			this.control = p;
+			this.host = SD.WinForms.CreateWindowsFormsHost();
+			this.host.Child = p;
 			this.TitleName = "AddIn Scout";
 		}
 		
