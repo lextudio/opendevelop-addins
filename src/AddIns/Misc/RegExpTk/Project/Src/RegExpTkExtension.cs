@@ -39,7 +39,9 @@ namespace ICSharpCode.RegExpTk
 	public sealed class RegExpTkToolWindow : ToolWindow
 	{
 		public override ToolWindowConfiguration ToolWindowConfiguration => new("${res:RegExpTk.Title}") {
-			Placement = ToolWindowPlacement.Floating,
+			// Not Floating: the configuration has no size, and the IDE opened the floating window at 25x25 px.
+			// The layout needs about 500x400, so it opens as a tab in the document area.
+			Placement = ToolWindowPlacement.DocumentWell,
 		};
 
 		public override Task<RemoteUserControl> GetContentAsync(CancellationToken cancellationToken)
