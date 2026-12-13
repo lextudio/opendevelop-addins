@@ -75,7 +75,7 @@
 		
 		<DataTemplate x:Key="resourceItemTypeTemplate" DataType="{x:Type resvm:ResourceItem}">
 			<Border BorderBrush="LightGray" BorderThickness="0,0,1,1" Margin="-6,-2,-6,-2">
-				<resv:RichTextBlock Content="{Binding DisplayedResourceType}" Margin="6,2,6,2" />
+				<resv:RichTextBlock Content="{Binding DisplayedResourceType}" ToolTip="{Binding DisplayedResourceType}" TextTrimming="CharacterEllipsis" Margin="6,2,6,2" />
 			</Border>
 		</DataTemplate>
 		
@@ -132,7 +132,7 @@
 			SelectionChanged="ListView_SelectionChanged"
 			VirtualizingStackPanel.IsVirtualizing="True"
 			core:SortableGridViewColumn.SortMode="Automatic"
-			core:GridViewColumnAutoSize.AutoWidth="40%;15%;30%;15%">
+			core:GridViewColumnAutoSize.AutoWidth="30%;25%;30%;15%">
 			<ListView.View>
 				<GridView AllowsColumnReorder="False">
 					<core:SortableGridViewColumn
