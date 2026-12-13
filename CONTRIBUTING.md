@@ -10,13 +10,16 @@ compares this repository with OpenDevelop itself and with a repository of your o
 ## Improving an existing add-in
 
 - **Small fix:** open a pull request directly.
-- **Larger change:** open an [issue](https://github.com/lextudio/opendevelop-addins/issues/new/choose) first.
-- **A missing extension point or a bug in the IDE:** report it in
-  [lextudio/OpenDevelop](https://github.com/lextudio/OpenDevelop/issues/new/choose).
+- **Larger change:** open an [issue](https://github.com/lextudio/OpenDevelop/issues/new/choose) first.
+- **A missing extension point or a bug in the IDE:** report it there too.
+
+This repository does not take issues. All issues, for the add-ins and for the IDE, are kept in
+[lextudio/OpenDevelop](https://github.com/lextudio/OpenDevelop/issues).
 
 ## Proposing a new add-in
 
-Open a "New add-in proposal" issue and wait for an answer before you prepare a pull request. A new add-in must meet all
+Open a "New add-in proposal" issue in [lextudio/OpenDevelop](https://github.com/lextudio/OpenDevelop/issues/new/choose)
+and wait for an answer before you prepare a pull request. A new add-in must meet all
 of these conditions:
 
 - **MIT License.** Your own code is licensed under the MIT License. Other licenses are not accepted.

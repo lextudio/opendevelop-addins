@@ -3,6 +3,9 @@
 Add-ins that ship outside the OpenDevelop core package, built against an **installed OpenDevelop** (the v1 host API)
 and released together as `.odaddin` packages.
 
+This repository does not take issues. Report problems with these add-ins, ask questions and propose new add-ins in
+[lextudio/OpenDevelop](https://github.com/lextudio/OpenDevelop/issues/new/choose).
+
 ## Add-ins
 
 | Add-in | What it does | Platform | Status |
@@ -94,7 +97,8 @@ page (needs Xcode and the .NET macOS workload). `-p:MauiBuildDesignHosts=false` 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Only MIT-licensed add-ins are accepted, and a new add-in needs an approved
-proposal before a pull request; approval is not guaranteed.
+proposal, filed as an issue in [lextudio/OpenDevelop](https://github.com/lextudio/OpenDevelop/issues/new/choose), before
+a pull request; approval is not guaranteed.
 
 ## License
 
