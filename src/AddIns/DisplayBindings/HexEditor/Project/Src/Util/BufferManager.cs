@@ -69,11 +69,15 @@ namespace HexEditor.Util
 
 			if (File.Exists(fileName)) {
 				try {
-					BinaryReader reader = new BinaryReader(stream, System.Text.Encoding.Default);
-
-					while (reader.PeekChar() != -1) {
-						this.buffer.AddRange(reader.ReadBytes(524288));
-						UpdateProgress((int)(this.buffer.Count / (double)reader.BaseStream.Length * 100));
+					// Read raw bytes until the end. BinaryReader.PeekChar decoded the next bytes as UTF-8 and threw
+					// on any binary file that is not valid text.
+					byte[] chunk = new byte[524288];
+					long length = stream.CanSeek ? stream.Length : 0;
+					int read;
+					while ((read = stream.Read(chunk, 0, chunk.Length)) > 0) {
+						this.buffer.AddRange(chunk, 0, read);
+						if (length > 0)
+							UpdateProgress((int)(this.buffer.Count / (double)length * 100));
 					}
 				} catch (OutOfMemoryException) {
 					SD.MessageService.ShowErrorFormatted("${res:FileUtilityService.FileSizeTooBig}");
