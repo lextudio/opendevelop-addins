@@ -72,8 +72,6 @@ namespace HexEditor
 
 		Point oldMousePos = new Point(0, 0);
 
-		Rect[] selregion = Array.Empty<Rect>();
-		Point[] selpoints = Array.Empty<Point>();
 		BufferManager buffer;
 		Caret caret;
 
@@ -184,7 +182,8 @@ namespace HexEditor
 			return ft.WidthIncludingTrailingWhitespace;
 		}
 
-		static void DrawText(DrawingContext dc, string text, FontSettings font, Rect rect, Brush foreBrush, Brush backBrush)
+		static void DrawText(DrawingContext dc, string text, FontSettings font, Rect rect, Brush foreBrush, Brush backBrush,
+			double lineHeight = 0)
 		{
 			if (backBrush != null)
 				dc.DrawRectangle(backBrush, null, rect);
@@ -192,7 +191,26 @@ namespace HexEditor
 				return;
 			var ft = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
 				font.ToTypeface(), font.Size, foreBrush, 1.0);
+			if (lineHeight > 0)
+				ft.LineHeight = lineHeight;
 			dc.DrawText(ft, rect.TopLeft);
+		}
+
+		/// <summary>
+		/// The distance between two data rows: GetPositionForOffset places row n at n * (fontheight - 1), so the hex
+		/// and text columns are drawn with this line height rather than the font's own, or the caret, the selection
+		/// and the rows drift apart.
+		/// </summary>
+		double RowHeight => Math.Max(1, fontheight - 1);
+
+		/// <summary>Draws selected data on its highlight, clipped to the highlight: the text runs on past it.</summary>
+		void DrawSelected(DrawingContext dc, string text, Rect region, Rect area, Brush foreBrush, Brush backBrush)
+		{
+			Rect clip = Rect.Intersect(region, area);
+			if (clip.IsEmpty)
+				return;
+			using (ClipTo(dc, clip))
+				DrawText(dc, text, Settings.DataFont, region, foreBrush, backBrush, RowHeight);
 		}
 
 		readonly struct ClipScope : IDisposable
@@ -605,7 +623,6 @@ namespace HexEditor
 			base.OnRender(dc);
 
 			UpdateViews();
-			CalculateSelectionRegions();
 
 			dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, ActualWidth, ActualHeight));
 
@@ -677,6 +694,9 @@ namespace HexEditor
 				if (sideRect.Width > 0 && sideRect.Height > 0) {
 					var ft = new FormattedText(builder.ToString(), CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
 						Settings.OffsetFont.ToTypeface(), Settings.OffsetFont.Size, new SolidColorBrush(Settings.OffsetForeColor), 1.0);
+					// Same row distance as the hex and text columns: the "Offset" title fills the header row, so
+					// line n + 1 sits on data row n.
+					ft.LineHeight = RowHeight;
 					ft.TextAlignment = TextAlignment.Right;
 					ft.MaxTextWidth = Math.Max(1, sideRect.Width);
 					dc.DrawText(ft, sideRect.TopLeft);
@@ -695,7 +715,7 @@ namespace HexEditor
 					builder.AppendLine(GetHex(buffer.GetBytes(offset, this.BytesPerLine)));
 					offset = GetOffsetForLine(top + i + 1);
 				}
-				DrawText(dc, builder.ToString(), Settings.DataFont, hexRect, new SolidColorBrush(Settings.DataForeColor), null);
+				DrawText(dc, builder.ToString(), Settings.DataFont, hexRect, new SolidColorBrush(Settings.DataForeColor), null, RowHeight);
 			}
 		}
 
@@ -710,8 +730,23 @@ namespace HexEditor
 					builder.AppendLine(GetText(buffer.GetBytes(offset, this.BytesPerLine)));
 					offset = GetOffsetForLine(top + i + 1);
 				}
-				DrawText(dc, builder.ToString(), Settings.DataFont, textRect, new SolidColorBrush(Settings.DataForeColor), null);
+				DrawText(dc, builder.ToString(), Settings.DataFont, textRect, new SolidColorBrush(Settings.DataForeColor), null, RowHeight);
 			}
+		}
+
+		/// <summary>
+		/// The cell of byte <paramref name="offset"/> in the hex view (<paramref name="hex"/>) or the text view: one column
+		/// per byte (three characters in the hex view, the last a space), one row per <see cref="RowHeight"/>, from
+		/// the top line shown. The data is drawn on the same grid, so the selection, the pointer and the bytes agree.
+		/// </summary>
+		Rect CellRect(int offset, bool hex)
+		{
+			Rect area = hex ? hexRect : textRect;
+			double pitch = hex ? underscorewidth3 : underscorewidth;
+			double width = hex ? underscorewidth * 2 : underscorewidth;
+			int line = offset / this.BytesPerLine - this.topline;
+			int column = offset % this.BytesPerLine;
+			return new Rect(area.X + column * pitch, area.Y + line * RowHeight, width, RowHeight);
 		}
 
 		/// <summary>
@@ -722,219 +757,78 @@ namespace HexEditor
 			if (selection.HasSomethingSelected) return;
 
 			var pen = new Pen(Brushes.Black, 1) { DashStyle = DashStyles.Dot };
-			if (activeView == ViewRegion.Hex) {
-				Point pos = GetPositionForOffset(caret.Offset, 1);
-				if (hexinputmode) pos = GetPositionForOffset(caret.Offset - 1, 1);
-				var size = new Size(underscorewidth, fontheight);
-				var rect = new Rect(new Point(textRect.X + pos.X, textRect.Y + pos.Y), size);
-				using (ClipTo(dc, textRect)) dc.DrawRectangle(null, pen, rect);
-			} else {
-				Point pos = GetPositionForOffset(caret.Offset, 3);
-				pos.Y += 1;
-				var size = new Size(underscorewidth * 2, fontheight);
-				var rect = new Rect(new Point(hexRect.X + pos.X, hexRect.Y + pos.Y), size);
-				using (ClipTo(dc, hexRect)) dc.DrawRectangle(null, pen, rect);
-			}
+			bool inText = activeView == ViewRegion.Hex;
+			int offset = inText && hexinputmode ? caret.Offset - 1 : caret.Offset;
+			if (offset < 0) return;
+			using (ClipTo(dc, inText ? textRect : hexRect))
+				dc.DrawRectangle(null, pen, CellRect(offset, !inText));
 		}
 
 		/// <summary>
-		/// Recalculates the current selection regions for drawing. Both the highlight rects
-		/// (drawn in the active view, using its own charwidth/step) and the outline marker points
-		/// (drawn in the OTHER view, using ITS charwidth/step) are computed here - the original
-		/// GDI+ implementation drew the outline onto the opposite panel's Graphics deliberately,
-		/// so this preserves that exact pairing.
-		/// </summary>
-		void CalculateSelectionRegions()
-		{
-			var regions = new List<Rect>();
-			var points = new List<Point>();
-
-			int lines = Math.Abs(GetLineForOffset(selection.End) - GetLineForOffset(selection.Start));
-			int start, end;
-
-			if (selection.End > selection.Start) {
-				start = selection.Start;
-				end = selection.End;
-			} else {
-				start = selection.End;
-				end = selection.Start;
-			}
-
-			int start_dummy = start;
-
-			if (start < GetOffsetForLine(topline)) {
-				start = GetOffsetForLine(topline) - 2;
-				start_dummy = GetOffsetForLine(topline - 2);
-			}
-
-			if (end > GetOffsetForLine(topline + GetMaxVisibleLines())) end = GetOffsetForLine(topline + GetMaxVisibleLines() + 1);
-
-			int tmp_start = start;
-			if (((selection.End % bytesPerLine) == 0) && (selection.End < selection.Start))
-				tmp_start++;
-
-			bool isHexActive = activeView == ViewRegion.Hex;
-
-			int regionCharWidth = isHexActive ? 3 : 1;
-			double regionStep = isHexActive ? underscorewidth3 : underscorewidth;
-			Point regionOrigin = isHexActive ? hexRect.TopLeft : textRect.TopLeft;
-
-			Point RegionPos(int offset)
-			{
-				var p = GetPositionForOffset(offset, regionCharWidth);
-				return new Point(p.X + regionOrigin.X, p.Y + regionOrigin.Y);
-			}
-
-			if (GetLineForOffset(end) == GetLineForOffset(tmp_start)) {
-				Point pt = RegionPos(start);
-				regions.Add(new Rect(new Point(pt.X - 4, pt.Y), new Size(Math.Max(0, (end - start) * regionStep + 2), fontheight)));
-			} else {
-				Point pt = RegionPos(start);
-				regions.Add(new Rect(new Point(pt.X - 4, pt.Y), new Size(Math.Max(0, (this.BytesPerLine - (start - this.BytesPerLine * GetLineForOffset(start))) * regionStep + 2), fontheight)));
-
-				Point pt2 = RegionPos((1 + GetLineForOffset(start)) * this.BytesPerLine);
-				regions.Add(new Rect(new Point(pt2.X - 4, pt2.Y), new Size(Math.Max(0, this.BytesPerLine * regionStep + 2), Math.Max(0, fontheight * (lines - 1) - lines + 1))));
-
-				Point pt3 = RegionPos(GetLineForOffset(end) * this.BytesPerLine);
-				regions.Add(new Rect(new Point(pt3.X - 4, pt3.Y), new Size(Math.Max(0, (end - GetLineForOffset(end) * this.BytesPerLine) * regionStep + 2), fontheight)));
-			}
-
-			selregion = regions.ToArray();
-
-			start = start_dummy;
-
-			int outlineCharWidth = isHexActive ? 1 : 3;
-			double outlineStep = isHexActive ? underscorewidth : underscorewidth3;
-			Point outlineOrigin = isHexActive ? textRect.TopLeft : hexRect.TopLeft;
-
-			Point OutlinePos(int offset)
-			{
-				var p = GetPositionForOffset(offset, outlineCharWidth);
-				return new Point(p.X + outlineOrigin.X, p.Y + outlineOrigin.Y);
-			}
-
-			if (GetLineForOffset(end) == GetLineForOffset(tmp_start)) {
-				Point pt = OutlinePos(start);
-				points.Add(new Point(pt.X - 1, pt.Y));
-				points.Add(new Point(pt.X - 1, pt.Y + fontheight));
-				points.Add(new Point(pt.X - 1 + (end - start + 1) * outlineStep - 8, pt.Y + fontheight));
-				points.Add(new Point(pt.X - 1 + (end - start + 1) * outlineStep - 8, pt.Y));
-			} else {
-				Point pt = OutlinePos(start);
-				pt = new Point(pt.X - 1, pt.Y);
-				points.Add(pt);
-				pt = new Point(pt.X, pt.Y + fontheight - 1);
-				points.Add(pt);
-
-				pt = OutlinePos(GetOffsetForLine(GetLineForOffset(start) + 1));
-				pt = new Point(pt.X - 1, pt.Y);
-				points.Add(pt);
-
-				pt = OutlinePos(GetOffsetForLine(GetLineForOffset(end)));
-				pt = (end % bytesPerLine) != 0 ? new Point(pt.X - 1, pt.Y + fontheight) : new Point(pt.X - 1, pt.Y + fontheight - 1);
-				points.Add(pt);
-
-				if ((end % bytesPerLine) != 0) {
-					pt = OutlinePos(end);
-					points.Add(new Point(pt.X, pt.Y + fontheight));
-					pt = OutlinePos(end);
-					points.Add(new Point(pt.X, pt.Y));
-				}
-
-				pt = OutlinePos(end + (bytesPerLine - (end % bytesPerLine)) - 1);
-				points.Add(new Point(pt.X + outlineStep, pt.Y));
-
-				pt = OutlinePos(end + (bytesPerLine - (end % bytesPerLine)) - 1);
-				points.Add(new Point(pt.X + outlineStep, OutlinePos(start).Y));
-			}
-
-			selpoints = points.ToArray();
-		}
-
-		/// <summary>
-		/// Draws the current selection highlight and its outline marker.
+		/// Draws the selection [start, end): in the active view the selected bytes on a highlight, one band per row, and
+		/// in the other view an outline around the same bytes.
 		/// </summary>
 		void PaintSelection(DrawingContext dc, bool paintMarker)
 		{
 			if (!selection.HasSomethingSelected) return;
 
-			int start, end;
-			if (selection.End > selection.Start) {
-				start = selection.Start;
-				end = selection.End;
-			} else {
-				start = selection.End;
-				end = selection.Start;
-			}
+			int start = Math.Min(selection.Start, selection.End);
+			int end = Math.Min(Math.Max(selection.Start, selection.End), buffer.BufferSize);
+			if (end <= start) return;
 
-			if (start > GetOffsetForLine(topline + GetMaxVisibleLines())) return;
-
-			if (start < GetOffsetForLine(topline)) start = GetOffsetForLine(topline) - 2;
-			if (end > GetOffsetForLine(topline + GetMaxVisibleLines())) end = GetOffsetForLine(topline + GetMaxVisibleLines() + 1);
+			int bpl = this.BytesPerLine;
+			int firstLine = start / bpl, lastLine = (end - 1) / bpl;
+			int firstShown = Math.Max(firstLine, this.topline);
+			int lastShown = Math.Min(lastLine, this.topline + GetMaxVisibleLines());
+			if (firstShown > lastShown) return;
 
 			bool isHexActive = activeView == ViewRegion.Hex;
+			Rect area = isHexActive ? hexRect : textRect;
 			Brush highlightBrush = SystemColors.HighlightBrush;
-			Brush dataBrush = Brushes.White;
-
-			var builder = new StringBuilder();
-			for (int i = GetLineForOffset(start) + 1; i < GetLineForOffset(end); i++)
-				builder.AppendLine(isHexActive ? GetLineHex(i) : GetLineText(i));
-
-			string firstLine = isHexActive ? GetHex(buffer.GetBytes(start, this.BytesPerLine)) : GetText(buffer.GetBytes(start, this.BytesPerLine));
-			string lastLine = isHexActive ? GetLineHex(GetLineForOffset(end)) : GetLineText(GetLineForOffset(end));
-
-			if (selregion.Length == 3) {
-				DrawText(dc, firstLine, Settings.DataFont, selregion[0], dataBrush, highlightBrush);
-				DrawText(dc, builder.ToString(), Settings.DataFont, selregion[1], dataBrush, highlightBrush);
-				DrawText(dc, lastLine, Settings.DataFont, selregion[2], dataBrush, highlightBrush);
-			} else if (selregion.Length == 2) {
-				DrawText(dc, firstLine, Settings.DataFont, selregion[0], dataBrush, highlightBrush);
-				DrawText(dc, lastLine, Settings.DataFont, selregion[1], dataBrush, highlightBrush);
-			} else if (selregion.Length == 1) {
-				DrawText(dc, firstLine, Settings.DataFont, selregion[0], dataBrush, highlightBrush);
+			for (int line = firstShown; line <= lastShown; line++) {
+				int from = Math.Max(start, line * bpl), to = Math.Min(end, (line + 1) * bpl);
+				var band = new Rect(CellRect(from, isHexActive).TopLeft, CellRect(to - 1, isHexActive).BottomRight);
+				byte[] bytes = buffer.GetBytes(from, to - from);
+				DrawSelected(dc, isHexActive ? GetHex(bytes) : GetText(bytes), band, area, Brushes.White, highlightBrush);
 			}
 
-			if (!paintMarker || selpoints.Length == 0) return;
+			if (!paintMarker) return;
 
-			var geometry = new StreamGeometry { FillRule = FillRule.Nonzero };
+			// The outline in the other view: the first row from the start column to the end of the line, the full rows,
+			// and the last row up to the end column, as one figure (two boxes when the first and last rows do not touch).
+			bool hex = !isHexActive;
+			Rect startCell = CellRect(start, hex), endCell = CellRect(end - 1, hex);
+			double left = CellRect(firstLine * bpl, hex).Left;
+			double right = CellRect(firstLine * bpl + bpl - 1, hex).Right;
+			var geometry = new StreamGeometry();
 			using (var ctx = geometry.Open()) {
-				bool sameOrAdjacentFull = GetLineForOffset(start) == GetLineForOffset(end)
-					|| ((start % bytesPerLine) == 0 && GetLineForOffset(start) + 1 == GetLineForOffset(end));
-
-				if (sameOrAdjacentFull) {
-					if (selpoints.Length == 8) {
-						ctx.BeginFigure(selpoints[0], false, false);
-						ctx.LineTo(selpoints[1], true, false);
-						ctx.BeginFigure(selpoints[3], false, false);
-						ctx.LineTo(selpoints[4], true, false);
-						ctx.LineTo(selpoints[5], true, false);
-						ctx.LineTo(selpoints[0], true, false);
-					} else {
-						ctx.BeginFigure(selpoints[0], false, true);
-						for (int i = 1; i < selpoints.Length; i++) ctx.LineTo(selpoints[i], true, false);
-					}
-				} else if ((GetLineForOffset(start) == GetLineForOffset(end) - 1) && (start % bytesPerLine >= end % bytesPerLine)) {
-					if (selpoints.Length < 8) {
-						ctx.BeginFigure(selpoints[0], false, true);
-						for (int i = 1; i < selpoints.Length; i++) ctx.LineTo(selpoints[i], true, false);
-					} else {
-						ctx.BeginFigure(selpoints[0], false, false);
-						ctx.LineTo(selpoints[1], true, false);
-						ctx.LineTo(selpoints[6], true, false);
-						ctx.LineTo(selpoints[7], true, true);
-						ctx.BeginFigure(selpoints[2], false, false);
-						ctx.LineTo(selpoints[3], true, false);
-						ctx.LineTo(selpoints[4], true, false);
-						ctx.LineTo(selpoints[5], true, true);
-					}
+				void Box(Point a, Point b)
+				{
+					ctx.BeginFigure(a, false, true);
+					ctx.LineTo(new Point(b.X, a.Y), true, false);
+					ctx.LineTo(b, true, false);
+					ctx.LineTo(new Point(a.X, b.Y), true, false);
+				}
+				if (firstLine == lastLine) {
+					Box(startCell.TopLeft, endCell.BottomRight);
+				} else if (firstLine + 1 == lastLine && endCell.Right <= startCell.Left) {
+					Box(startCell.TopLeft, new Point(right, startCell.Bottom));
+					Box(new Point(left, endCell.Top), endCell.BottomRight);
 				} else {
-					ctx.BeginFigure(selpoints[0], false, true);
-					for (int i = 1; i < selpoints.Length; i++) ctx.LineTo(selpoints[i], true, false);
+					ctx.BeginFigure(startCell.TopLeft, false, true);
+					ctx.LineTo(new Point(right, startCell.Top), true, false);
+					ctx.LineTo(new Point(right, endCell.Top), true, false);
+					ctx.LineTo(new Point(endCell.Right, endCell.Top), true, false);
+					ctx.LineTo(endCell.BottomRight, true, false);
+					ctx.LineTo(new Point(left, endCell.Bottom), true, false);
+					ctx.LineTo(new Point(left, startCell.Bottom), true, false);
+					ctx.LineTo(startCell.BottomLeft, true, false);
 				}
 			}
-
-			dc.DrawGeometry(null, new Pen(Brushes.Black, 1), geometry);
+			using (ClipTo(dc, hex ? hexRect : textRect))
+				dc.DrawGeometry(null, new Pen(Brushes.Black, 1), geometry);
 		}
+
 		#endregion
 
 		#region Undo/Redo
@@ -986,8 +880,6 @@ namespace HexEditor
 			selection.HasSomethingSelected = true;
 			hexinputmode = false;
 			hexinputmodepos = 0;
-
-			CalculateSelectionRegions();
 
 			InvalidateVisual();
 		}
@@ -1074,21 +966,12 @@ namespace HexEditor
 		#region TextProcessing
 		string GetText(byte[] bytes)
 		{
-			for (int i = 0; i < bytes.Length; i++) {
-				if (bytes[i] < 32 || (bytes[i] >= 0x80 && bytes[i] < 0xA0)) bytes[i] = 46;
-			}
-			string text = this.Encoding.GetString(bytes);
-			return text.Replace("&", "&&");
-		}
-
-		string GetLineText(int line)
-		{
-			return GetText(buffer.GetBytes(GetOffsetForLine(line), this.BytesPerLine));
-		}
-
-		string GetLineHex(int line)
-		{
-			return GetHex(buffer.GetBytes(GetOffsetForLine(line), this.BytesPerLine));
+			// Exactly one character per byte, so the text column stays on the byte grid: decoding with the (UTF-8)
+			// encoding merged or split multi-byte sequences, and "&" was doubled for the old WinForms label.
+			var chars = new char[bytes.Length];
+			for (int i = 0; i < bytes.Length; i++)
+				chars[i] = bytes[i] >= 0x20 && bytes[i] < 0x7F ? (char)bytes[i] : '.';
+			return new string(chars);
 		}
 
 		static string GetHex(byte[] bytes)
@@ -1521,8 +1404,8 @@ namespace HexEditor
 		#region Offset/position math
 		int GetOffsetForPosition(Point position, int charwidth)
 		{
-			int line = (int)Math.Round(position.Y / fontheight) + topline;
-			if (position.Y > (hexRect.Height / 2.0)) line++;
+			// The row under the point, on the grid the rows are drawn on (CellRect).
+			int line = (int)Math.Floor(position.Y / RowHeight) + topline;
 
 			double col = position.X / (charwidth * underscorewidth);
 			double diff = col - Math.Floor(col);
@@ -1549,8 +1432,8 @@ namespace HexEditor
 		Point GetPositionForOffset(int offset, int charwidth)
 		{
 			int line = (int)(offset / this.BytesPerLine) - this.topline;
-			int pline = line * fontheight - 1 * (line - 1) - 1;
-			double col = (offset % this.BytesPerLine) * underscorewidth * charwidth + 4;
+			double pline = line * RowHeight;
+			double col = (offset % this.BytesPerLine) * underscorewidth * charwidth;
 			if (hexinputmode && !selectionmode && !selection.HasSomethingSelected && this.insertmode) col += (hexinputmodepos * underscorewidth);
 			return new Point(col, pline);
 		}
