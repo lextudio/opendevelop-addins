@@ -213,7 +213,7 @@ namespace OpenDevelop.HttpClient
                     _cts = new System.Threading.CancellationTokenSource();
                     var wsResult = await HttpWebSocketHandler.ConnectAndReceiveAsync(
                         request.RequestUri.ToString(), null, _cts.Token);
-                    SD.FileService.NewFile("WebSocketResponse.txt", System.Text.Encoding.UTF8.GetBytes(wsResult));
+                    OpenResponseDocument("WebSocketResponse.txt", System.Text.Encoding.UTF8.GetBytes(wsResult));
                 }
                 catch (Exception ex)
                 {
@@ -515,7 +515,7 @@ namespace OpenDevelop.HttpClient
 
                 // Open response in a new untitled document
                 var content = Encoding.UTF8.GetBytes(responseText.ToString());
-                SD.FileService.NewFile("Response" + ext, content);
+                OpenResponseDocument("Response" + ext, content);
             }
             catch (OperationCanceledException)
             {
@@ -530,6 +530,15 @@ namespace OpenDevelop.HttpClient
                 _cts?.Dispose();
                 _cts = null;
             }
+        }
+
+        // A response is a read-only result, not a new document the user wrote: open it clean so that
+        // Save All and closing the IDE do not ask where to save an untitled "Response" file.
+        static void OpenResponseDocument(string defaultName, byte[] content)
+        {
+            var view = SD.FileService.NewFile(defaultName, content);
+            if (view?.PrimaryFile != null)
+                view.PrimaryFile.IsDirty = false;
         }
 
         // Show the failure in the IDE, not only in the log: an error dialog plus the status bar.
