@@ -309,6 +309,18 @@ namespace HexEditor
 			}
 		}
 
+		string GetHeaderLabel(int i)
+		{
+			switch (this.ViewMode) {
+				case ViewMode.Hexadecimal:
+					return string.Format("{0:X}", i);
+				case ViewMode.Octal:
+					return Convert.ToString(i, 8);
+				default:
+					return i.ToString();
+			}
+		}
+
 		string GetHeaderText()
 		{
 			StringBuilder text = new StringBuilder();
@@ -577,8 +589,16 @@ namespace HexEditor
 		{
 			using (ClipTo(dc, headerRect)) {
 				dc.DrawRectangle(Brushes.White, null, headerRect);
-				var rect = new Rect(headerRect.X + 1, headerRect.Y + 1, headerRect.Width + 5, fontheight);
-				DrawText(dc, headertext, Settings.OffsetFont, rect, new SolidColorBrush(Settings.OffsetForeColor), null);
+				// Place each column label over its byte instead of drawing one padded string: the header font
+				// can be wider than the data font, which pushed the labels past the clip after about 9 columns.
+				var brush = new SolidColorBrush(Settings.OffsetForeColor);
+				var typeface = Settings.OffsetFont.ToTypeface();
+				for (int i = 0; i < this.BytesPerLine; i++) {
+					var ft = new FormattedText(GetHeaderLabel(i), CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+						typeface, Settings.OffsetFont.Size, brush, 1.0);
+					double right = headerRect.X + i * underscorewidth3 + 2 * underscorewidth;
+					dc.DrawText(ft, new Point(right - ft.WidthIncludingTrailingWhitespace, headerRect.Y + 1));
+				}
 			}
 		}
 
