@@ -87,6 +87,10 @@ namespace HexEditor
 		ViewRegion activeView = ViewRegion.Hex;
 
 		readonly ScrollBar vScrollBar;
+		readonly ScrollBar hScrollBar;
+		// The part right of the offset column that the header, hex and text areas may paint in: when the window is
+		// narrower than a line, they scroll horizontally under the fixed offset column.
+		Rect contentClip;
 
 		Rect headerRect, sideRect, hexRect, textRect;
 
@@ -133,6 +137,18 @@ namespace HexEditor
 			};
 			vScrollBar.Scroll += VScrollBarScroll;
 			Children.Add(vScrollBar);
+
+			hScrollBar = new ScrollBar {
+				Orientation = Orientation.Horizontal,
+				HorizontalAlignment = HorizontalAlignment.Stretch,
+				VerticalAlignment = VerticalAlignment.Bottom,
+				Height = 18,
+				Margin = new Thickness(0, 0, 18, 0),
+				SmallChange = 20,
+				Visibility = Visibility.Collapsed,
+			};
+			hScrollBar.Scroll += (s, e) => { UpdateViews(); SetCaretPosition(caret.Offset); InvalidateVisual(); };
+			Children.Add(hScrollBar);
 
 			buffer = new BufferManager(this);
 			selection = new SelectionManager(ref buffer);
@@ -398,20 +414,35 @@ namespace HexEditor
 			double sideLeft = 0;
 			double hexLeft = sideWidth + 10;
 
-			double hexW, textW, textLeft;
-			if ((textwidth + hexwidth + 25) > width - sideWidth) {
-				hexW = width - sideWidth - textwidth - 30;
-				textW = textwidth;
-				textLeft = width - textwidth - 16;
+			// The hex area always holds a whole line and the text column starts after it. When the window is too
+			// narrow for both, they scroll horizontally. Shrinking the hex area instead, as before, hid the last
+			// bytes of every line, and its header labels ran into the text column.
+			double hexW = hexwidth;
+			double textW = textwidth;
+			double contentWidth = hexwidth + 20 + textwidth + 10;
+			double viewport = Math.Max(0, width - hexLeft);
+			double offset = 0;
+			if (contentWidth > viewport && viewport > 0) {
+				hScrollBar.Visibility = Visibility.Visible;
+				hScrollBar.Minimum = 0;
+				hScrollBar.Maximum = contentWidth - viewport;
+				hScrollBar.ViewportSize = viewport;
+				hScrollBar.LargeChange = viewport;
+				if (hScrollBar.Value > hScrollBar.Maximum) hScrollBar.Value = hScrollBar.Maximum;
+				offset = hScrollBar.Value;
+				height = Math.Max(0, height - hScrollBar.Height);
 			} else {
-				hexW = hexwidth;
-				textW = textwidth;
-				textLeft = hexwidth + hexLeft + 20;
+				hScrollBar.Value = 0;
+				hScrollBar.Visibility = Visibility.Collapsed;
 			}
+			contentClip = new Rect(hexLeft, 0, viewport, height);
+			hexLeft -= offset;
+			double textLeft = hexLeft + hexwidth + 20;
 
 			double viewHeight = Math.Max(0, height - fontheight - 18);
 
 			sideRect = new Rect(sideLeft, 0, Math.Max(0, sideWidth), height);
+			// hexLeft is scrolled; the header, hex and text rects move with it and are clipped to contentClip.
 			headerRect = new Rect(hexLeft, headerTop, Math.Max(0, hexW + 10), Math.Max(0, fontheight));
 			hexRect = new Rect(hexLeft, viewTop, Math.Max(0, hexW), viewHeight);
 			textRect = new Rect(textLeft, viewTop, Math.Max(0, textW), viewHeight);
@@ -485,7 +516,9 @@ namespace HexEditor
 			Point pos = e.GetPosition(this);
 			Focus();
 
-			if (hexRect.Contains(pos)) {
+			if (!contentClip.Contains(pos)) {
+				// The offset column, or the hex/text parts scrolled under it.
+			} else if (hexRect.Contains(pos)) {
 				activeView = ViewRegion.Hex;
 				charwidth = 3;
 				caret.Width = insertmode ? 1 : (int)(underscorewidth * 2);
@@ -576,13 +609,15 @@ namespace HexEditor
 
 			dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, ActualWidth, ActualHeight));
 
-			PaintHeader(dc);
 			PaintOffsetNumbers(dc);
-			PaintHex(dc);
-			PaintText(dc);
-			PaintPointer(dc);
-			PaintSelection(dc, true);
-			caret.Draw(dc);
+			using (ClipTo(dc, contentClip)) {
+				PaintHeader(dc);
+				PaintHex(dc);
+				PaintText(dc);
+				PaintPointer(dc);
+				PaintSelection(dc, true);
+				caret.Draw(dc);
+			}
 		}
 
 		void PaintHeader(DrawingContext dc)
