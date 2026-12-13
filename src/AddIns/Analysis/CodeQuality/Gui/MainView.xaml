@@ -8,8 +8,8 @@
 
 	<DockPanel>
 		<ToolBar DockPanel.Dock="Top">
-			<Button Click="AddAssemblyClick">{core:Localize CodeQuality.MainView.AddAssembly}</Button>
-			<Button Click="AddCurrentProjectAssemblyClick">{core:Localize CodeQuality.MainView.AddCurrentProjectAssembly}</Button>
+			<Button Click="AddAssemblyClick" Content="{core:Localize CodeQuality.MainView.AddAssembly}" />
+			<Button Click="AddCurrentProjectAssemblyClick" Content="{core:Localize CodeQuality.MainView.AddCurrentProjectAssembly}" />
 		</ToolBar>
 
 		<TabControl x:Name="mainTab">
