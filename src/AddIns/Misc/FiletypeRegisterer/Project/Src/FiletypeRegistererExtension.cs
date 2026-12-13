@@ -17,7 +17,11 @@ namespace ICSharpCode.FiletypeRegisterer
 	{
 		public override ExtensionConfiguration ExtensionConfiguration => new() {
 			Metadata = new ExtensionMetadata("ICSharpCode.FiletypeRegisterer", new Version(1, 0), "Georg Brandl", "Filetype Registerer",
-				"Registers files in the Windows Explorer for #Develop"),
+				"Registers files in the Windows Explorer for #Develop") {
+				// It writes Windows Explorer associations to the registry, so it is refused elsewhere (as CppBinding is);
+				// on macOS its options page only failed with a null reference.
+				InstallationTargetOperatingSystems = OperatingSystems.Windows,
+			},
 			RequiresInProcessHosting = true,
 		};
 	}
