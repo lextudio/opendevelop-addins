@@ -217,7 +217,7 @@ namespace OpenDevelop.HttpClient
                 }
                 catch (Exception ex)
                 {
-                    SD.MessageService.ShowMessage("WebSocket failed: " + ex.Message);
+                    ReportFailure("WebSocket failed: " + ex.Message);
                 }
                 finally
                 {
@@ -523,13 +523,20 @@ namespace OpenDevelop.HttpClient
             }
             catch (Exception ex)
             {
-                SD.MessageService.ShowMessage("Request failed: " + ex.Message);
+                ReportFailure("Request failed: " + ex.Message);
             }
             finally
             {
                 _cts?.Dispose();
                 _cts = null;
             }
+        }
+
+        // Show the failure in the IDE, not only in the log: an error dialog plus the status bar.
+        static void ReportFailure(string message)
+        {
+            SD.StatusBar.SetMessage(message, highlighted: true);
+            SD.MessageService.ShowError(message);
         }
 
         static bool IsBase64(string s)
