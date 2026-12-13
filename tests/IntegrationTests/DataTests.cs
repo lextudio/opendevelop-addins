@@ -26,4 +26,37 @@ public sealed class DataTests() : AddInTestBase("ICSharpCode.Data.Addin", "ICSha
         }
         Assert.True(panel.GetProperty("success").GetBoolean(), "The Database Explorer did not render: " + panel);
     }
+
+    [Fact]
+    public async Task SQLiteDriver_BrowsesTablesViewsAndForeignKeys()
+    {
+        // A database file made with Microsoft.Data.Sqlite from the test; the add-in's SQLite driver (found by the
+        // DatabaseDriver folder scan, with its bundled native SQLite) opens it read-only.
+        string file = Path.Combine(Path.GetTempPath(), "od-data-" + Guid.NewGuid().ToString("N") + ".db");
+        try {
+            using (var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=" + file + ";Pooling=False")) {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "CREATE TABLE Author (Id INTEGER PRIMARY KEY, Name VARCHAR(40) NOT NULL);" +
+                    "CREATE TABLE Book (Id INTEGER PRIMARY KEY, Title TEXT, AuthorId INTEGER REFERENCES Author(Id));" +
+                    "CREATE VIEW BookTitles AS SELECT Title FROM Book;";
+                command.ExecuteNonQuery();
+            }
+            var result = await Ide.InvokeAsync("od.data.browse", "SQLite", file);
+            Assert.True(result.GetProperty("success").GetBoolean(), result.ToString());
+            var main = result.GetProperty("databases").EnumerateArray().Single(d => d.GetProperty("name").GetString() == "main");
+            var tables = main.GetProperty("tables").EnumerateArray().ToDictionary(t => t.GetProperty("name").GetString()!);
+            Assert.Equal(new[] { "Author", "Book" }, tables.Keys.Order());
+            Assert.Equal(new[] { "Id", "Title", "AuthorId" }, tables["Book"].GetProperty("columns").EnumerateArray().Select(c => c.GetString()));
+            Assert.Equal(new[] { "Id" }, tables["Book"].GetProperty("keys").EnumerateArray().Select(c => c.GetString()));
+            Assert.Equal(new[] { "Author" }, tables["Book"].GetProperty("constraints").EnumerateArray().Select(c => c.GetString()));
+            Assert.Equal(new[] { "BookTitles" }, main.GetProperty("views").EnumerateArray().Select(v => v.GetString()));
+
+            var missing = await Ide.InvokeAsync("od.data.browse", "SQLite", file + ".missing");
+            Assert.False(missing.GetProperty("success").GetBoolean(), missing.ToString());
+            Assert.False(File.Exists(file + ".missing"), "Browsing must not create a database file.");
+        } finally {
+            File.Delete(file);
+        }
+    }
 }

@@ -31,7 +31,7 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | CodeQuality | Assembly dependency matrix | All | 🧪 Not released yet |
 | Chat | Runs coding-agent CLIs inside the IDE | All | 🧪 Not released yet |
 | RegExpTk | Regular expression toolkit | All | 🧪 Not released yet |
-| Data | Database explorer (SQL Server) | All | 🧪 Not released yet |
+| Data | Database explorer (SQL Server, SQLite) | All | 🧪 Not released yet |
 | HttpClient | Sends the HTTP requests of `.http` / `.rest` files ([README](src/AddIns/Misc/HttpClient/README.md)) | All | 🧪 Not released yet |
 
 - ✅ **Released**: attached to every GitHub release.

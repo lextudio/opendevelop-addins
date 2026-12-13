@@ -36,7 +36,7 @@ Chat|src/AddIns/Misc/Chat/Project/OpenDevelop.Chat.csproj|-|linux|
 # Regular Expressions Toolkit: an out-of-process OpenDevelop.Extensibility extension (Remote UI).
 RegExpTk|src/AddIns/Misc/RegExpTk/Project/RegExpTk.csproj|-|linux|
 # Data (Database Explorer): an in-process OpenDevelop.Extensibility extension carrying its object model, shared controls
-# and SQL Server driver.
+# and SQL Server and SQLite drivers.
 Data|src/AddIns/DisplayBindings/Data/ICSharpCode.Data.Addin/ICSharpCode.Data.Addin.csproj|-|linux|
 # HTTP Client: an in-process OpenDevelop.Extensibility extension (.http/.rest files and the commands that send them).
 HttpClient|src/AddIns/Misc/HttpClient/Project/OpenDevelop.HttpClient.csproj|-|linux|

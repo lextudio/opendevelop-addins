@@ -1,7 +1,7 @@
 <Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
   <!-- The Data add-in (Database Explorer): an in-process OpenDevelop.Extensibility extension built against the installed
        OpenDevelop. The Addin SDK generates ICSharpCode.Data.Addin.addin from the [Contribution] classes; the object
-       model, shared controls and SQL Server driver ship inside the package beside it. -->
+       model, shared controls and the SQL Server and SQLite drivers ship inside the package beside it. -->
   <PropertyGroup>
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <TargetFramework>net11.0-windows</TargetFramework>
@@ -14,7 +14,23 @@
     <ProjectReference Include="..\ICSharpCode.Data.Core.UI\ICSharpCode.Data.Core.UI.csproj" />
     <ProjectReference Include="..\ICSharpCode.Data.Core\ICSharpCode.Data.Core.csproj" />
     <!-- Not referenced in code: DatabaseDriver finds drivers by scanning its own folder for ICSharpCode.Data.*.dll, so
-         the SQL Server driver and its SqlClient closure only have to land beside the add-in. -->
+         the SQL Server and SQLite drivers and their closures only have to land beside the add-in. -->
     <ProjectReference Include="..\ICSharpCode.Data.SQLServer\ICSharpCode.Data.SQLServer.csproj" />
+    <ProjectReference Include="..\ICSharpCode.Data.SQLite\ICSharpCode.Data.SQLite.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The od.data.* actions the integration tests drive (DataDevFlowActions.cs). The host provides the assembly. -->
+    <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <!-- The distribution build prunes runtimes/ (the host's payload), which also holds the SQLite driver's native e_sqlite3.
+       Keep it for the shipped RIDs in native/<rid>/, where SQLiteDatabaseDriver's DllImport resolver looks. -->
+  <Target Name="KeepSQLiteNatives" AfterTargets="Build" BeforeTargets="OpenDevelopPruneHostPayload">
+    <ItemGroup>
+      <_SQLiteNative Include="$(OutputPath)runtimes/%(_SQLiteRid.Identity)/native/*e_sqlite3.*" Rid="%(_SQLiteRid.Identity)" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_SQLiteNative)" DestinationFolder="$(OutputPath)native/%(_SQLiteNative.Rid)" SkipUnchangedFiles="true" />
+  </Target>
+  <ItemGroup>
+    <_SQLiteRid Include="win-x64;win-arm64;osx-arm64;linux-x64;linux-arm64" />
   </ItemGroup>
 </Project>

@@ -13,6 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="3.2.1" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
   </ItemGroup>
   <!-- Fixture apps the Profiler journeys start and profile, or whose built output they run, (ProfilerTests locates their built output under
        tests/fixtures/<name>/bin). They are standalone projects outside any solution, so they are restored in their own
