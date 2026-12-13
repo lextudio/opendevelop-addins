@@ -65,9 +65,12 @@ public sealed class WinUIXamlDesignerStartupCommand : Command
 		RunAtStartup = true,
 	};
 
-	public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
-		=> SD.MainThread.InvokeAsync(() => {
+	public override async Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+	{
+		await SD.MainThread.InvokeAsync(() => {
 			new RegisterDevFlowActionsCommand().Run();
-			new RegisterXamlLanguageServersCommand().Run();
+			RegisterXamlLanguageServersCommand.RegisterToolbox();
 		});
+		await RegisterXamlLanguageServersCommand.RegisterServersAsync(Extensibility, cancellationToken);
+	}
 }
