@@ -38,7 +38,7 @@ public sealed class ChatTests() : AddInTestBase("OpenDevelop.Chat", "OpenDevelop
     /// The editor's ghost text comes from the agent picked in the Chat window: pick it there, open a C# file and ask
     /// with Alt+\ (od.inline-completion.request). Runs the real agent CLI with the user's login, so it is opt-in:
     /// OD_CHAT_COMPLETION_AGENT=0 (OpenCode), 1 (Codex) or 2 (Claude Code), the index in the Chat window's agent list.
-    /// The completion model is typed into the Chat window: OD_CHAT_COMPLETION_MODEL, else the cheapest one of that agent.
+    /// The model is picked from the Chat window's model list: OD_CHAT_COMPLETION_MODEL, else a cheap one of that agent.
     /// </summary>
     [Fact]
     public async Task InlineCompletion_ComesFromTheAgentPickedInChat()
@@ -61,11 +61,27 @@ public sealed class ChatTests() : AddInTestBase("OpenDevelop.Chat", "OpenDevelop
         string model = Environment.GetEnvironmentVariable("OD_CHAT_COMPLETION_MODEL") is { Length: > 0 } chosen
             ? chosen
             : int.Parse(agent) switch { 0 => "opencode/deepseek-v4.1-flash-free", 1 => "gpt-6-luna", _ => "haiku" };
-        var typed = await Ide.InvokeAsync("od.extension-tool-window.set-text", window, "CompletionModelText", model);
-        Assert.True(typed.GetProperty("success").GetBoolean(), "Could not type the completion model: " + typed);
-        // The window saves the pick and the model as settings (Chat.Provider, Chat.CompletionModel.<agent>), which the
-        // completion source reads on each request.
+        // The model list is what the agent's CLI reports; pick the model from it as a user would.
+        int index = -1;
+        JsonElement models = default;
+        for (int i = 0; i < 300 && index < 0; i++) {
+            models = await Ide.InvokeAsync("od.extension-tool-window.read", window, "ModelList");
+            index = Array.IndexOf((models.GetProperty("text").GetString() ?? "").Split('|'), model);
+            if (index < 0)
+                await Task.Delay(100, cancel);
+        }
+        Assert.True(index >= 0, $"{model} is not in the agent's model list: {models}");
+        var picked = await Ide.InvokeAsync("od.extension-tool-window.select", window, "ModelList", index);
+        Assert.True(picked.GetProperty("success").GetBoolean(), "Could not pick the model: " + picked);
+        // The window saves the agent and its model as settings (Chat.Provider, Chat.Model.<agent>).
         await Task.Delay(1000, cancel);
+
+        // Tools > Options > Text Editor > AI Completion follows the chat by default, and says with which model.
+        const string page = "OpenDevelop.Chat.ChatCompletionOptionsPage";
+        var follows = await Ide.InvokeAsync("od.options.extension-options-page", page, "UseChatModelBox", "");
+        Assert.Equal("True", follows.GetProperty("value").GetString());
+        var summary = await Ide.InvokeAsync("od.options.extension-options-page", page, "ChatModelText", "");
+        Assert.Contains(model, summary.GetProperty("value").GetString() ?? "");
 
         string file = Path.Combine(Ide.ConfigDirectory, "Numbers.cs");
         const string text = "static class Numbers\n{\n\tstatic int Add(int a, int b)\n\t{\n\t\t\n\t}\n}\n";
