@@ -261,9 +261,9 @@ public class ConfiguredPathTests
 	[Fact]
 	public void TheOptionsPageSaysWhatItFinds()
 	{
-		Assert.Equal("Found automatically: /x/func", ToolPathHint.Describe("", "/x/func"));
-		Assert.Equal("Not found automatically.", ToolPathHint.Describe("  ", null));
-		Assert.StartsWith("This file does not exist", ToolPathHint.Describe("/no/such", "/x/func"));
+		Assert.Equal("Found automatically: /x/func", ICSharpCode.CloudTools.ToolPathHint.Describe("", "/x/func"));
+		Assert.Equal("Not found automatically.", ICSharpCode.CloudTools.ToolPathHint.Describe("  ", null));
+		Assert.StartsWith("This file does not exist", ICSharpCode.CloudTools.ToolPathHint.Describe("/no/such", "/x/func"));
 	}
 }
 

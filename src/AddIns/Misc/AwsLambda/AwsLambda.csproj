@@ -13,6 +13,8 @@
     <NoWarn>$(NoWarn);ODEXT003</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Source shared with the other cloud add-ins; see CloudShared/CliSupport.cs. -->
+    <Compile Include="..\CloudShared\*.cs" Link="CloudShared\%(Filename)%(Extension)" />
     <Compile Remove="Tests\**" />
     <EmbeddedResource Remove="Tests\**" />
     <None Remove="Tests\**" />

@@ -1,3 +1,4 @@
+using ICSharpCode.CloudTools;
 using ICSharpCode.GoogleCloud;
 using Xunit;
 
@@ -424,7 +425,7 @@ public class RealGcloudTests
 	{
 		var path = Environment.GetEnvironmentVariable(GcloudLocator.OverrideVariable);
 		Assert.SkipWhen(string.IsNullOrEmpty(path) || !File.Exists(path), GcloudLocator.OverrideVariable + " does not name a gcloud.");
-		var service = new GcloudService(new ProcessCommandRunner(), GcloudLocator.Locate, GcloudLocator.DetectAdc);
+		var service = new GcloudService(new ProcessCommandRunner(GcloudCommands.IsSafeValue), GcloudLocator.Locate, GcloudLocator.DetectAdc);
 		await service.RefreshAsync(TestContext.Current.CancellationToken);
 		Assert.True(service.Status.Available, service.Status.Detail);
 		Assert.Matches(@"^\d+\.\d+\.\d+$", service.Status.Version);

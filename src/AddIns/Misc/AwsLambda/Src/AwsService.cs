@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using ICSharpCode.CloudTools;
 
 namespace ICSharpCode.AwsLambda
 {
@@ -13,7 +14,7 @@ namespace ICSharpCode.AwsLambda
 	/// </summary>
 	public sealed class AwsService
 	{
-		public static AwsService Default { get; } = new AwsService(new ProcessCommandRunner(), AwsLocator.Locate);
+		public static AwsService Default { get; } = new AwsService(new ProcessCommandRunner(AwsCommands.IsSafeValue), AwsLocator.Locate);
 
 		readonly ICommandRunner runner;
 		readonly Func<string?> locate;
@@ -52,7 +53,7 @@ namespace ICSharpCode.AwsLambda
 					Functions = Status is { Available: true, Account: not null, Region: not null }
 						? AwsJson.ParseFunctions(await RunAsync(AwsCommands.ListFunctions(Status.Region), ct).ConfigureAwait(false))
 						: Array.Empty<LambdaFunction>();
-				} catch (AwsException ex) {
+				} catch (CliException ex) {
 					LastError = ex.Message;
 					Functions = Array.Empty<LambdaFunction>();
 				} catch (Exception ex) when (ex is not OperationCanceledException && !ct.IsCancellationRequested) {

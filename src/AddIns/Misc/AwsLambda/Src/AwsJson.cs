@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using ICSharpCode.CloudTools;
 
 namespace ICSharpCode.AwsLambda
 {
@@ -38,29 +39,8 @@ namespace ICSharpCode.AwsLambda
 			return list.OrderBy(f => f.Name, StringComparer.Ordinal).ToList();
 		}
 
-		static JsonElement? Parse(string json)
-		{
-			if (string.IsNullOrWhiteSpace(json))
-				return null;
-			try {
-				return JsonDocument.Parse(json).RootElement.Clone();
-			} catch (JsonException) {
-				throw new AwsException("aws printed output that is not JSON: " + Truncate(json));
-			}
-		}
-
-		static JsonElement? Get(JsonElement? element, string name)
-		{
-			if (element is not { ValueKind: JsonValueKind.Object } e)
-				return null;
-			foreach (var property in e.EnumerateObject())
-				if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
-					return property.Value;
-			return null;
-		}
-
-		static string? String(JsonElement? element) => element is { ValueKind: JsonValueKind.String } e ? e.GetString() : null;
-
-		static string Truncate(string text) => text.Length <= 200 ? text.Trim() : text[..200].Trim() + "...";
+		static JsonElement? Parse(string json) => JsonRead.Parse(json, text => new AwsException("aws printed output that is not JSON: " + text));
+		static JsonElement? Get(JsonElement? element, string name) => JsonRead.Get(element, name);
+		static string? String(JsonElement? element) => JsonRead.String(element);
 	}
 }

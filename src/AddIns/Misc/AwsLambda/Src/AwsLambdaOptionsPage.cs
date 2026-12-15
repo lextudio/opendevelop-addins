@@ -71,6 +71,6 @@ namespace ICSharpCode.AwsLambda
 			set { if (SetProperty(ref path, value ?? "")) RaiseNotifyPropertyChangedEvent(nameof(Detected)); }
 		}
 
-		public string Detected => ToolPathHint.Describe(Path, AwsLocator.Locate());
+		public string Detected => ICSharpCode.CloudTools.ToolPathHint.Describe(Path, AwsLocator.Locate());
 	}
 }

@@ -57,24 +57,7 @@ namespace ICSharpCode.AzureFunctions
 
 		public static string? Locate(string name, string overrideVariable, bool isWindows, Func<string, string?> env, Func<string, bool> exists,
 			Func<Func<string, string?>, IEnumerable<string>>? known = null)
-		{
-			var overridePath = env(overrideVariable);
-			if (!string.IsNullOrWhiteSpace(overridePath))
-				return exists(overridePath) ? overridePath : null;
-			var separator = isWindows ? ';' : ':';
-			var names = isWindows ? new[] { name + ".exe", name + ".cmd" } : new[] { name };
-			foreach (var dir in (env("PATH") ?? "").Split(separator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-				foreach (var n in names) {
-					var candidate = Path.Combine(dir, n);
-					if (exists(candidate))
-						return candidate;
-				}
-			if (known != null)
-				foreach (var candidate in known(env))
-					if (exists(candidate))
-						return candidate;
-			return null;
-		}
+			=> ICSharpCode.CloudTools.ToolSearch.Locate(name, overrideVariable, isWindows, env, exists, known);
 	}
 
 	/// <summary>
@@ -345,31 +328,13 @@ namespace ICSharpCode.AzureFunctions
 		}
 	}
 
-	/// <summary>What the options page says about a chosen path and about what the automatic search finds.</summary>
-	public static class ToolPathHint
-	{
-		public static string Describe(string chosen, string? found)
-		{
-			if (!string.IsNullOrWhiteSpace(chosen))
-				return File.Exists(chosen.Trim()) ? "This file will be used." : "This file does not exist; the window will report the tool as not found.";
-			return found != null ? "Found automatically: " + found : "Not found automatically.";
-		}
-	}
-
 	/// <summary>The add-in's page in the OpenDevelop manual, opened in the user's browser.</summary>
 	public static class HelpLink
 	{
 		public const string Url = "https://opendevelop.net/manual/azure-functions";
 
 		/// <summary>Starts the default browser on <see cref="Url"/>. The address is a constant; nothing the user typed reaches the shell.</summary>
-		public static void Open()
-		{
-			try {
-				System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Url) { UseShellExecute = true })?.Dispose();
-			} catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException) {
-				throw new InvalidOperationException("Could not open the browser. The documentation is at " + Url, ex);
-			}
-		}
+		public static void Open() => ICSharpCode.CloudTools.BrowserLink.Open(Url);
 	}
 
 	/// <summary>The checks of the New Project and New Function forms, as text for the window's message line; null means the input is fine.</summary>

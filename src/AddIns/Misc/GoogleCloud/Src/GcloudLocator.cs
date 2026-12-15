@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using ICSharpCode.CloudTools;
 
 namespace ICSharpCode.GoogleCloud
 {
@@ -67,30 +68,11 @@ namespace ICSharpCode.GoogleCloud
 		}
 	}
 
-	/// <summary>What the options page says about a chosen path and about what the automatic search finds.</summary>
-	public static class ToolPathHint
-	{
-		public static string Describe(string chosen, string? found)
-		{
-			if (!string.IsNullOrWhiteSpace(chosen))
-				return File.Exists(chosen.Trim()) ? "This file will be used." : "This file does not exist; the window will report the tool as not found.";
-			return found != null ? "Found automatically: " + found : "Not found automatically.";
-		}
-	}
-
 	/// <summary>The add-in's page in the OpenDevelop manual, opened in the user's browser.</summary>
 	public static class HelpLink
 	{
 		public const string Url = "https://opendevelop.net/manual/google-cloud";
 
-		/// <summary>Starts the default browser on <see cref="Url"/>. The address is a constant; nothing the user typed reaches the shell.</summary>
-		public static void Open()
-		{
-			try {
-				System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Url) { UseShellExecute = true })?.Dispose();
-			} catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException) {
-				throw new InvalidOperationException("Could not open the browser. The documentation is at " + Url, ex);
-			}
-		}
+		public static void Open() => BrowserLink.Open(Url);
 	}
 }

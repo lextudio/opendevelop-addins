@@ -97,7 +97,7 @@ namespace ICSharpCode.AzureFunctions
 			set { if (SetProperty(ref azuritePath, value ?? "")) RaiseNotifyPropertyChangedEvent(nameof(AzuriteDetected)); }
 		}
 
-		public string FuncDetected => ToolPathHint.Describe(FuncPath, ToolLocator.Func());
-		public string AzuriteDetected => ToolPathHint.Describe(AzuritePath, ToolLocator.Azurite());
+		public string FuncDetected => ICSharpCode.CloudTools.ToolPathHint.Describe(FuncPath, ToolLocator.Func());
+		public string AzuriteDetected => ICSharpCode.CloudTools.ToolPathHint.Describe(AzuritePath, ToolLocator.Azurite());
 	}
 }

@@ -71,6 +71,6 @@ namespace ICSharpCode.GoogleCloud
 			set { if (SetProperty(ref path, value ?? "")) RaiseNotifyPropertyChangedEvent(nameof(Detected)); }
 		}
 
-		public string Detected => ToolPathHint.Describe(Path, GcloudLocator.Locate());
+		public string Detected => ICSharpCode.CloudTools.ToolPathHint.Describe(Path, GcloudLocator.Locate());
 	}
 }

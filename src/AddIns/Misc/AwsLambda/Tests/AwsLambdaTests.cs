@@ -1,4 +1,5 @@
 using ICSharpCode.AwsLambda;
+using ICSharpCode.CloudTools;
 using Xunit;
 
 namespace AwsLambda.Tests;

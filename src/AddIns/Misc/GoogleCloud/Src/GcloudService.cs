@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using ICSharpCode.CloudTools;
 
 namespace ICSharpCode.GoogleCloud
 {
@@ -13,7 +14,7 @@ namespace ICSharpCode.GoogleCloud
 	/// </summary>
 	public sealed class GcloudService
 	{
-		public static GcloudService Default { get; } = new GcloudService(new ProcessCommandRunner(), GcloudLocator.Locate, GcloudLocator.DetectAdc);
+		public static GcloudService Default { get; } = new GcloudService(new ProcessCommandRunner(GcloudCommands.IsSafeValue), GcloudLocator.Locate, GcloudLocator.DetectAdc);
 
 		readonly ICommandRunner runner;
 		readonly Func<string?> locate;
@@ -59,7 +60,7 @@ namespace ICSharpCode.GoogleCloud
 					Services = Status is { Available: true, Account: not null, Project: not null }
 						? GcloudJson.ParseServices(await RunAsync(GcloudCommands.ListServices(Status.Project), ct).ConfigureAwait(false))
 						: Array.Empty<CloudRunService>();
-				} catch (GcloudException ex) {
+				} catch (CliException ex) {
 					LastError = ex.Message;
 					Services = Array.Empty<CloudRunService>();
 				} catch (Exception ex) when (ex is not OperationCanceledException && !ct.IsCancellationRequested) {
