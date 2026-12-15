@@ -170,7 +170,7 @@ namespace ICSharpCode.AzureFunctions
 				ShowMessage($"The folder {folder} is not empty.", true);
 				return;
 			}
-			ShowMessage($"Creating {name}...", false);
+			ShowMessage($"Creating {name}; func needs about a minute...", false);
 			await Service.CreateProjectAsync(folder, framework, template, "Function1").ConfigureAwait(false);
 			ShowMessage($"Created {folder}. Open its .csproj with File > Open > Solution, then use Run.", false);
 			await shell.ExecuteCommandAsync(IdeCommand.OpenSolution, CancellationToken.None).ConfigureAwait(false);

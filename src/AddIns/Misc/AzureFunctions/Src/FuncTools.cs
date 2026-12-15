@@ -188,7 +188,7 @@ namespace ICSharpCode.AzureFunctions
 		}
 
 		public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);
-		/// <summary>Creating a project restores nothing, but a first run of func can be slow.</summary>
+		/// <summary>A real <c>func init</c> or <c>func new</c> takes about 30 seconds on an arm64 Mac (Core Tools 4.17.0), so the limit is generous.</summary>
 		public TimeSpan CreateTimeout { get; set; } = TimeSpan.FromSeconds(180);
 		public FuncStatus Status { get; private set; } = FuncStatus.NotLoaded;
 		public string? LastError { get; private set; }

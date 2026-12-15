@@ -192,3 +192,31 @@ public class FuncServiceTests
 		Assert.Contains("did not finish", ex.Message);
 	}
 }
+
+/// <summary>
+/// Runs the add-in's own code against a real Core Tools, when OD_FUNC names one. It needs no Azure account and starts no host.
+/// </summary>
+public class RealFuncTests
+{
+	[Fact]
+	public async Task CreatesAProjectWithARealFunc()
+	{
+		var path = Environment.GetEnvironmentVariable(ToolLocator.FuncOverride);
+		Assert.SkipWhen(string.IsNullOrEmpty(path) || !File.Exists(path), ToolLocator.FuncOverride + " does not name func.");
+		var folder = Path.Combine(Path.GetTempPath(), "azf-real-" + Guid.NewGuid().ToString("N"));
+		try {
+			var service = new FuncService(new ProcessCommandRunner(), ToolLocator.Func, () => null);
+			await service.RefreshAsync(TestContext.Current.CancellationToken);
+			Assert.True(service.Status.FuncAvailable, service.Status.Detail);
+			Assert.Matches(@"^\d+\.\d+\.\d+", service.Status.FuncVersion);
+			await service.CreateProjectAsync(folder, "net10.0", "Http Trigger", "Function1", TestContext.Current.CancellationToken);
+			Assert.True(File.Exists(Path.Combine(folder, "host.json")));
+			Assert.True(File.Exists(Path.Combine(folder, "Function1.cs")));
+			Assert.Single(Directory.GetFiles(folder, "*.csproj"));
+			await service.AddFunctionAsync(folder, "Timer Trigger", "Tick", TestContext.Current.CancellationToken);
+			Assert.True(File.Exists(Path.Combine(folder, "Tick.cs")));
+		} finally {
+			if (Directory.Exists(folder)) Directory.Delete(folder, true);
+		}
+	}
+}

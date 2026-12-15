@@ -107,6 +107,12 @@ functions do not need storage for the trigger itself. **[inference]**
 - A real-`func` test, skipped unless `OD_FUNC` names one: `func init` + `func new` + `dotnet build` + `func start` + an HTTP
   call, in a temp directory, killing the host afterwards. Needs the .NET SDK and Core Tools only (no Azure account).
 - A real-Azurite test, skipped unless Azurite is installed: start, probe the three ports, stop.
+- Verified by hand on 2026-12-15 (macOS arm64, Core Tools 4.17.0 from the GitHub release zip, Azurite from npm, no Azure account):
+  `func init --worker-runtime dotnet-isolated --target-framework net10.0` and `func new --template "Http Trigger" --name Function1`
+  work; the generated `local.settings.json` already has `AzureWebJobsStorage=UseDevelopmentStorage=true`; `func start` with Azurite
+  running serves `GET /api/Function1` ("Welcome to Azure Functions!"). `RealFuncTests` covers init and new (skipped without `OD_FUNC`).
+  Each real `func init` / `func new` takes about 30-35 s of CPU (arm64 Mac), with output captured and stdin closed; the window says
+  so. All four offered templates (Http, Timer, Queue, Blob) were created this way.
 - A timer or queue function against real Azurite is the first test that proves the storage setup **[unverified until run]**.
 
 ## 7. Risks
