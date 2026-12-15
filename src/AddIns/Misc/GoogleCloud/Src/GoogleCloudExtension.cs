@@ -64,6 +64,7 @@ namespace ICSharpCode.GoogleCloud
 				await shell.ShowPromptAsync("Select a project in the Solution Explorer first.", PromptOptions.InformationConfirm, cancellationToken);
 				return;
 			}
+			await GoogleCloudOptionsPage.ApplyAsync(Extensibility, service, cancellationToken);
 			await service.RefreshAsync(cancellationToken);
 			var status = service.Status;
 			var problem = GoogleCloudData.DescribeDeployProblem(status);
@@ -121,8 +122,18 @@ namespace ICSharpCode.GoogleCloud
 		{
 			data?.Dispose();
 			data = new GoogleCloudData(Extensibility, GcloudService.Default);
-			_ = data.Service.RefreshAsync();
+			_ = RefreshAsync(data);
 			return Task.FromResult(new RemoteUserControl(data, GoogleCloudXaml.Load("GoogleCloudView.xaml")));
+		}
+
+		async Task RefreshAsync(GoogleCloudData d)
+		{
+			try {
+				await GoogleCloudOptionsPage.ApplyAsync(Extensibility, d.Service, CancellationToken.None).ConfigureAwait(false);
+			} catch (Exception) {
+				// Settings unreadable: refresh with the automatic search instead of showing nothing.
+			}
+			await d.Service.RefreshAsync().ConfigureAwait(false);
 		}
 
 		public override void Dispose()
@@ -159,7 +170,10 @@ namespace ICSharpCode.GoogleCloud
 		{
 			this.extensibility = extensibility;
 			Service = service;
-			Refresh = Command(() => Service.RefreshAsync(), () => true);
+			Refresh = Command(async () => {
+				await GoogleCloudOptionsPage.ApplyAsync(extensibility, Service, CancellationToken.None).ConfigureAwait(false);
+				await Service.RefreshAsync().ConfigureAwait(false);
+			}, () => true);
 			SignIn = Command(() => OpenTerminalAsync(GcloudCommands.SignIn(), "gcloud auth login"), () => Service.Status.Available);
 			SignInApplicationDefault = Command(() => OpenTerminalAsync(GcloudCommands.SignInApplicationDefault(), "gcloud ADC login"), () => Service.Status.Available);
 			Logs = Command(ShowLogsAsync, () => selected != null && Service.Status.Project != null);

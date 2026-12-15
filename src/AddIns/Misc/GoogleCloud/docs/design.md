@@ -305,3 +305,11 @@ Differences from the plan above:
   `GcloudLocator` come from the research above or from memory and are marked as such in the code.
 - Security properties tested: no command uses `print-access-token`, `print-identity-token` or impersonation; user-supplied
   operands cannot start with `-` or contain shell metacharacters (they go through `cmd.exe` on Windows).
+
+## Where the tools are (Tools > Options > Tools > Google Cloud)
+
+An environment variable is not a user interface, so the tool locations are options: a path field with Browse and a line saying what
+the automatic search finds. Precedence: the path chosen in Options (used alone: a path that does not exist is reported, never silently
+replaced by another install), then `OD_GCLOUD`, then PATH, then the usual install locations. The page writes its settings when the dialog is
+accepted; the window reads them on every refresh. Covered by unit tests (service with a chosen path) and an integration journey that
+saves a path through the real options page and sees the window use it over `OD_GCLOUD`.

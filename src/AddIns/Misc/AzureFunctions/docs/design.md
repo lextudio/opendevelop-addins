@@ -177,3 +177,11 @@ Linux, where Container Manager has no runtime. Reuse Container Manager for the o
 Open: how one extension asks another to open a tool window or run a command. The extensibility API read so far (the Google Cloud
 and Container Manager sources) has no cross-extension call **[unverified]**; the fallback is the plain command text shown to the
 user, or compiling the shared runtime classes into both add-ins by source link, as the WinUI add-in already does for host code.
+
+## Where the tools are (Tools > Options > Tools > Azure Functions)
+
+An environment variable is not a user interface, so the tool locations are options: a path field with Browse and a line saying what
+the automatic search finds. Precedence: the path chosen in Options (used alone: a path that does not exist is reported, never silently
+replaced by another install), then `OD_FUNC`, then PATH, then the usual install locations. The page writes its settings when the dialog is
+accepted; the window reads them on every refresh. Covered by unit tests (service with a chosen path) and an integration journey that
+saves a path through the real options page and sees the window use it over `OD_FUNC`.

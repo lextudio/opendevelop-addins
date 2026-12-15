@@ -187,6 +187,17 @@ namespace ICSharpCode.AzureFunctions
 			this.locateAzurite = locateAzurite;
 		}
 
+		/// <summary>The paths the user chose in Tools &gt; Options &gt; Azure Functions; empty means "find it". A chosen path is used alone: one that does not exist is reported, not replaced.</summary>
+		public string? ConfiguredFuncPath { get; set; }
+		public string? ConfiguredAzuritePath { get; set; }
+
+		string? LocateFunc() => string.IsNullOrWhiteSpace(ConfiguredFuncPath) ? locateFunc() : File.Exists(ConfiguredFuncPath) ? ConfiguredFuncPath : null;
+		string? LocateAzurite() => string.IsNullOrWhiteSpace(ConfiguredAzuritePath) ? locateAzurite() : File.Exists(ConfiguredAzuritePath) ? ConfiguredAzuritePath : null;
+
+		string FuncNotFoundMessage() => string.IsNullOrWhiteSpace(ConfiguredFuncPath)
+			? NotFoundMessage
+			: $"The func chosen in Tools > Options > Azure Functions does not exist: {ConfiguredFuncPath}";
+
 		public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);
 		/// <summary>A real <c>func init</c> or <c>func new</c> takes about 30 seconds on an arm64 Mac (Core Tools 4.17.0), so the limit is generous.</summary>
 		public TimeSpan CreateTimeout { get; set; } = TimeSpan.FromSeconds(180);
@@ -218,7 +229,7 @@ namespace ICSharpCode.AzureFunctions
 		{
 			var init = FuncCommands.Init(folder, targetFramework);
 			var first = FuncCommands.New(template, functionName);
-			var path = Status.FuncPath ?? locateFunc() ?? throw new FuncException(NotFoundMessage);
+			var path = Status.FuncPath ?? LocateFunc() ?? throw new FuncException(FuncNotFoundMessage());
 			await gate.WaitAsync(ct).ConfigureAwait(false);
 			try {
 				Directory.CreateDirectory(folder);
@@ -234,7 +245,7 @@ namespace ICSharpCode.AzureFunctions
 		public async Task AddFunctionAsync(string folder, string template, string functionName, CancellationToken ct = default)
 		{
 			var arguments = FuncCommands.New(template, functionName);
-			var path = Status.FuncPath ?? locateFunc() ?? throw new FuncException(NotFoundMessage);
+			var path = Status.FuncPath ?? LocateFunc() ?? throw new FuncException(FuncNotFoundMessage());
 			await gate.WaitAsync(ct).ConfigureAwait(false);
 			try {
 				await RunAsync(path, arguments, folder, CreateTimeout, ct).ConfigureAwait(false);
@@ -245,20 +256,20 @@ namespace ICSharpCode.AzureFunctions
 
 		internal const string NotFoundMessage =
 			"The func command was not found. Install Azure Functions Core Tools (https://learn.microsoft.com/azure/azure-functions/functions-run-local), "
-			+ "or set " + ToolLocator.FuncOverride + " to its full path.";
+			+ "or choose its location in Tools > Options > Azure Functions (or set " + ToolLocator.FuncOverride + ").";
 
 		async Task<FuncStatus> ReadStatusAsync(CancellationToken ct)
 		{
-			var azurite = locateAzurite();
+			var azurite = LocateAzurite();
 			string? dotnetVersion = null;
 			try {
 				dotnetVersion = (await RunAsync("dotnet", FuncCommands.DotnetVersion(), null, Timeout, ct).ConfigureAwait(false)).Trim();
 			} catch (FuncException) {
 				// No .NET SDK on PATH: the window shows it as missing.
 			}
-			var path = locateFunc();
+			var path = LocateFunc();
 			if (path == null)
-				return new FuncStatus(null, null, dotnetVersion, azurite, NotFoundMessage);
+				return new FuncStatus(null, null, dotnetVersion, azurite, FuncNotFoundMessage());
 			var version = (await RunAsync(path, FuncCommands.Version(), null, Timeout, ct).ConfigureAwait(false)).Trim();
 			return new FuncStatus(path, version.Split('\n')[0].Trim(), dotnetVersion, azurite, "");
 		}
@@ -331,6 +342,17 @@ namespace ICSharpCode.AzureFunctions
 				throw;
 			}
 			return new CommandResult(process.ExitCode, await stdout.ConfigureAwait(false), await stderr.ConfigureAwait(false));
+		}
+	}
+
+	/// <summary>What the options page says about a chosen path and about what the automatic search finds.</summary>
+	public static class ToolPathHint
+	{
+		public static string Describe(string chosen, string? found)
+		{
+			if (!string.IsNullOrWhiteSpace(chosen))
+				return File.Exists(chosen.Trim()) ? "This file will be used." : "This file does not exist; the window will report the tool as not found.";
+			return found != null ? "Found automatically: " + found : "Not found automatically.";
 		}
 	}
 }

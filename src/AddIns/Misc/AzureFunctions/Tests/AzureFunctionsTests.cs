@@ -220,3 +220,49 @@ public class RealFuncTests
 		}
 	}
 }
+
+public class ConfiguredPathTests
+{
+	[Fact]
+	public async Task AChosenFuncReplacesTheSearch()
+	{
+		var chosen = Path.GetTempFileName();
+		try {
+			var runner = new FakeRunner { Respond = (_, _) => new CommandResult(0, "4.1.0\n", "") };
+			var service = new FuncService(runner, () => "/auto/func", () => "/auto/azurite") { ConfiguredFuncPath = chosen };
+			await service.RefreshAsync(TestContext.Current.CancellationToken);
+			Assert.Equal(chosen, service.Status.FuncPath);
+			Assert.Contains(runner.Calls, c => c.Exe == chosen);
+			Assert.DoesNotContain(runner.Calls, c => c.Exe == "/auto/func");
+		} finally { File.Delete(chosen); }
+	}
+
+	[Fact]
+	public async Task AChosenFuncThatIsMissingIsReportedNotReplaced()
+	{
+		var service = new FuncService(new FakeRunner(), () => "/auto/func", () => null) { ConfiguredFuncPath = "/no/such/func" };
+		await service.RefreshAsync(TestContext.Current.CancellationToken);
+		Assert.False(service.Status.FuncAvailable);
+		Assert.Contains("/no/such/func", service.Status.Detail);
+		Assert.Contains("Tools > Options", service.Status.Detail);
+	}
+
+	[Fact]
+	public async Task AChosenAzuriteIsUsed()
+	{
+		var chosen = Path.GetTempFileName();
+		try {
+			var service = new FuncService(new FakeRunner(), () => null, () => null) { ConfiguredAzuritePath = chosen };
+			await service.RefreshAsync(TestContext.Current.CancellationToken);
+			Assert.Equal(chosen, service.Status.AzuritePath);
+		} finally { File.Delete(chosen); }
+	}
+
+	[Fact]
+	public void TheOptionsPageSaysWhatItFinds()
+	{
+		Assert.Equal("Found automatically: /x/func", ToolPathHint.Describe("", "/x/func"));
+		Assert.Equal("Not found automatically.", ToolPathHint.Describe("  ", null));
+		Assert.StartsWith("This file does not exist", ToolPathHint.Describe("/no/such", "/x/func"));
+	}
+}

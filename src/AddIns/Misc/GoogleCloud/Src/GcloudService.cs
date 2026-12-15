@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,6 +26,19 @@ namespace ICSharpCode.GoogleCloud
 			this.locate = locate;
 			this.detectAdc = detectAdc;
 		}
+
+		/// <summary>
+		/// The gcloud path the user chose in Tools &gt; Options &gt; Google Cloud; empty means "find it". When set it is used alone: a path
+		/// that does not exist is reported, not silently replaced by another gcloud.
+		/// </summary>
+		public string? ConfiguredPath { get; set; }
+
+		string? Locate() => string.IsNullOrWhiteSpace(ConfiguredPath) ? locate() : File.Exists(ConfiguredPath) ? ConfiguredPath : null;
+
+		string NotFoundMessage() => string.IsNullOrWhiteSpace(ConfiguredPath)
+			? "The gcloud command was not found. Install the Google Cloud CLI (https://cloud.google.com/sdk/docs/install), "
+				+ $"or choose its location in Tools > Options > Google Cloud (or set {GcloudLocator.OverrideVariable})."
+			: $"The gcloud chosen in Tools > Options > Google Cloud does not exist: {ConfiguredPath}";
 
 		public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);
 		public GcloudStatus Status { get; private set; } = GcloudStatus.NotLoaded;
@@ -74,11 +88,10 @@ namespace ICSharpCode.GoogleCloud
 		async Task<GcloudStatus> ReadStatusAsync(CancellationToken ct)
 		{
 			var adc = detectAdc();
-			var path = locate();
+			var path = Locate();
 			if (path == null)
 				return new GcloudStatus(false, null, null, null, null, null, adc,
-					"The gcloud command was not found. Install the Google Cloud CLI (https://cloud.google.com/sdk/docs/install), "
-					+ $"or set {GcloudLocator.OverrideVariable} to its full path.");
+					NotFoundMessage());
 			var version = GcloudJson.ParseVersion(await RunAsync(GcloudCommands.Version(), ct, path).ConfigureAwait(false));
 			var config = GcloudJson.ParseConfig(await RunAsync(GcloudCommands.ConfigList(), ct, path).ConfigureAwait(false));
 			var account = config.Account;
@@ -90,7 +103,7 @@ namespace ICSharpCode.GoogleCloud
 		/// <summary>Runs gcloud with a time limit; a non-zero exit becomes a <see cref="GcloudException"/> with gcloud's own message.</summary>
 		async Task<string> RunAsync(IReadOnlyList<string> arguments, CancellationToken ct, string? path = null)
 		{
-			path ??= Status.ExecutablePath ?? locate() ?? throw new GcloudException("The gcloud command was not found.");
+			path ??= Status.ExecutablePath ?? Locate() ?? throw new GcloudException("The gcloud command was not found.");
 			using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
 			timeout.CancelAfter(Timeout);
 			CommandResult result;

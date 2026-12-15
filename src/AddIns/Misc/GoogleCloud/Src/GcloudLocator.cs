@@ -66,4 +66,15 @@ namespace ICSharpCode.GoogleCloud
 			return new AdcState(fileExists(file), !string.IsNullOrWhiteSpace(env("GOOGLE_APPLICATION_CREDENTIALS")), file);
 		}
 	}
+
+	/// <summary>What the options page says about a chosen path and about what the automatic search finds.</summary>
+	public static class ToolPathHint
+	{
+		public static string Describe(string chosen, string? found)
+		{
+			if (!string.IsNullOrWhiteSpace(chosen))
+				return File.Exists(chosen.Trim()) ? "This file will be used." : "This file does not exist; the window will report the tool as not found.";
+			return found != null ? "Found automatically: " + found : "Not found automatically.";
+		}
+	}
 }

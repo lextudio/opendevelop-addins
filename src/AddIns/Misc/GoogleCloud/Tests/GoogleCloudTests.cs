@@ -438,3 +438,38 @@ public class RealGcloudTests
 		}
 	}
 }
+
+public class GcloudConfiguredPathTests
+{
+	[Fact]
+	public async Task AChosenGcloudReplacesTheSearch()
+	{
+		var chosen = Path.GetTempFileName();
+		try {
+			var runner = new FakeRunner { Respond = _ => new CommandResult(1, "", "stop") };
+			var service = new GcloudService(runner, () => "/auto/gcloud", () => new AdcState(false, false, "/adc.json")) { ConfiguredPath = chosen };
+			await service.RefreshAsync(TestContext.Current.CancellationToken);
+			Assert.Equal("stop", service.LastError);
+			Assert.Single(runner.Calls);
+		} finally { File.Delete(chosen); }
+	}
+
+	[Fact]
+	public async Task AChosenGcloudThatIsMissingIsReportedNotReplaced()
+	{
+		var runner = new FakeRunner();
+		var service = new GcloudService(runner, () => "/auto/gcloud", () => new AdcState(false, false, "/adc.json")) { ConfiguredPath = "/no/such/gcloud" };
+		await service.RefreshAsync(TestContext.Current.CancellationToken);
+		Assert.False(service.Status.Available);
+		Assert.Contains("/no/such/gcloud", service.Status.Detail);
+		Assert.Empty(runner.Calls);
+	}
+
+	[Fact]
+	public void TheOptionsPageSaysWhatItFinds()
+	{
+		Assert.Equal("Found automatically: /x/gcloud", ToolPathHint.Describe("", "/x/gcloud"));
+		Assert.Equal("Not found automatically.", ToolPathHint.Describe("", null));
+		Assert.StartsWith("This file does not exist", ToolPathHint.Describe("/no/such", "/x/gcloud"));
+	}
+}

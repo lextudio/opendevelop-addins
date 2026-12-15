@@ -129,4 +129,24 @@ public sealed class GoogleCloudTests() : AddInTestBase("GoogleCloud", "GoogleClo
         var details = await Ide.InvokeAsync("od.extension-tool-window.read", window, "DetailsText");
         Assert.Equal("Select a service to see its details.", details.GetProperty("text").GetString());
     }
+
+    [Fact]
+    public async Task GoogleCloud_UsesTheGcloudChosenInOptions()
+    {
+        // OD_GCLOUD names a gcloud of version 999.0.0; the Options page chooses another, which must win over it.
+        var chosen = Path.Combine(fakeDirectory, "chosen-gcloud");
+        File.WriteAllText(chosen, "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'Google Cloud SDK 777.0.0'; exit 0; fi\nexec \"$(dirname \"$0\")/gcloud\" \"$@\"\n");
+        File.SetUnixFileMode(chosen, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        const string page = "ICSharpCode.GoogleCloud.GoogleCloudOptionsPage";
+
+        var saved = await Ide.InvokeAsync("od.options.extension-options-page", page, "PathBox", chosen);
+        Assert.True(saved.GetProperty("saved").GetBoolean(), saved.ToString());
+        // The page writes its settings without awaiting them; the window's Refresh then reads the new value.
+        await Task.Delay(1000, TestContext.Current.CancellationToken);
+        var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Tools", "ICSharpCode.GoogleCloud.ShowGoogleCloudCommand");
+        Assert.True(ran.GetProperty("ran").GetBoolean(), ran.ToString());
+        await ReadAsync("StatusText", t => t.Contains("gcloud "));
+        await Ide.InvokeAsync("od.extension-tool-window.click", Window, "RefreshButton");
+        Assert.Contains("gcloud 777.0.0", await ReadAsync("StatusText", t => t.Contains("gcloud 777.0.0")));
+    }
 }

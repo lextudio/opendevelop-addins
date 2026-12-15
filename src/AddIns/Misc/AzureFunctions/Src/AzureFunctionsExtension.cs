@@ -47,8 +47,18 @@ namespace ICSharpCode.AzureFunctions
 		{
 			data?.Dispose();
 			data = new AzureFunctionsData(Extensibility, FuncService.Default);
-			_ = data.Service.RefreshAsync();
+			_ = RefreshAsync(data);
 			return Task.FromResult(new RemoteUserControl(data, AzureFunctionsXaml.Load("AzureFunctionsView.xaml")));
+		}
+
+		async Task RefreshAsync(AzureFunctionsData d)
+		{
+			try {
+				await AzureFunctionsOptionsPage.ApplyAsync(Extensibility, d.Service, CancellationToken.None).ConfigureAwait(false);
+			} catch (Exception) {
+				// Settings unreadable: refresh with the automatic search instead of showing nothing.
+			}
+			await d.Service.RefreshAsync().ConfigureAwait(false);
 		}
 
 		public override void Dispose()
@@ -83,7 +93,10 @@ namespace ICSharpCode.AzureFunctions
 		{
 			this.extensibility = extensibility;
 			Service = service;
-			Refresh = Command(() => Service.RefreshAsync(), () => true);
+			Refresh = Command(async () => {
+				await AzureFunctionsOptionsPage.ApplyAsync(extensibility, Service, CancellationToken.None).ConfigureAwait(false);
+				await Service.RefreshAsync().ConfigureAwait(false);
+			}, () => true);
 			NewProject = Command(NewProjectAsync, () => Service.Status.FuncAvailable);
 			NewFunction = Command(NewFunctionAsync, () => Service.Status.FuncAvailable);
 			Run = Command(RunAsync, () => Service.Status.FuncAvailable);
