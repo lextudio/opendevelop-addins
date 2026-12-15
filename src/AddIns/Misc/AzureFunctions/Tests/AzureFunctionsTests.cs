@@ -278,3 +278,38 @@ public class HelpLinkTests
 		Assert.Contains(HelpLink.Url, service.Status.Detail);
 	}
 }
+
+public class FuncRequestsTests
+{
+	static string Root => Path.IsPathRooted("/x") ? "/work" : @"C:\work";
+
+	[Fact]
+	public void AGoodProjectRequestPasses() =>
+		Assert.Null(FuncRequests.ValidateNewProject(Root, "App", "net10.0", "Http Trigger", _ => false, _ => false));
+
+	[Theory]
+	[InlineData("", "App", "net10.0", "Http Trigger")]
+	[InlineData("relative", "App", "net10.0", "Http Trigger")]
+	[InlineData("/work", "1App", "net10.0", "Http Trigger")]
+	[InlineData("/work", "App name", "net10.0", "Http Trigger")]
+	[InlineData("/work", "App", "net6.0", "Http Trigger")]
+	[InlineData("/work", "App", "net10.0", "Evil Trigger")]
+	public void ABadProjectRequestIsExplained(string parent, string name, string tfm, string template) =>
+		Assert.NotNull(FuncRequests.ValidateNewProject(parent, name, tfm, template, _ => false, _ => false));
+
+	[Fact]
+	public void ANonEmptyTargetFolderIsRefused() =>
+		Assert.Contains("not empty", FuncRequests.ValidateNewProject(Root, "App", "net10.0", "Http Trigger", _ => true, _ => true));
+
+	[Fact]
+	public void AnEmptyExistingFolderIsFine() =>
+		Assert.Null(FuncRequests.ValidateNewProject(Root, "App", "net10.0", "Http Trigger", _ => true, _ => false));
+
+	[Fact]
+	public void FunctionRequestsAreChecked()
+	{
+		Assert.Null(FuncRequests.ValidateNewFunction(" Timer Trigger ", " Tick "));
+		Assert.NotNull(FuncRequests.ValidateNewFunction("Timer Trigger", "bad name"));
+		Assert.NotNull(FuncRequests.ValidateNewFunction("Nope", "Tick"));
+	}
+}

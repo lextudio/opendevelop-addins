@@ -371,4 +371,36 @@ namespace ICSharpCode.AzureFunctions
 			}
 		}
 	}
+
+	/// <summary>The checks of the New Project and New Function forms, as text for the window's message line; null means the input is fine.</summary>
+	public static class FuncRequests
+	{
+		static readonly Regex ProjectNamePattern = new("^[A-Za-z][A-Za-z0-9_.-]{0,63}$", RegexOptions.CultureInvariant);
+
+		public static string? ValidateNewProject(string parent, string name, string framework, string template, Func<string, bool> directoryExists, Func<string, bool> directoryHasEntries)
+		{
+			parent = parent.Trim(); name = name.Trim(); framework = framework.Trim(); template = template.Trim();
+			if (parent.Length == 0 || !Path.IsPathFullyQualified(parent))
+				return "Choose a folder, as a full path, to create the project in.";
+			if (!ProjectNamePattern.IsMatch(name))
+				return "A project name starts with a letter and has letters, digits, '_', '.' and '-'.";
+			if (!FuncCommands.TargetFrameworks.Contains(framework))
+				return "The target framework is one of: " + string.Join(", ", FuncCommands.TargetFrameworks) + ".";
+			if (!FuncCommands.Templates.Contains(template))
+				return "The trigger template is one of: " + string.Join(", ", FuncCommands.Templates) + ".";
+			var folder = Path.Combine(parent, name);
+			if (directoryExists(folder) && directoryHasEntries(folder))
+				return $"The folder {folder} is not empty.";
+			return null;
+		}
+
+		public static string? ValidateNewFunction(string template, string functionName)
+		{
+			if (!FuncCommands.Templates.Contains(template.Trim()))
+				return "The trigger template is one of: " + string.Join(", ", FuncCommands.Templates) + ".";
+			if (!FuncCommands.IsValidFunctionName(functionName.Trim()))
+				return "A function name starts with a letter and has only letters, digits and underscores.";
+			return null;
+		}
+	}
 }

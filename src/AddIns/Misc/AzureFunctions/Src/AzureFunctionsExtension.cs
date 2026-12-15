@@ -162,37 +162,21 @@ namespace ICSharpCode.AzureFunctions
 			}
 		}
 
-		async Task<string?> AskAsync(string prompt, string defaultText, string regex, string hint)
-			=> await extensibility.Shell().ShowPromptAsync(prompt, new InputPromptOptions { DefaultText = defaultText, Validation = new InputValidation(regex, hint) }, CancellationToken.None).ConfigureAwait(false);
+		async Task<bool> ShowFormAsync(NotifyPropertyChangedObject model, string xaml, string title)
+			=> await extensibility.Shell().ShowDialogAsync(new RemoteUserControl(model, xaml), title, DialogOption.OKCancel, CancellationToken.None).ConfigureAwait(false) == DialogResult.OK;
 
 		async Task NewProjectAsync()
 		{
-			var shell = extensibility.Shell();
-			var parent = await shell.ShowOpenFolderDialogAsync(new FolderDialogOptions { Title = "Folder to create the Functions project in" }, CancellationToken.None).ConfigureAwait(false);
-			if (parent == null)
+			var form = new NewProjectForm(extensibility, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+			if (!await ShowFormAsync(form, NewProjectForm.Xaml, "New Azure Functions Project").ConfigureAwait(false))
 				return;
-			var name = await AskAsync("Project name:", "FunctionApp", "[A-Za-z][A-Za-z0-9_.-]{0,63}", "Start with a letter; letters, digits, '_', '.' and '-'.").ConfigureAwait(false);
-			if (name == null)
-				return;
-			var framework = await AskAsync("Target framework (" + string.Join(", ", FuncCommands.TargetFrameworks) + "):", FuncCommands.TargetFrameworks[0], string.Join("|", FuncCommands.TargetFrameworks.Select(System.Text.RegularExpressions.Regex.Escape)), "Pick one of the listed frameworks.").ConfigureAwait(false);
-			if (framework == null)
-				return;
-			var template = await AskTemplateAsync().ConfigureAwait(false);
-			if (template == null)
-				return;
-			var folder = Path.Combine(parent, name);
-			if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any()) {
-				ShowMessage($"The folder {folder} is not empty.", true);
-				return;
-			}
-			ShowMessage($"Creating {name}; func needs about a minute...", false);
-			await Service.CreateProjectAsync(folder, framework, template, "Function1").ConfigureAwait(false);
+			if (FuncRequests.ValidateNewProject(form.Folder, form.ProjectName, form.Framework, form.Template, Directory.Exists, d => Directory.EnumerateFileSystemEntries(d).Any()) is { } problem)
+				throw new FuncException(problem);
+			var folder = Path.Combine(form.Folder.Trim(), form.ProjectName.Trim());
+			ShowMessage($"Creating {form.ProjectName.Trim()}; func needs about a minute...", false);
+			await Service.CreateProjectAsync(folder, form.Framework.Trim(), form.Template.Trim(), "Function1").ConfigureAwait(false);
 			ShowMessage($"Created {folder}. Open its .csproj with File > Open > Solution, then use Run.", false);
-			await shell.ExecuteCommandAsync(IdeCommand.OpenSolution, CancellationToken.None).ConfigureAwait(false);
 		}
-
-		async Task<string?> AskTemplateAsync() => await AskAsync("Trigger template (" + string.Join(", ", FuncCommands.Templates) + "):", FuncCommands.Templates[0],
-			string.Join("|", FuncCommands.Templates.Select(System.Text.RegularExpressions.Regex.Escape)), "Pick one of the listed templates.").ConfigureAwait(false);
 
 		/// <summary>The folder of the solution's Functions project: the one that holds a host.json (the first when several do).</summary>
 		async Task<string> ActiveProjectFolderAsync()
@@ -209,14 +193,14 @@ namespace ICSharpCode.AzureFunctions
 		async Task NewFunctionAsync()
 		{
 			var folder = await ActiveProjectFolderAsync().ConfigureAwait(false);
-			var template = await AskTemplateAsync().ConfigureAwait(false);
-			if (template == null)
+			var form = new NewFunctionForm();
+			if (!await ShowFormAsync(form, NewFunctionForm.Xaml, "New Function").ConfigureAwait(false))
 				return;
-			var name = await AskAsync("Function name:", "Function2", FuncCommands.FunctionNameRegex, "Start with a letter; letters, digits and underscores.").ConfigureAwait(false);
-			if (name == null)
-				return;
-			await Service.AddFunctionAsync(folder, template, name).ConfigureAwait(false);
-			ShowMessage($"Added {name} to {Path.GetFileName(folder)}.", false);
+			if (FuncRequests.ValidateNewFunction(form.Template, form.FunctionName) is { } problem)
+				throw new FuncException(problem);
+			ShowMessage($"Adding {form.FunctionName.Trim()}; func needs about a minute...", false);
+			await Service.AddFunctionAsync(folder, form.Template.Trim(), form.FunctionName.Trim()).ConfigureAwait(false);
+			ShowMessage($"Added {form.FunctionName.Trim()} to {Path.GetFileName(folder)}.", false);
 		}
 
 		async Task RunAsync()
