@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- Google Cloud, written against OpenDevelop.Extensibility and built against the installed OpenDevelop: the Addin SDK
+       generates GoogleCloud.addin from the [Contribution] classes. It runs in the add-in host process, where it starts the
+       user's own gcloud CLI; its window is Remote UI, so it needs no WPF. It never handles a password or a token: the user
+       signs in with gcloud in the integrated terminal. See docs/design.md. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>ICSharpCode.GoogleCloud</RootNamespace>
+    <AssemblyName>GoogleCloud</AssemblyName>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>enable</Nullable>
+    <!-- The terminal, workspace trust, clipboard and templates are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is
+         deliberate, and a change to them breaks this build rather than the add-in at run time. -->
+    <NoWarn>$(NoWarn);ODEXT003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Tests\**" />
+    <Compile Remove="Templates\**" />
+    <EmbeddedResource Remove="Tests\**" />
+    <None Remove="Tests\**" />
+    <!-- Remote UI: the XAML is sent to the IDE as text, not compiled here. -->
+    <EmbeddedResource Include="Views\*.xaml" LogicalName="ICSharpCode.GoogleCloud.%(Filename)%(Extension)" />
+    <!-- The dotnet new templates the Templates contribution installs, copied beside the add-in. -->
+    <None Include="Templates\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

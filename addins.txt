@@ -40,3 +40,6 @@ RegExpTk|src/AddIns/Misc/RegExpTk/Project/RegExpTk.csproj|-|linux|
 Data|src/AddIns/DisplayBindings/Data/ICSharpCode.Data.Addin/ICSharpCode.Data.Addin.csproj|-|linux|
 # HTTP Client: an in-process OpenDevelop.Extensibility extension (.http/.rest files and the commands that send them).
 HttpClient|src/AddIns/Misc/HttpClient/Project/OpenDevelop.HttpClient.csproj|-|linux|
+# Google Cloud: an out-of-process OpenDevelop.Extensibility extension (Remote UI) that wraps the user's gcloud CLI. Not yet
+# proposed upstream, so it is built and packed locally only (runner none).
+GoogleCloud|src/AddIns/Misc/GoogleCloud/GoogleCloud.csproj|-|none|

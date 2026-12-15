@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "OpenDevelop",
+  "classifications": [ "Web", "Cloud", "Google Cloud" ],
+  "identity": "ICSharpCode.GoogleCloud.CloudRunWeb",
+  "name": "ASP.NET Core for Google Cloud Run",
+  "shortName": "cloudrun-web",
+  "sourceName": "CloudRunApp",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" }
+}
