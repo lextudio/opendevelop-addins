@@ -113,7 +113,7 @@ functions do not need storage for the trigger itself. **[inference]**
   running serves `GET /api/Function1` ("Welcome to Azure Functions!"). `RealFuncTests` covers init and new (skipped without `OD_FUNC`).
   Each real `func init` / `func new` takes about 30-35 s of CPU (arm64 Mac), with output captured and stdin closed; the window says
   so. All four offered templates (Http, Timer, Queue, Blob) were created this way.
-- A timer or queue function against real Azurite is the first test that proves the storage setup **[unverified until run]**.
+- Verified 2026-12-15 (integration journey `AzureFunctions_StartAzurite_AndRunATimerFunctionAgainstIt`, real Core Tools 4.17.0 and Azurite from npm): **Start Azurite** in the window opens ports 10000-10002, and a project with a Timer function then runs: `/admin/host/status` reports `Running` with no errors. Control: with no Azurite, `func start` of a project with storage-backed functions fails at startup with "Connection refused (127.0.0.1:10000)".
 
 ## 7. Risks
 

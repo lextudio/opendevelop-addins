@@ -19,6 +19,8 @@ public sealed class AzureFunctionsJourneyTests() : AddInTestBase("AzureFunctions
 
     static string? RealFunc => Environment.GetEnvironmentVariable("OD_FUNC") is { Length: > 0 } path && File.Exists(path) ? path : null;
 
+    static string? RealAzurite => Environment.GetEnvironmentVariable("OD_AZURITE") is { Length: > 0 } path && File.Exists(path) ? path : null;
+
     static bool PortInUse(int port)
     {
         try { using var client = new TcpClient(); client.Connect("127.0.0.1", port); return true; } catch (SocketException) { return false; }
@@ -29,7 +31,9 @@ public sealed class AzureFunctionsJourneyTests() : AddInTestBase("AzureFunctions
         Assert.SkipWhen(RealFunc == null, "OD_FUNC does not name a real Azure Functions Core Tools.");
         Assert.SkipWhen(PortInUse(7071), "Port 7071 is in use.");
         Directory.CreateDirectory(workDirectory);
-        return AddInIde.StartAsync(Package, environment: new Dictionary<string, string?> { ["OD_FUNC"] = RealFunc });
+        // XDG_DATA_HOME moves Azurite's data folder (LocalApplicationData on Linux and macOS) into the test's own directory.
+        return AddInIde.StartAsync(Package, environment: new Dictionary<string, string?> {
+            ["OD_FUNC"] = RealFunc, ["OD_AZURITE"] = RealAzurite, ["XDG_DATA_HOME"] = Path.Combine(workDirectory, "data") });
     }
 
     public override async ValueTask DisposeAsync()
@@ -131,5 +135,59 @@ public sealed class AzureFunctionsJourneyTests() : AddInTestBase("AzureFunctions
         var footer = (await Ide.InvokeAsync("od.extension-tool-window.read", Window, "FooterText")).ToString();
         Assert.True(body != null, "Function1 did not answer on port 7071. The window said: " + footer);
         Assert.Contains("Welcome to Azure Functions", body);
+    }
+
+    /// <summary>
+    /// A project with storage-backed triggers needs a storage connection to start: with no Azurite listening, a real func start fails at startup
+    /// with "Connection refused (127.0.0.1:10000)" (checked by hand, Core Tools 4.17.0). Start Azurite from the window,
+    /// then run the project, and the host reports that it is running. It needs a real Azurite (OD_AZURITE) and ports 10000-10002.
+    /// </summary>
+    [Fact]
+    public async Task AzureFunctions_StartAzurite_AndRunATimerFunctionAgainstIt()
+    {
+        Assert.SkipWhen(RealAzurite == null, "OD_AZURITE does not name a real Azurite.");
+        Assert.SkipWhen(new[] { 10000, 10001, 10002 }.Any(PortInUse), "An Azurite port (10000-10002) is in use.");
+        var cancel = TestContext.Current.CancellationToken;
+        var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Tools", "ICSharpCode.AzureFunctions.ShowAzureFunctionsCommand");
+        Assert.True(ran.GetProperty("ran").GetBoolean(), ran.ToString());
+        var status = await ReadWindowAsync("StatusText", t => t.Contains("Azurite: found"));
+        Assert.Contains("Azurite: found", status);
+
+        await ClickAsync("NewProjectButton");
+        await FillDialogAsync("New Azure Functions Project",
+            ("FolderBox", workDirectory), ("NameBox", "TimerApp"), ("FrameworkBox", "net10.0"), ("TemplateBox", "Timer Trigger"));
+        var created = await ReadWindowAsync("FooterText", t => t.Length > 0 && !t.StartsWith("Creating ") && !t.StartsWith("Create a project"), Slow);
+        Assert.StartsWith("Created ", created);
+        var projectFolder = Path.Combine(workDirectory, "TimerApp");
+        Assert.Contains("class Function1", File.ReadAllText(Path.Combine(projectFolder, "Function1.cs")));
+        Assert.Contains("TimerTrigger", File.ReadAllText(Path.Combine(projectFolder, "Function1.cs")));
+        var opened = await Ide.InvokeAsync("od.open-solution", Path.Combine(projectFolder, "TimerApp.csproj"));
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
+
+        // Start Azurite: its blob, queue and table ports open.
+        await ClickAsync("AzuriteButton");
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(60);
+        while (DateTime.UtcNow < deadline && !new[] { 10000, 10001, 10002 }.All(PortInUse))
+            await Task.Delay(500, cancel);
+        Assert.True(new[] { 10000, 10001, 10002 }.All(PortInUse), "Azurite did not open ports 10000-10002.");
+
+        // Run: the host starts the timer function against Azurite and reports itself running.
+        await ClickAsync("RunButton");
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        string? state = null;
+        deadline = DateTime.UtcNow + Slow;
+        while (DateTime.UtcNow < deadline && state == null) {
+            try {
+                var response = await http.GetAsync("http://localhost:7071/admin/host/status", cancel);
+                if (response.IsSuccessStatusCode)
+                    state = await response.Content.ReadAsStringAsync(cancel);
+            } catch (HttpRequestException) { } catch (TaskCanceledException) when (!cancel.IsCancellationRequested) { }
+            if (state == null)
+                await Task.Delay(1000, cancel);
+        }
+        Assert.True(state != null, "The host did not answer on port 7071.");
+        using var doc = JsonDocument.Parse(state!);
+        Assert.Equal("Running", doc.RootElement.GetProperty("state").GetString());
+        Assert.False(doc.RootElement.TryGetProperty("errors", out var errors) && errors.GetArrayLength() > 0, state);
     }
 }
