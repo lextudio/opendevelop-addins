@@ -186,3 +186,33 @@ the automatic search finds. Precedence: the path chosen in Options (used alone: 
 replaced by another install), then `OD_FUNC`, then PATH, then the usual install locations. The page writes its settings when the dialog is
 accepted; the window reads them on every refresh. Covered by unit tests (service with a chosen path) and an integration journey that
 saves a path through the real options page and sees the window use it over `OD_FUNC`.
+
+## 11. Debugging the isolated worker (researched 2026-12-15)
+
+What was run (integration test `AzureFunctionsDebugTests`, real Core Tools 4.17.0, Azurite, OpenDevelop 6.0.0 on macOS arm64): with
+`func start --dotnet-isolated-debug --verbose`, the isolated worker process waits for a debugger. The IDE's own attach
+(`SD.Debugger.AttachAsync`, what **Debug > Attach to Process** does; DevFlow `od.debug.attach`) connected to it, a breakpoint on the
+`LogInformation` line of an HTTP function was hit by an HTTP call (`od.debug.location` reported the file and line), and **Continue**
+let the call return 200. The test needs only `func` itself to create the project.
+
+Facts that shape the design:
+
+- **The worker's process id cannot be read from func's output before the attach.** The line "Azure Functions .NET Worker (PID: n)
+  initialized in debug mode. Waiting for debugger to attach..." comes through the worker's gRPC log, which exists only once the worker has
+  connected, and it connects after the debugger is attached. The worker is a child process of the func host:
+  `dotnet <app>.dll --host 127.0.0.1 --port <p> --workerId <guid> --requestId <guid> --grpcMaxMessageLength ...`. Find it by parent id.
+- **The host waits about a minute for the worker** (`ProcessStartupTimeout` 00:01:00), then starts another worker and, after the
+  retry count, recycles itself. The attach has to follow the start closely, and a worker that restarts has a new process id.
+- **The host listens a moment after the worker is released** (a few hundred milliseconds after the attach): a first request may be refused.
+- With 4.17.0, `func start` against an isolated project prints "Running 'func start' directly against a .NET Isolated project may not
+  correctly load function extensions. Use 'dotnet run' instead". The functions of the journeys all loaded with `func start`; the hint
+  is about extensions and is a reason to try `dotnet run` for **Run** before 1.0.
+- A breakpoint matches only when the project was built from the folder that holds the source (a copy of `bin` and `obj` made elsewhere
+  keeps the old source paths in the symbols).
+
+What the add-in cannot do yet: `OpenDevelop.Extensibility` has no way to attach a debugger (the extension host can start F5 with
+`WorkspacesExtensibility.DebugAsync`, which runs the project through its launch profile, not `func`), and it cannot read the output of the
+terminal it opens. A **Debug** button would therefore start the host itself (in the add-in's process, with its output in an Output channel),
+find the worker by parent id and attach. That needs one new API: attach the IDE's debugger to a process, optionally the child of a
+process, and wait until it is attached. The user-visible way meanwhile is **Debug > Attach to Process** after starting the host with
+**Run (debug)**, which would print the worker's process id found by parent id.
