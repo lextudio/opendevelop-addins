@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- Azure Functions, written against OpenDevelop.Extensibility and built against the installed OpenDevelop: the Addin SDK
+       generates AzureFunctions.addin from the [Contribution] classes. It runs in the add-in host process, where it starts the
+       user's own Azure Functions Core Tools (func); its window is Remote UI, so it needs no WPF. It never handles a credential.
+       See docs/design.md. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>ICSharpCode.AzureFunctions</RootNamespace>
+    <AssemblyName>AzureFunctions</AssemblyName>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>enable</Nullable>
+    <!-- The terminal, workspace trust, clipboard and templates are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is
+         deliberate, and a change to them breaks this build rather than the add-in at run time. -->
+    <NoWarn>$(NoWarn);ODEXT003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Tests\**" />
+    <EmbeddedResource Remove="Tests\**" />
+    <None Remove="Tests\**" />
+    <!-- Remote UI: the XAML is sent to the IDE as text, not compiled here. -->
+    <EmbeddedResource Include="Views\*.xaml" LogicalName="ICSharpCode.AzureFunctions.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

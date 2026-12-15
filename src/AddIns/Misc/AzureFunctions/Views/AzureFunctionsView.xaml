@@ -1,0 +1,41 @@
+<!--
+	Remote UI for the Azure Functions window (AzureFunctionsData): the tools found, an info bar when func is missing, and the
+	actions. No credential is ever shown or bound here.
+-->
+<DockPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+	<DockPanel.Resources>
+		<BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+	</DockPanel.Resources>
+
+	<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,4">
+		<Button x:Name="RefreshButton" Content="Refresh" Command="{Binding Refresh}" Padding="10,1" Margin="0,0,6,0" />
+		<Button x:Name="NewProjectButton" Content="New Project..." Command="{Binding NewProject}" Padding="10,1" Margin="0,0,6,0" />
+		<Button x:Name="NewFunctionButton" Content="New Function..." Command="{Binding NewFunction}" ToolTip="Adds a function to the active project" Padding="10,1" Margin="0,0,6,0" />
+		<Button x:Name="RunButton" Content="Run (func start)" Command="{Binding Run}" ToolTip="Runs func start for the active project in the Terminal" Padding="10,1" Margin="0,0,6,0" />
+		<Button x:Name="AzuriteButton" Content="Start Azurite" Command="{Binding StartAzurite}" ToolTip="Runs the Azurite storage emulator in the Terminal" Padding="10,1" Margin="0,0,6,0" />
+		<Button x:Name="StorageButton" Content="Use Azurite Storage" Command="{Binding UseEmulatorStorage}" ToolTip="Sets AzureWebJobsStorage in the active project's local.settings.json" Padding="10,1" />
+	</StackPanel>
+
+	<TextBlock x:Name="StatusText" DockPanel.Dock="Top" Text="{Binding StatusText}" Margin="8,0,8,4" TextTrimming="CharacterEllipsis" />
+
+	<Border DockPanel.Dock="Top"
+	        Padding="8,4"
+	        Background="{DynamicResource {x:Static SystemColors.InfoBrushKey}}"
+	        Visibility="{Binding InfoVisible, Converter={StaticResource BoolToVisibility}}">
+		<TextBlock x:Name="InfoText" Text="{Binding InfoText}" TextWrapping="Wrap" />
+	</Border>
+
+	<TextBlock x:Name="FooterText" Text="{Binding Footer}" Margin="8,3" TextWrapping="Wrap">
+		<TextBlock.Style>
+			<Style TargetType="TextBlock">
+				<Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+				<Style.Triggers>
+					<DataTrigger Binding="{Binding FooterIsError}" Value="True">
+						<Setter Property="Foreground" Value="Firebrick" />
+					</DataTrigger>
+				</Style.Triggers>
+			</Style>
+		</TextBlock.Style>
+	</TextBlock>
+</DockPanel>
