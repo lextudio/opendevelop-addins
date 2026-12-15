@@ -347,3 +347,24 @@ public class GcloudServiceTests
 		Assert.Equal("line1\nline2\n", await service.ReadLogsAsync("web", "us-central1", 10));
 	}
 }
+
+/// <summary>
+/// Runs the add-in's own code against a real gcloud, when OD_GCLOUD names one (use a scratch CLOUDSDK_CONFIG so the user's
+/// configuration is untouched). It never signs in and never reads a credential, so it needs no Google account.
+/// </summary>
+public class RealGcloudTests
+{
+	[Fact]
+	public async Task StatusIsReadFromARealGcloud()
+	{
+		var path = Environment.GetEnvironmentVariable(GcloudLocator.OverrideVariable);
+		Assert.SkipWhen(string.IsNullOrEmpty(path) || !File.Exists(path), GcloudLocator.OverrideVariable + " does not name a gcloud.");
+		var service = new GcloudService(new ProcessCommandRunner(), GcloudLocator.Locate, GcloudLocator.DetectAdc);
+		await service.RefreshAsync(TestContext.Current.CancellationToken);
+		Assert.True(service.Status.Available, service.Status.Detail);
+		Assert.Matches(@"^\d+\.\d+\.\d+$", service.Status.Version);
+		Assert.Null(service.LastError);
+		if (service.Status.Account == null)
+			Assert.Empty(service.Services);
+	}
+}

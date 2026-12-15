@@ -274,8 +274,12 @@ dates are missing; the SDK terms pages returned 404; Cloud Code release notes (g
 Files: `src/AddIns/Misc/GoogleCloud/` (add-in, `Tests/`, `Templates/CloudRunWeb`, `Views/GoogleCloudView.xaml`) and
 `tests/IntegrationTests/GoogleCloudTests.cs`. Built and packed (`./pack.sh GoogleCloud`) against the installed OpenDevelop 6.0.0;
 47 unit tests pass with a fake command runner, and two integration tests pass in that IDE without gcloud: the add-in loads
-(`AddIn_IsLoaded`) and Tools > Google Cloud opens the window with its status line. Not done: a run against a real gcloud, so the
-JSON shapes below are still unverified, and the upstream proposal.
+(`AddIn_IsLoaded`) and Tools > Google Cloud opens the window with its status line. Checked against a real gcloud 596.0.0
+(2026-12-15, unpacked from Google's tarball, scratch `CLOUDSDK_CONFIG`, never signed in): `--version`, `config list --format=json`
+(`core.project`, `run.region`) and `auth list --format=json` (`[]` when signed out) have the shapes the parsers expect, and
+`RealGcloudTests` reads them through the add-in's own code when `OD_GCLOUD` names a gcloud. `run services list` fails with "no
+active account" when signed out, which the add-in avoids by listing only with an account. Still unverified: the signed-in output
+of `auth list`, `run services list` and `run services logs read` (they need a Google account), and the upstream proposal.
 
 What was built: gcloud locator (`OD_GCLOUD`, PATH, install locations), a serialized and time-limited `GcloudService`, status
 (version, account, project, region, whether the ADC file exists; the file is never opened), Cloud Run services list,
