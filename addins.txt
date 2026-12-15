@@ -43,4 +43,5 @@ HttpClient|src/AddIns/Misc/HttpClient/Project/OpenDevelop.HttpClient.csproj|-|li
 # Google Cloud: an out-of-process OpenDevelop.Extensibility extension (Remote UI) that wraps the user's gcloud CLI. Not yet
 # proposed upstream, so it is built and packed locally only (runner none).
 GoogleCloud|src/AddIns/Misc/GoogleCloud/GoogleCloud.csproj|-|none|
+AwsLambda|src/AddIns/Misc/AwsLambda/AwsLambda.csproj|-|none|
 AzureFunctions|src/AddIns/Misc/AzureFunctions/AzureFunctions.csproj|-|none|

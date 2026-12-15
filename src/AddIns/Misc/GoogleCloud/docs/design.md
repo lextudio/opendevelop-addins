@@ -313,3 +313,19 @@ the automatic search finds. Precedence: the path chosen in Options (used alone: 
 replaced by another install), then `OD_GCLOUD`, then PATH, then the usual install locations. The page writes its settings when the dialog is
 accepted; the window reads them on every refresh. Covered by unit tests (service with a chosen path) and an integration journey that
 saves a path through the real options page and sees the window use it over `OD_GCLOUD`.
+
+## 11. Deploying to Cloud Run: what exists and what could improve (2026-12-15)
+
+**Deploy to Cloud Run...** exists (section 10): it validates the service name and region, asks for confirmation naming project, region and
+service, requires workspace trust, and runs `gcloud run deploy <service> --source .` in the integrated terminal. The IDE never sees a
+credential, and it does not learn the exit code or the service URL: the services list shows the result after a Refresh. `gcloud` 596.0.0
+was run for real for the list and logs commands (see the manual page); the deploy itself was not run from the IDE.
+
+Possible improvement, not built: run the deploy in the add-in's own process with its output in the window, so the exit code and the
+service URL can be shown and opened (`gcloud run services describe --format=json`). The cost is that the user can no longer answer
+gcloud's own questions (for example allowing unauthenticated access) in a terminal, so those would have to become explicit options in
+the dialog, with unauthenticated access off by default and named in the confirmation. Cancel would kill the local process; a build
+already submitted to Cloud Build keeps running, which the window must say. No new extension API is needed.
+
+A real deploy needs billing, the Cloud Run Admin and Cloud Build APIs, and a login the user authorizes; the Cloud Run Admin API is already
+enabled on the test project. It stays a manual check.

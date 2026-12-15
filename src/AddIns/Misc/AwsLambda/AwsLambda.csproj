@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- AWS Lambda, written against OpenDevelop.Extensibility and built against the installed OpenDevelop: the Addin SDK
+       generates AwsLambda.addin from the [Contribution] classes. It runs in the add-in host process, where it starts the
+       user's own aws CLI; its window is Remote UI. It never handles a password or a token: the user signs in with aws in
+       the integrated terminal. See docs/design.md. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>ICSharpCode.AwsLambda</RootNamespace>
+    <AssemblyName>AwsLambda</AssemblyName>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);ODEXT003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Tests\**" />
+    <EmbeddedResource Remove="Tests\**" />
+    <None Remove="Tests\**" />
+    <EmbeddedResource Include="Views\*.xaml" LogicalName="ICSharpCode.AwsLambda.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -34,6 +34,7 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | Data | Database explorer (SQL Server, SQLite) | All | 🧪 Not released yet |
 | HttpClient | Sends the HTTP requests of `.http` / `.rest` files ([README](src/AddIns/Misc/HttpClient/README.md)) | All | 🧪 Not released yet |
 | GoogleCloud | Shows gcloud state, lists Cloud Run services and logs, and deploys the active project to Cloud Run ([manual](https://opendevelop.net/manual/google-cloud), [design](src/AddIns/Misc/GoogleCloud/docs/design.md)) | All | 🧪 Not released yet |
+| AwsLambda | Shows aws state, lists Lambda functions and logs, and deploys the active project to Lambda ([manual](https://opendevelop.net/manual/aws-lambda), [design](src/AddIns/Misc/AwsLambda/docs/design.md)) | All | 🧪 Not released yet |
 | AzureFunctions | Creates Azure Functions projects and functions with Core Tools, runs them locally in the terminal, and starts Azurite ([manual](https://opendevelop.net/manual/azure-functions), [design](src/AddIns/Misc/AzureFunctions/docs/design.md)) | All | 🧪 Not released yet |
 
 - ✅ **Released**: attached to every GitHub release.

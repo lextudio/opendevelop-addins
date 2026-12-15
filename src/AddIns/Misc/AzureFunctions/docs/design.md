@@ -210,9 +210,37 @@ Facts that shape the design:
 - A breakpoint matches only when the project was built from the folder that holds the source (a copy of `bin` and `obj` made elsewhere
   keeps the old source paths in the symbols).
 
-What the add-in cannot do yet: `OpenDevelop.Extensibility` has no way to attach a debugger (the extension host can start F5 with
-`WorkspacesExtensibility.DebugAsync`, which runs the project through its launch profile, not `func`), and it cannot read the output of the
-terminal it opens. A **Debug** button would therefore start the host itself (in the add-in's process, with its output in an Output channel),
-find the worker by parent id and attach. That needs one new API: attach the IDE's debugger to a process, optionally the child of a
-process, and wait until it is attached. The user-visible way meanwhile is **Debug > Attach to Process** after starting the host with
-**Run (debug)**, which would print the worker's process id found by parent id.
+Extension API (added 2026-12-15, OpenDevelop commit `11b9db5d1d`, not in the installed 6.0.0): `Shell().AttachDebuggerAsync(processId, ct)`
+(ODEXT003) attaches the IDE's debugger to a process and returns when it has attached; it throws `InvalidOperationException` when the
+IDE is already debugging or has no debugger. It takes a process id only: finding the worker by parent id stays in the add-in (`ps`),
+because that is Azure-specific and needs no IDE help. Still missing, and not needed for this: reading the output of the terminal the
+add-in opens.
+
+Plan for **Run (debug)** (not built yet; it needs an IDE build that has the API, so the add-in must probe for it and hide the button on
+older hosts):
+1. Start `func start --dotnet-isolated-debug --verbose` as a child process of the add-in, output into an Output channel (the terminal
+   would hide the process id from the add-in).
+2. Poll `ps -axo pid,ppid,command` for the child of that process that matches `dotnet <app>.dll ... --workerId`, for at most 50 s
+   (inside the host's one-minute window).
+3. Call `AttachDebuggerAsync(workerPid)`; retry once if the worker was recycled (new pid).
+4. On Stop, kill the host process tree and stop the debugger.
+Windows needs a different process listing (`Win32_Process` through WMI or `wmic`); only macOS is verified.
+
+
+## 12. Publishing to Azure (planned, 2026-12-15)
+
+Scope of the first version: choose a target, confirm, publish, show the result. Not CI/CD, not containers, not slot swaps.
+- **Commands (Azure CLI and Core Tools, nothing else):** `az account show` / `az login` (the user logs in; the add-in never runs
+  `az login` for them and never reads tokens), `az functionapp list --query "[].{name:name,resourceGroup:resourceGroup,state:state}"`
+  to offer targets, `func azure functionapp publish <app>` to publish. All **[unverified]** against real output until run once on a
+  real subscription.
+- **Safety:** workspace must be trusted; a confirmation dialog names the subscription, resource group and app that will be
+  overwritten; operands validated like the other commands (no leading `-`, no shell metacharacters); no `print-access-token`.
+- **Where it runs:** the Google Cloud and AWS add-ins use the integrated terminal (the user answers the tool's questions there; the
+  add-in learns nothing about the result). Running in the add-in's own process would show the exit code and the app URL but takes the
+  questions away. Decide per tool; the first version here may use the terminal too, like the other two. No new extension API is needed for this version; revisit a "run a process and stream
+  its output" API only if several add-ins need it (a public API is hard to take back).
+- **Testing:** unit tests for command construction and validation; an integration test with a fake `az`/`func` that records its
+  arguments (journey up to the confirmation dialog and the exact command line). A real publish needs a subscription and creates a
+  billable resource: it is a manual check, not an automated test, and the manual page must say so.
+- **Needs:** `az` location in Options (`AzureFunctions.AzPath`, same rules as the func path).
