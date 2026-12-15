@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\WinUIXamlDesigner.UnoHost\XamlPositionMapper.cs" Link="XamlPositionMapper.cs" />
+    <Compile Include="..\WinUIXamlDesigner.UnoHost\LinuxHostSelection.cs" Link="LinuxHostSelection.cs" />
     <Compile Include="..\WinUIXamlDesigner.UnoHost\CompileTimeBindingStripper.cs" Link="CompileTimeBindingStripper.cs" />
 	<Compile Include="..\WinUIXamlDesigner.UnoHost\TemplateXBindPlan.cs" Link="TemplateXBindPlan.cs" />
   </ItemGroup>

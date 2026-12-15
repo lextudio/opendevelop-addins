@@ -91,6 +91,314 @@ public sealed class UnoDesignHostRpcTests
 	}
 
 	[Fact]
+	public void WaylandFallback_RetriesStartupAndProbeFailuresOnly()
+	{
+		var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+		var startup = typeof(UnoDesignClient).GetMethod("ShouldRetryWithoutWayland", flags)!;
+		bool RetryStart(bool linux, bool waylandSession, bool forcedX11, bool cancelled, Exception error)
+			=> (bool)startup.Invoke(null, new object[] { linux, waylandSession, forcedX11, cancelled, error })!;
+		var exited = new InvalidOperationException("The designer host process exited before connecting (exit code 1).");
+		Assert.True(RetryStart(true, true, false, false, exited));
+		Assert.False(RetryStart(true, true, true, false, exited), "A forced-X11 child must not be retried.");
+		Assert.False(RetryStart(true, false, false, false, exited), "An X11 session has no Wayland attempt to retry.");
+		Assert.False(RetryStart(true, true, false, true, exited));
+		Assert.False(RetryStart(false, true, false, false, exited));
+		Assert.False(RetryStart(true, true, false, false, new FileNotFoundException("host missing")));
+
+		var shouldFallback = typeof(UnoDesignClient).GetMethod("ShouldFallback", flags)!;
+		bool RetryProbe(bool linux, bool cancelled, bool forcedX11, Exception error)
+			=> (bool)shouldFallback.Invoke(null, new object[] { linux, cancelled, forcedX11, error })!;
+		var probeType = typeof(UnoDesignClient).GetNestedType("WaylandRenderProbeException", System.Reflection.BindingFlags.NonPublic)!;
+		var probeFailure = (Exception)Activator.CreateInstance(probeType, "blank probe", null)!;
+		Assert.True(RetryProbe(true, false, false, probeFailure));
+		Assert.False(RetryProbe(true, true, false, probeFailure));
+		Assert.False(RetryProbe(false, false, false, probeFailure));
+		Assert.False(RetryProbe(true, false, false, new InvalidOperationException("unrelated RPC failure")));
+		Assert.False(RetryProbe(true, false, true, probeFailure), "A forced-X11 child must not be retried, or the acquire recurses forever.");
+
+		var wayland = new InvalidOperationException("Wayland initialization failed");
+		var x11 = new InvalidOperationException("X11 unavailable");
+		var combined = (AggregateException)typeof(UnoDesignClient).GetMethod("BothBackendsFailed", flags)!.Invoke(null, new object[] { wayland, x11 })!;
+		Assert.Equal(new[] { wayland, x11 }, combined.InnerExceptions);
+	}
+
+	[Fact]
+	public void AnAcquireInFlightKeepsTheX11MemoUntilItEnds()
+	{
+		var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+		var keyType = typeof(UnoDesignClient).GetNestedType("CompatibilityKey", System.Reflection.BindingFlags.NonPublic)!;
+		var key = Activator.CreateInstance(keyType, "runtimeconfig", "deps", "/host/pending.dll",
+			System.Runtime.InteropServices.Architecture.X64, "", null, null)!;
+		object? Call(string name) => typeof(UnoDesignClient).GetMethod(name, flags)!.Invoke(null, new[] { key });
+		Call("BeginAcquire");
+		Call("RememberX11");
+		Call("ForgetX11WhenUnused");
+		Assert.True((bool)Call("RequiresX11")!, "A concurrent Dispose must not forget the memo while an acquire has not registered its client.");
+		Call("EndAcquire");
+		Assert.False((bool)Call("RequiresX11")!, "Ending the acquire with no client left must forget the memo.");
+	}
+
+	[Fact]
+	public void ForcedX11ChildGetsTheEnvironmentSwitchAndTheMemoIsPerKey()
+	{
+		var instanceFlags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+		var staticFlags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+		var connectionType = typeof(UnoDesignClient).GetNestedType("Connection", System.Reflection.BindingFlags.NonPublic)!;
+		var configure = connectionType.GetMethod("ConfigureChildProcess", instanceFlags)!;
+		foreach (var forceX11 in new[] { false, true }) {
+			var connection = Activator.CreateInstance(connectionType, instanceFlags, null,
+				new object?[] { "runtimeconfig", "deps", "/host/WinUIXamlDesigner.UnoHost.dll", "", null, null, forceX11 }, null)!;
+			var startInfo = new System.Diagnostics.ProcessStartInfo();
+			startInfo.Environment.Remove("OD_UNO_FORCE_X11");
+			configure.Invoke(connection, new object[] { startInfo });
+			Assert.Equal(forceX11, startInfo.Environment.ContainsKey("OD_UNO_FORCE_X11"));
+			if (forceX11) Assert.Equal("1", startInfo.Environment["OD_UNO_FORCE_X11"]);
+		}
+
+		var keyType = typeof(UnoDesignClient).GetNestedType("CompatibilityKey", System.Reflection.BindingFlags.NonPublic)!;
+		object NewKey(string host) => Activator.CreateInstance(keyType, "runtimeconfig", "deps", host,
+			System.Runtime.InteropServices.Architecture.X64, "", null, null)!;
+		var first = NewKey("/host/one.dll");
+		var second = NewKey("/host/two.dll");
+		var requires = typeof(UnoDesignClient).GetMethod("RequiresX11", staticFlags)!;
+		var remember = typeof(UnoDesignClient).GetMethod("RememberX11", staticFlags)!;
+		var forgetWhenUnused = typeof(UnoDesignClient).GetMethod("ForgetX11WhenUnused", staticFlags)!;
+		bool IsX11(object key) => (bool)requires.Invoke(null, new[] { key })!;
+		Assert.False(IsX11(first));
+		try {
+			remember.Invoke(null, new[] { first });
+			Assert.True(IsX11(first));
+			Assert.False(IsX11(second), "The memo must be per CompatibilityKey.");
+		} finally {
+			forgetWhenUnused.Invoke(null, new[] { first });
+		}
+		Assert.False(IsX11(first));
+	}
+
+	[Fact]
+	public void AForcedX11ChildIsReusedOnlyWhileTheX11MemoExists()
+	{
+		var method = typeof(UnoDesignClient).GetMethod("IsReusableConnection", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+		bool Reusable(bool alive, bool forcedX11, bool memo) => (bool)method.Invoke(null, new object[] { alive, forcedX11, memo })!;
+		Assert.True(Reusable(true, true, true), "While the key remembers the failure, the X11 child is the right child.");
+		Assert.False(Reusable(true, true, false), "Once the memo is gone, the pooled X11 child must not be leased again.");
+		Assert.True(Reusable(true, false, false), "A native child is not affected by the X11 memo.");
+		Assert.False(Reusable(false, false, true), "A dead child is never reused.");
+	}
+
+	[Fact]
+	public async Task DisposingTheLastSharedClientClearsTheX11MemoAndRetiresTheX11Child()
+	{
+		var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+		var keyField = typeof(UnoDesignClient).GetField("poolKey", flags)!;
+		var requires = typeof(UnoDesignClient).GetMethod("RequiresX11", flags)!;
+		var remember = typeof(UnoDesignClient).GetMethod("RememberX11", flags)!;
+		var forgetWhenUnused = typeof(UnoDesignClient).GetMethod("ForgetX11WhenUnused", flags)!;
+		var reusable = typeof(UnoDesignClient).GetMethod("IsReusableConnection", flags)!;
+		var pool = typeof(UnoDesignClient).GetField("sharedPool", flags)!.GetValue(null)!;
+		var getGeneration = pool.GetType().GetMethod("GetGeneration")!;
+		async Task<UnoDesignClient> AcquireAsync(CancellationToken token)
+			=> await UnoDesignClient.AcquireSharedAsync(
+				Environment.GetEnvironmentVariable("OD_GEOMETRY_RUNTIME_CONFIG") ?? "",
+				Environment.GetEnvironmentVariable("OD_GEOMETRY_DEPS_FILE") ?? "",
+				token, HostDll(), Environment.GetEnvironmentVariable("OD_GEOMETRY_APP_BIN"));
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+		var first = await AcquireAsync(timeout.Token);
+		var second = await AcquireAsync(timeout.Token);
+		var key = keyField.GetValue(first);
+		Assert.NotNull(key);
+		Assert.Equal(key, keyField.GetValue(second));
+		bool IsX11() => (bool)requires.Invoke(null, new[] { key })!;
+		bool PoolWouldReuseAForcedX11Child() => (bool)reusable.Invoke(null, new object[] { true, true, IsX11() })!;
+		long Generation() => (long)getGeneration.Invoke(pool, new[] { key })!;
+		try {
+			remember.Invoke(null, new[] { key });
+			Assert.True(IsX11());
+			Assert.True(PoolWouldReuseAForcedX11Child());
+			var generation = Generation();
+
+			first.Dispose(); // the real dispose path, not a replay of its bookkeeping
+
+			Assert.True(IsX11(), "A live sibling lease for the key must keep the memo.");
+			Assert.True(PoolWouldReuseAForcedX11Child());
+			Assert.Equal(generation, Generation());
+
+			second.Dispose();
+
+			Assert.False(IsX11(), "Disposing the last client for the key must clear the memo.");
+			// The pooled child was started for the memo (forced X11). Now that the memo is gone the
+			// shared pool must refuse it on the next acquire, so native Wayland is tried again.
+			Assert.False(PoolWouldReuseAForcedX11Child());
+			using (await AcquireAsync(timeout.Token))
+				Assert.Equal(generation, Generation()); // this machine's child is native, so it stays pooled
+		} finally {
+			first.Dispose();
+			second.Dispose();
+			forgetWhenUnused.Invoke(null, new[] { key });
+		}
+	}
+
+	[Fact]
+	public async Task AClearedX11MemoMakesThePoolReplaceItsForcedX11Child()
+	{
+		var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+		var keyType = typeof(UnoDesignClient).GetNestedType("CompatibilityKey", System.Reflection.BindingFlags.NonPublic)!;
+		var remember = typeof(UnoDesignClient).GetMethod("RememberX11", flags)!;
+		var forgetWhenUnused = typeof(UnoDesignClient).GetMethod("ForgetX11WhenUnused", flags)!;
+		var pool = typeof(UnoDesignClient).GetField("sharedPool", flags)!.GetValue(null)!;
+		var acquire = pool.GetType().GetMethod("AcquireAsync")!;
+		var release = pool.GetType().GetMethod("Release")!;
+		var getGeneration = pool.GetType().GetMethod("GetGeneration")!;
+		// A compatibility key of its own: the different app-bin path keeps this broker away from the
+		// document tests, and the child tolerates an app-bin directory that does not exist.
+		var key = Activator.CreateInstance(keyType, "", "", HostDll(),
+			System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture,
+			Path.Combine(Path.GetTempPath(), "od-x11-memo-" + Guid.NewGuid().ToString("N")), null, null)!;
+		long Generation() => (long)getGeneration.Invoke(pool, new[] { key })!;
+		async Task<object> AcquirePooledAsync(CancellationToken token)
+		{
+			var task = (Task)acquire.Invoke(pool, new object?[] { key, token })!;
+			await task;
+			return task.GetType().GetProperty("Result")!.GetValue(task)!;
+		}
+		void ReleasePooled(object connection) => release.Invoke(pool, new[] { key, connection });
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+		try {
+			remember.Invoke(null, new[] { key });
+			ReleasePooled(await AcquirePooledAsync(timeout.Token)); // started with the X11 switch
+			var generation = Generation();
+
+			forgetWhenUnused.Invoke(null, new[] { key }); // no document client is registered for this key
+
+			var replacement = await AcquirePooledAsync(timeout.Token);
+			Assert.True(generation + 1 == Generation(),
+				"The pool leased the forced-X11 child after its memo was gone, so Wayland would never be retried.");
+			ReleasePooled(replacement);
+		} finally {
+			forgetWhenUnused.Invoke(null, new[] { key });
+		}
+	}
+
+	[Fact]
+	public async Task ClosingTheLastClientWithoutAnX11MemoKeepsThePooledChild()
+	{
+		var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+		var keyField = typeof(UnoDesignClient).GetField("poolKey", flags)!;
+		var requires = typeof(UnoDesignClient).GetMethod("RequiresX11", flags)!;
+		var pool = typeof(UnoDesignClient).GetField("sharedPool", flags)!.GetValue(null)!;
+		var getGeneration = pool.GetType().GetMethod("GetGeneration")!;
+		async Task<UnoDesignClient> AcquireAsync(CancellationToken token)
+			=> await UnoDesignClient.AcquireSharedAsync(
+				Environment.GetEnvironmentVariable("OD_GEOMETRY_RUNTIME_CONFIG") ?? "",
+				Environment.GetEnvironmentVariable("OD_GEOMETRY_DEPS_FILE") ?? "",
+				token, HostDll(), Environment.GetEnvironmentVariable("OD_GEOMETRY_APP_BIN"));
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+		var client = await AcquireAsync(timeout.Token);
+		var key = keyField.GetValue(client);
+		Assert.NotNull(key);
+		Assert.False((bool)requires.Invoke(null, new[] { key })!);
+		var generation = (long)getGeneration.Invoke(pool, new[] { key })!;
+
+		client.Dispose();
+
+		Assert.False((bool)requires.Invoke(null, new[] { key })!);
+		using (await AcquireAsync(timeout.Token))
+			Assert.Equal(generation, (long)getGeneration.Invoke(pool, new[] { key })!);
+	}
+
+	[Fact]
+	public async Task WaylandStartupProbe_RendersAndClosesItsOwnDocument()
+	{
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+		using var client = await StartAsync(timeout.Token);
+		var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+		var connection = typeof(UnoDesignClient).GetField("connection", flags)!.GetValue(client)!;
+		var backend = await ((DesignerHostProcessClient)connection).InvokeAsync<string>("design/backend", new { }, timeout.Token);
+		Assert.True(backend is "wayland" or "other", backend);
+		var method = typeof(UnoDesignClient).GetMethod("VerifyWaylandRenderAsync", flags)!;
+		await (Task)method.Invoke(null, new object[] { connection, timeout.Token })!;
+		var result = await client.OpenAsync(Document(client, Fixture("Still usable")), timeout.Token);
+		Assert.True(result.Accepted, result.Error);
+		Assert.NotNull(result.Render);
+	}
+
+	[Fact]
+	public void WaylandStartupProbe_RejectsBlankCorruptAndRejectedFrames()
+	{
+		var method = typeof(UnoDesignClient).GetMethod("HasProbeColour", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+		bool Valid(DesignerSessionState state) => (bool)method.Invoke(null, new object[] { state })!;
+		var frame = new DesignerRenderFrame { Width = 1, Height = 1, Data = DesignerFrameCodec.EncodeDeflateBase64(new byte[] { 0x34, 0xab, 0x12, 0xff }) };
+		Assert.True(Valid(new DesignerSessionState { Accepted = true, Render = frame }));
+		Assert.False(Valid(new DesignerSessionState { Accepted = false, Render = frame }));
+		frame.Data = DesignerFrameCodec.EncodeDeflateBase64(new byte[4]);
+		Assert.False(Valid(new DesignerSessionState { Accepted = true, Render = frame }));
+		frame.Data = "not base64";
+		Assert.False(Valid(new DesignerSessionState { Accepted = true, Render = frame }));
+	}
+
+	[Fact]
+	public async Task WaylandSession_SelectsPrivateCompositorAndPassesTheStartupProbe()
+	{
+		if (!OperatingSystem.IsLinux()) Assert.Skip("Native Wayland is a Linux-only backend.");
+		if (!LinuxHostSelection.IsWaylandSession(
+			Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"),
+			Environment.GetEnvironmentVariable("WAYLAND_SOCKET"),
+			Environment.GetEnvironmentVariable("XDG_SESSION_TYPE")))
+			Assert.Skip("Not a Wayland session; set XDG_SESSION_TYPE=wayland to run the private-compositor path.");
+		var appBin = Environment.GetEnvironmentVariable("OD_GEOMETRY_APP_BIN");
+		if (string.IsNullOrEmpty(appBin) || !File.Exists(Path.Combine(appBin, "Uno.UI.Runtime.Wayland.dll")))
+			Assert.Skip("Set OD_GEOMETRY_APP_BIN to a Uno 7.2+ app output that contains Uno.UI.Runtime.Wayland.dll.");
+		static bool OnPath(string command) => (Environment.GetEnvironmentVariable("PATH") ?? "")
+			.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+			.Any(directory => File.Exists(Path.Combine(directory, command)));
+		if (!OnPath("sway")) Assert.Skip("Install sway to run the private-compositor path.");
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(150));
+		// The shared acquisition asks the child which backend it selected and, only for "wayland", runs
+		// the render probe before leasing it. A client still on "wayland" afterwards is therefore proof
+		// that the real trigger ran the probe and it produced the expected image; a failed probe would
+		// have come back as the forced-X11 connection.
+		using var client = await UnoDesignClient.AcquireSharedAsync(
+			Environment.GetEnvironmentVariable("OD_GEOMETRY_RUNTIME_CONFIG") ?? "",
+			Environment.GetEnvironmentVariable("OD_GEOMETRY_DEPS_FILE") ?? "",
+			timeout.Token, HostDll(), appBin);
+		Assert.Contains("(private Wayland)", client.ChildLog);
+		var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+		var connection = (DesignerHostProcessClient)typeof(UnoDesignClient).GetField("connection", flags)!.GetValue(client)!;
+		Assert.Equal("wayland", await connection.InvokeAsync<string>("design/backend", new { }, timeout.Token));
+	}
+
+	[Fact]
+	public async Task SharedChildHost_OpensAndRendersThroughTheSelectedDesktopBackend()
+	{
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+		using var client = await UnoDesignClient.AcquireSharedAsync(
+			Environment.GetEnvironmentVariable("OD_GEOMETRY_RUNTIME_CONFIG") ?? "",
+			Environment.GetEnvironmentVariable("OD_GEOMETRY_DEPS_FILE") ?? "",
+			timeout.Token, HostDll(), Environment.GetEnvironmentVariable("OD_GEOMETRY_APP_BIN"));
+		if (Environment.GetEnvironmentVariable("OD_EXPECT_UNO_DESIGN_HOST") is { Length: > 0 } expectedHost)
+			Assert.Contains(expectedHost, client.ChildLog);
+		var result = await client.OpenAsync(Document(client, Fixture("Wayland preview")), timeout.Token);
+		Assert.True(result.Accepted, result.Error);
+		Assert.NotNull(result.Render);
+		Assert.True(result.Render!.Width > 0 && result.Render.Height > 0);
+		Assert.False(string.IsNullOrEmpty(result.Render.Data));
+		if (Environment.GetEnvironmentVariable("OD_TEST_UNO_WAYLAND_CRASH") == "1") {
+			Assert.Contains("(private Wayland)", client.ChildLog);
+			var recovered = new TaskCompletionSource<DesignerSessionState>(TaskCreationOptions.RunContinuationsAsynchronously);
+			client.Recovered += (_, state) => recovered.TrySetResult(state);
+			client.RecoveryFailed += (_, error) => recovered.TrySetException(error);
+			using var host = System.Diagnostics.Process.GetProcessById(client.ProcessId);
+			host.Kill();
+			var restored = await recovered.Task.WaitAsync(timeout.Token);
+			Assert.True(restored.Accepted, restored.Error);
+			Assert.NotNull(restored.Render);
+			// An arbitrary document/host crash is not evidence of a broken Wayland renderer.
+			// Recovery must try Wayland again rather than poisoning the shared pool key.
+			Assert.Contains("Uno.UI.Runtime.Wayland.WaylandApplicationHost", client.ChildLog);
+		}
+	}
+
+	[Fact]
 	public async Task ChildHost_AcceptsSourceOwnedContextFlyoutAndAdvertisesItsToolboxItem()
 	{
 		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));

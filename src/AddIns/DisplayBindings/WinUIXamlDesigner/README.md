@@ -14,6 +14,12 @@ design hosts, language-server wrappers, WinUI Hot Reload agent and integration j
 | `WinUIXamlDesigner.LanguageServer.{WinUI,Uno}` | wrappers that deploy `externals/winappvsce`'s WinUiXaml.LanguageServer under `LanguageServices/` |
 | `WinUIHotReload.Agent` (+ `.Tap`) | the WinUI Hot Reload agent (`HotReload/winui/`), Windows only |
 
+On Linux, a Wayland session with an Uno runtime that supplies the native Wayland host uses a private headless
+`sway` compositor for the designer, so its rendering window never appears on the user's desktop. Install `sway`
+to use that path. If it cannot start, or the project's Uno runtime lacks the Wayland host, the designer uses X11
+(including XWayland) and unmaps its window. If neither path is available, the designer reports how to
+enable one. The private compositor is stopped when its design host exits.
+
 ## Rules
 
 - For blank, missing or disconnected WinUI loads, read `od.output-text` (`WinUI Designer`) and

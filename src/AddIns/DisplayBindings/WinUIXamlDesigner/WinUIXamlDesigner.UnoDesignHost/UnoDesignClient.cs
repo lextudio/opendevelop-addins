@@ -28,8 +28,180 @@ public sealed class UnoDesignClient : RecoverableDesignerDocumentHostClient, IDe
 	internal const string OutputChannelName = "WinUI Designer";
 
 	static readonly SharedDesignerHostPool<CompatibilityKey, Connection> sharedPool = new(
-		(_, connection) => connection.IsAlive,
-		async (key, token) => { var connection = new Connection(key.RuntimeConfigPath, key.DepsFilePath, key.HostDllPath, key.AppBinPath, key.DotnetHostPath, key.ExtraArguments); RouteOutput(connection); await connection.StartConnectionAsync(token); return connection; });
+		ReusePooledConnection, CreateSharedConnectionAsync);
+	static readonly object fallbackGate = new();
+	static readonly HashSet<CompatibilityKey> x11Fallbacks = new();
+	static readonly object verifiedGate = new();
+	static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Connection, object> verifiedConnections = new();
+	static bool RequiresX11(CompatibilityKey key) { lock (fallbackGate) return x11Fallbacks.Contains(key); }
+	static void RememberX11(CompatibilityKey key) { lock (fallbackGate) x11Fallbacks.Add(key); }
+	static readonly Dictionary<CompatibilityKey, int> pendingAcquires = new();
+
+	/// <summary>An acquire in flight has not registered its client yet, so a concurrent Dispose of the
+	/// key's last client must not forget the X11 memo that this acquire just recorded.</summary>
+	static void BeginAcquire(CompatibilityKey key)
+	{
+		lock (fallbackGate) pendingAcquires[key] = pendingAcquires.GetValueOrDefault(key) + 1;
+	}
+
+	static void EndAcquire(CompatibilityKey key)
+	{
+		lock (fallbackGate) {
+			var left = pendingAcquires.GetValueOrDefault(key) - 1;
+			if (left > 0) pendingAcquires[key] = left; else pendingAcquires.Remove(key);
+		}
+		ForgetX11WhenUnused(key);
+	}
+
+	/// <summary>The pool must not lease a child that was started only because Wayland had failed once
+	/// the memo for its key is gone: the broker would hand it out and later documents would never
+	/// retry native Wayland. This runs inside the broker's own gate during acquire, so refusing the
+	/// child is atomic with the lease - unlike evicting it from Dispose, which races a concurrent
+	/// acquire of the same key.</summary>
+	static bool ReusePooledConnection(CompatibilityKey key, Connection connection)
+		=> IsReusableConnection(connection.IsAlive, connection.ForceX11, RequiresX11(key));
+
+	/// <summary>Pure form of <see cref="ReusePooledConnection"/>, unit-tested on every OS: a dead child
+	/// is never reused, a native (Wayland) child always is, and a forced-X11 child only while the key
+	/// still remembers that Wayland failed.</summary>
+	static bool IsReusableConnection(bool alive, bool forcedX11, bool x11Memo)
+		=> alive && (!forcedX11 || x11Memo);
+
+	/// <summary>The X11 memo is per compatibility key and lives only as long as a document client for
+	/// that key: once the last one is disposed, the next open tries Wayland again. Keeping it would
+	/// disable the native path for the rest of the IDE session after one transient failure.</summary>
+	static void ForgetX11WhenUnused(CompatibilityKey key)
+	{
+		lock (clientsGate) {
+			if (clients.Any(client => !client.disposed && Equals(client.poolKey, key))) return;
+			lock (fallbackGate) { if (!pendingAcquires.ContainsKey(key)) x11Fallbacks.Remove(key); }
+		}
+	}
+
+	static async Task<Connection> CreateSharedConnectionAsync(CompatibilityKey key, CancellationToken token)
+	{
+		Connection NewConnection(bool forceX11 = false) {
+			var connection = new Connection(key.RuntimeConfigPath, key.DepsFilePath, key.HostDllPath, key.AppBinPath, key.DotnetHostPath, key.ExtraArguments, forceX11);
+			RouteOutput(connection);
+			return connection;
+		}
+		async Task<Connection> StartX11Async(Exception waylandError) {
+			var fallback = NewConnection(forceX11: true);
+			try { await fallback.StartConnectionAsync(token).ConfigureAwait(false); RememberX11(key); return fallback; }
+			catch (Exception x11Error) when (!token.IsCancellationRequested) {
+				fallback.Dispose();
+				throw BothBackendsFailed(waylandError, x11Error);
+			} catch { fallback.Dispose(); throw; }
+		}
+		var forceX11 = RequiresX11(key);
+		var first = NewConnection(forceX11);
+		try { await first.StartConnectionAsync(token).ConfigureAwait(false); }
+		catch (Exception startupError) when (ShouldRetryWithoutWayland(OperatingSystem.IsLinux(), IsWaylandSession(),
+			forceX11, token.IsCancellationRequested, startupError)) {
+			// The child died during Wayland initialisation, before it could answer any RPC. Do not
+			// decide from its stderr: the log pump drains asynchronously and may not have the final
+			// line yet. A child-exit or handshake failure is enough evidence to try X11 directly.
+			first.Dispose();
+			return await StartX11Async(startupError).ConfigureAwait(false);
+		}
+		catch { first.Dispose(); throw; }
+		// The backend gate and the render probe are NOT here: the shared broker holds its gate while
+		// this start delegate runs, so a 20-second probe would freeze concurrent Acquire/Release calls
+		// (closing one document while another opens one). AcquireSharedAsync probes after the lease.
+		return first;
+	}
+
+	/// <summary>Asks the child which graphics backend it selected. A child that cannot answer this
+	/// cheap question is not usable as a designer host, so the failure is reported as a render probe
+	/// failure and the caller falls back to X11 - but only while X11 is still an option.</summary>
+	static async Task<string> ReportBackendAsync(Connection connection, CancellationToken cancellationToken)
+	{
+		try {
+			return await connection.InvokeAsync<string>("design/backend", new { }, cancellationToken,
+				TimeSpan.FromSeconds(5), terminateHostOnTimeout: false).ConfigureAwait(false) ?? "other";
+		} catch (RemoteMethodNotFoundException) {
+			// A host built before native Wayland support has no design/backend and cannot be on Wayland.
+			return "other";
+		} catch (Exception e) when (!cancellationToken.IsCancellationRequested) {
+			throw new WaylandRenderProbeException("The Uno design host did not report its graphics backend: " + e.GetBaseException().Message, e);
+		}
+	}
+
+	/// <summary>A child that already produced the probe image is not probed again for every document
+	/// opened on it; the marker dies with the connection.</summary>
+	static bool IsVerified(Connection connection)
+	{
+		lock (verifiedGate) return verifiedConnections.TryGetValue(connection, out _);
+	}
+
+	static void MarkVerified(Connection connection)
+	{
+		lock (verifiedGate) {
+			if (!verifiedConnections.TryGetValue(connection, out _)) verifiedConnections.Add(connection, new object());
+		}
+	}
+
+	/// <summary>Only a failed Wayland start is retried on X11; a forced-X11 attempt, a cancelled one,
+	/// an unrelated start failure (missing host dll, bad dotnet host) and every non-Linux OS keep
+	/// their own error.</summary>
+	static bool ShouldRetryWithoutWayland(bool linux, bool waylandSession, bool forcedX11, bool cancelled, Exception error)
+		=> linux && waylandSession && !forcedX11 && !cancelled && error is InvalidOperationException;
+
+	static bool IsWaylandSession()
+		=> ICSharpCode.WinUIXamlDesigner.UnoHost.LinuxHostSelection.IsWaylandSession(
+			Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"),
+			Environment.GetEnvironmentVariable("WAYLAND_SOCKET"),
+			Environment.GetEnvironmentVariable("XDG_SESSION_TYPE"));
+
+	/// <summary>After a successful start only a probe that proved the Wayland renderer is not producing
+	/// pixels justifies X11. An unrelated child or RPC failure must not be retried, and must not
+	/// remember X11 for the pool key.</summary>
+	static bool ShouldFallback(bool linux, bool cancelled, bool forcedX11, Exception error)
+		=> linux && !cancelled && !forcedX11 && error is WaylandRenderProbeException;
+
+	static AggregateException BothBackendsFailed(Exception waylandError, Exception x11Error)
+		=> new("Uno designer could not start either the native Wayland renderer or X11/XWayland.", waylandError, x11Error);
+
+	sealed class WaylandRenderProbeException : Exception
+	{
+		public WaylandRenderProbeException(string message, Exception? inner = null) : base(message, inner) { }
+	}
+
+	static async Task VerifyWaylandRenderAsync(Connection connection, CancellationToken cancellationToken)
+	{
+		// Probe a known opaque colour before leasing the shared child to any real document.
+		// A user's own document can legitimately be blank or invalid, and is not evidence that
+		// the backend is broken. Give the probe its own document id and always close it.
+		using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		timeout.CancelAfter(TimeSpan.FromSeconds(20));
+		var probe = new DesignerDocumentRpcClient(connection, connection.SessionId, Guid.NewGuid().ToString("N"));
+		var snapshot = new DesignerDocumentSnapshot { PrimaryFileName = "WaylandProbe.xaml", Version = 1 };
+		snapshot.Files.Add(new DesignerSourceFileSnapshot { FileName = "WaylandProbe.xaml", Kind = "Source",
+			Text = "<Grid xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Background=\"#FF12AB34\" />" });
+		try {
+			var state = await probe.OpenAsync(snapshot, new DesignerViewport { Width = 32, Height = 32, Dpi = 1, IsFixedSize = true }, timeout.Token).ConfigureAwait(false);
+			if (!state.Accepted) throw new WaylandRenderProbeException("The native Wayland renderer rejected the startup probe document: " + state.Error);
+			if (!HasProbeColour(state)) throw new WaylandRenderProbeException("The native Wayland renderer did not produce the expected probe image: " + state.Error);
+		} catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+		catch (OperationCanceledException error) when (timeout.IsCancellationRequested) { throw new WaylandRenderProbeException("The native Wayland renderer timed out during its startup probe.", error); }
+		catch (WaylandRenderProbeException) { throw; }
+		finally {
+			using var closeTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+			try { await probe.CloseAsync(closeTimeout.Token).WaitAsync(TimeSpan.FromSeconds(3)).ConfigureAwait(false); } catch { }
+		}
+	}
+
+	static bool HasProbeColour(DesignerSessionState state)
+	{
+		if (!state.Accepted || state.Render is not { Width: > 0, Height: > 0, Data.Length: > 0 } frame) return false;
+		try {
+			var pixels = DesignerFrameCodec.DecodeDeflateBase64(frame.Data);
+			if (pixels.Length != (long)frame.Width * frame.Height * 4) return false;
+			for (int i = 0; i + 3 < pixels.Length; i += 4)
+				if (pixels[i] == 0x34 && pixels[i + 1] == 0xab && pixels[i + 2] == 0x12 && pixels[i + 3] == 0xff) return true;
+			return false;
+		} catch (Exception error) when (error is FormatException or InvalidDataException or IOException) { return false; }
+	}
 
 	/// <summary>
 	/// Sends a child's output to the designer's Output pad channel.
@@ -172,7 +344,37 @@ public sealed class UnoDesignClient : RecoverableDesignerDocumentHostClient, IDe
 		var host = Path.GetFullPath(hostDllPath ?? LocateChildDll() ?? throw new FileNotFoundException("The Uno design host child is not deployed."));
 		var architecture = dotnetHostArchitecture ?? RuntimeInformation.ProcessArchitecture;
 		var key = new CompatibilityKey(Normalize(runtimeConfigPath), Normalize(depsFilePath), host, architecture, Normalize(appBinPath), dotnetHostPath, string.IsNullOrEmpty(extraArguments) ? null : extraArguments);
-		return new UnoDesignClient(await sharedPool.AcquireAsync(key, cancellationToken).ConfigureAwait(false), key);
+		BeginAcquire(key);
+		try { return await AcquireSharedCoreAsync(key, host, runtimeConfigPath, depsFilePath, cancellationToken, hostDllPath, appBinPath, dotnetHostPath, dotnetHostArchitecture, extraArguments).ConfigureAwait(false); }
+		finally { EndAcquire(key); }
+	}
+
+	static async Task<UnoDesignClient> AcquireSharedCoreAsync(CompatibilityKey key, string host, string runtimeConfigPath, string depsFilePath, CancellationToken cancellationToken, string? hostDllPath, string? appBinPath, string? dotnetHostPath, Architecture? dotnetHostArchitecture, string? extraArguments)
+	{
+		var connection = await sharedPool.AcquireAsync(key, cancellationToken).ConfigureAwait(false);
+		if (!(OperatingSystem.IsLinux() && string.Equals(Path.GetFileName(host), "WinUIXamlDesigner.UnoHost.dll", StringComparison.OrdinalIgnoreCase)))
+			return new UnoDesignClient(connection, key);
+		// The backend gate and the 20-second render probe run here, outside the pool's gate, on purpose:
+		// the broker holds that gate while its start delegate spawns and handshakes a child, and probing
+		// there would block a concurrent Acquire/Release on the UI thread for the probe's duration.
+		try {
+			if (await ReportBackendAsync(connection, cancellationToken).ConfigureAwait(false) == "wayland" && !IsVerified(connection)) {
+				await VerifyWaylandRenderAsync(connection, cancellationToken).ConfigureAwait(false);
+				MarkVerified(connection);
+			}
+			return new UnoDesignClient(connection, key);
+		} catch (Exception waylandError) when (ShouldFallback(OperatingSystem.IsLinux(), cancellationToken.IsCancellationRequested, RequiresX11(key), waylandError)) {
+			// The child is healthy but cannot produce the probe image: drop it from the pool, remember
+			// that this key needs X11 and lease the forced-X11 child the start delegate now builds.
+			sharedPool.Invalidate(key, connection);
+			RememberX11(key);
+			return await AcquireSharedCoreAsync(key, host, runtimeConfigPath, depsFilePath, cancellationToken, hostDllPath, appBinPath, dotnetHostPath, dotnetHostArchitecture, extraArguments).ConfigureAwait(false);
+		} catch {
+			// Not a Wayland verdict (or X11 is already the only option): keep the healthy child pooled
+			// for the next document instead of leaking this lease.
+			sharedPool.Release(key, connection);
+			throw;
+		}
 	}
 	static string Normalize(string path) => string.IsNullOrEmpty(path) ? "" : Path.GetFullPath(path);
 
@@ -393,9 +595,16 @@ public sealed class UnoDesignClient : RecoverableDesignerDocumentHostClient, IDe
 	{
 		if (disposed) return;
 		disposed = true;
-		if (poolKey != null) { connection.HostExited -= OnConnectionExited; DetachHostConnection(); lock (clientsGate) clients.Remove(this); }
+		if (poolKey != null) {
+			connection.HostExited -= OnConnectionExited;
+			DetachHostConnection();
+			lock (clientsGate) clients.Remove(this);
+		}
 		try { ShutdownAsync().Wait(TimeSpan.FromSeconds(3)); } catch { }
-		if (poolKey != null) sharedPool.Release(poolKey, (Connection)connection); else connection.Dispose();
+		if (poolKey != null) {
+			sharedPool.Release(poolKey, (Connection)connection);
+			ForgetX11WhenUnused(poolKey);
+		} else connection.Dispose();
 	}
 
 	sealed record CompatibilityKey(string RuntimeConfigPath, string DepsFilePath, string HostDllPath, Architecture Architecture, string AppBinPath = "", string? DotnetHostPath = null, string? ExtraArguments = null);
@@ -407,8 +616,9 @@ public sealed class UnoDesignClient : RecoverableDesignerDocumentHostClient, IDe
 		readonly string? appBinPath;
 		readonly string? dotnetHostPath;
 		readonly string? extraArguments;
+		readonly bool forceX11;
 		public DesignerCapabilities Capabilities { get; private set; } = null!;
-		public Connection(string runtimeConfigPath, string depsFilePath, string? hostDllPath, string? appBinPath = null, string? dotnetHostPath = null, string? extraArguments = null)
+		public Connection(string runtimeConfigPath, string depsFilePath, string? hostDllPath, string? appBinPath = null, string? dotnetHostPath = null, string? extraArguments = null, bool forceX11 = false)
 		{
 			this.runtimeConfigPath = runtimeConfigPath;
 			this.depsFilePath = depsFilePath;
@@ -416,8 +626,12 @@ public sealed class UnoDesignClient : RecoverableDesignerDocumentHostClient, IDe
 			this.appBinPath = appBinPath;
 			this.dotnetHostPath = dotnetHostPath;
 			this.extraArguments = extraArguments;
+			this.forceX11 = forceX11;
 		}
 		public Task StartConnectionAsync(CancellationToken token) => StartAsync(token);
+		/// <summary>Whether this child was launched with the X11 switch. The shared pool refuses such a
+		/// child once the compatibility key no longer remembers that Wayland failed.</summary>
+		public bool ForceX11 => forceX11;
 		protected override string GetChildDllPath() => hostDllPath ?? throw new FileNotFoundException("The Uno design host child is not deployed.");
 		protected override string? DotnetHostPath => dotnetHostPath;
 
@@ -438,6 +652,7 @@ public sealed class UnoDesignClient : RecoverableDesignerDocumentHostClient, IDe
 		/// </summary>
 		protected override void ConfigureChildProcess(ProcessStartInfo startInfo)
 		{
+			if (forceX11) startInfo.Environment["OD_UNO_FORCE_X11"] = "1";
 			if (!string.IsNullOrEmpty(appBinPath) && Directory.Exists(appBinPath))
 			{
 				startInfo.WorkingDirectory = appBinPath;

@@ -19,6 +19,10 @@
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The one definition of the Wayland-session test, shared with the host process, which this assembly does not reference. -->
+    <Compile Include="..\WinUIXamlDesigner.UnoHost\LinuxHostSelection.cs" Link="LinuxHostSelection.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <OpenDevelopAddInReference Include="ICSharpCode.DesignerCanvas/ICSharpCode.DesignerCanvas.dll" />
     <OpenDevelopHostReference Include="ICSharpCode.Designer.Remote" />
     <OpenDevelopHostReference Include="ICSharpCode.Designer.Presentation" />

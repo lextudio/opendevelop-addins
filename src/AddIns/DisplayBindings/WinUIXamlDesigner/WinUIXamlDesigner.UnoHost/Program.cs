@@ -37,9 +37,21 @@ namespace ICSharpCode.WinUIXamlDesigner.UnoHost
 				builder = builder.UseWin32();
 			else if (OperatingSystem.IsMacOS())
 				builder = builder.UseMacOS();
-			else
-				builder = builder.UseX11();
-			var host = builder.Build();
+			else {
+				// Native Wayland cannot place a window offscreen. Use a private headless compositor
+				// when the project's Uno runtime supports it, then try X11/XWayland.
+				try { builder = LinuxDisplay.Configure(builder); }
+				catch (InvalidOperationException e) { Console.Error.WriteLine(e.Message); return 1; }
+			}
+			UnoPlatformHost host;
+			try { host = builder.Build(); }
+			catch (Exception e) when (OperatingSystem.IsLinux()) {
+				Console.Error.WriteLine((LinuxDisplay.TryingPrivateWayland ? "design-host: native Wayland initialization failed: " : "design-host: X11 initialization failed: ") + e.GetBaseException().Message);
+				LinuxDisplay.Abort();
+				return 1;
+			}
+			if (OperatingSystem.IsLinux())
+				LinuxDisplay.HostSelected(host);
 			host.Run();
 			return 0;
 		}
@@ -102,11 +114,17 @@ namespace ICSharpCode.WinUIXamlDesigner.UnoHost
 			window.Activate();
 			if (OperatingSystem.IsWindows())
 				OffscreenWindow.MoveAway();
+			else if (OperatingSystem.IsLinux() && !LinuxDisplay.UsingPrivateWayland)
+				LinuxDisplay.HideX11(window);
 			HostDispatcher.Current = new DesktopDispatcher(window.DispatcherQueue, () => Shutdown.Set());
 			InstallHooks();
 
 			var thread = new Thread(() => {
-				var code = DesignerChildHost.Run(LaunchArgs, "UnoDesignHost", DesignRpc.RegisterRpcMethods,
+				var code = DesignerChildHost.Run(LaunchArgs, "UnoDesignHost", (rpc, token) => {
+					DesignRpc.RegisterRpcMethods(rpc, token);
+					rpc.AddLocalRpcMethod("design/backend", new Func<string>(() =>
+						OperatingSystem.IsLinux() && LinuxDisplay.UsingPrivateWayland ? "wayland" : "other"));
+				},
 					waitForShutdown: () => Shutdown.Wait(), onParentDisconnected: () => Shutdown.Set(), afterShutdown: null);
 				Environment.Exit(code);
 			}) { IsBackground = true, Name = "design-host-rpc" };
