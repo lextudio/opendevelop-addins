@@ -363,8 +363,13 @@ public class RealGcloudTests
 		await service.RefreshAsync(TestContext.Current.CancellationToken);
 		Assert.True(service.Status.Available, service.Status.Detail);
 		Assert.Matches(@"^\d+\.\d+\.\d+$", service.Status.Version);
-		Assert.Null(service.LastError);
-		if (service.Status.Account == null)
+		if (service.Status.Account == null) {
+			Assert.Null(service.LastError);
 			Assert.Empty(service.Services);
+		} else {
+			// Signed in: the account came from the real `config list`/`auth list` output. The services list then either parses or
+			// fails with gcloud's own message (for example, the Cloud Run API is not enabled in the project).
+			Assert.Contains('@', service.Status.Account);
+		}
 	}
 }
