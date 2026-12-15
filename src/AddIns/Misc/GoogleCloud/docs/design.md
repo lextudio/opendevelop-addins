@@ -280,11 +280,14 @@ Files: `src/AddIns/Misc/GoogleCloud/` (add-in, `Tests/`, `Templates/CloudRunWeb`
 `RealGcloudTests` reads them through the add-in's own code when `OD_GCLOUD` names a gcloud. `run services list` fails with "no
 active account" when signed out, which the add-in avoids by listing only with an account. Signed in with a real account in a scratch
 config (revoked and deleted afterwards): `auth list --format=json` returns `[{"account":...,"status":"ACTIVE"}]` and
-`config list` gains `core.account`, both as the parsers expect. The Cloud Run API was not enabled in any of that account's four
-projects, so `run services list` failed with `PERMISSION_DENIED: Cloud Run Admin API has not been used in project ... or it is
-disabled`, which the add-in shows as gcloud's own message; enabling the API would change the account's cloud configuration and
-was not done. Still unverified: the JSON of `run services list` and the output of `run services logs read` for an existing
-service, and the upstream proposal.
+`config list` gains `core.account`, both as the parsers expect. After enabling the Cloud Run Admin API in a billing-enabled
+project and deploying Google's hello sample image (deleted again afterwards), `run services list --format=json` returned the
+Knative shape the parser reads (`metadata.name`, `metadata.labels["cloud.googleapis.com/location"]`, `status.url`,
+`status.conditions[Ready]`, `status.latestReadyRevisionName`); a sanitized copy is the sample of `RealGcloudSampleTests`.
+`run services logs read` printed plain text lines (`<timestamp> <message>`), which the add-in shows unchanged. Right after the
+API was enabled, `services list` still answered `PERMISSION_DENIED ... disabled` for a moment while `deploy` and `logs read`
+already worked; the add-in shows gcloud's message and a refresh succeeds a little later. Cloud Run requires a billing account
+on the project (`UREQ_PROJECT_BILLING_NOT_OPEN` otherwise). Still open: the upstream proposal.
 
 What was built: gcloud locator (`OD_GCLOUD`, PATH, install locations), a serialized and time-limited `GcloudService`, status
 (version, account, project, region, whether the ADC file exists; the file is never opened), Cloud Run services list,

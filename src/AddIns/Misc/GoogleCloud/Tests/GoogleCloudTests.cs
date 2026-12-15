@@ -80,6 +80,71 @@ public class GcloudJsonTests
 		Assert.Throws<GcloudException>(() => GcloudJson.ParseServices("ERROR: (gcloud) boom"));
 }
 
+// Captured from gcloud 596.0.0 (`gcloud run services list --format=json`) on 2026-12-15 for a service deployed from Google's hello
+// sample; the project, project number, URL host and timestamps are replaced, and spec/metadata noise is dropped.
+public class RealGcloudSampleTests
+{
+	const string ServicesJson = """
+[
+  {
+    "apiVersion": "serving.knative.dev/v1",
+    "kind": "Service",
+    "metadata": {
+      "labels": {
+        "cloud.googleapis.com/location": "us-central1"
+      },
+      "name": "od-verify-hello",
+      "namespace": "123456789012"
+    },
+    "status": {
+      "address": {
+        "url": "https://od-verify-hello-abcdefghij-uc.a.run.app"
+      },
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-15T14:39:38.665976Z",
+          "status": "True",
+          "type": "Ready"
+        },
+        {
+          "lastTransitionTime": "2026-12-15T14:39:33.752584Z",
+          "status": "True",
+          "type": "ConfigurationsReady"
+        },
+        {
+          "lastTransitionTime": "2026-12-15T14:39:38.614786Z",
+          "status": "True",
+          "type": "RoutesReady"
+        }
+      ],
+      "latestCreatedRevisionName": "od-verify-hello-00001-rvg",
+      "latestReadyRevisionName": "od-verify-hello-00001-rvg",
+      "observedGeneration": 1,
+      "traffic": [
+        {
+          "latestRevision": true,
+          "percent": 100,
+          "revisionName": "od-verify-hello-00001-rvg"
+        }
+      ],
+      "url": "https://od-verify-hello-abcdefghij-uc.a.run.app"
+    }
+  }
+]
+""";
+
+	[Fact]
+	public void ParseServicesReadsARealGcloudSample()
+	{
+		var service = Assert.Single(GcloudJson.ParseServices(ServicesJson));
+		Assert.Equal("od-verify-hello", service.Name);
+		Assert.Equal("us-central1", service.Region);
+		Assert.Equal("https://od-verify-hello-abcdefghij-uc.a.run.app", service.Url);
+		Assert.True(service.Ready);
+		Assert.Equal("od-verify-hello-00001-rvg", service.LatestRevision);
+	}
+}
+
 public class GcloudLocatorTests
 {
 	[Fact]
