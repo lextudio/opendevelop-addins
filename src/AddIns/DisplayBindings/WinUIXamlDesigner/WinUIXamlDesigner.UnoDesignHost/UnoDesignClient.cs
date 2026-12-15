@@ -382,6 +382,11 @@ public sealed class UnoDesignClient : RecoverableDesignerDocumentHostClient, IDe
 	public Task<DesignerCapabilities> GetCapabilitiesAsync(CancellationToken cancellationToken = default)
 		=> Task.FromResult(capabilities);
 
+	public Task<DesignerElementNode?> MeasureToolboxAsync(string parentId, string itemXaml, CancellationToken cancellationToken = default)
+		=> HostConnection.InvokeAsync<DesignerElementNode?>("design/measure-toolbox",
+			new { sessionId = SessionId, documentId = DocumentId, parentId, itemXaml }, cancellationToken,
+			TimeSpan.FromSeconds(5), terminateHostOnTimeout: false);
+
 	// Viewport (surface size and DPI) is presentation state, deliberately kept out of the
 	// document snapshot: the DDP document/model protocol must not carry presenter-specific
 	// state. The presenter pushes it here with SetViewport and the client sends it in the shared

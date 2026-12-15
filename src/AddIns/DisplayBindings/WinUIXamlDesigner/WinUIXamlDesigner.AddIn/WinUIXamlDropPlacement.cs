@@ -68,6 +68,12 @@ public static class WinUIXamlDropPlacement
 	public static (double Left, double Top) CanvasPosition(double x, double y, double canvasX, double canvasY)
 		=> (Math.Max(0, Math.Round(x - canvasX)), Math.Max(0, Math.Round(y - canvasY)));
 
+	/// <summary>Clamps the new control using its measured natural size and the Canvas's measured size.</summary>
+	public static (double Left, double Top) CanvasPosition(double x, double y, double canvasX, double canvasY,
+		double canvasWidth, double canvasHeight, double controlWidth, double controlHeight)
+		=> (Math.Clamp(Math.Round(x - canvasX), 0, Math.Max(0, Math.Floor(canvasWidth - controlWidth))),
+			Math.Clamp(Math.Round(y - canvasY), 0, Math.Max(0, Math.Floor(canvasHeight - controlHeight))));
+
 	/// <summary>
 	/// The child index a drop point falls into in a StackPanel: the first child whose midpoint is
 	/// past the point, or the child count when the point is past every midpoint. This is the

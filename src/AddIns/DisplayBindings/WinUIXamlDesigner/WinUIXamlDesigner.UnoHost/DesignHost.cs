@@ -156,6 +156,23 @@ namespace ICSharpCode.WinUIXamlDesigner.UnoHost
 		public DesignerSessionState AddElement(string sessionId, string documentId, long baseVersion, string parentId, DesignerToolboxItemInfo item, double x, double y)
 			=> HostDispatcher.DispatchAsync(() => AddElementAsync(sessionId, documentId, baseVersion, parentId, item, x, y)).GetAwaiter().GetResult();
 
+		/// <summary>Measures a temporary toolbox control in its actual Canvas resource context without changing the document.</summary>
+		public DesignerElementNode? MeasureToolbox(string sessionId, string documentId, string parentId, string itemXaml)
+			=> HostDispatcher.Dispatch(() => {
+				EnsureOwnSession(sessionId, documentId);
+				if (root == null || FindByName(root, parentId) is not Canvas parent)
+					return null;
+				if (Microsoft.UI.Xaml.Markup.XamlReader.Load(TransformXamlBeforeLoad?.Invoke(itemXaml) ?? itemXaml) is not FrameworkElement probe)
+					return null;
+				parent.Children.Add(probe);
+				try {
+					probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+					var size = probe.DesiredSize;
+					return double.IsFinite(size.Width) && double.IsFinite(size.Height) && size.Width > 0 && size.Height > 0
+						? new DesignerElementNode { Width = size.Width, Height = size.Height } : null;
+				} finally { parent.Children.Remove(probe); }
+			});
+
 		/// <summary>Sets an element's Width/Height directly, and its Canvas.Left/Top when its
 		/// parent is a Canvas, then re-renders.</summary>
 		public DesignerSessionState SetBounds(string sessionId, string documentId, long baseVersion, string elementId, double x, double y, double width, double height)

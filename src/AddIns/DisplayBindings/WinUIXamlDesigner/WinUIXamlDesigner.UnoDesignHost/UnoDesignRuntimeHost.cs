@@ -38,12 +38,18 @@ namespace ICSharpCode.WinUIXamlDesigner.UnoDesignHost;
 /// XamlReader, lays it out and renders it to a PNG that is displayed here. All state
 /// crossings are JSON over loopback TCP - no WinUI type ever enters this process.
 /// </summary>
-sealed partial class UnoDesignRuntimeHost : IWinUIXamlRuntimeHost, IWinUIXamlSelectionOverlay, IWinUIXamlDesignView, IWinUIXamlDirectManipulation, IWinUIXamlTextEditing, IWinUIXamlToolboxCatalog, IWinUIXamlLifecycleProbe, IWinUIXamlPathPick, IWinUIXamlTheme, IWinUIXamlVisualStates, IWinUIXamlMultiSelection, IWinUIXamlContextCommands, IWinUIXamlContextMenu, IWinUIXamlGridGuides, IWinUIXamlGridTrackSplit, IWinUIXamlDiagnostics, IWinUIXamlIncrementalRender, IWinUIXamlComponentTray
+sealed partial class UnoDesignRuntimeHost : IWinUIXamlRuntimeHost, IWinUIXamlSelectionOverlay, IWinUIXamlDesignView, IWinUIXamlDirectManipulation, IWinUIXamlTextEditing, IWinUIXamlToolboxCatalog, IWinUIXamlToolboxMeasurement, IWinUIXamlLifecycleProbe, IWinUIXamlPathPick, IWinUIXamlTheme, IWinUIXamlVisualStates, IWinUIXamlMultiSelection, IWinUIXamlContextCommands, IWinUIXamlContextMenu, IWinUIXamlGridGuides, IWinUIXamlGridTrackSplit, IWinUIXamlDiagnostics, IWinUIXamlIncrementalRender, IWinUIXamlComponentTray
 {
 	// The shared design canvas (ICSharpCode.DesignerCanvas addin): the surface, and the controller
 	// that owns selection, drags and picking over it. This class is only the Uno/WinUI backend:
 	// it talks to the child design host and answers the controller's hit tests.
 	readonly DesignSurface surface = new();
+	public DesignerElementNode? MeasureToolboxItem(string parentName, string itemXaml)
+	{
+		if (client == null || !sessionOpened || childLaunchProvider != null) return null;
+		try { return client.MeasureToolboxAsync(parentName, itemXaml).GetAwaiter().GetResult(); }
+		catch (Exception) { return null; }
+	}
 	readonly DesignSurfaceController canvas;
 	readonly System.Windows.Threading.Dispatcher dispatcher;
 	readonly string projectDirectory;
@@ -623,7 +629,9 @@ sealed partial class UnoDesignRuntimeHost : IWinUIXamlRuntimeHost, IWinUIXamlSel
 
 			client?.Dispose();
 			client = null;
-			var failure = hostDisplayName + " failed to start: " + e.GetBaseException().Message;
+			// The process client's outer exception includes the child's stderr and exit code.
+			// Unwrapping it loses actionable startup errors such as a missing X11 display.
+			var failure = hostDisplayName + " failed to start: " + e.Message;
 			if (device.Platform != ICSharpCode.SharpDevelop.Designer.Devices.DevicePlatform.Host)
 				deviceSession.Fail(e.GetBaseException().Message);
 			SetStatus(failure);

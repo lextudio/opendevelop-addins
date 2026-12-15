@@ -594,7 +594,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 
 		var point = designPoint.Value;
 		var container = ResolveDropContainerAt(containerName, point.X, point.Y);
-		var placement = DropPlacementAt(container, point.X, point.Y);
+		var placement = DropPlacementAt(container, controlName, point.X, point.Y);
 		LastDropPlacement = placement.Description;
 		var name = CommitInsertion(controlName, container, placement.Attributes, placement.Before);
 		status.Text = placement.Description;
@@ -743,7 +743,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	/// a guessed position.
 	/// </summary>
 	(IReadOnlyList<(string Attribute, string Value)> Attributes, XElement Before, string Description)
-		DropPlacementAt(XElement container, double x, double y)
+		DropPlacementAt(XElement container, string controlName, double x, double y)
 	{
 		if (container == null)
 			return (null, null, "appended to the document root");
@@ -768,7 +768,10 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 			{
 				if (!(node.Width > 0) || !(node.Height > 0))
 					break;
-				var (left, top) = WinUIXamlDropPlacement.CanvasPosition(x, y, node.X, node.Y);
+				var size = previewHost.MeasureToolboxItem(name, WinUIXamlDocumentEditor.ToolboxMeasurementXaml(controlName));
+				var (left, top) = size == null
+					? WinUIXamlDropPlacement.CanvasPosition(x, y, node.X, node.Y)
+					: WinUIXamlDropPlacement.CanvasPosition(x, y, node.X, node.Y, node.Width, node.Height, size.Width, size.Height);
 				return (WinUIXamlDropPlacement.CanvasPositionAttributes(left, top), null,
 					$"{name}: Canvas.Left={left:0.##} Canvas.Top={top:0.##}");
 			}

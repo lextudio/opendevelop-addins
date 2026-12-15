@@ -44,6 +44,67 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 	}
 
 	[Fact]
+	public async Task GtkDesigner_EdgeDropRemainsInsideTheNativeContainer()
+	{
+		Assert.True((await app.ReopenSolutionAsync(projectPath)).GetProperty("success").GetBoolean());
+		Assert.True((await app.InvokeAsync("od.open-file", uiPath)).GetProperty("opened").GetBoolean());
+		var status = await WaitAsync();
+		Assert.True(status.GetProperty("nativeFrame").GetBoolean(), status.ToString());
+		var box = await app.InvokeAsync("od.gtk-designer.bounds", "contentBox");
+		Assert.True(box.GetProperty("success").GetBoolean(), box.ToString());
+		var x = box.GetProperty("x").GetDouble(); var y = box.GetProperty("y").GetDouble();
+		var width = box.GetProperty("width").GetDouble(); var height = box.GetProperty("height").GetDouble();
+		var plan = await app.InvokeAsync("od.gtk-designer.drop-plan", x + width - 2, y + height - 2, "GtkSwitch");
+		Assert.True(plan.GetProperty("success").GetBoolean(), plan.ToString());
+		var drop = await app.InvokeAsync("od.gtk-designer.toolbox.drop-at", "GtkSwitch", x + width - 2, y + height - 2);
+		Assert.True(drop.GetProperty("success").GetBoolean(), drop.ToString());
+		var name = drop.GetProperty("selectedId").GetString();
+		JsonElement inserted = default;
+		Assert.True(await GtkDesignerIde.PollUntilAsync(async () => {
+			inserted = await app.InvokeAsync("od.gtk-designer.bounds", name!);
+			return inserted.GetProperty("success").GetBoolean();
+		}, TimeSpan.FromSeconds(20)), inserted.ToString());
+		Assert.True(inserted.GetProperty("x").GetDouble() >= x - 1 && inserted.GetProperty("y").GetDouble() >= y - 1
+			&& inserted.GetProperty("x").GetDouble() + inserted.GetProperty("width").GetDouble() <= x + width + 1
+			&& inserted.GetProperty("y").GetDouble() + inserted.GetProperty("height").GetDouble() <= y + height + 1,
+			"The GTK widget is outside its layout container. Container=" + box + " Widget=" + inserted + " Drop=" + drop);
+		Assert.True((await app.InvokeAsync("od.file.save", uiPath)).GetProperty("success").GetBoolean());
+		var document = System.Xml.Linq.XDocument.Parse(await File.ReadAllTextAsync(uiPath, TestContext.Current.CancellationToken));
+		var container = Assert.Single(document.Descendants("object"), element => (string?)element.Attribute("id") == "contentBox");
+		Assert.Single(container.Descendants("object"), element => (string?)element.Attribute("id") == name && (string?)element.Attribute("class") == "GtkSwitch");
+	}
+
+	[Fact]
+	public async Task GtkDesigner_ToolboxSearchAndSelectionMatchTheRenderedSurface()
+	{
+		Assert.True((await app.ReopenSolutionAsync(projectPath)).GetProperty("success").GetBoolean());
+		Assert.True((await app.InvokeAsync("od.open-file", uiPath)).GetProperty("opened").GetBoolean());
+		var status = await WaitAsync();
+		Assert.True(status.GetProperty("nativeFrame").GetBoolean(), status.ToString());
+		await app.InvokeAsync("od.show-pad", "Tools");
+		var filtered = await app.InvokeAsync("od.gtk-designer.toolbox.filter", "button");
+		var pad = await app.InvokeAsync("od.tools-pad.status");
+		Assert.Equal("button", pad.GetProperty("searchText").GetString());
+		var all = await app.InvokeAsync("od.gtk-designer.toolbox.filter", "");
+		pad = await app.InvokeAsync("od.tools-pad.status");
+		Assert.Equal("", pad.GetProperty("searchText").GetString());
+		Assert.True(all.GetProperty("itemCount").GetInt32() > filtered.GetProperty("itemCount").GetInt32());
+		Assert.True((await app.InvokeAsync("od.gtk-designer.select", "runButton")).GetProperty("success").GetBoolean());
+		foreach (var fit in new[] { false, true }) {
+			if (fit) await app.InvokeAsync("od.gtk-designer.fit");
+			else await app.InvokeAsync("od.gtk-designer.zoom", 1.0);
+			JsonElement geometry = default;
+			string? previous = null;
+			Assert.True(await GtkDesignerIde.PollUntilAsync(async () => {
+				geometry = await app.InvokeAsync("od.gtk-designer.surface-geometry");
+				if (!geometry.GetProperty("available").GetBoolean() || geometry.GetProperty("selection").GetProperty("width").GetDouble() <= 0) return false;
+				var current = geometry.GetRawText(); var stable = current == previous; previous = current; return stable;
+			}, TimeSpan.FromSeconds(15)), geometry.ToString());
+			WinUIDesignerIde.AssertSurfaceGeometryConsistent(geometry, fit ? "GTK fit" : "GTK 100%");
+		}
+	}
+
+	[Fact]
 	public async Task GtkDesigner_PreviewsGResourceUriFromSiblingManifest()
 	{
 		var project = await app.ReopenSolutionAsync(projectPath); Assert.True(project.GetProperty("success").GetBoolean(), project.ToString());
@@ -2059,34 +2120,59 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		// of the drag/drop mechanics themselves.
 		JsonElement statusAfterDrop = default;
 		var grew = false; var pointerEvents = "";
-		for (int attempt = 1; attempt <= 4 && !grew; attempt++) {
+		{
 			await app.InvokeAsync("od.activate");
 			// Read both points after activation, and only once two samples agree: showing the Tools pad
 			// and activating the window re-lay it out, and a toolbox point read before that settles lands
 			// on a neighbouring item - the drop then inserts a CheckButton instead of the Switch.
 			var (fromX, fromY) = await StableCenterAsync("od.gtk-designer.toolbox.query-item-bounds", "GtkSwitch");
 			var (toX, toY) = await StableCenterAsync("od.gtk-designer.query-element-screen-bounds", "runButton");
-			var activated = await app.InvokeAsync("od.activate");
-			await app.InvokeAsync("od.pointer-events", true);
-			var pressed = await app.PressPointerAsync(fromX, fromY); Assert.True(pressed.GetProperty("ok").GetBoolean(), pressed.ToString());
-			pointerEvents = (await app.InvokeAsync("od.pointer-events", false)).ToString() + " pressed at " + fromX + "," + fromY + " after " + activated;
-			for (int step = 1; step <= 6; step++) {
-				var t = step / 6.0;
-				var moved = await app.DragMovePointerAsync(fromX + (toX - fromX) * t, fromY + (toY - fromY) * t);
-				Assert.True(moved.GetProperty("ok").GetBoolean(), moved.ToString());
-				await Task.Delay(150, TestContext.Current.CancellationToken);
+			if (OperatingSystem.IsMacOS()) {
+				await NativeDesignerDrag.DragMacAsync((action, args) => app.InvokeAsync(action, args), fromX, fromY, toX, toY);
+			} else {
+				await app.InvokeAsync("od.pointer-events", true);
+				var pressed = await app.PressPointerAsync(fromX, fromY); Assert.True(pressed.GetProperty("ok").GetBoolean(), pressed.ToString());
+				JsonElement delivery = default;
+				var delivered = await GtkDesignerIde.PollUntilAsync(async () => {
+					delivery = await app.InvokeAsync("od.pointer-events", false);
+					return delivery.GetProperty("count").GetInt32() > 0;
+				}, TimeSpan.FromSeconds(3), initialDelayMs: 50, maxDelayMs: 150);
+				pointerEvents = delivery.ToString();
+				if (!delivered) await app.ReleasePointerAsync(fromX, fromY);
+				Assert.True(delivered, $"No mouse-down delivered at ({fromX}, {fromY}): " + delivery);
+				NativeDesignerDrag.AssertDelivery(delivery, fromX, fromY);
+				for (int step = 1; step <= 6; step++) {
+					var t = step / 6.0;
+					var moved = await app.DragMovePointerAsync(fromX + (toX - fromX) * t, fromY + (toY - fromY) * t);
+					Assert.True(moved.GetProperty("ok").GetBoolean(), moved.ToString());
+					await Task.Delay(150, TestContext.Current.CancellationToken);
+				}
+				var released = await app.ReleasePointerAsync(toX, toY); Assert.True(released.GetProperty("ok").GetBoolean(), released.ToString());
 			}
-			var released = await app.ReleasePointerAsync(toX, toY); Assert.True(released.GetProperty("ok").GetBoolean(), released.ToString());
 
 			grew = await GtkDesignerIde.PollUntilAsync(async () => {
 				statusAfterDrop = await app.InvokeAsync("od.gtk-designer.status");
 				return statusAfterDrop.GetProperty("elementCount").GetInt32() > elementCountBefore;
 			}, TimeSpan.FromSeconds(8), initialDelayMs: 50, maxDelayMs: 250);
 		}
-		Assert.True(grew, "Expected elementCount to grow after the drag-drop, even after retries.\nBefore: " + elementCountBefore + "\nPointer: " + pointerEvents + "\nAfter: " + statusAfterDrop);
+		Assert.True(grew, "Expected elementCount to grow after the drag-drop.\nBefore: " + elementCountBefore + "\nPointer: " + pointerEvents + "\nAfter: " + statusAfterDrop);
+		var selectedId = statusAfterDrop.GetProperty("selectedId").GetString();
+		Assert.StartsWith("switch", selectedId, StringComparison.OrdinalIgnoreCase);
+		await NativeDesignerDrag.AssertSelectionAsync(() => app.InvokeAsync("od.gtk-designer.surface-geometry"), "GTK toolbox drag");
+		var box = await app.InvokeAsync("od.gtk-designer.bounds", "contentBox");
+		var insertedBounds = await app.InvokeAsync("od.gtk-designer.bounds", selectedId!);
+		Assert.True(insertedBounds.GetProperty("success").GetBoolean(), insertedBounds.ToString());
+		foreach (var axis in new[] { ("x", "width"), ("y", "height") }) {
+			var start = insertedBounds.GetProperty(axis.Item1).GetDouble(); var end = start + insertedBounds.GetProperty(axis.Item2).GetDouble();
+			var parentStart = box.GetProperty(axis.Item1).GetDouble(); var parentEnd = parentStart + box.GetProperty(axis.Item2).GetDouble();
+			Assert.True(start >= parentStart - 1 && end <= parentEnd + 1, "Widget outside target container: " + insertedBounds + " parent=" + box);
+		}
 
 		var saved = await app.InvokeAsync("od.file.save", uiPath); Assert.True(saved.GetProperty("success").GetBoolean(), saved.ToString());
 		var xml = await File.ReadAllTextAsync(uiPath, TestContext.Current.CancellationToken);
+		var document = System.Xml.Linq.XDocument.Parse(xml);
+		var parent = Assert.Single(document.Descendants("object"), e => (string?)e.Attribute("id") == "contentBox");
+		Assert.Single(parent.Descendants("object"), e => (string?)e.Attribute("id") == selectedId && (string?)e.Attribute("class") == "GtkSwitch");
 		Assert.True(xml.Contains("class=\"GtkSwitch\"", StringComparison.Ordinal),
 			"Dropped GtkSwitch not persisted.\nstatusAfterDrop=" + statusAfterDrop + "\nsaved xml:\n" + xml);
 		await ValidateGtkBuilderAsync(uiPath);

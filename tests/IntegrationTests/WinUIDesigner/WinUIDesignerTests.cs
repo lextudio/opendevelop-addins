@@ -58,6 +58,134 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
 
     [Fact]
     [Trait(RuntimeCell.TraitName, RuntimeCell.Uno)]
+    public async Task UnoDesigner_RealCanvasEdgeDragKeepsTheButtonVisibleAndSelected()
+    {
+        await File.WriteAllTextAsync(_unoPagePath, """
+            <Page x:Class="UnoXamlSample.MainPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <Canvas x:Name="EdgeCanvas" Width="320" Height="200" Background="White" />
+            </Page>
+            """);
+        await OpenUnoDesignerAsync();
+        await _app.InvokeAsync("od.show-pad", "Tools");
+        await _app.InvokeAsync("od.activate");
+        await _app.InvokeAsync("od.winui-designer.view", "fit");
+        await _app.InvokeAsync("od.winui-designer.toolbox.filter", "Button");
+        var row = await NativeDesignerDrag.StableBoundsAsync(() => _app.InvokeAsync("od.winui-designer.toolbox.query-item-bounds", "Button"));
+        var canvas = await NativeDesignerDrag.StableBoundsAsync(() => _app.InvokeAsync("od.winui-designer.query-element-screen-bounds", "EdgeCanvas"));
+        var x0 = row.GetProperty("centerX").GetDouble(); var y0 = row.GetProperty("centerY").GetDouble();
+        var x1 = canvas.GetProperty("x").GetDouble() + canvas.GetProperty("width").GetDouble() - 3;
+        var y1 = canvas.GetProperty("y").GetDouble() + canvas.GetProperty("height").GetDouble() - 3;
+        var viewport = (await _app.InvokeAsync("od.winui-designer.surface-geometry")).GetProperty("viewport");
+        Assert.InRange(x1, viewport.GetProperty("x").GetDouble(), viewport.GetProperty("x").GetDouble() + viewport.GetProperty("width").GetDouble());
+        Assert.InRange(y1, viewport.GetProperty("y").GetDouble(), viewport.GetProperty("y").GetDouble() + viewport.GetProperty("height").GetDouble());
+        if (OperatingSystem.IsMacOS())
+            await NativeDesignerDrag.DragMacAsync((action, args) => _app.InvokeAsync(action, args), x0, y0, x1, y1);
+        else {
+            await _app.InvokeAsync("od.pointer-events", true);
+            var press = await _app.PressPointerAsync(x0, y0); Assert.True(press.GetProperty("ok").GetBoolean(), press.ToString());
+            JsonElement delivery = default;
+            var delivered = await WinUIDesignerIde.PollUntilAsync(async () => {
+                delivery = await _app.InvokeAsync("od.pointer-events", false);
+                return delivery.GetProperty("count").GetInt32() > 0;
+            }, TimeSpan.FromSeconds(3), initialDelayMs: 50, maxDelayMs: 150);
+            if (!delivered) await _app.ReleasePointerAsync(x0, y0);
+            Assert.True(delivered, $"No mouse-down delivered at ({x0}, {y0}): " + delivery);
+            NativeDesignerDrag.AssertDelivery(delivery, x0, y0);
+            await _app.DragPointerInStepsAsync(x0, y0, x1, y1, steps: 12);
+        }
+        JsonElement status = default;
+        Assert.True(await WinUIDesignerIde.PollUntilAsync(async () => {
+            status = await _app.InvokeAsync("od.winui-designer.status");
+            return status.GetProperty("elementNames").EnumerateArray().Any(n => n.GetString() == "Button1");
+        }, TimeSpan.FromSeconds(40)), status.ToString());
+        Assert.Equal("Button1", status.GetProperty("selectedName").GetString());
+        await NativeDesignerDrag.AssertSelectionAsync(() => _app.InvokeAsync("od.winui-designer.surface-geometry"), "Uno Canvas edge drag");
+        var parent = await _app.InvokeAsync("od.winui-designer.query-element-bounds", "EdgeCanvas");
+        var button = await _app.InvokeAsync("od.winui-designer.query-element-bounds", "Button1");
+        Assert.True(parent.GetProperty("success").GetBoolean() && button.GetProperty("success").GetBoolean(), parent + " " + button);
+        foreach (var axis in new[] { ("x", "width"), ("y", "height") }) {
+            var start = button.GetProperty(axis.Item1).GetDouble(); var end = start + button.GetProperty(axis.Item2).GetDouble();
+            var parentStart = parent.GetProperty(axis.Item1).GetDouble(); var parentEnd = parentStart + parent.GetProperty(axis.Item2).GetDouble();
+            Assert.True(start >= parentStart && end <= parentEnd + 1, "Button clipped by Canvas: " + button + " parent=" + parent);
+        }
+        Assert.True((await _app.InvokeAsync("od.file.save-all")).GetProperty("success").GetBoolean());
+        var document = XDocument.Parse(await File.ReadAllTextAsync(_unoPagePath));
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var element = Assert.Single(document.Descendants(), e => (string)e.Attribute(xaml + "Name") == "Button1");
+        Assert.Equal("EdgeCanvas", (string)element.Parent.Attribute(xaml + "Name"));
+        Assert.Equal(button.GetProperty("x").GetDouble() - parent.GetProperty("x").GetDouble(), double.Parse((string)element.Attribute("Canvas.Left"), CultureInfo.InvariantCulture), 2);
+        Assert.Equal(button.GetProperty("y").GetDouble() - parent.GetProperty("y").GetDouble(), double.Parse((string)element.Attribute("Canvas.Top"), CultureInfo.InvariantCulture), 2);
+    }
+
+    [Fact]
+    [Trait(RuntimeCell.TraitName, RuntimeCell.Uno)]
+    public async Task UnoDesigner_CanvasEdgeDropKeepsTheNewButtonVisible()
+    {
+        await File.WriteAllTextAsync(_unoPagePath, """
+            <Page x:Class="UnoXamlSample.MainPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <Canvas x:Name="EdgeCanvas" Width="320" Height="200" Background="White" />
+            </Page>
+            """);
+        await OpenUnoDesignerAsync();
+        var canvas = await _app.InvokeAsync("od.winui-designer.query-element-bounds", "EdgeCanvas");
+        Assert.True(canvas.GetProperty("success").GetBoolean(), canvas.ToString());
+        var x = canvas.GetProperty("x").GetDouble(); var y = canvas.GetProperty("y").GetDouble();
+        var width = canvas.GetProperty("width").GetDouble(); var height = canvas.GetProperty("height").GetDouble();
+        var drop = await _app.InvokeAsync("od.winui-designer.drop", "Button", x + width - 2, y + height - 2, "EdgeCanvas");
+        Assert.True(drop.GetProperty("success").GetBoolean(), drop.ToString());
+        var name = drop.GetProperty("insertedName").GetString();
+        JsonElement button = default;
+        Assert.True(await WinUIDesignerIde.PollUntilAsync(async () => {
+            button = await _app.InvokeAsync("od.winui-designer.query-element-bounds", name);
+            return button.GetProperty("success").GetBoolean() && button.GetProperty("width").GetDouble() > 0;
+        }, TimeSpan.FromSeconds(40)), button.ToString());
+        Assert.True(button.GetProperty("x").GetDouble() >= x && button.GetProperty("y").GetDouble() >= y
+            && button.GetProperty("x").GetDouble() + button.GetProperty("width").GetDouble() <= x + width + 1
+            && button.GetProperty("y").GetDouble() + button.GetProperty("height").GetDouble() <= y + height + 1,
+            "The dropped button is clipped by its Canvas. Canvas=" + canvas + " Button=" + button + " Drop=" + drop);
+        Assert.True((await _app.InvokeAsync("od.file.save-all")).GetProperty("success").GetBoolean());
+        var document = XDocument.Parse(await File.ReadAllTextAsync(_unoPagePath));
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var inserted = Assert.Single(document.Descendants(), element => (string)element.Attribute(xaml + "Name") == name);
+        Assert.Equal(button.GetProperty("x").GetDouble() - x, double.Parse((string)inserted.Attribute("Canvas.Left"), CultureInfo.InvariantCulture), 2);
+        Assert.Equal(button.GetProperty("y").GetDouble() - y, double.Parse((string)inserted.Attribute("Canvas.Top"), CultureInfo.InvariantCulture), 2);
+        Assert.Null(inserted.Attribute("Width"));
+        Assert.Null(inserted.Attribute("Height"));
+        Assert.True((await _app.InvokeAsync("od.winui-designer.undo")).GetProperty("success").GetBoolean());
+        Assert.True((await _app.InvokeAsync("od.file.save-all")).GetProperty("success").GetBoolean());
+        Assert.DoesNotContain(name, await File.ReadAllTextAsync(_unoPagePath), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait(RuntimeCell.TraitName, RuntimeCell.Uno)]
+    public async Task UnoDesigner_ToolboxSearchAndSelectionMatchTheRenderedSurface()
+    {
+        var status = await OpenUnoDesignerAsync();
+        RuntimeCell.AssertWinUIBackend(status, RuntimeCell.Uno);
+        await _app.InvokeAsync("od.show-pad", "Tools");
+        var filtered = await _app.InvokeAsync("od.winui-designer.toolbox.filter", "button");
+        var pad = await _app.InvokeAsync("od.tools-pad.status");
+        Assert.Equal("button", pad.GetProperty("searchText").GetString());
+        var all = await _app.InvokeAsync("od.winui-designer.toolbox.filter", "");
+        pad = await _app.InvokeAsync("od.tools-pad.status");
+        Assert.Equal("", pad.GetProperty("searchText").GetString());
+        Assert.True(all.GetProperty("itemCount").GetInt32() > filtered.GetProperty("itemCount").GetInt32());
+        Assert.True((await _app.InvokeAsync("od.winui-designer.select", "PrimaryButton")).GetProperty("success").GetBoolean());
+        foreach (var zoom in new[] { "1 0 0", "fit" }) {
+            Assert.True((await _app.InvokeAsync("od.winui-designer.view", zoom)).GetProperty("success").GetBoolean());
+            JsonElement geometry = default;
+            string previous = null;
+            Assert.True(await WinUIDesignerIde.PollUntilAsync(async () => {
+                geometry = await _app.InvokeAsync("od.winui-designer.surface-geometry");
+                if (!geometry.GetProperty("available").GetBoolean() || geometry.GetProperty("selection").GetProperty("width").GetDouble() <= 0) return false;
+                var current = geometry.GetRawText(); var stable = current == previous; previous = current; return stable;
+            }, TimeSpan.FromSeconds(15)), geometry.ToString());
+            WinUIDesignerIde.AssertSurfaceGeometryConsistent(geometry, "Uno " + zoom);
+        }
+    }
+
+    [Fact]
+    [Trait(RuntimeCell.TraitName, RuntimeCell.Uno)]
     public async Task OpenUnoXamlFile_UsesWinUIXamlDesignerInsteadOfWpfDesigner()
     {
         var openedSolution = await _app.ReopenSolutionAsync(_app.UnoXamlSampleSolutionPath);
@@ -1094,13 +1222,14 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
         // without this the rows exist but have no containers to press on.
         await _app.InvokeAsync("od.show-pad", "Tools");
         await _app.InvokeAsync("od.activate");
+        await _app.InvokeAsync("od.winui-designer.toolbox.filter", "TextBlock");
 
-        var toolboxBounds = await _app.InvokeAsync("od.winui-designer.toolbox.query-item-bounds", "TextBlock");
+        var toolboxBounds = await NativeDesignerDrag.StableBoundsAsync(() => _app.InvokeAsync("od.winui-designer.toolbox.query-item-bounds", "TextBlock"));
         Assert.True(toolboxBounds.GetProperty("success").GetBoolean(), toolboxBounds.ToString());
 
         // Drop onto PrimaryButton's position: it resolves to the nearest source-backed element,
         // proving the drop point - not a hardcoded root - decides where the control lands.
-        var target = await _app.InvokeAsync("od.winui-designer.query-element-screen-bounds", "PrimaryButton");
+        var target = await NativeDesignerDrag.StableBoundsAsync(() => _app.InvokeAsync("od.winui-designer.query-element-screen-bounds", "PrimaryButton"));
         Assert.True(target.GetProperty("success").GetBoolean(), target.ToString());
 
         var fromX = toolboxBounds.GetProperty("centerX").GetDouble();
@@ -1108,35 +1237,29 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
         var toX = target.GetProperty("centerX").GetDouble();
         var toY = target.GetProperty("centerY").GetDouble();
 
-        // A macOS press/move/release split across separate HTTP requests can be routed to
-        // different native windows.  Use the DevFlow held-drag path there so the OS sees one
-        // gesture, then prove the main window actually received its mouse-down before treating
-        // a missing insertion as a designer failure.
+        // On macOS, use one native event source and verify delivery before continuing the gesture.
         var resetPointerEvents = await _app.InvokeAsync("od.pointer-events", true);
         Assert.True(resetPointerEvents.GetProperty("success").GetBoolean(), resetPointerEvents.ToString());
         JsonElement pointerDelivery = default;
         if (OperatingSystem.IsMacOS())
         {
-            var dragged = await _app.DragPointerAsync(fromX, fromY, toX, toY, steps: 8);
-            Assert.True(dragged.GetProperty("ok").GetBoolean(), dragged.ToString());
-            var delivered = await WinUIDesignerIde.PollUntilAsync(async () =>
-            {
-                pointerDelivery = await _app.InvokeAsync("od.pointer-events", false);
-                return pointerDelivery.GetProperty("count").GetInt32() > 0;
-            }, TimeSpan.FromSeconds(3), initialDelayMs: 50, maxDelayMs: 150);
-            Assert.True(delivered, "The native toolbox drag did not deliver a mouse-down to the main window: " + pointerDelivery);
+            await NativeDesignerDrag.DragMacAsync((action, args) => _app.InvokeAsync(action, args), fromX, fromY, toX, toY);
         }
         else
         {
             var pressed = await _app.PressPointerAsync(fromX, fromY);
             Assert.True(pressed.GetProperty("ok").GetBoolean(), pressed.ToString());
-            pointerDelivery = await _app.InvokeAsync("od.pointer-events", false);
-            Assert.True(pointerDelivery.GetProperty("count").GetInt32() > 0,
+            var delivered = await WinUIDesignerIde.PollUntilAsync(async () => {
+                pointerDelivery = await _app.InvokeAsync("od.pointer-events", false);
+                return pointerDelivery.GetProperty("count").GetInt32() > 0;
+            }, TimeSpan.FromSeconds(3), initialDelayMs: 50, maxDelayMs: 150);
+            if (!delivered) await _app.ReleasePointerAsync(fromX, fromY);
+            Assert.True(delivered,
                 "The native toolbox press did not deliver a mouse-down to the main window: " + pointerDelivery
                 + "\npress=" + pressed + "\n" + _app.InputTraceTail());
             await _app.DragPointerInStepsAsync(fromX, fromY, toX, toY, steps: 8);
         }
-        AssertPointerDeliveryMatchesScreenPoint(pointerDelivery, fromX, fromY);
+        if (!OperatingSystem.IsMacOS()) AssertPointerDeliveryMatchesScreenPoint(pointerDelivery, fromX, fromY);
 
         JsonElement after = default;
         var inserted = await WinUIDesignerIde.PollUntilAsync(async () =>
@@ -1150,6 +1273,8 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
         var newName = after.GetProperty("elementNames").EnumerateArray()
             .Select(n => n.GetString()).Except(namesBefore).Single();
         Assert.StartsWith("TextBlock", newName);
+        Assert.Equal(newName, after.GetProperty("selectedName").GetString());
+        await NativeDesignerDrag.AssertSelectionAsync(() => _app.InvokeAsync("od.winui-designer.surface-geometry"), "Uno toolbox drag");
 
         // And it is a genuine, well-formed source edit - not a visual-tree-only insertion, and not
         // just "the string '<TextBlock' appears somewhere in the file" (a substring check like that

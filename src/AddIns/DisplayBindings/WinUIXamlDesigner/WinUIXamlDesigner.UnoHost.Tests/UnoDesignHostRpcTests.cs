@@ -909,6 +909,23 @@ public sealed class UnoDesignHostRpcTests
 	}
 
 	[Fact]
+	public async Task ToolboxMeasurementUsesCanvasResourcesWithoutChangingTheDocument()
+	{
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+		using var client = await StartAsync(timeout.Token);
+		var xaml = $"<Canvas xmlns=\"{Ns}\" xmlns:x=\"{XNs}\" x:Name=\"target\" Width=\"320\" Height=\"200\"><Canvas.Resources><Style TargetType=\"Button\"><Setter Property=\"MinWidth\" Value=\"137\" /></Style></Canvas.Resources><TextBlock x:Name=\"marker\" Text=\"existing\" /></Canvas>";
+		var opened = await client.OpenAsync(Document(client, xaml), timeout.Token);
+		Assert.True(opened.Accepted, opened.Error);
+		var size = await client.MeasureToolboxAsync("target", $"<Button xmlns=\"{Ns}\" Content=\"Button\" />", timeout.Token);
+		Assert.NotNull(size);
+		Assert.True(size.Width >= 137 && size.Height > 0, $"Canvas style was not applied: {size.Width}x{size.Height}");
+		var flushed = await client.FlushAsync(1, timeout.Token);
+		Assert.Contains(flushed.Files, file => file.Text == xaml);
+		var hit = await client.HitTestAsync(1, 1, 1, timeout.Token);
+		Assert.DoesNotContain("Button", hit.Chain);
+	}
+
+	[Fact]
 	public async Task ChildHost_PublishesMeasuredCanvasPositionInsets()
 	{
 		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));

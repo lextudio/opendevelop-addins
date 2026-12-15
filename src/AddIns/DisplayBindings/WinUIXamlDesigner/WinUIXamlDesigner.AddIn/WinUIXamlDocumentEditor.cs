@@ -553,6 +553,13 @@ sealed class WinUIXamlDocumentEditor
 		}
 	}
 
+	internal static string ToolboxMeasurementXaml(string controlName)
+	{
+		var element = new XElement((XNamespace)"http://schemas.microsoft.com/winfx/2006/xaml/presentation" + controlName);
+		AddDefaultContent(element, controlName);
+		return element.ToString(SaveOptions.DisableFormatting);
+	}
+
 	public void SetAttribute(XElement element, XName attribute, string value)
 	{
 		if (element == null)

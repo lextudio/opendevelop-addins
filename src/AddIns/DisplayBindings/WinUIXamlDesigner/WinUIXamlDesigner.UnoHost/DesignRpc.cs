@@ -30,6 +30,7 @@ namespace ICSharpCode.WinUIXamlDesigner.UnoHost
 			rpc.AddLocalRpcMethod("design/set-property", new Func<string, string, long, string, string, string, DesignerSessionState>(SetProperty));
 			rpc.AddLocalRpcMethod("design/set-event", new Func<string, string, long, string, string, string, DesignerSessionState>(SetEvent));
 			rpc.AddLocalRpcMethod("design/add-element", new Func<string, string, long, string, DesignerToolboxItemInfo, string, double, double, DesignerDropTarget, DesignerSessionState>(AddElement));
+			rpc.AddLocalRpcMethod("design/measure-toolbox", new Func<string, string, string, string, DesignerElementNode?>(MeasureToolbox));
 			rpc.AddLocalRpcMethod("design/set-bounds", new Func<string, string, long, string, double, double, double, double, DesignerSessionState>(SetBounds));
 			rpc.AddLocalRpcMethod("design/delete-elements", new Func<string, string, long, string[], DesignerSessionState>(DeleteElements));
 			rpc.AddLocalRpcMethod("design/rename", new Func<string, string, long, string, string, DesignerSessionState>(Rename));
@@ -140,6 +141,9 @@ namespace ICSharpCode.WinUIXamlDesigner.UnoHost
 			try { return ExistingHost(sessionId, documentId).AddElement(sessionId, documentId, baseVersion, parentId, item, x, y); }
 			catch (Exception e) { LogRpcError("design/add-element", e); throw; }
 		}
+
+		static DesignerElementNode? MeasureToolbox(string sessionId, string documentId, string parentId, string itemXaml)
+			=> ExistingHost(sessionId, documentId).MeasureToolbox(sessionId, documentId, parentId, itemXaml);
 
 		static DesignerSessionState SetBounds(string sessionId, string documentId, long baseVersion, string elementId, double x, double y, double width, double height)
 		{

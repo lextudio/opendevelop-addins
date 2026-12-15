@@ -51,6 +51,8 @@ public class DropPlacementTests
 		Assert.Equal((12d, 20d), WinUIXamlDropPlacement.CanvasPosition(112, 220, 100, 200));
 		Assert.Equal((13d, 7d), WinUIXamlDropPlacement.CanvasPosition(112.6, 206.6, 100, 200));
 		Assert.Equal((0d, 0d), WinUIXamlDropPlacement.CanvasPosition(90, 190, 100, 200));
+		Assert.Equal((251d, 167d), WinUIXamlDropPlacement.CanvasPosition(418, 398, 100, 200, 320, 200, 69, 32.5));
+		Assert.Equal((0d, 0d), WinUIXamlDropPlacement.CanvasPosition(110, 210, 100, 200, 40, 20, 69, 32.5));
 
 		var attributes = WinUIXamlDropPlacement.CanvasPositionAttributes(13, 7);
 		Assert.Equal(new[] { ("Canvas.Left", "13"), ("Canvas.Top", "7") }, attributes);
