@@ -1,21 +1,92 @@
-<!-- Remote UI: a labelled field per FormData.Fields entry, and the preview of the command the form will run. -->
+<!-- Remote UI: a labelled field per FormData.Fields entry, and the preview of the command the form will run. The rows are written out,
+     not templated, so that each box has its own x:Name (Field0Box, Field1Box, ...): a templated box cannot be found by name, which is how
+     DevFlow's od.extension-dialog.set-text and the integration tests address a field. A form has at most FormData.MaxFields fields. -->
 <StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
             Margin="12" MinWidth="480">
-	<ItemsControl x:Name="FieldList" ItemsSource="{Binding Fields}" Focusable="False">
-		<ItemsControl.ItemTemplate>
-			<DataTemplate>
-				<Grid Margin="0,2">
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="170" />
-						<ColumnDefinition Width="*" />
-					</Grid.ColumnDefinitions>
-					<TextBlock Text="{Binding Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
-					<TextBox Grid.Column="1" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
-				</Grid>
-			</DataTemplate>
-		</ItemsControl.ItemTemplate>
-	</ItemsControl>
+	<StackPanel.Resources>
+		<BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+	</StackPanel.Resources>
+	<Grid x:Name="Field0Row" Margin="0,2" Visibility="{Binding Visible0, Converter={StaticResource BoolToVisibility}}">
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="170" />
+			<ColumnDefinition Width="*" />
+		</Grid.ColumnDefinitions>
+		<TextBlock x:Name="Field0Label" Text="{Binding Label0}" VerticalAlignment="Center" Margin="0,0,8,0" />
+		<TextBox x:Name="Field0Box" Grid.Column="1" Text="{Binding Value0, UpdateSourceTrigger=PropertyChanged}" />
+	</Grid>
+	<Grid x:Name="Field1Row" Margin="0,2" Visibility="{Binding Visible1, Converter={StaticResource BoolToVisibility}}">
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="170" />
+			<ColumnDefinition Width="*" />
+		</Grid.ColumnDefinitions>
+		<TextBlock x:Name="Field1Label" Text="{Binding Label1}" VerticalAlignment="Center" Margin="0,0,8,0" />
+		<TextBox x:Name="Field1Box" Grid.Column="1" Text="{Binding Value1, UpdateSourceTrigger=PropertyChanged}" />
+	</Grid>
+	<Grid x:Name="Field2Row" Margin="0,2" Visibility="{Binding Visible2, Converter={StaticResource BoolToVisibility}}">
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="170" />
+			<ColumnDefinition Width="*" />
+		</Grid.ColumnDefinitions>
+		<TextBlock x:Name="Field2Label" Text="{Binding Label2}" VerticalAlignment="Center" Margin="0,0,8,0" />
+		<TextBox x:Name="Field2Box" Grid.Column="1" Text="{Binding Value2, UpdateSourceTrigger=PropertyChanged}" />
+	</Grid>
+	<Grid x:Name="Field3Row" Margin="0,2" Visibility="{Binding Visible3, Converter={StaticResource BoolToVisibility}}">
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="170" />
+			<ColumnDefinition Width="*" />
+		</Grid.ColumnDefinitions>
+		<TextBlock x:Name="Field3Label" Text="{Binding Label3}" VerticalAlignment="Center" Margin="0,0,8,0" />
+		<TextBox x:Name="Field3Box" Grid.Column="1" Text="{Binding Value3, UpdateSourceTrigger=PropertyChanged}" />
+	</Grid>
+	<Grid x:Name="Field4Row" Margin="0,2" Visibility="{Binding Visible4, Converter={StaticResource BoolToVisibility}}">
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="170" />
+			<ColumnDefinition Width="*" />
+		</Grid.ColumnDefinitions>
+		<TextBlock x:Name="Field4Label" Text="{Binding Label4}" VerticalAlignment="Center" Margin="0,0,8,0" />
+		<TextBox x:Name="Field4Box" Grid.Column="1" Text="{Binding Value4, UpdateSourceTrigger=PropertyChanged}" />
+	</Grid>
+	<Grid x:Name="Field5Row" Margin="0,2" Visibility="{Binding Visible5, Converter={StaticResource BoolToVisibility}}">
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="170" />
+			<ColumnDefinition Width="*" />
+		</Grid.ColumnDefinitions>
+		<TextBlock x:Name="Field5Label" Text="{Binding Label5}" VerticalAlignment="Center" Margin="0,0,8,0" />
+		<TextBox x:Name="Field5Box" Grid.Column="1" Text="{Binding Value5, UpdateSourceTrigger=PropertyChanged}" />
+	</Grid>
+	<Grid x:Name="Field6Row" Margin="0,2" Visibility="{Binding Visible6, Converter={StaticResource BoolToVisibility}}">
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="170" />
+			<ColumnDefinition Width="*" />
+		</Grid.ColumnDefinitions>
+		<TextBlock x:Name="Field6Label" Text="{Binding Label6}" VerticalAlignment="Center" Margin="0,0,8,0" />
+		<TextBox x:Name="Field6Box" Grid.Column="1" Text="{Binding Value6, UpdateSourceTrigger=PropertyChanged}" />
+	</Grid>
+	<Grid x:Name="Field7Row" Margin="0,2" Visibility="{Binding Visible7, Converter={StaticResource BoolToVisibility}}">
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="170" />
+			<ColumnDefinition Width="*" />
+		</Grid.ColumnDefinitions>
+		<TextBlock x:Name="Field7Label" Text="{Binding Label7}" VerticalAlignment="Center" Margin="0,0,8,0" />
+		<TextBox x:Name="Field7Box" Grid.Column="1" Text="{Binding Value7, UpdateSourceTrigger=PropertyChanged}" />
+	</Grid>
+	<Grid x:Name="Field8Row" Margin="0,2" Visibility="{Binding Visible8, Converter={StaticResource BoolToVisibility}}">
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="170" />
+			<ColumnDefinition Width="*" />
+		</Grid.ColumnDefinitions>
+		<TextBlock x:Name="Field8Label" Text="{Binding Label8}" VerticalAlignment="Center" Margin="0,0,8,0" />
+		<TextBox x:Name="Field8Box" Grid.Column="1" Text="{Binding Value8, UpdateSourceTrigger=PropertyChanged}" />
+	</Grid>
+	<Grid x:Name="Field9Row" Margin="0,2" Visibility="{Binding Visible9, Converter={StaticResource BoolToVisibility}}">
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="170" />
+			<ColumnDefinition Width="*" />
+		</Grid.ColumnDefinitions>
+		<TextBlock x:Name="Field9Label" Text="{Binding Label9}" VerticalAlignment="Center" Margin="0,0,8,0" />
+		<TextBox x:Name="Field9Box" Grid.Column="1" Text="{Binding Value9, UpdateSourceTrigger=PropertyChanged}" />
+	</Grid>
 	<TextBlock x:Name="PreviewText"
 	           Text="{Binding Preview}"
 	           TextWrapping="Wrap"

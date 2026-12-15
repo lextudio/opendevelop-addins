@@ -428,16 +428,56 @@ namespace ICSharpCode.ContainerManager
 		{
 			this.preview = preview;
 			this.fieldChanged = fieldChanged;
+			if (fields.Count > MaxFields)
+				throw new ArgumentException($"A form has at most {MaxFields} fields.", nameof(fields));
 			foreach (var (label, initial) in fields) {
 				var field = new FormField(label, initial);
 				var index = Fields.Count;
-				field.PropertyChanged += (_, _) => { fieldChanged?.Invoke(this, index); UpdatePreview(); };
+				field.PropertyChanged += (_, _) => { RaiseNotifyPropertyChangedEvent("Value" + index); fieldChanged?.Invoke(this, index); UpdatePreview(); };
 				Fields.Add(field);
 			}
 			UpdatePreview();
 		}
 
 		public ObservableCollection<FormField> Fields { get; } = new();
+
+		/// <summary>The most fields a form can show: the form view writes its rows out so each box has an x:Name (Field0Box ...).</summary>
+		public const int MaxFields = 10;
+
+		static string Label(ObservableCollection<FormField> f, int i) => i < f.Count ? f[i].Label : "";
+		static string Value(ObservableCollection<FormField> f, int i) => i < f.Count ? f[i].Value : "";
+		void Set(int i, string value) { if (i < Fields.Count) Fields[i].Value = value; }
+
+		public string Label0 => Label(Fields, 0);
+		public string Value0 { get => Value(Fields, 0); set => Set(0, value); }
+		public bool Visible0 => 0 < Fields.Count;
+		public string Label1 => Label(Fields, 1);
+		public string Value1 { get => Value(Fields, 1); set => Set(1, value); }
+		public bool Visible1 => 1 < Fields.Count;
+		public string Label2 => Label(Fields, 2);
+		public string Value2 { get => Value(Fields, 2); set => Set(2, value); }
+		public bool Visible2 => 2 < Fields.Count;
+		public string Label3 => Label(Fields, 3);
+		public string Value3 { get => Value(Fields, 3); set => Set(3, value); }
+		public bool Visible3 => 3 < Fields.Count;
+		public string Label4 => Label(Fields, 4);
+		public string Value4 { get => Value(Fields, 4); set => Set(4, value); }
+		public bool Visible4 => 4 < Fields.Count;
+		public string Label5 => Label(Fields, 5);
+		public string Value5 { get => Value(Fields, 5); set => Set(5, value); }
+		public bool Visible5 => 5 < Fields.Count;
+		public string Label6 => Label(Fields, 6);
+		public string Value6 { get => Value(Fields, 6); set => Set(6, value); }
+		public bool Visible6 => 6 < Fields.Count;
+		public string Label7 => Label(Fields, 7);
+		public string Value7 { get => Value(Fields, 7); set => Set(7, value); }
+		public bool Visible7 => 7 < Fields.Count;
+		public string Label8 => Label(Fields, 8);
+		public string Value8 { get => Value(Fields, 8); set => Set(8, value); }
+		public bool Visible8 => 8 < Fields.Count;
+		public string Label9 => Label(Fields, 9);
+		public string Value9 { get => Value(Fields, 9); set => Set(9, value); }
+		public bool Visible9 => 9 < Fields.Count;
 		public bool HasPreview => preview != null;
 		public string Preview { get => previewText; private set => SetProperty(ref previewText, value); }
 
