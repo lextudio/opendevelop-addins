@@ -96,4 +96,30 @@ public sealed class DockerfileServerTests() : AddInTestBase("ContainerManager", 
         await OpenAsync(variant);
         await WaitAsync("problem in the variant", () => Ide.InvokeAsync("od.error-list"), r => r.Contains("Unknown instruction: BAR", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task RenameAndQuickFixes_WorkWithTheRealServer()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        string fixes = Path.Combine(directory, "Dockerfile.fixes");
+        await File.WriteAllTextAsync(fixes, "from alpine\n", ct);
+        await OpenAsync(fixes);
+        await WaitAsync("casing problem", () => Ide.InvokeAsync("od.error-list"), r => r.Contains("uppercase", StringComparison.OrdinalIgnoreCase));
+        // The light bulb offers the server's fix at the caret and applies it to the editor.
+        string offered = await WaitAsync("light bulb", () => Ide.InvokeAsync("od.editor.bulb-actions", fixes, 1), r => r.Contains("uppercase", StringComparison.OrdinalIgnoreCase));
+        string title = System.Text.RegularExpressions.Regex.Match(offered, "\"([^\"]*uppercase[^\"]*)\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Groups[1].Value;
+        var executed = await Ide.InvokeAsync("od.editor.bulb-actions", fixes, 1, title);
+        await WaitAsync("fixed text (" + executed + ")", () => Ide.InvokeAsync("od.active-view"), r => r.Contains("FROM alpine", StringComparison.Ordinal));
+        await WaitAsync("casing problem gone", () => Ide.InvokeAsync("od.error-list"), r => !r.Contains("uppercase", StringComparison.OrdinalIgnoreCase));
+
+        // A stage is renamed where it is declared and where it is used; an instruction is no name.
+        string stages = Path.Combine(directory, "Dockerfile.stages");
+        await File.WriteAllTextAsync(stages, "FROM alpine AS build\nFROM scratch\nCOPY --from=build /etc/hosts /hosts\n", ct);
+        await OpenAsync(stages);
+        Assert.False((await Ide.InvokeAsync("od.rename-symbol", stages, 2, 2, "x")).GetProperty("success").GetBoolean());
+        var renamed = await Ide.InvokeAsync("od.rename-symbol", stages, 1, 17, "base");
+        Assert.True(renamed.GetProperty("success").GetBoolean(), renamed.ToString());
+        Assert.Equal("build", renamed.GetProperty("oldName").GetString());
+        Assert.Equal("FROM alpine AS base\nFROM scratch\nCOPY --from=base /etc/hosts /hosts\n", await File.ReadAllTextAsync(stages, ct));
+    }
 }
