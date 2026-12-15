@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -334,8 +336,10 @@ public sealed class WinUIXamlHost : ContentControl, IDisposable
 	public IReadOnlyList<DesignerToolboxItemInfo> GetToolboxCatalog()
 		=> runtime is IWinUIXamlToolboxCatalog catalog ? catalog.GetToolboxCatalog() : Array.Empty<DesignerToolboxItemInfo>();
 
-	public DesignerElementNode? MeasureToolboxItem(string parentName, string itemXaml)
-		=> (runtime as IWinUIXamlToolboxMeasurement)?.MeasureToolboxItem(parentName, itemXaml);
+	public Task<DesignerElementNode?> MeasureToolboxItemAsync(string parentName, string itemXaml, CancellationToken cancellationToken = default)
+		=> runtime is IWinUIXamlToolboxMeasurement measurement
+			? measurement.MeasureToolboxItemAsync(parentName, itemXaml, cancellationToken)
+			: Task.FromResult<DesignerElementNode?>(null);
 
 	/// <summary>True while the runtime's child process is alive, when the runtime exposes one.</summary>
 	public bool IsChildProcessAlive => runtime is IWinUIXamlLifecycleProbe probe && probe.IsChildProcessAlive;
@@ -936,7 +940,7 @@ public interface IWinUIXamlToolboxCatalog
 /// <summary>Measures a temporary toolbox element in a Canvas without editing the document.</summary>
 public interface IWinUIXamlToolboxMeasurement
 {
-	DesignerElementNode? MeasureToolboxItem(string parentName, string itemXaml);
+	Task<DesignerElementNode?> MeasureToolboxItemAsync(string parentName, string itemXaml, CancellationToken cancellationToken);
 }
 
 /// <summary>

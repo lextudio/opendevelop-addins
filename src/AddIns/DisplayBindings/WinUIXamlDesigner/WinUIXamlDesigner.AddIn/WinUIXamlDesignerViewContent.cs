@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -593,8 +595,38 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 			return InsertFromToolbox(controlName, containerName);
 
 		var point = designPoint.Value;
-		var container = ResolveDropContainerAt(containerName, point.X, point.Y);
-		var placement = DropPlacementAt(container, controlName, point.X, point.Y);
+		return CommitDrop(controlName, ResolveDropContainerAt(containerName, point.X, point.Y), point, null);
+	}
+
+	/// <summary>
+	/// The same drop as <see cref="InsertFromToolbox(string, string, (double X, double Y)?)"/>, but a
+	/// Canvas target first asks the host for the control's natural size, without blocking the UI
+	/// thread, so the offset can be clamped to keep the control inside the Canvas. The document may
+	/// change while the host measures, so the container is resolved again before the single edit;
+	/// a measurement made for another Canvas is discarded.
+	/// </summary>
+	public async Task<string> InsertFromToolboxAsync(string controlName, string containerName, (double X, double Y)? designPoint, CancellationToken cancellationToken = default)
+	{
+		if (designPoint == null || IsSourceComponentControl(controlName))
+			return InsertFromToolbox(controlName, containerName);
+
+		var point = designPoint.Value;
+		var measuredIn = CanvasName(ResolveDropContainerAt(containerName, point.X, point.Y));
+		DesignerElementNode size = null;
+		if (measuredIn != null)
+			size = await previewHost.MeasureToolboxItemAsync(measuredIn, WinUIXamlDocumentEditor.ToolboxMeasurementXaml(controlName), cancellationToken).ConfigureAwait(false);
+		return await previewHost.Dispatcher.InvokeAsync(() => {
+			var container = ResolveDropContainerAt(containerName, point.X, point.Y);
+			return CommitDrop(controlName, container, point, string.Equals(CanvasName(container), measuredIn, StringComparison.Ordinal) ? size : null);
+		}, System.Windows.Threading.DispatcherPriority.Normal, cancellationToken);
+	}
+
+	static string CanvasName(XElement container)
+		=> container != null && container.Name.LocalName == "Canvas" ? (string)container.Attribute(WinUIXamlDocumentEditor.NameDirective) : null;
+
+	string CommitDrop(string controlName, XElement container, (double X, double Y) point, DesignerElementNode toolboxSize)
+	{
+		var placement = DropPlacementAt(container, controlName, toolboxSize, point.X, point.Y);
 		LastDropPlacement = placement.Description;
 		var name = CommitInsertion(controlName, container, placement.Attributes, placement.Before);
 		status.Text = placement.Description;
@@ -743,7 +775,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	/// a guessed position.
 	/// </summary>
 	(IReadOnlyList<(string Attribute, string Value)> Attributes, XElement Before, string Description)
-		DropPlacementAt(XElement container, string controlName, double x, double y)
+		DropPlacementAt(XElement container, string controlName, DesignerElementNode toolboxSize, double x, double y)
 	{
 		if (container == null)
 			return (null, null, "appended to the document root");
@@ -768,10 +800,9 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 			{
 				if (!(node.Width > 0) || !(node.Height > 0))
 					break;
-				var size = previewHost.MeasureToolboxItem(name, WinUIXamlDocumentEditor.ToolboxMeasurementXaml(controlName));
-				var (left, top) = size == null
+				var (left, top) = toolboxSize == null
 					? WinUIXamlDropPlacement.CanvasPosition(x, y, node.X, node.Y)
-					: WinUIXamlDropPlacement.CanvasPosition(x, y, node.X, node.Y, node.Width, node.Height, size.Width, size.Height);
+					: WinUIXamlDropPlacement.CanvasPosition(x, y, node.X, node.Y, node.Width, node.Height, toolboxSize.Width, toolboxSize.Height);
 				return (WinUIXamlDropPlacement.CanvasPositionAttributes(left, top), null,
 					$"{name}: Canvas.Left={left:0.##} Canvas.Top={top:0.##}");
 			}
@@ -2219,13 +2250,13 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	/// programmatic one, so a drop cannot diverge from what the rest of the designer does - the
 	/// drop point included, which is what authors the Grid cell or Canvas offset.
 	/// </summary>
-	void OnControlDroppedOnSurface(object sender, (string ControlName, string ContainerName, double X, double Y) drop)
+	async void OnControlDroppedOnSurface(object sender, (string ControlName, string ContainerName, double X, double Y) drop)
 	{
 		var tool = WinUIXamlToolbox.Instance.FindItem(drop.ControlName);
 		if (tool == null)
 			return;
 		try {
-			InsertFromToolbox(tool.Name, drop.ContainerName, (drop.X, drop.Y));
+			await InsertFromToolboxAsync(tool.Name, drop.ContainerName, (drop.X, drop.Y));
 		} catch (Exception exception) {
 			status.Text = "Drop failed: " + exception.Message;
 		}

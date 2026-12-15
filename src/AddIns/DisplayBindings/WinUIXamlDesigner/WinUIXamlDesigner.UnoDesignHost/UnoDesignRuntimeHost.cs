@@ -44,11 +44,12 @@ sealed partial class UnoDesignRuntimeHost : IWinUIXamlRuntimeHost, IWinUIXamlSel
 	// that owns selection, drags and picking over it. This class is only the Uno/WinUI backend:
 	// it talks to the child design host and answers the controller's hit tests.
 	readonly DesignSurface surface = new();
-	public DesignerElementNode? MeasureToolboxItem(string parentName, string itemXaml)
+	public async Task<DesignerElementNode?> MeasureToolboxItemAsync(string parentName, string itemXaml, CancellationToken cancellationToken)
 	{
-		if (client == null || !sessionOpened || childLaunchProvider != null) return null;
-		try { return client.MeasureToolboxAsync(parentName, itemXaml).GetAwaiter().GetResult(); }
-		catch (Exception) { return null; }
+		var current = client;
+		if (current == null || !sessionOpened || childLaunchProvider != null) return null;
+		try { return await current.MeasureToolboxAsync(parentName, itemXaml, cancellationToken).ConfigureAwait(false); }
+		catch (Exception) when (!cancellationToken.IsCancellationRequested) { return null; }
 	}
 	readonly DesignSurfaceController canvas;
 	readonly System.Windows.Threading.Dispatcher dispatcher;

@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
@@ -191,7 +193,7 @@ public static class WinUIXamlDesignerDevFlowActions
 	}
 
 	[DevFlowAction("od.winui-designer.drop", Description = "Drop a Toolbox control at a design point (x, y in design units, the space query-element-bounds reports) in the active WinUI/Uno designer: the point picks the container and the layout it is authored with (Grid.Row/Grid.Column from the measured tracks, Canvas.Left/Top, or the StackPanel child index), landed as one undoable source edit")]
-	public static string Drop(string controlName, double x, double y, string containerName = "")
+	public static async Task<string> Drop(string controlName, double x, double y, string containerName = "")
 	{
 		var view = ActivateDesigner();
 		if (view == null)
@@ -207,7 +209,7 @@ public static class WinUIXamlDesignerDevFlowActions
 		var control = tool?.Name ?? controlName;
 
 		try {
-			var insertedName = view.InsertFromToolbox(control, string.IsNullOrEmpty(containerName) ? null : containerName, (x, y));
+			var insertedName = await view.InsertFromToolboxAsync(control, string.IsNullOrEmpty(containerName) ? null : containerName, (x, y));
 			return JsonSerializer.Serialize(new {
 				success = true, insertedName, selectedName = view.SelectedElementName, placement = view.LastDropPlacement, x, y
 			});
