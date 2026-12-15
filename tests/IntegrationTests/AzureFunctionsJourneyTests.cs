@@ -1,4 +1,6 @@
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Xunit;
 
@@ -189,5 +191,101 @@ public sealed class AzureFunctionsJourneyTests() : AddInTestBase("AzureFunctions
         using var doc = JsonDocument.Parse(state!);
         Assert.Equal("Running", doc.RootElement.GetProperty("state").GetString());
         Assert.False(doc.RootElement.TryGetProperty("errors", out var errors) && errors.GetArrayLength() > 0, state);
+    }
+
+    /// <summary>
+    /// A queue function against Azurite: a message is put in the queue the template listens to (myqueue-items) before the host
+    /// starts; once the host runs, the function takes it, so the queue is empty and nothing is in the poison queue.
+    /// </summary>
+    [Fact]
+    public async Task AzureFunctions_RunAQueueFunction_ThatConsumesAMessageFromAzurite()
+    {
+        Assert.SkipWhen(RealAzurite == null, "OD_AZURITE does not name a real Azurite.");
+        Assert.SkipWhen(new[] { 10000, 10001, 10002 }.Any(PortInUse), "An Azurite port (10000-10002) is in use.");
+        var cancel = TestContext.Current.CancellationToken;
+        var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Tools", "ICSharpCode.AzureFunctions.ShowAzureFunctionsCommand");
+        Assert.True(ran.GetProperty("ran").GetBoolean(), ran.ToString());
+        await ReadWindowAsync("StatusText", t => t.Contains("Azurite: found"));
+
+        await ClickAsync("NewProjectButton");
+        await FillDialogAsync("New Azure Functions Project",
+            ("FolderBox", workDirectory), ("NameBox", "QueueApp"), ("FrameworkBox", "net10.0"), ("TemplateBox", "Queue Trigger"));
+        var created = await ReadWindowAsync("FooterText", t => t.Length > 0 && !t.StartsWith("Creating ") && !t.StartsWith("Create a project"), Slow);
+        Assert.StartsWith("Created ", created);
+        var opened = await Ide.InvokeAsync("od.open-solution", Path.Combine(workDirectory, "QueueApp", "QueueApp.csproj"));
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
+
+        await ClickAsync("AzuriteButton");
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(60);
+        while (DateTime.UtcNow < deadline && !PortInUse(10001))
+            await Task.Delay(500, cancel);
+        Assert.True(PortInUse(10001), "Azurite did not open its queue port.");
+
+        using var queues = new AzuriteQueues();
+        await queues.CreateAsync("myqueue-items", cancel);
+        await queues.PutAsync("myqueue-items", "hello from the journey", cancel);
+        Assert.Equal(1, await queues.CountAsync("myqueue-items", cancel));
+
+        await ClickAsync("RunButton");
+        deadline = DateTime.UtcNow + Slow;
+        int left = 1;
+        while (DateTime.UtcNow < deadline && left != 0) {
+            await Task.Delay(2000, cancel);
+            left = await queues.CountAsync("myqueue-items", cancel);
+        }
+        Assert.Equal(0, left);
+        // A message the function failed on would be moved to the poison queue after a few attempts.
+        Assert.Equal(0, await queues.CountAsync("myqueue-items-poison", cancel));
+    }
+
+    /// <summary>The queue service of Azurite over its REST API, signed with the emulator's well-known account (devstoreaccount1).</summary>
+    sealed class AzuriteQueues : IDisposable
+    {
+        const string Account = "devstoreaccount1";
+        // The documented, public key of every storage emulator; it protects nothing.
+        const string Key = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==";
+        readonly HttpClient http = new() { BaseAddress = new Uri("http://127.0.0.1:10001"), Timeout = TimeSpan.FromSeconds(10) };
+
+        public void Dispose() => http.Dispose();
+
+        public Task CreateAsync(string queue, CancellationToken ct) => SendAsync(HttpMethod.Put, "/" + queue, "", null, ct);
+
+        public async Task PutAsync(string queue, string text, CancellationToken ct)
+        {
+            var body = "<QueueMessage><MessageText>" + Convert.ToBase64String(Encoding.UTF8.GetBytes(text)) + "</MessageText></QueueMessage>";
+            await SendAsync(HttpMethod.Post, "/" + queue + "/messages", "", body, ct);
+        }
+
+        /// <summary>The number of messages that Azurite shows, without taking any (0 when the queue does not exist).</summary>
+        public async Task<int> CountAsync(string queue, CancellationToken ct)
+        {
+            var response = await SendAsync(HttpMethod.Get, "/" + queue + "/messages", "numofmessages=32\npeekonly=true", null, ct, allowNotFound: true);
+            if (response == null)
+                return 0;
+            return System.Xml.Linq.XDocument.Parse(response).Descendants("QueueMessage").Count();
+        }
+
+        async Task<string?> SendAsync(HttpMethod method, string path, string canonicalQuery, string? body, CancellationToken ct, bool allowNotFound = false)
+        {
+            var query = canonicalQuery.Length == 0 ? "" : "?" + canonicalQuery.Replace("\n", "&");
+            using var request = new HttpRequestMessage(method, "/" + Account + path + query);
+            var date = DateTime.UtcNow.ToString("R");
+            request.Headers.Add("x-ms-date", date);
+            request.Headers.Add("x-ms-version", "2020-04-08");
+            byte[]? bytes = body == null ? null : Encoding.UTF8.GetBytes(body);
+            if (bytes != null)
+                request.Content = new ByteArrayContent(bytes);
+            var resource = "/" + Account + "/" + Account + path + (canonicalQuery.Length == 0 ? "" : "\n" + string.Join("\n", canonicalQuery.Split("\n").Select(p => p.Replace("=", ":"))));
+            var toSign = string.Join("\n", method.Method, "", "", bytes == null ? "" : bytes.Length.ToString(), "", "", "", "", "", "", "", "",
+                "x-ms-date:" + date, "x-ms-version:2020-04-08", resource);
+            using var hmac = new HMACSHA256(Convert.FromBase64String(Key));
+            request.Headers.TryAddWithoutValidation("Authorization", "SharedKey " + Account + ":" + Convert.ToBase64String(hmac.ComputeHash(Encoding.UTF8.GetBytes(toSign))));
+            using var response = await http.SendAsync(request, ct);
+            if (allowNotFound && response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                return null;
+            var text = await response.Content.ReadAsStringAsync(ct);
+            Assert.True(response.IsSuccessStatusCode || (method == HttpMethod.Put && (int)response.StatusCode == 409), $"{method} {path}{query}: {(int)response.StatusCode} {text}");
+            return text;
+        }
     }
 }

@@ -114,6 +114,7 @@ functions do not need storage for the trigger itself. **[inference]**
   Each real `func init` / `func new` takes about 30-35 s of CPU (arm64 Mac), with output captured and stdin closed; the window says
   so. All four offered templates (Http, Timer, Queue, Blob) were created this way.
 - Verified 2026-12-15 (integration journey `AzureFunctions_StartAzurite_AndRunATimerFunctionAgainstIt`, real Core Tools 4.17.0 and Azurite from npm): **Start Azurite** in the window opens ports 10000-10002, and a project with a Timer function then runs: `/admin/host/status` reports `Running` with no errors. Control: with no Azurite, `func start` of a project with storage-backed functions fails at startup with "Connection refused (127.0.0.1:10000)".
+  Journey `AzureFunctions_RunAQueueFunction_ThatConsumesAMessageFromAzurite` goes further: a message is put in `myqueue-items` through Azurite's REST API (shared key of the public emulator account), the Queue-trigger project is run from the window, and the message is taken from the queue with nothing in the poison queue.
 
 ## 7. Risks
 
