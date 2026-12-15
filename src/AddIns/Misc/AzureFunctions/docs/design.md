@@ -1,6 +1,7 @@
 # Azure Functions add-in for .NET developers: research and design
 
-Status: research only. No code, no `addins.txt` entry, nothing proposed upstream (`CONTRIBUTING.md` requires a "New add-in
+Status: phase 1 is implemented (`addins.txt` entry, unit and integration tests against a canned `func`); it has not been run
+against a real Core Tools or Azurite, and nothing is proposed upstream yet (`CONTRIBUTING.md` requires a "New add-in
 proposal" first). Research date: 2026-12-15, from Microsoft Learn, GitHub and NuGet. Learn pages show no publication date;
 the dates given are the `updated_at` of the page metadata. Nothing was installed or run (no `func`, no Azurite, no Docker, no
 Azure account).
