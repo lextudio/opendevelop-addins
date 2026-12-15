@@ -108,12 +108,12 @@
 			<ColumnDefinition Width="*" />
 			<ColumnDefinition Width="Auto" />
 		</Grid.ColumnDefinitions>
-		<TabControl x:Name="Tabs" TabStripPlacement="Left" BorderThickness="0,1,0,0" Padding="0" SelectedIndex="{Binding SelectedTab}">
+		<TabControl x:Name="Tabs" TabStripPlacement="Left" BorderThickness="0,1,0,0" Padding="0" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
 			<TabItem ToolTip="Containers">
 				<TabItem.Header>
 					<Image Source="{core:GetBitmap Icons.16x16.Container}" Style="{StaticResource Icon}" />
 				</TabItem.Header>
-				<ListView x:Name="ContainerList" ItemsSource="{Binding Containers}" SelectedItem="{Binding SelectedContainer}" BorderThickness="0">
+				<ListView x:Name="ContainerList" ItemsSource="{Binding Containers}" SelectedItem="{Binding SelectedContainer, Mode=TwoWay}" BorderThickness="0">
 					<ListView.ContextMenu>
 						<ContextMenu>
 							<MenuItem Header="Start" Command="{Binding Start}" />
@@ -155,7 +155,7 @@
 				<TabItem.Header>
 					<Image Source="{core:GetBitmap Icons.16x16.Image}" Style="{StaticResource Icon}" />
 				</TabItem.Header>
-				<ListView x:Name="ImageList" ItemsSource="{Binding Images}" SelectedItem="{Binding SelectedImage}" BorderThickness="0">
+				<ListView x:Name="ImageList" ItemsSource="{Binding Images}" SelectedItem="{Binding SelectedImage, Mode=TwoWay}" BorderThickness="0">
 					<ListView.ContextMenu>
 						<ContextMenu>
 							<MenuItem Header="Delete Image" Command="{Binding DeleteImage}" />

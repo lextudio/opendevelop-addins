@@ -222,15 +222,19 @@ namespace ICSharpCode.ContainerManager
 					InfoVisible = false;
 				}
 
-				string? containerId = selectedContainer?.Id, imageReference = selectedImage?.Reference;
-				Containers.Clear();
+				// Keep existing row objects so a refresh does not clear the UI's selected item.
+				foreach (var row in Containers.ToArray()) {
+					var current = Service.Containers.FirstOrDefault(c => c.Id == row.Id);
+					if (current == null) Containers.Remove(row); else row.Update(current);
+				}
 				foreach (var c in Service.Containers)
-					Containers.Add(new ContainerRow(c));
-				Images.Clear();
+					if (!Containers.Any(row => row.Id == c.Id)) Containers.Add(new ContainerRow(c));
+				foreach (var row in Images.ToArray()) {
+					var current = Service.Images.FirstOrDefault(i => i.Reference == row.Reference);
+					if (current == null) Images.Remove(row); else row.Update(current);
+				}
 				foreach (var i in Service.Images)
-					Images.Add(new ImageRow(i));
-				SelectedContainer = Containers.FirstOrDefault(r => r.Id == containerId);
-				SelectedImage = Images.FirstOrDefault(r => r.Reference == imageReference);
+					if (!Images.Any(row => row.Reference == i.Reference)) Images.Add(new ImageRow(i));
 
 				if (Service.LastError != null) {
 					ShowError(Service.LastError);
@@ -369,30 +373,40 @@ namespace ICSharpCode.ContainerManager
 
 	public sealed class ContainerRow : NotifyPropertyChangedObject
 	{
-		internal ContainerRow(ContainerInfo c)
+		string image = "", state = "", address = "", portsText = "", cpus = "", memory = "";
+		internal ContainerRow(ContainerInfo c) { Id = c.Id; Update(c); }
+		internal void Update(ContainerInfo c)
 		{
-			Id = c.Id; Image = c.Image; State = c.State.ToString(); Address = c.Address ?? ""; PortsText = string.Join(", ", c.Ports);
 			StateValue = c.State;
-			Cpus = c.Cpus?.ToString() ?? ""; Memory = c.MemoryBytes is { } m ? $"{m / 1048576} MB" : "";
+			SetProperty(ref image, c.Image, nameof(Image));
+			SetProperty(ref state, c.State.ToString(), nameof(State));
+			SetProperty(ref address, c.Address ?? "", nameof(Address));
+			SetProperty(ref portsText, string.Join(", ", c.Ports), nameof(PortsText));
+			SetProperty(ref cpus, c.Cpus?.ToString() ?? "", nameof(Cpus));
+			SetProperty(ref memory, c.MemoryBytes is { } m ? $"{m / 1048576} MB" : "", nameof(Memory));
 		}
-
 		public string Id { get; }
-		public string Image { get; }
-		/// <summary>Running, Stopped, ...; the view picks the state icon from it.</summary>
-		public string State { get; }
-		internal ContainerState StateValue { get; }
-		public string Address { get; }
-		public string PortsText { get; }
-		public string Cpus { get; }
-		public string Memory { get; }
+		public string Image => image;
+		public string State => state;
+		internal ContainerState StateValue { get; private set; }
+		public string Address => address;
+		public string PortsText => portsText;
+		public string Cpus => cpus;
+		public string Memory => memory;
 	}
 
 	public sealed class ImageRow : NotifyPropertyChangedObject
 	{
-		internal ImageRow(ImageInfo i) { Reference = i.Reference; Digest = i.Digest ?? ""; SizeText = i.SizeBytes is { } b ? $"{b / 1048576.0:F1} MB" : ""; }
+		string digest = "", sizeText = "";
+		internal ImageRow(ImageInfo i) { Reference = i.Reference; Update(i); }
+		internal void Update(ImageInfo i)
+		{
+			SetProperty(ref digest, i.Digest ?? "", nameof(Digest));
+			SetProperty(ref sizeText, i.SizeBytes is { } b ? $"{b / 1048576.0:F1} MB" : "", nameof(SizeText));
+		}
 		public string Reference { get; }
-		public string Digest { get; }
-		public string SizeText { get; }
+		public string Digest => digest;
+		public string SizeText => sizeText;
 	}
 
 	/// <summary>The Inspect dialog: the container's JSON, read-only.</summary>
