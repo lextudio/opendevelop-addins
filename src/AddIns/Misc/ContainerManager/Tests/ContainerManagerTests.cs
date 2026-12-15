@@ -125,6 +125,56 @@ public class RunOptionsTests
 		Assert.Equal(new[] { "build", "-t", "app:1", "-f", "Containerfile", "/src" }, new BuildOptions("/src", "app:1", "Containerfile").ToArguments());
 }
 
+public class ContainerPresetTests
+{
+	[Fact]
+	public void PresetsBecomeTheDocumentedRunCommand()
+	{
+		var azurite = Assert.IsType<ContainerPreset>(ContainerPresets.Find("Azurite"));
+		Assert.Equal(new[] { "run", "-d", "--name", "azurite", "-p", "10000:10000", "-p", "10001:10001", "-p", "10002:10002", "mcr.microsoft.com/azure-storage/azurite" },
+			azurite.ToRunOptions().ToArguments());
+		var cosmos = ContainerPresets.Find("cosmosdb")!.ToRunOptions();
+		Assert.Equal("mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-latest", cosmos.Image);
+		Assert.Equal(new[] { "8081:8081", "1234:1234", "8080:8080" }, cosmos.Ports);
+	}
+
+	[Fact]
+	public void TheFormValuesFollowTheNewContainerFormOrder()
+	{
+		var values = ContainerPresets.Find("azurite")!.ToFormValues();
+		Assert.Equal(8, values.Length);
+		Assert.Equal("mcr.microsoft.com/azure-storage/azurite", values[0]);
+		Assert.Equal("azurite", values[1]);
+		Assert.Equal("10000:10000, 10001:10001, 10002:10002", values[2]);
+		Assert.All(values[3..], v => Assert.Equal("", v));
+	}
+
+	[Fact]
+	public void OnlyANewPresetNameRefillsTheForm()
+	{
+		var typed = new[] { "cosmosdb", "x", "", "", "", "", "4", "", "" };
+		var refilled = Assert.IsType<string[]>(ContainerPresets.Refill(typed, 0));
+		Assert.Equal("cosmosdb", refilled[0]);
+		Assert.Equal("mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-latest", refilled[1]);
+		Assert.Equal("cosmosdb-emulator", refilled[2]);
+		Assert.Equal("", refilled[6]);   // a preset also clears CPUs: it replaces the whole form
+		Assert.Null(ContainerPresets.Refill(typed, 1));                                   // editing another field never reapplies the preset
+		Assert.Null(ContainerPresets.Refill(new[] { "not-a-preset", "my/image" }, 0));    // an unknown name leaves the form alone
+	}
+
+	[Fact]
+	public void EveryPresetHasAnImageAPortAndNotes()
+	{
+		Assert.All(ContainerPresets.All, p => {
+			Assert.Contains("/", p.Image);
+			Assert.NotEmpty(p.Ports);
+			Assert.NotEmpty(p.Notes);
+			Assert.All(p.Ports, port => Assert.Matches(@"^\d+:\d+$", port));
+		});
+		Assert.Equal(ContainerPresets.All.Count, ContainerPresets.All.Select(p => p.Name).Distinct().Count());
+	}
+}
+
 public class AppleContainerRuntimeTests
 {
 	static (AppleContainerRuntime Runtime, FakeRunner Runner) Create(string? exe = "/usr/local/bin/container")

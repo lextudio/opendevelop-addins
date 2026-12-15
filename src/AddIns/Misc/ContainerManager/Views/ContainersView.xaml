@@ -32,6 +32,9 @@
 			<Button x:Name="NewButton" Style="{StaticResource IconButton}" Command="{Binding NewContainer}" ToolTip="New Container...">
 				<Image Source="{core:GetBitmap Icons.16x16.NewItem}" Style="{StaticResource Icon}" />
 			</Button>
+			<Button x:Name="PresetButton" Style="{StaticResource IconButton}" Command="{Binding NewFromPreset}" ToolTip="New Container from Preset (Azurite, Cosmos DB emulator)...">
+				<Image Source="{core:GetBitmap Icons.16x16.Panel}" Style="{StaticResource Icon}" />
+			</Button>
 			<Button x:Name="StartButton" Style="{StaticResource IconButton}" Command="{Binding Start}" ToolTip="Start">
 				<Image Source="{core:GetBitmap Icons.16x16.Run}" Style="{StaticResource Icon}" />
 			</Button>

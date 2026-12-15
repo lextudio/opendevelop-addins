@@ -36,5 +36,8 @@ public sealed class ContainerManagerTests() : AddInTestBase("ContainerManager", 
                 await Task.Delay(100, TestContext.Current.CancellationToken);
         }
         Assert.NotEqual("", state);
+        // The preset button is in the tool bar (read, never click: with a running container service it opens a dialog).
+        var preset = await Ide.InvokeAsync("od.extension-tool-window.read", window, "PresetButton");
+        Assert.True(preset.GetProperty("success").GetBoolean(), "The New Container from Preset button is missing: " + preset);
     }
 }

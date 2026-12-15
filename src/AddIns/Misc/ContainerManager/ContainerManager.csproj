@@ -10,6 +10,9 @@
     <AssemblyName>ContainerManager</AssemblyName>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <Nullable>enable</Nullable>
+    <!-- The integrated terminal is an evaluation API of OpenDevelop 6.0 (ODEXT003): opting in is deliberate, and a change to it
+         breaks this build rather than the add-in at run time. -->
+    <NoWarn>$(NoWarn);ODEXT003</NoWarn>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>

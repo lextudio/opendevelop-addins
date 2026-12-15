@@ -92,6 +92,7 @@ namespace ICSharpCode.ContainerManager
 		string infoText = "";
 		string details = "";
 		string footer = "";
+		string presetNote = "";
 		bool footerIsError;
 
 		internal ContainersData(OpenDevelopExtensibility extensibility, ContainerService service)
@@ -100,6 +101,7 @@ namespace ICSharpCode.ContainerManager
 			Service = service;
 			Refresh = Command(() => Service.RefreshAsync(), () => true);
 			NewContainer = Command(RunDialogAsync, () => ServiceRunning);
+			NewFromPreset = Command(PresetDialogAsync, () => ServiceRunning);
 			Start = Command(() => OnContainer((r, id) => r.StartAsync(id)),
 				() => selectedContainer is { StateValue: ContainerState.Stopped or ContainerState.Created or ContainerState.Unknown });
 			Stop = Command(() => OnContainer((r, id) => r.StopAsync(id)), () => selectedContainer is { StateValue: ContainerState.Running });
@@ -151,6 +153,7 @@ namespace ICSharpCode.ContainerManager
 
 		public AsyncCommand Refresh { get; }
 		public AsyncCommand NewContainer { get; }
+		public AsyncCommand NewFromPreset { get; }
 		public AsyncCommand Start { get; }
 		public AsyncCommand Stop { get; }
 		public AsyncCommand Kill { get; }
@@ -233,7 +236,8 @@ namespace ICSharpCode.ContainerManager
 					ShowError(Service.LastError);
 				} else {
 					int running = Service.Containers.Count(c => c.State == ContainerState.Running);
-					Footer = s.Available ? $"{s.Version}   |   {Service.Containers.Count} containers ({running} running), {Service.Images.Count} images" : "";
+					Footer = s.Available ? $"{s.Version}   |   {Service.Containers.Count} containers ({running} running), {Service.Images.Count} images"
+						+ (presetNote.Length > 0 ? "   |   " + presetNote : "") : "";
 					FooterIsError = false;
 				}
 				SelectionChanged();
@@ -275,7 +279,42 @@ namespace ICSharpCode.ContainerManager
 			if (!await ShowFormAsync(form, "New Container").ConfigureAwait(false))
 				return;
 			var options = ToRunOptions(form.Values);
+			presetNote = "";
 			await Service.ExecuteAsync(r => r.RunAsync(options)).ConfigureAwait(false);
+		}
+
+		/// <summary>
+		/// The New Container form prefilled from a preset: typing another preset name in the first field refills the others, and every
+		/// field stays editable, so a preset is only a starting point. The footer then carries the preset's connection notes.
+		/// </summary>
+		async Task PresetDialogAsync()
+		{
+			var first = ContainerPresets.All[0];
+			var form = new FormData(new[] {
+				("Preset (" + ContainerPresets.Names + ")", first.Name),
+				("Image", first.Image), ("Name", first.ContainerName), ("Ports (8080:80, ...)", string.Join(", ", first.Ports)),
+				("Environment (K=V, ...)", ""), ("Volumes (host:container, ...)", ""), ("CPUs", ""), ("Memory (1G)", ""), ("Command", ""),
+			}, v => Service.Runtime.CliName + " " + string.Join(' ', Service.Runtime.RunArguments(ToRunOptions(v[1..]))),
+			(f, index) => FillFromPreset(f, index));
+			if (!await ShowFormAsync(form, "New Container from Preset").ConfigureAwait(false))
+				return;
+			var values = form.Values;
+			var options = ToRunOptions(values[1..]);
+			var note = ContainerPresets.Find(values[0])?.Notes ?? "";
+			// A failed run (a port in use, an image that cannot be pulled) keeps its error in the footer and advertises nothing.
+			if (!await Service.ExecuteAsync(r => r.RunAsync(options)).ConfigureAwait(false))
+				return;
+			presetNote = note;
+			Footer = (Footer.Length > 0 ? Footer + "   |   " : "") + note;
+		}
+
+		/// <summary>When the Preset field names a preset, copies its values into the other fields (field 0 is the preset, 1..8 the form).</summary>
+		internal static void FillFromPreset(FormData form, int changedIndex)
+		{
+			if (ContainerPresets.Refill(form.Fields.Select(f => f.Value).ToArray(), changedIndex) is not { } values)
+				return;
+			for (int i = 1; i < values.Length; i++)
+				form.Fields[i].Value = values[i];
 		}
 
 		internal static RunOptions ToRunOptions(string[] v) => new RunOptions {
@@ -367,14 +406,18 @@ namespace ICSharpCode.ContainerManager
 	public sealed class FormData : NotifyPropertyChangedObject
 	{
 		readonly Func<string[], string>? preview;
+		readonly Action<FormData, int>? fieldChanged;
 		string previewText = "";
 
-		public FormData(IReadOnlyList<(string Label, string Initial)> fields, Func<string[], string>? preview = null)
+		/// <param name="fieldChanged">Called with the index of the field the user changed, so a form can refill other fields.</param>
+		public FormData(IReadOnlyList<(string Label, string Initial)> fields, Func<string[], string>? preview = null, Action<FormData, int>? fieldChanged = null)
 		{
 			this.preview = preview;
+			this.fieldChanged = fieldChanged;
 			foreach (var (label, initial) in fields) {
 				var field = new FormField(label, initial);
-				field.PropertyChanged += (_, _) => UpdatePreview();
+				var index = Fields.Count;
+				field.PropertyChanged += (_, _) => { fieldChanged?.Invoke(this, index); UpdatePreview(); };
 				Fields.Add(field);
 			}
 			UpdatePreview();
