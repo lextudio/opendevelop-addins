@@ -473,3 +473,15 @@ public class GcloudConfiguredPathTests
 		Assert.StartsWith("This file does not exist", ToolPathHint.Describe("/no/such", "/x/gcloud"));
 	}
 }
+
+public class GcloudHelpLinkTests
+{
+	[Fact]
+	public async Task TheMissingGcloudMessagePointsToTheManual()
+	{
+		Assert.Equal("https://opendevelop.net/manual/google-cloud", HelpLink.Url);
+		var service = new GcloudService(new FakeRunner(), () => null, () => new AdcState(false, false, "/adc.json"));
+		await service.RefreshAsync(TestContext.Current.CancellationToken);
+		Assert.Contains(HelpLink.Url, service.Status.Detail);
+	}
+}

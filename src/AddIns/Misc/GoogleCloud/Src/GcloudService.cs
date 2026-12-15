@@ -37,7 +37,7 @@ namespace ICSharpCode.GoogleCloud
 
 		string NotFoundMessage() => string.IsNullOrWhiteSpace(ConfiguredPath)
 			? "The gcloud command was not found. Install the Google Cloud CLI (https://cloud.google.com/sdk/docs/install), "
-				+ $"or choose its location in Tools > Options > Google Cloud (or set {GcloudLocator.OverrideVariable})."
+				+ $"or choose its location in Tools > Options > Google Cloud (or set {GcloudLocator.OverrideVariable}). See {HelpLink.Url}"
 			: $"The gcloud chosen in Tools > Options > Google Cloud does not exist: {ConfiguredPath}";
 
 		public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);

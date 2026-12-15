@@ -256,7 +256,7 @@ namespace ICSharpCode.AzureFunctions
 
 		internal const string NotFoundMessage =
 			"The func command was not found. Install Azure Functions Core Tools (https://learn.microsoft.com/azure/azure-functions/functions-run-local), "
-			+ "or choose its location in Tools > Options > Azure Functions (or set " + ToolLocator.FuncOverride + ").";
+			+ "or choose its location in Tools > Options > Azure Functions (or set " + ToolLocator.FuncOverride + "). See " + HelpLink.Url;
 
 		async Task<FuncStatus> ReadStatusAsync(CancellationToken ct)
 		{
@@ -353,6 +353,22 @@ namespace ICSharpCode.AzureFunctions
 			if (!string.IsNullOrWhiteSpace(chosen))
 				return File.Exists(chosen.Trim()) ? "This file will be used." : "This file does not exist; the window will report the tool as not found.";
 			return found != null ? "Found automatically: " + found : "Not found automatically.";
+		}
+	}
+
+	/// <summary>The add-in's page in the OpenDevelop manual, opened in the user's browser.</summary>
+	public static class HelpLink
+	{
+		public const string Url = "https://opendevelop.net/manual/azure-functions";
+
+		/// <summary>Starts the default browser on <see cref="Url"/>. The address is a constant; nothing the user typed reaches the shell.</summary>
+		public static void Open()
+		{
+			try {
+				System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Url) { UseShellExecute = true })?.Dispose();
+			} catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException) {
+				throw new InvalidOperationException("Could not open the browser. The documentation is at " + Url, ex);
+			}
 		}
 	}
 }

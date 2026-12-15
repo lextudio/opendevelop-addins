@@ -13,7 +13,8 @@
 		<Button x:Name="SignInButton" Content="Sign In (gcloud)..." Command="{Binding SignIn}" ToolTip="Runs gcloud auth login in the Terminal" Padding="10,1" Margin="0,0,6,0" />
 		<Button x:Name="SignInAdcButton" Content="Sign In (Application Default)..." Command="{Binding SignInApplicationDefault}" ToolTip="Runs gcloud auth application-default login in the Terminal" Padding="10,1" Margin="0,0,6,0" />
 		<Button x:Name="LogsButton" Content="Logs" Command="{Binding Logs}" ToolTip="Shows the latest log lines of the selected service in the Output window" Padding="10,1" Margin="0,0,6,0" />
-		<Button x:Name="CopyUrlButton" Content="Copy URL" Command="{Binding CopyUrl}" Padding="10,1" />
+		<Button x:Name="CopyUrlButton" Content="Copy URL" Command="{Binding CopyUrl}" Padding="10,1" Margin="0,0,6,0" />
+		<Button x:Name="HelpButton" Content="Help" Command="{Binding Help}" ToolTip="Opens the documentation in the browser" Padding="10,1" />
 	</StackPanel>
 
 	<TextBlock x:Name="StatusText" DockPanel.Dock="Top" Text="{Binding StatusText}" Margin="8,0,8,4" TextTrimming="CharacterEllipsis" />

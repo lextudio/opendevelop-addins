@@ -266,3 +266,15 @@ public class ConfiguredPathTests
 		Assert.StartsWith("This file does not exist", ToolPathHint.Describe("/no/such", "/x/func"));
 	}
 }
+
+public class HelpLinkTests
+{
+	[Fact]
+	public async Task TheMissingFuncMessagePointsToTheManual()
+	{
+		Assert.Equal("https://opendevelop.net/manual/azure-functions", HelpLink.Url);
+		var service = new FuncService(new FakeRunner(), () => null, () => null);
+		await service.RefreshAsync(TestContext.Current.CancellationToken);
+		Assert.Contains(HelpLink.Url, service.Status.Detail);
+	}
+}

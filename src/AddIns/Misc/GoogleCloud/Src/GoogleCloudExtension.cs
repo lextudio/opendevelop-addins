@@ -178,6 +178,7 @@ namespace ICSharpCode.GoogleCloud
 			SignInApplicationDefault = Command(() => OpenTerminalAsync(GcloudCommands.SignInApplicationDefault(), "gcloud ADC login"), () => Service.Status.Available);
 			Logs = Command(ShowLogsAsync, () => selected != null && Service.Status.Project != null);
 			CopyUrl = Command(CopyUrlAsync, () => !string.IsNullOrEmpty(selected?.Url));
+			Help = Command(() => { HelpLink.Open(); return Task.CompletedTask; }, () => true);
 			Service.Changed += OnServiceChanged;
 			Render();
 		}
@@ -203,6 +204,7 @@ namespace ICSharpCode.GoogleCloud
 		public AsyncCommand SignInApplicationDefault { get; }
 		public AsyncCommand Logs { get; }
 		public AsyncCommand CopyUrl { get; }
+		public AsyncCommand Help { get; }
 
 		AsyncCommand Command(Func<Task> execute, Func<bool> canExecute)
 		{

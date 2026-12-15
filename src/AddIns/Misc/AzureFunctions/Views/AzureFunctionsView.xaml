@@ -14,7 +14,8 @@
 		<Button x:Name="NewFunctionButton" Content="New Function..." Command="{Binding NewFunction}" ToolTip="Adds a function to the active project" Padding="10,1" Margin="0,0,6,0" />
 		<Button x:Name="RunButton" Content="Run (func start)" Command="{Binding Run}" ToolTip="Runs func start for the active project in the Terminal" Padding="10,1" Margin="0,0,6,0" />
 		<Button x:Name="AzuriteButton" Content="Start Azurite" Command="{Binding StartAzurite}" ToolTip="Runs the Azurite storage emulator in the Terminal" Padding="10,1" Margin="0,0,6,0" />
-		<Button x:Name="StorageButton" Content="Use Azurite Storage" Command="{Binding UseEmulatorStorage}" ToolTip="Sets AzureWebJobsStorage in the active project's local.settings.json" Padding="10,1" />
+		<Button x:Name="StorageButton" Content="Use Azurite Storage" Command="{Binding UseEmulatorStorage}" ToolTip="Sets AzureWebJobsStorage in the active project's local.settings.json" Padding="10,1" Margin="0,0,6,0" />
+		<Button x:Name="HelpButton" Content="Help" Command="{Binding Help}" ToolTip="Opens the documentation in the browser" Padding="10,1" />
 	</StackPanel>
 
 	<TextBlock x:Name="StatusText" DockPanel.Dock="Top" Text="{Binding StatusText}" Margin="8,0,8,4" TextTrimming="CharacterEllipsis" />

@@ -102,6 +102,7 @@ namespace ICSharpCode.AzureFunctions
 			Run = Command(RunAsync, () => Service.Status.FuncAvailable);
 			StartAzurite = Command(StartAzuriteAsync, () => Service.Status.AzuritePath != null);
 			UseEmulatorStorage = Command(UseEmulatorStorageAsync, () => true);
+			Help = Command(() => { HelpLink.Open(); return Task.CompletedTask; }, () => true);
 			Service.Changed += OnServiceChanged;
 			Render();
 		}
@@ -120,6 +121,7 @@ namespace ICSharpCode.AzureFunctions
 		public AsyncCommand Run { get; }
 		public AsyncCommand StartAzurite { get; }
 		public AsyncCommand UseEmulatorStorage { get; }
+		public AsyncCommand Help { get; }
 
 		AsyncCommand Command(Func<Task> execute, Func<bool> canExecute)
 		{
