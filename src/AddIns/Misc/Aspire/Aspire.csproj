@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- Aspire, written against OpenDevelop.Extensibility and built against the installed OpenDevelop: the Addin SDK generates
+       Aspire.addin from the [Contribution] classes. It runs in the add-in host process, where it starts the user's own Aspire
+       CLI (aspire); its window is Remote UI, so it needs no WPF. See docs/design.md. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>ICSharpCode.Aspire</RootNamespace>
+    <AssemblyName>Aspire</AssemblyName>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>enable</Nullable>
+    <!-- The terminal, the SDK, workspace trust and the debugger are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is
+         deliberate, and a change to them breaks this build rather than the add-in at run time. -->
+    <NoWarn>$(NoWarn);ODEXT003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Source shared with the cloud add-ins; see CloudShared/README.md. -->
+    <Compile Include="..\CloudShared\*.cs" Link="CloudShared\%(Filename)%(Extension)" />
+    <Compile Remove="Tests\**" />
+    <EmbeddedResource Remove="Tests\**" />
+    <None Remove="Tests\**" />
+    <!-- Remote UI: the XAML is sent to the IDE as text, not compiled here. -->
+    <EmbeddedResource Include="Views\*.xaml" LogicalName="ICSharpCode.Aspire.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

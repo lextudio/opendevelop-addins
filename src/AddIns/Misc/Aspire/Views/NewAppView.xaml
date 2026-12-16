@@ -1,0 +1,19 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Margin="12" MinWidth="480">
+	<Grid.ColumnDefinitions>
+		<ColumnDefinition Width="130" />
+		<ColumnDefinition Width="*" />
+		<ColumnDefinition Width="Auto" />
+	</Grid.ColumnDefinitions>
+	<Grid.RowDefinitions>
+		<RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+	</Grid.RowDefinitions>
+	<TextBlock Text="Create in folder:" VerticalAlignment="Center" Margin="0,3" />
+	<TextBox x:Name="FolderBox" Grid.Column="1" Margin="0,3" Text="{Binding Folder, UpdateSourceTrigger=PropertyChanged}" />
+	<Button x:Name="BrowseButton" Grid.Column="2" Content="Browse..." Command="{Binding Browse}" Margin="6,3,0,3" Padding="10,1" />
+	<TextBlock Grid.Row="1" Text="Name:" VerticalAlignment="Center" Margin="0,3" />
+	<TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,3" Text="{Binding AppName, UpdateSourceTrigger=PropertyChanged}" />
+	<CheckBox x:Name="RedisBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,6" Content="Use a Redis cache (needs Docker or Podman)" IsChecked="{Binding UseRedis, Mode=TwoWay}" />
+	<TextBlock Grid.Row="3" Grid.ColumnSpan="3" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="480" HorizontalAlignment="Left" Opacity="0.7"
+	           Text="Creates a solution with an AppHost, service defaults, a Blazor web front end and an API." />
+</Grid>

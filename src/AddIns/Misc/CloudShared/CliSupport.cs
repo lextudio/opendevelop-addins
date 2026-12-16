@@ -35,7 +35,8 @@ namespace ICSharpCode.CloudTools
 
 		public ProcessCommandRunner(Func<string, bool> isSafeForCmd) => this.isSafeForCmd = isSafeForCmd;
 
-		public async Task<CommandResult> RunAsync(string executable, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
+		/// <summary>The start of <paramref name="executable"/> with redirected streams, through cmd.exe for a <c>.cmd</c> launcher on Windows.</summary>
+		public static ProcessStartInfo CreateStartInfo(string executable, IReadOnlyList<string> arguments, Func<string, bool> isSafeForCmd)
 		{
 			var psi = new ProcessStartInfo {
 				RedirectStandardOutput = true,
@@ -57,6 +58,12 @@ namespace ICSharpCode.CloudTools
 			}
 			foreach (var a in arguments)
 				psi.ArgumentList.Add(a);
+			return psi;
+		}
+
+		public async Task<CommandResult> RunAsync(string executable, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
+		{
+			var psi = CreateStartInfo(executable, arguments, isSafeForCmd);
 			using var process = new Process { StartInfo = psi };
 			try {
 				process.Start();

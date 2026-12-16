@@ -1,0 +1,12 @@
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Margin="12" MinWidth="440">
+	<TextBlock x:Name="NoteText" Text="{Binding Note}" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left" />
+	<TextBlock Text="Projects that Aspire starts:" Margin="0,12,0,4" />
+	<ItemsControl x:Name="ProjectList" ItemsSource="{Binding Projects}">
+		<ItemsControl.ItemTemplate>
+			<DataTemplate>
+				<CheckBox Content="{Binding Name}" IsChecked="{Binding IsChosen, Mode=TwoWay}" ToolTip="{Binding Path}" Margin="0,2" />
+			</DataTemplate>
+		</ItemsControl.ItemTemplate>
+	</ItemsControl>
+</StackPanel>

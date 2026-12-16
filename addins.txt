@@ -45,3 +45,4 @@ HttpClient|src/AddIns/Misc/HttpClient/Project/OpenDevelop.HttpClient.csproj|-|li
 GoogleCloud|src/AddIns/Misc/GoogleCloud/GoogleCloud.csproj|-|none|
 AwsLambda|src/AddIns/Misc/AwsLambda/AwsLambda.csproj|-|none|
 AzureFunctions|src/AddIns/Misc/AzureFunctions/AzureFunctions.csproj|-|none|
+Aspire|src/AddIns/Misc/Aspire/Aspire.csproj|-|none|
