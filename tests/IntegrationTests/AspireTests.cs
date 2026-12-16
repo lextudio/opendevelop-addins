@@ -241,12 +241,19 @@ public sealed class AspireJourneyTests : AspireTestBase
         await Assert.ThrowsAnyAsync<HttpRequestException>(() => http.GetStringAsync($"http://localhost:{apiPort}/", Cancel));
     }
 
-    [Fact]
-    public async Task Aspire_NewApp_CreatesAndOpensTheSolution_WithTheAppHostAsStartupProject()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Aspire_NewApp_CreatesAndOpensTheSolution_WithTheAppHostAsStartupProject(bool fromFileMenu)
     {
         await ShowWindowAsync();
         await ReadWindowAsync("StatusText", t => t.Contains("Aspire CLI: ") && !t.Contains("not found"));
-        await ClickAsync("NewAppButton");
+        if (fromFileMenu) {
+            // start-path returns at once, as a click does; invoke-path would hold the UI thread until the solution is open.
+            var started = await Ide.InvokeAsync("od.menu.start-path", "/SharpDevelop/Workbench/MainMenu/File", "ICSharpCode.Aspire.NewAspireAppCommand");
+            Assert.True(started.GetProperty("success").GetBoolean(), started.ToString());
+        } else
+            await ClickAsync("NewAppButton");
         await AcceptDialogAsync("New Aspire App", "NameBox", ("FolderBox", Work), ("NameBox", "Star"));
         await ReadWindowAsync("StatusText", t => t.Contains("AppHost: Star.AppHost"), Slow);
         var status = await Ide.InvokeAsync("od.solution.status");
