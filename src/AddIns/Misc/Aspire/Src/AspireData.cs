@@ -51,7 +51,10 @@ namespace ICSharpCode.Aspire
 			Logs = Command(LogsAsync, () => selectedResource != null);
 			OpenUrl = Command(() => Open(Selected().Resource.Urls[0]), () => selectedResource is { Resource.Urls.Count: > 0 });
 			Attach = Command(AttachAsync, () => selectedResource is { Resource.CanAttach: true });
+			DebugOnF5 = Command(ChooseForF5Async, () => selectedResource is { Resource.ProjectPath: not null });
 			Service.Changed += OnServiceChanged;
+			AspireRun.Started += OnRunStarted;
+			AspireRun.Message += OnRunMessage;
 			Render();
 		}
 
@@ -85,6 +88,7 @@ namespace ICSharpCode.Aspire
 		public AsyncCommand Logs { get; }
 		public AsyncCommand OpenUrl { get; }
 		public AsyncCommand Attach { get; }
+		public AsyncCommand DebugOnF5 { get; }
 
 		AsyncCommand Command(Func<Task> execute, Func<bool> canExecute)
 		{
@@ -137,7 +141,8 @@ namespace ICSharpCode.Aspire
 				if (selectedResource != null && !Resources.Contains(selectedResource))
 					SelectedResource = null;
 				StatusText = $"Aspire CLI: {Service.Version ?? "not found"}   AppHost: {(appHost == null ? "none in this solution" : Path.GetFileNameWithoutExtension(appHost))}"
-					+ (appHost == null ? "" : Service.Running != null ? "   Running" : "   Not running");
+					+ (appHost == null ? "" : Service.Running != null ? "   Running" : "   Not running")
+					+ (AspireRun.ChosenProject is { } chosen ? "   F5 debugs: " + Path.GetFileNameWithoutExtension(chosen) : "");
 				UpdateCommands();
 			}
 		}
@@ -253,13 +258,43 @@ namespace ICSharpCode.Aspire
 			await actions.RequireTrustAsync(ct).ConfigureAwait(false);
 			await OpenTerminalAsync(AspireCommands.Run(path), path, "aspire run", "aspire:run:" + path).ConfigureAwait(false);
 			ShowMessage("Building and starting the AppHost; the Terminal shows the progress.", false);
-			for (var waiting = Stopwatch.StartNew(); waiting.Elapsed < TimeSpan.FromMinutes(3) && path == appHost; await Task.Delay(TimeSpan.FromSeconds(1), ct).ConfigureAwait(false))
-				if (await TryWatchAsync(path, ct).ConfigureAwait(false)) {
-					ShowMessage("", false);
-					return;
-				}
-			if (path == appHost)
+			if (await WaitForStartAsync(path, ct).ConfigureAwait(false))
+				ShowMessage("", false);
+			else if (path == appHost)
 				ShowMessage("The AppHost has not started yet; see the Terminal, then use Refresh.", false);
+		}
+
+		async Task<bool> WaitForStartAsync(string path, CancellationToken ct)
+		{
+			for (var waiting = Stopwatch.StartNew(); waiting.Elapsed < TimeSpan.FromMinutes(3) && path == appHost; await Task.Delay(TimeSpan.FromSeconds(1), ct).ConfigureAwait(false))
+				if (await TryWatchAsync(path, ct).ConfigureAwait(false))
+					return true;
+			return false;
+		}
+
+		void OnRunMessage(string message) => ShowMessage(message, false);
+
+		/// <summary>F5 started an AppHost: show its resources. Never throws.</summary>
+		async void OnRunStarted(string path)
+		{
+			try {
+				if (appHost is { } shown && DebugChoice.Same(shown, path) && Found)
+					await WaitForStartAsync(shown, closed.Token).ConfigureAwait(false);
+			} catch (OperationCanceledException) {
+			} catch (Exception ex) {
+				ShowMessage(ex.Message, true);
+			}
+		}
+
+		/// <summary>Makes the selected project the one F5 debugs, or takes that back.</summary>
+		Task ChooseForF5Async()
+		{
+			var project = Selected().Resource.ProjectPath!;
+			bool undo = AspireRun.ChosenProject is { } chosen && DebugChoice.Same(chosen, project);
+			AspireRun.ChosenProject = undo ? null : project;
+			Render();
+			ShowMessage(undo ? "F5 debugs the project that has breakpoints." : $"The next F5 debugs {Path.GetFileNameWithoutExtension(project)}, with or without breakpoints.", false);
+			return Task.CompletedTask;
 		}
 
 		async Task AddIntegrationAsync()
@@ -319,6 +354,8 @@ namespace ICSharpCode.Aspire
 		public void Dispose()
 		{
 			Service.Changed -= OnServiceChanged;
+			AspireRun.Started -= OnRunStarted;
+			AspireRun.Message -= OnRunMessage;
 			closed.Cancel();
 			subscription?.Dispose();
 		}

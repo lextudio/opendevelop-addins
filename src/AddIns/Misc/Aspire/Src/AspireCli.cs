@@ -92,6 +92,12 @@ namespace ICSharpCode.Aspire
 		// Set by the IDE's own MSBuild host; they would point the CLI's dotnet at another SDK than the one chosen in Options.
 		static readonly string[] HostVariables = { "MSBuildSDKsPath", "MSBuildExtensionsPath", "MSBUILD_EXE_PATH", "DOTNET_HOST_PATH", "DOTNET_MSBUILD_SDK_RESOLVER_CLI_DIR" };
 
+		public static void RemoveHostVariables(ProcessStartInfo info)
+		{
+			foreach (var name in HostVariables)
+				info.Environment.Remove(name);
+		}
+
 		public async Task<CommandResult> RunAsync(string executable, IReadOnlyList<string> arguments, string? workingDirectory, IReadOnlyDictionary<string, string> environment, CancellationToken cancellationToken)
 		{
 			using var process = Start(executable, arguments, workingDirectory, environment);
@@ -117,8 +123,7 @@ namespace ICSharpCode.Aspire
 			var psi = ProcessCommandRunner.CreateStartInfo(executable, arguments, AspireCommands.IsSafeForCmd);
 			if (workingDirectory != null)
 				psi.WorkingDirectory = workingDirectory;
-			foreach (var name in HostVariables)
-				psi.Environment.Remove(name);
+			RemoveHostVariables(psi);
 			foreach (var (name, value) in environment)
 				psi.Environment[name] = value;
 			try {

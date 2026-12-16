@@ -88,6 +88,7 @@
 			<ContextMenu>
 				<MenuItem Header="Open in Browser" Command="{Binding OpenUrl}" />
 				<MenuItem Header="Attach Debugger" Command="{Binding Attach}" />
+				<MenuItem Header="Debug This Project on F5 (On/Off)" Command="{Binding DebugOnF5}" />
 				<MenuItem Header="Follow Logs in Terminal" Command="{Binding Logs}" />
 				<Separator />
 				<MenuItem Header="Start" Command="{Binding StartResource}" />

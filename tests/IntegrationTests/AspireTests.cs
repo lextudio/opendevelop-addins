@@ -142,7 +142,7 @@ public sealed class AspireJourneyTests : AspireTestBase
         // A test that failed half way must not leave an AppHost and its services behind.
         if (running)
             try {
-                await Ide.InvokeAsync("od.debug.stop");
+                await Ide.InvokeAsync("od.workbench.invoke-shortcut", "shift+f5");
                 await Ide.InvokeAsync("od.extension-tool-window.click", Window, "StopButton");
                 await ReadWindowAsync("StatusText", t => t.Contains("Not running"), TimeSpan.FromSeconds(40));
             } catch (Exception ex) { TestContext.Current.AddWarning("The AppHost may still run: " + ex.Message); }
@@ -177,12 +177,12 @@ public sealed class AspireJourneyTests : AspireTestBase
             $$"""{"profiles":{"http":{"commandName":"Project","applicationUrl":"http://localhost:{{port}}","environmentVariables":{"ASPNETCORE_ENVIRONMENT":"Development" } } } }""");
     }
 
-    [Fact]
-    public async Task Aspire_AddToAnExistingSolution_Run_AttachTheDebugger_AndStop()
+    /// <summary>A solution with two services, opened, and an AppHost for them made with the solution's menu.</summary>
+    async Task<(int ApiPort, int WebPort)> AddAspireAsync()
     {
-        int apiPort = FreePort();
+        int apiPort = FreePort(), webPort = FreePort();
         WriteWebProject("Shop.Api", apiPort);
-        WriteWebProject("Shop.Web", FreePort());
+        WriteWebProject("Shop.Web", webPort);
         var solution = Path.Combine(Work, "Shop.slnx");
         File.WriteAllText(solution, """<Solution><Project Path="Shop.Api/Shop.Api.csproj" /><Project Path="Shop.Web/Shop.Web.csproj" /></Solution>""");
         var opened = await Ide.InvokeAsync("od.open-solution", solution);
@@ -205,9 +205,122 @@ public sealed class AspireJourneyTests : AspireTestBase
         Assert.Contains("AddDotnetProject(\"api\", \"../Shop.Api/Shop.Api.csproj\")", program);
         Assert.Contains("AddDotnetProject(\"web\", \"../Shop.Web/Shop.Web.csproj\")", program);
         Assert.Contains("Shop.AppHost", await File.ReadAllTextAsync(solution, Cancel));
-
-        // The window follows the solution by itself. Run the AppHost and wait until the api answers.
         await ReadWindowAsync("StatusText", t => t.Contains("AppHost: Shop.AppHost"));
+        return (apiPort, webPort);
+    }
+
+    async Task WaitForBreakAsync(string file)
+    {
+        JsonElement location = default;
+        for (int i = 0; i < 200; i++) {
+            location = await Ide.InvokeAsync("od.debug.location");
+            if (location.ToString().Contains(file)) return;
+            await Task.Delay(200, Cancel);
+        }
+        Assert.Contains(file, location.ToString());
+    }
+
+    async Task PressAsync(string gesture)
+    {
+        var pressed = await Ide.InvokeAsync("od.workbench.invoke-shortcut", gesture);
+        Assert.True(pressed.GetProperty("success").GetBoolean(), pressed.ToString());
+    }
+
+    async Task<bool> IsDebuggingAsync() => (await Ide.InvokeAsync("od.debug.service-info")).GetProperty("isDebugging").GetBoolean();
+
+    async Task RestartAsync(string resource)
+    {
+        var info = new System.Diagnostics.ProcessStartInfo(RealAspire!, ["resource", resource, "restart", "--apphost", Path.Combine(Work, "Shop.AppHost", "Shop.AppHost.csproj"), "--non-interactive", "--nologo"])
+            { RedirectStandardOutput = true, RedirectStandardError = true };
+        using var process = System.Diagnostics.Process.Start(info)!;
+        var output = process.StandardOutput.ReadToEndAsync(Cancel);
+        var error = process.StandardError.ReadToEndAsync(Cancel);
+        await process.WaitForExitAsync(Cancel);
+        Assert.True(process.ExitCode == 0, await output + await error);
+    }
+
+    /// <summary>Shift+F5 ends the AppHost and both services.</summary>
+    async Task StopWithShiftF5Async(HttpClient http, params int[] ports)
+    {
+        await PressAsync("shift+f5");
+        await ReadWindowAsync("StatusText", t => t.Contains("Not running"), TimeSpan.FromSeconds(60));
+        foreach (var port in ports)
+            await Assert.ThrowsAnyAsync<HttpRequestException>(() => http.GetStringAsync($"http://localhost:{port}/", Cancel));
+        Assert.False(await IsDebuggingAsync());
+        running = false;
+    }
+
+    [Fact]
+    public async Task Aspire_F5_DebugsTheServiceWithABreakpoint_RunsTheOther_AndStopEndsAll()
+    {
+        var (apiPort, webPort) = await AddAspireAsync();
+        var breakpoint = await Ide.InvokeAsync("od.debug.set-breakpoint", Path.Combine(Work, "Shop.Api", "Program.cs"), 3);
+        Assert.True(breakpoint.GetProperty("success").GetBoolean(), breakpoint.ToString());
+        running = true;
+        await PressAsync("f5");
+        await ReadWindowAsync("FooterText", t => t.Contains("The debugger runs Shop.Api"), Slow);
+        await ReadWindowAsync("StatusText", t => t.Contains("   Running"), Slow);
+
+        // The web service answers while the api is held at its breakpoint.
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        Assert.Equal("hello", await WaitForAsync(http, $"http://localhost:{webPort}/"));
+        var request = WaitForAsync(http, $"http://localhost:{apiPort}/");
+        await WaitForBreakAsync("Program.cs");
+        Assert.Equal("hello", await http.GetStringAsync($"http://localhost:{webPort}/", Cancel));
+        await Ide.InvokeAsync("od.debug.clear-breakpoints");
+        await PressAsync("f5");
+        Assert.Equal("hello", await request);
+
+        // Restarted, as the window's Restart and the dashboard do it, the service is debugged again.
+        await RestartAsync("api");
+        breakpoint = await Ide.InvokeAsync("od.debug.set-breakpoint", Path.Combine(Work, "Shop.Api", "Program.cs"), 3);
+        Assert.True(breakpoint.GetProperty("success").GetBoolean(), breakpoint.ToString());
+        request = WaitForAsync(http, $"http://localhost:{apiPort}/");
+        await WaitForBreakAsync("Program.cs");
+        await Ide.InvokeAsync("od.debug.clear-breakpoints");
+        await PressAsync("f5");
+        Assert.Equal("hello", await request);
+
+        var log = (await Ide.InvokeAsync("od.output-text", "Aspire")).GetProperty("text").GetString()!;
+        Assert.Contains("login?t=...", log);
+        Assert.DoesNotMatch("login\\?t=[0-9a-f]", log);
+        await StopWithShiftF5Async(http, apiPort, webPort);
+
+        // Again, without the debugger.
+        running = true;
+        await PressAsync("ctrl+f5");
+        Assert.Equal("hello", await WaitForAsync(http, $"http://localhost:{apiPort}/"));
+        Assert.Equal("hello", await WaitForAsync(http, $"http://localhost:{webPort}/"));
+        Assert.False(await IsDebuggingAsync());
+        await ReadWindowAsync("StatusText", t => t.Contains("   Running"), Slow);
+        await StopWithShiftF5Async(http, apiPort, webPort);
+    }
+
+    [Fact]
+    public async Task Aspire_F5_DebugsTheAppHost_WhenOnlyItHasABreakpoint()
+    {
+        var (apiPort, webPort) = await AddAspireAsync();
+        var program = Path.Combine(Work, "Shop.AppHost", "AppHost.cs");
+        int line = Array.FindIndex(await File.ReadAllLinesAsync(program, Cancel), l => l.Contains(".Run()")) + 1;
+        await Ide.InvokeAsync("od.debug.set-breakpoint", program, line);
+        running = true;
+        await PressAsync("f5");
+        await ReadWindowAsync("FooterText", t => t.Contains("The debugger runs the AppHost"), Slow);
+        await WaitForBreakAsync("AppHost.cs");
+        await PressAsync("f5");
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        Assert.Equal("hello", await WaitForAsync(http, $"http://localhost:{apiPort}/"));
+        Assert.Equal("hello", await WaitForAsync(http, $"http://localhost:{webPort}/"));
+        await ReadWindowAsync("StatusText", t => t.Contains("   Running"), Slow);
+        await StopWithShiftF5Async(http, apiPort, webPort);
+    }
+
+    [Fact]
+    public async Task Aspire_AddToAnExistingSolution_Run_AttachTheDebugger_AndStop()
+    {
+        var (apiPort, _) = await AddAspireAsync();
+
+        // Run the AppHost and wait until the api answers.
         running = true;
         await ClickAsync("RunButton");
         await ReadWindowAsync("StatusText", t => t.EndsWith("   Running"), Slow);
@@ -222,14 +335,13 @@ public sealed class AspireJourneyTests : AspireTestBase
         Assert.Equal(2, selected.GetProperty("count").GetInt32());
         await ClickAsync("AttachButton");
         await ReadWindowAsync("FooterText", t => t.Contains("attached to api"), TimeSpan.FromSeconds(60));
+        // A request that comes before the debugger has bound the breakpoint passes by it: ask again then.
         var request = http.GetStringAsync($"http://localhost:{apiPort}/", Cancel);
-        JsonElement location = default;
-        for (int i = 0; i < 200; i++) {
-            location = await Ide.InvokeAsync("od.debug.location");
-            if (location.ToString().Contains("Program.cs")) break;
-            await Task.Delay(200, Cancel);
+        for (int i = 0; i < 10 && await Task.WhenAny(request, Task.Delay(3000, Cancel)) == request; i++) {
+            await Task.Delay(500, Cancel);
+            request = http.GetStringAsync($"http://localhost:{apiPort}/", Cancel);
         }
-        Assert.Contains("Program.cs", location.ToString());
+        await WaitForBreakAsync("Program.cs");
         await Ide.InvokeAsync("od.debug.clear-breakpoints");
         await Ide.InvokeAsync("od.debug.continue");
         Assert.Equal("hello", await request);
