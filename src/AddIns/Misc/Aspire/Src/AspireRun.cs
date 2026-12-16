@@ -13,7 +13,7 @@ using OpenDevelop.Extensibility.Workspaces;
 
 namespace ICSharpCode.Aspire
 {
-	/// <summary>F5 and Ctrl+F5 on an AppHost: the IDE runs it and its .NET services, one of them under the debugger.</summary>
+	/// <summary>F5 and Ctrl+F5 on an AppHost: the IDE runs it and its .NET services, those with breakpoints under the debugger.</summary>
 	[Contribution]
 	public sealed class AspireLauncher : ProjectLauncher
 	{
@@ -30,7 +30,7 @@ namespace ICSharpCode.Aspire
 	/// <summary>What deciding about the debugger needs to know of a project.</summary>
 	public sealed record SolutionProject(string Path, bool IsRunnable, IReadOnlyList<string> References);
 
-	/// <summary>Which program of an app the debugger gets: the IDE debugs one at a time.</summary>
+	/// <summary>Which programs of an app the debugger gets.</summary>
 	public sealed class DebugChoice
 	{
 		readonly IReadOnlyList<string> services;
@@ -47,8 +47,8 @@ namespace ICSharpCode.Aspire
 		public static DebugChoice None { get; } = new(Array.Empty<string>(), false);
 
 		/// <summary>
-		/// The project chosen in the window; otherwise the projects with breakpoints; otherwise those that use a library with
-		/// breakpoints; otherwise the AppHost when its breakpoints are the only ones. Of several, the one Aspire starts first is debugged.
+		/// Only the project chosen in the window; without one, every project that has breakpoints or uses a library that has, the AppHost
+		/// included.
 		/// </summary>
 		public static DebugChoice For(string appHost, string? chosen, IReadOnlyList<string> withBreakpoints, IReadOnlyList<SolutionProject> projects)
 		{
@@ -56,17 +56,16 @@ namespace ICSharpCode.Aspire
 			if (chosen != null && projects.Any(p => Same(p.Path, chosen)))
 				return new(new[] { chosen }, false);
 			var runnable = projects.Where(p => p.IsRunnable && !Same(p.Path, appHost)).ToArray();
-			var direct = runnable.Where(p => withBreakpoints.Any(b => Same(b, p.Path))).Select(p => p.Path).ToArray();
-			if (direct.Length > 0)
-				return new(direct, false);
-			var libraries = withBreakpoints.Where(b => !Same(b, appHost)).ToArray();
-			var users = runnable.Where(p => libraries.Any(l => Uses(p, l, projects, new HashSet<string>(StringComparer.OrdinalIgnoreCase)))).Select(p => p.Path).ToArray();
-			return users.Length > 0 ? new(users, false) : new(Array.Empty<string>(), withBreakpoints.Any(b => Same(b, appHost)));
+			// The AppHost refers to the services, and a service may refer to another: that does not run the other's code.
+			var libraries = withBreakpoints.Where(b => projects.Any(p => !p.IsRunnable && Same(p.Path, b))).ToArray();
+			bool IsWanted(SolutionProject project) => withBreakpoints.Any(b => Same(b, project.Path))
+				|| libraries.Any(l => Uses(project, l, projects, new HashSet<string>(StringComparer.OrdinalIgnoreCase)));
+			return new(runnable.Where(IsWanted).Select(p => p.Path).ToArray(), withBreakpoints.Any(b => Same(b, appHost)));
 		}
 
 		static bool Uses(SolutionProject project, string library, IReadOnlyList<SolutionProject> projects, HashSet<string> seen)
 			=> seen.Add(project.Path) && project.References.Any(r => Same(r, library)
-				|| projects.FirstOrDefault(p => Same(p.Path, r)) is { } next && Uses(next, library, projects, seen));
+				|| projects.FirstOrDefault(p => Same(p.Path, r)) is { IsRunnable: false } next && Uses(next, library, projects, seen));
 
 		public bool Includes(string projectPath) => services.Any(s => Same(s, projectPath));
 
@@ -95,7 +94,8 @@ namespace ICSharpCode.Aspire
 		readonly IReadOnlyDictionary<string, string> sdk;
 		readonly DebugChoice choice;
 		readonly object sync = new();
-		bool debugging;
+		// The names of what runs under the debugger now.
+		readonly List<string> debugged = new();
 
 		AspireRun(OpenDevelopExtensibility extensibility, IReadOnlyDictionary<string, string> sdk, DebugChoice choice)
 		{
@@ -128,9 +128,9 @@ namespace ICSharpCode.Aspire
 			}
 			Started?.Invoke(context.ProjectPath);
 			Message?.Invoke(!context.Debug ? "Started without the debugger."
-				: choice.DebugsAppHost ? "The debugger runs the AppHost; its services run without it."
+				: choice.DebugsAppHost ? run.AddDebugged("the AppHost")
 				: choice.IsNone ? "No service has a breakpoint, so the debugger is not used. Set a breakpoint before F5, or attach to a running service."
-				: "Waiting for the service to debug.");
+				: "Waiting for the services to debug.");
 		}
 
 		/// <summary>The AppHost prints the dashboard's address with a login token, which does not belong in a log.</summary>
@@ -150,22 +150,17 @@ namespace ICSharpCode.Aspire
 			var project = solution?.Projects.FirstOrDefault(p => DebugChoice.Same(p.Path, request.ProjectPath))?.Path;
 			if (project == null)
 				return StartWithDotNet(request, events);
-			bool debug;
-			lock (sync) {
-				debug = !debugging && choice.Includes(project);
-				debugging |= debug;
-			}
+			bool debug = choice.Includes(project);
 			var name = Path.GetFileNameWithoutExtension(project);
 			ProjectSession session;
 			try {
 				session = await StartAsync(project, request, events, debug, ct).ConfigureAwait(false);
 				if (debug)
-					Message?.Invoke($"The debugger runs {name}.");
+					Message?.Invoke(AddDebugged(name));
 			} catch (Exception ex) when (debug && ex is not OperationCanceledException) {
-				// Most likely it debugs something else already. The app matters more than the debugger.
+				// The app matters more than the debugger.
 				Message?.Invoke($"The debugger does not run {name}: {ex.Message}");
-				lock (sync)
-					debugging = debug = false;
+				debug = false;
 				session = await StartAsync(project, request, events, false, ct).ConfigureAwait(false);
 			}
 			events.Started(session.ProcessId);
@@ -177,8 +172,16 @@ namespace ICSharpCode.Aspire
 				var exitCode = await session.Completion.ConfigureAwait(false);
 				if (debug)
 					lock (sync)
-						debugging = false;
+						debugged.Remove(name);
 				events.Ended(exitCode);
+			}
+		}
+
+		string AddDebugged(string name)
+		{
+			lock (sync) {
+				debugged.Add(name);
+				return $"The debugger runs {string.Join(", ", debugged)}.";
 			}
 		}
 

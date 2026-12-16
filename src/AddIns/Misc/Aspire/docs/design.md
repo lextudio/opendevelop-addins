@@ -45,9 +45,10 @@ project session of the IDE, without the CLI, and `IdeEndpoint` is the IDE's side
 orchestrator (DCP) asks it (`PUT /run_session`) instead of starting the service itself, and the IDE starts that project. Containers and other
 programs stay with DCP.
 
-- **Who is debugged.** The IDE debugs one program at a time. It is the project chosen with *Debug This Project on F5* in the window's context
-  menu; otherwise the first service started that has a breakpoint; otherwise one that uses a library with a breakpoint; otherwise the AppHost when
-  only it has one. With no breakpoint nothing is debugged, and the window says so. A service that is restarted is debugged again.
+- **Who is debugged.** Every service that has a breakpoint or uses a library that has one, and the AppHost when it has one; or only the
+  project chosen with *Debug This Project on F5* in the window's context menu. With no breakpoint nothing is debugged, and the window says
+  so. A service that is restarted is debugged again. Each service has a debug session of its own, and while one is stopped the others run;
+  the IDE's Processes window lists them and chooses the one the other debugger windows show.
 - **Which profile.** Aspire names it with each request; its variables win over the profile's. Without a name no profile is used, not the IDE's.
 - **The endpoint** listens on `localhost` only, on a free port, and answers 401 without the token made for this run.
   `DEBUG_SESSION_PORT` must be `localhost:<port>`: a bare port breaks the dashboard.
@@ -59,11 +60,9 @@ programs stay with DCP.
 
 ## 5. Later
 
-Several services debugged at once, which needs a debugger with more than one session.
-
 Not planned: an own dashboard, deployment, AppHosts in other languages.
 
 ## 6. Tests
 
 `Tests/` covers parsing, wiring, command lines, the service, the choice of what is debugged, and the endpoint over real HTTP and a web socket. `tests/IntegrationTests/AspireTests.cs` runs the installed IDE: with a canned `aspire`
-always, and with a real one when `OD_ASPIRE` names it (both ways to start, run, attach at a breakpoint, stop; F5 with a breakpoint in a service and in the AppHost, a restart under the debugger, Ctrl+F5).
+always, and with a real one when `OD_ASPIRE` names it (both ways to start, run, attach at a breakpoint, stop; F5 with a breakpoint in a service, in two, and in the AppHost, a restart under the debugger, Ctrl+F5).

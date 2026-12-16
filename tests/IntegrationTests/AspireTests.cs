@@ -296,6 +296,60 @@ public sealed class AspireJourneyTests : AspireTestBase
         await StopWithShiftF5Async(http, apiPort, webPort);
     }
 
+    /// <summary>The programs being debugged: the debugger's Processes window.</summary>
+    async Task<JsonElement[]> ProcessesAsync()
+        => (await Ide.InvokeAsync("od.debug.pad-snapshot", "ProcessesPad")).GetProperty("items").EnumerateArray().ToArray();
+
+    async Task WaitForProcessesAsync(string what, Func<JsonElement[], bool> ready, TimeSpan? limit = null)
+    {
+        JsonElement[] all = [];
+        for (var deadline = DateTime.UtcNow + (limit ?? TimeSpan.FromSeconds(40)); DateTime.UtcNow < deadline; await Task.Delay(200, Cancel))
+            if (ready(all = await ProcessesAsync())) return;
+        Assert.Fail($"{what}: {string.Join(", ", all)}");
+    }
+
+    static bool IsStopped(JsonElement process) => process.GetProperty("IsStopped").GetBoolean();
+    static bool IsCurrent(JsonElement process) => process.GetProperty("IsCurrent").GetBoolean();
+    static string Name(JsonElement process) => process.GetProperty("Name").GetString()!;
+
+    [Fact]
+    public async Task Aspire_F5_DebugsBothServicesWithBreakpoints_AndRestartStartsTheAppAgain()
+    {
+        var (apiPort, webPort) = await AddAspireAsync();
+        foreach (var service in new[] { "Shop.Api", "Shop.Web" })
+            await Ide.InvokeAsync("od.debug.set-breakpoint", Path.Combine(Work, service, "Program.cs"), 3);
+        running = true;
+        await PressAsync("f5");
+        await WaitForProcessesAsync("Both services should be debugged", all => all.Select(Name).Order().SequenceEqual(["Shop.Api", "Shop.Web"]), Slow);
+        await ReadWindowAsync("StatusText", t => t.Contains("   Running"), Slow);
+
+        // The api stops first and is shown; the web stops behind it and is shown when the api runs on.
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
+        var api = WaitForAsync(http, $"http://localhost:{apiPort}/");
+        await WaitForProcessesAsync("The api should stop and be shown", all => all.Any(p => Name(p) == "Shop.Api" && IsStopped(p) && IsCurrent(p)));
+        var web = WaitForAsync(http, $"http://localhost:{webPort}/");
+        await WaitForProcessesAsync("Both should be stopped and the api shown", all => all.Length == 2 && all.All(IsStopped) && all.Any(p => Name(p) == "Shop.Api" && IsCurrent(p)));
+        await PressAsync("f5");
+        Assert.Equal("hello", await api);
+        await WaitForProcessesAsync("The web should be shown", all => all.Any(p => Name(p) == "Shop.Web" && IsStopped(p) && IsCurrent(p)));
+        Assert.Contains("Shop.Web", (await Ide.InvokeAsync("od.debug.location")).ToString());
+        await PressAsync("f5");
+        Assert.Equal("hello", await web);
+
+        // Restart ends the AppHost and both services, and starts them again as F5 does.
+        var before = (await ProcessesAsync()).Select(p => p.GetProperty("ID").GetString()).ToArray();
+        var restarted = await Ide.InvokeAsync("od.debug.restart");
+        Assert.True(restarted.GetProperty("success").GetBoolean(), restarted.ToString());
+        await WaitForProcessesAsync("Both services should be debugged again",
+            all => all.Length == 2 && all.All(p => p.GetProperty("ID").GetString() is { Length: > 0 } id && !before.Contains(id)), Slow);
+        await ReadWindowAsync("StatusText", t => t.Contains("   Running"), Slow);
+        await Ide.InvokeAsync("od.debug.delete-all-breakpoints");
+        Assert.Equal("hello", await WaitForAsync(http, $"http://localhost:{apiPort}/"));
+        Assert.Equal("hello", await WaitForAsync(http, $"http://localhost:{webPort}/"));
+        await StopWithShiftF5Async(http, apiPort, webPort);
+        Assert.Empty(await ProcessesAsync());
+    }
+
     [Fact]
     public async Task Aspire_F5_DebugsTheAppHost_WhenOnlyItHasABreakpoint()
     {

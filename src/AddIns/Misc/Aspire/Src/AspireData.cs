@@ -293,7 +293,7 @@ namespace ICSharpCode.Aspire
 			bool undo = AspireRun.ChosenProject is { } chosen && DebugChoice.Same(chosen, project);
 			AspireRun.ChosenProject = undo ? null : project;
 			Render();
-			ShowMessage(undo ? "F5 debugs the project that has breakpoints." : $"The next F5 debugs {Path.GetFileNameWithoutExtension(project)}, with or without breakpoints.", false);
+			ShowMessage(undo ? "F5 debugs the projects that have breakpoints." : $"The next F5 debugs only {Path.GetFileNameWithoutExtension(project)}, with or without breakpoints.", false);
 			return Task.CompletedTask;
 		}
 

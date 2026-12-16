@@ -165,13 +165,14 @@ public sealed class AspireRunTests
     }
 
     [Fact]
-    public void TheDebuggerGets_TheChosenProject_ThenTheOneWithBreakpoints()
+    public void TheDebuggerGets_TheChosenProject_OtherwiseAllWithBreakpoints()
     {
         Assert.Equal("Api", Debugged("Api", "Web"));
         Assert.Equal("Web", Debugged("OfAnotherSolution", "Web"));
-        Assert.Equal("Web", Debugged(null, "Web", "Host"));
+        Assert.Equal("Web+Host", Debugged(null, "Web", "Host"));
         Assert.Equal("Api,Web", Debugged(null, "Api", "Web"));
         Assert.Equal("Web", Debugged(null, "Data"));
+        Assert.Equal("Api,Web", Debugged(null, "Api", "Data"));
         Assert.Equal("+Host", Debugged(null, "Host"));
         Assert.Equal("", Debugged(null));
     }
