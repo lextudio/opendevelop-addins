@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
-  <!-- Adds GitHub Copilot CLI to the Chat window, and shows how an add-in adds an agent: ../Chat/README.md, "Agents of
-       other add-ins". It has no code of the Chat add-in; without that add-in it does nothing. -->
+  <!-- Adds GitHub Copilot CLI to the Chat window, and shows how an add-in adds an agent: "Agents of other add-ins" in
+       src/AddIns/Misc/Chat/README.md of the OpenDevelop repository. It has no code of the Chat add-in; without that add-in it does nothing. -->
   <PropertyGroup>
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <TargetFramework>net11.0</TargetFramework>

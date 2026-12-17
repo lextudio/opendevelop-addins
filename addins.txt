@@ -31,9 +31,7 @@ IconEditor|src/AddIns/DisplayBindings/IconEditor/IconEditor.csproj|-|linux|
 Profiler|src/AddIns/Analysis/Profiler/AddIn/Profiler.AddIn.csproj|-|linux|
 # Code Quality: an in-process OpenDevelop.Extensibility extension (the assembly dependency matrix).
 CodeQuality|src/AddIns/Analysis/CodeQuality/CodeQuality.csproj|-|linux|
-# Chat: an out-of-process OpenDevelop.Extensibility extension (Remote UI; starts the coding-agent CLIs in the add-in host).
-Chat|src/AddIns/Misc/Chat/Project/OpenDevelop.Chat.csproj|-|linux|
-# Copilot CLI for Chat: adds GitHub Copilot CLI to the Chat add-in, and is the example of how another add-in adds an agent.
+# Copilot CLI for Chat: adds GitHub Copilot CLI to the IDE's Chat window, and is the example of how another add-in adds an agent.
 CopilotAgent|src/AddIns/Misc/CopilotAgent/Project/OpenDevelop.CopilotAgent.csproj|-|none|
 # Regular Expressions Toolkit: an out-of-process OpenDevelop.Extensibility extension (Remote UI).
 RegExpTk|src/AddIns/Misc/RegExpTk/Project/RegExpTk.csproj|-|linux|
