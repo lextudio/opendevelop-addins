@@ -29,7 +29,8 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | IconEditor | Editor for `.ico` / `.cur` files | All | 🧪 Not released yet |
 | Profiler | EventPipe CPU and heap profiling with report views | All | 🧪 Not released yet |
 | CodeQuality | Assembly dependency matrix | All | 🧪 Not released yet |
-| Chat | Runs coding-agent CLIs inside the IDE | All | 🧪 Not released yet |
+| Chat | Runs coding-agent CLIs inside the IDE ([README](src/AddIns/Misc/Chat/README.md)) | All | 🧪 Not released yet |
+| CopilotAgent | Adds GitHub Copilot CLI to Chat; an example of [an agent from another add-in](src/AddIns/Misc/Chat/README.md#agents-of-other-add-ins) | All | 🧪 Not released yet |
 | RegExpTk | Regular expression toolkit | All | 🧪 Not released yet |
 | Data | Database explorer (SQL Server, SQLite) | All | 🧪 Not released yet |
 | HttpClient | Sends the HTTP requests of `.http` / `.rest` files ([README](src/AddIns/Misc/HttpClient/README.md)) | All | 🧪 Not released yet |
