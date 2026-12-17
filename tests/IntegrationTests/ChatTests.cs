@@ -60,19 +60,22 @@ public sealed class ChatTests() : AddInTestBase("OpenDevelop.Chat", "OpenDevelop
         Assert.True(selected.GetProperty("success").GetBoolean(), "Could not pick the agent: " + selected);
         string model = Environment.GetEnvironmentVariable("OD_CHAT_COMPLETION_MODEL") is { Length: > 0 } chosen
             ? chosen
-            : int.Parse(agent) switch { 0 => "opencode/deepseek-v4.1-flash-free", 1 => "gpt-6-luna", _ => "haiku" };
-        // The model list is what the agent's CLI reports; pick the model from it as a user would.
-        int index = -1;
-        JsonElement models = default;
-        for (int i = 0; i < 300 && index < 0; i++) {
-            models = await Ide.InvokeAsync("od.extension-tool-window.read", window, "ModelList");
-            index = Array.IndexOf((models.GetProperty("text").GetString() ?? "").Split('|'), model);
-            if (index < 0)
-                await Task.Delay(100, cancel);
+            : int.Parse(agent) switch { 0 => "DeepSeek V4.1 Flash", 1 => "GPT-6 Luna", _ => "Haiku 5.5" };
+        // The model list is what the agent's CLI reports; its rows do not read back as text, so pick one after the other
+        // until the prompt box shows the wanted name.
+        string shown = "";
+        var limit = System.Diagnostics.Stopwatch.StartNew();
+        while (limit.Elapsed < TimeSpan.FromMinutes(1) && shown != model) {
+            var models = await Ide.InvokeAsync("od.extension-tool-window.read", window, "ModelList");
+            int count = (models.GetProperty("text").GetString() ?? "").Split('|').Length;
+            for (int index = 1; index < count && shown != model; index++) {
+                await Ide.InvokeAsync("od.extension-tool-window.select", window, "ModelList", index);
+                await Task.Delay(300, cancel);
+                shown = (await Ide.InvokeAsync("od.extension-tool-window.read", window, "ModelText")).GetProperty("text").GetString() ?? "";
+            }
+            await Task.Delay(100, cancel);
         }
-        Assert.True(index >= 0, $"{model} is not in the agent's model list: {models}");
-        var picked = await Ide.InvokeAsync("od.extension-tool-window.select", window, "ModelList", index);
-        Assert.True(picked.GetProperty("success").GetBoolean(), "Could not pick the model: " + picked);
+        Assert.Equal(model, shown);
         // The window saves the agent and its model as settings (Chat.Provider, Chat.Model.<agent>).
         await Task.Delay(1000, cancel);
 
@@ -81,7 +84,8 @@ public sealed class ChatTests() : AddInTestBase("OpenDevelop.Chat", "OpenDevelop
         var follows = await Ide.InvokeAsync("od.options.extension-options-page", page, "UseChatModelBox", "");
         Assert.Equal("True", follows.GetProperty("value").GetString());
         var summary = await Ide.InvokeAsync("od.options.extension-options-page", page, "ChatModelText", "");
-        Assert.Contains(model, summary.GetProperty("value").GetString() ?? "");
+        // The Chat window shows a name ("GPT-6 Luna"), the options page the CLI's id ("gpt-6-luna", for Claude Code "haiku").
+        Assert.Contains(model.Split(' ')[0], summary.GetProperty("value").GetString() ?? "", StringComparison.OrdinalIgnoreCase);
 
         string file = Path.Combine(Ide.ConfigDirectory, "Numbers.cs");
         const string text = "static class Numbers\n{\n\tstatic int Add(int a, int b)\n\t{\n\t\t\n\t}\n}\n";
