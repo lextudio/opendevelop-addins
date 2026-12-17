@@ -7,35 +7,34 @@ shipped as an add-in for [OpenDevelop](https://github.com/lextudio/OpenDevelop).
 
 ```
 src/
-  Libraries/MewUI.Xaml/          # MXAML document model + strict-C# generator (dependency-free)
-  Tools/MewUIGen/                # MXAML -> C# code generator (CLI)
-  OpenDevelop.AddIn/
-    MewUIDesigner/               # In-process add-in (ICSharpCode.MewUIDesigner)
-    MewUIDesigner.Host/          # Out-of-process design host
-    MewUIDesigner.IntegrationTests/
-tests/fixtures/MewUIFixture/      # Sample MewUI project used by integration tests
+  MewUIDesigner/                 # In-process add-in (ICSharpCode.MewUIDesigner)
+  MewUIDesigner.Host/            # Out-of-process design host
+  MewUI.Xaml/                    # MXAML document model + strict-C# generator (dependency-free)
+  MewUIGen/                      # MXAML -> C# code generator (CLI)
+tests/
+  MewUIDesigner.IntegrationTests/
+  MewUI.Xaml.Tests/
+  fixtures/MewUIFixture/         # Sample MewUI project used by the integration tests
 ```
 
 ## Build
 
-Requires a sibling OpenDevelop checkout at `../OpenDevelop` (or set `OPENDEVELOP_ROOT`).
+From the repository root, against an installed OpenDevelop ([how the host is found](../README.md#build-and-pack)):
 
 ```bash
-export OPENDEVELOP_ROOT=/path/to/OpenDevelop
-cd src/OpenDevelop.AddIn/MewUIDesigner
-dotnet build -c Debug -p:OpenDevelopRoot="$OPENDEVELOP_ROOT" -p:RestoreIgnoreFailedSources=true
+./build.sh MewUIDesigner/src/MewUIDesigner/MewUIDesigner.csproj
+./pack.sh MewUIDesigner
 ```
-
-The add-in deploys into `$OPENDEVELOP_ROOT/AddIns/DisplayBindings/MewUIDesigner/`.
 
 ## Run integration tests
 
-Set `OPENDEVELOP_APP_PATH` to an OpenDevelop binary (source build or installed app) and run:
+The tests link OpenDevelop's own test fixture, so they need an OpenDevelop source checkout: `../OpenDevelop` beside this
+repository, or the folder that `OPENDEVELOP_ROOT` names. Set `OPENDEVELOP_APP_PATH` to an OpenDevelop binary (source build
+or installed app) and run:
 
 ```bash
-cd src/OpenDevelop.AddIn/MewUIDesigner.IntegrationTests
-OPENDEVELOP_APP_PATH=/path/to/OpenDevelop \
-  dotnet run -c Debug -p:OpenDevelopRoot="$OPENDEVELOP_ROOT" -- \
+cd MewUIDesigner/tests/MewUIDesigner.IntegrationTests
+OPENDEVELOP_APP_PATH=/path/to/OpenDevelop dotnet run -c Debug -- \
   -class OpenDevelop.IntegrationTests.MewUIDesignerTests -parallel none
 ```
 
@@ -43,18 +42,10 @@ OPENDEVELOP_APP_PATH=/path/to/OpenDevelop \
 
 MIT — see [LICENSE](LICENSE).
 
-## CI stability notes
-
-The integration workflow targets the latest stable OpenDevelop release and runs the
-same add-in package on Windows x64/ARM64, Linux x64/ARM64 and macOS ARM64.
+## Platform notes
 
 - The add-in and its host are AnyCPU. The host references every MewUI platform backend, and
   `MewUIRenderer` selects one at run time; Linux therefore stays model-only (the render-bound
   journeys skip there).
-- Linux installs OpenDevelop's own `install-linux-prerequisites.sh` (Xvfb, Vulkan loader and
-  Mesa lavapipe), because the hosted runners have no GPU and wgpu aborts without a software
-  Vulkan driver.
-- Windows runs OpenDevelop's `prepare-windows-desktop.ps1` so first-logon/privacy UI and the
-  ARM64 WSL update prompt cannot steal the foreground from synthetic pointer input.
 - A transient cold-host failure in a DevFlow action is returned as a failure instead of reaching
   the UI dispatcher (which would close the IDE); the list-edit journey retries the host call.

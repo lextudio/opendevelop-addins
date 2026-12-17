@@ -14,16 +14,16 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.6.0" />
     <Reference Include="ICSharpCode.LanguageServices.Contracts" HintPath="$(OpenDevelopHostBin)ICSharpCode.LanguageServices.Contracts.dll" />
     <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" />
-    <Compile Include="..\GtkDesigner.Host\Shared\XmlToolboxDropPlanner.cs" Link="XmlToolboxDropPlanner.cs" />
-    <Compile Include="..\GtkDesigner\GtkUiDocumentEditor.cs" Link="GtkUiDocumentEditor.cs" />
-    <Compile Include="..\GtkDesigner\GirCatalog.cs" Link="GirCatalog.cs" />
-    <Compile Include="..\GtkDesigner\GtkGirCatalog.cs" Link="GtkGirCatalog.cs" />
-    <Compile Include="..\GtkDesigner\GtkUiText.cs" Link="GtkUiText.cs" />
-    <Compile Include="..\GtkDesigner\GtkUiLanguageService.cs" Link="GtkUiLanguageService.cs" />
-    <Compile Include="..\GtkDesigner\GtkSignalWiring.cs" Link="GtkSignalWiring.cs" />
-    <Compile Include="..\GtkDesigner\GtkDropPlanner.cs" Link="GtkDropPlanner.cs" />
-    <Compile Include="..\GtkDesigner\GtkPreviewSanitizer.cs" Link="GtkPreviewSanitizer.cs" />
-    <Compile Include="..\GtkDesigner\GtkCustomWidgetPreview.cs" Link="GtkCustomWidgetPreview.cs" />
-    <Compile Include="..\GtkDesigner\GtkTranslations.cs" Link="GtkTranslations.cs" />
+    <Compile Include="..\src\GtkDesigner.Host\Shared\XmlToolboxDropPlanner.cs" Link="XmlToolboxDropPlanner.cs" />
+    <Compile Include="..\src\GtkDesigner\GtkUiDocumentEditor.cs" Link="GtkUiDocumentEditor.cs" />
+    <Compile Include="..\src\GtkDesigner\GirCatalog.cs" Link="GirCatalog.cs" />
+    <Compile Include="..\src\GtkDesigner\GtkGirCatalog.cs" Link="GtkGirCatalog.cs" />
+    <Compile Include="..\src\GtkDesigner\GtkUiText.cs" Link="GtkUiText.cs" />
+    <Compile Include="..\src\GtkDesigner\GtkUiLanguageService.cs" Link="GtkUiLanguageService.cs" />
+    <Compile Include="..\src\GtkDesigner\GtkSignalWiring.cs" Link="GtkSignalWiring.cs" />
+    <Compile Include="..\src\GtkDesigner\GtkDropPlanner.cs" Link="GtkDropPlanner.cs" />
+    <Compile Include="..\src\GtkDesigner\GtkPreviewSanitizer.cs" Link="GtkPreviewSanitizer.cs" />
+    <Compile Include="..\src\GtkDesigner\GtkCustomWidgetPreview.cs" Link="GtkCustomWidgetPreview.cs" />
+    <Compile Include="..\src\GtkDesigner\GtkTranslations.cs" Link="GtkTranslations.cs" />
   </ItemGroup>
 </Project>

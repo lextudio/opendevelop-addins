@@ -1,5 +1,5 @@
 ﻿<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
-  <Import Project="..\AddInDeploy.props" />
+  <Import Project="..\..\AddInDeploy.props" />
   <PropertyGroup>
     <OpenDevelopDebugDevFlowPort Condition="'$(OpenDevelopDebugDevFlowPort)' == '' And '$(OPENDEVELOP_ADDIN_TEST_DEVFLOW_PORT)' != ''">$(OPENDEVELOP_ADDIN_TEST_DEVFLOW_PORT)</OpenDevelopDebugDevFlowPort>
     <OpenDevelopDebugDevFlowPort Condition="'$(OpenDevelopDebugDevFlowPort)' == '' And '$(OD_TEST_MODE)' == '1'">9303</OpenDevelopDebugDevFlowPort>

@@ -11,10 +11,10 @@
     <NoWarn>$(NoWarn);UNOB0025</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\WinUIXamlDesigner.UnoHost\XamlPositionMapper.cs" Link="XamlPositionMapper.cs" />
-    <Compile Include="..\WinUIXamlDesigner.UnoHost\LinuxHostSelection.cs" Link="LinuxHostSelection.cs" />
-    <Compile Include="..\WinUIXamlDesigner.UnoHost\CompileTimeBindingStripper.cs" Link="CompileTimeBindingStripper.cs" />
-	<Compile Include="..\WinUIXamlDesigner.UnoHost\TemplateXBindPlan.cs" Link="TemplateXBindPlan.cs" />
+    <Compile Include="..\..\src\WinUIXamlDesigner.UnoHost\XamlPositionMapper.cs" Link="XamlPositionMapper.cs" />
+    <Compile Include="..\..\src\WinUIXamlDesigner.UnoHost\LinuxHostSelection.cs" Link="LinuxHostSelection.cs" />
+    <Compile Include="..\..\src\WinUIXamlDesigner.UnoHost\CompileTimeBindingStripper.cs" Link="CompileTimeBindingStripper.cs" />
+	<Compile Include="..\..\src\WinUIXamlDesigner.UnoHost\TemplateXBindPlan.cs" Link="TemplateXBindPlan.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="3.2.2" />
@@ -24,8 +24,8 @@
     <Reference Include="ICSharpCode.Designer.Server" HintPath="$(OpenDevelopHostBin)DesignerProtocol/net11.0/ICSharpCode.Designer.Server.dll" />
     <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
     <PackageReference Include="MessagePack" Version="3.1.12" />
-    <ProjectReference Include="..\WinUIXamlDesigner.UnoDesignHost.Remote\WinUIXamlDesigner.UnoDesignHost.Remote.csproj" />
-    <ProjectReference Include="..\WinUIXamlDesigner.UnoHost\WinUIXamlDesigner.UnoHost.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="..\..\src\WinUIXamlDesigner.UnoDesignHost.Remote\WinUIXamlDesigner.UnoDesignHost.Remote.csproj" />
+    <ProjectReference Include="..\..\src\WinUIXamlDesigner.UnoHost\WinUIXamlDesigner.UnoHost.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
   <ItemGroup>

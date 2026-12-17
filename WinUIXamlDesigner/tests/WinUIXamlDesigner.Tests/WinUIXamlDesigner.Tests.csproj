@@ -25,7 +25,7 @@
       <_Parameter2>$(OpenDevelopHostBin)</_Parameter2>
     </AssemblyAttribute>
     <!-- The add-in alone; its children (hosts, language servers) are not needed here. -->
-    <ProjectReference Include="..\WinUIXamlDesigner.AddIn\ICSharpCode.WinUIXamlDesigner.csproj" AdditionalProperties="BuildWinUIXamlDesignerChildren=false" />
+    <ProjectReference Include="..\..\src\WinUIXamlDesigner.AddIn\ICSharpCode.WinUIXamlDesigner.csproj" AdditionalProperties="BuildWinUIXamlDesignerChildren=false" />
     <Reference Include="ICSharpCode.Core" HintPath="$(OpenDevelopHostBin)ICSharpCode.Core.dll" Private="false" />
     <Reference Include="ICSharpCode.SharpDevelop" HintPath="$(OpenDevelopHostBin)ICSharpCode.SharpDevelop.dll" Private="false" />
     <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" Private="false" />
@@ -41,10 +41,10 @@
   </ItemGroup>
   <Target Name="BuildWinUIHotReloadForTests" BeforeTargets="Build" Condition="$([MSBuild]::IsOSPlatform('Windows'))">
     <PropertyGroup>
-      <_WinUIHotReloadFixtureProject>$(MSBuildThisFileDirectory)../../../../../tests/fixtures/WinUIHotReloadFixture/WinUIHotReloadFixture.csproj</_WinUIHotReloadFixtureProject>
+      <_WinUIHotReloadFixtureProject>$(MSBuildThisFileDirectory)../../../tests/fixtures/WinUIHotReloadFixture/WinUIHotReloadFixture.csproj</_WinUIHotReloadFixtureProject>
     </PropertyGroup>
-    <MSBuild Projects="../WinUIHotReload.Agent/WinUIHotReload.Agent.csproj" Targets="Restore" Properties="Configuration=$(Configuration);_RestoreOnly=true" />
-    <MSBuild Projects="../WinUIHotReload.Agent/WinUIHotReload.Agent.csproj" Targets="Build" Properties="Configuration=$(Configuration)" />
+    <MSBuild Projects="../../src/WinUIHotReload.Agent/WinUIHotReload.Agent.csproj" Targets="Restore" Properties="Configuration=$(Configuration);_RestoreOnly=true" />
+    <MSBuild Projects="../../src/WinUIHotReload.Agent/WinUIHotReload.Agent.csproj" Targets="Build" Properties="Configuration=$(Configuration)" />
     <MSBuild Projects="$(_WinUIHotReloadFixtureProject)" Targets="Restore"
              Properties="Configuration=$(Configuration);RestoreIgnoreFailedSources=true;_RestoreOnly=true" />
     <MSBuild Projects="$(_WinUIHotReloadFixtureProject)" Targets="Build"

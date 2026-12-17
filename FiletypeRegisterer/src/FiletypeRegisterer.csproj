@@ -11,10 +11,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Configuration\AssemblyInfo.cs" />
-    <Compile Include="Src\RegisterFiletypesCommand.cs" />
-    <Compile Include="Src\FiletypeAssociation.cs" />
-    <Compile Include="Src\FiletypeRegistererExtension.cs" />
-    <Compile Include="Src\RegisterFiletypesPanel.cs" />
+    <Compile Include="RegisterFiletypesCommand.cs" />
+    <Compile Include="FiletypeAssociation.cs" />
+    <Compile Include="FiletypeRegistererExtension.cs" />
+    <Compile Include="RegisterFiletypesPanel.cs" />
     <!-- The icons FiletypeAssociations names under ${AddInPath:ICSharpCode.FiletypeRegisterer}/filetypes. -->
     <Content Include="filetypes\*.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

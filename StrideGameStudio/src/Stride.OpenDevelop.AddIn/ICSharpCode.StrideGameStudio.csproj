@@ -123,10 +123,10 @@
        only the asset core travels with the addin; scene-editor hosting layers join in later
        slices. Private=true so they deploy next to this addin's dll. -->
   <ItemGroup>
-    <ProjectReference Include="..\..\externals\stride\sources\core\Stride.Core\Stride.Core.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\assets\Stride.Core.Assets\Stride.Core.Assets.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\core\Stride.Core\Stride.Core.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\assets\Stride.Core.Assets\Stride.Core.Assets.csproj"><Private>true</Private></ProjectReference>
     <!-- PackageVersion/UFile (touched by Meta.Version and AssetItem.Location) live here. -->
-    <ProjectReference Include="..\..\externals\stride\sources\core\Stride.Core.Design\Stride.Core.Design.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\core\Stride.Core.Design\Stride.Core.Design.csproj"><Private>true</Private></ProjectReference>
     <!-- Transitive NuGet dep of the Stride asset core that a ProjectReference does NOT pull in
          copy-local on its own (it is not one of THAT project's own outputs). Stride.Core.Assets'
          module initializer binds ServiceWire at first touch - missing it killed the view with a
@@ -138,23 +138,23 @@
   <!-- Engine closure for the LIVE viewport (fusion milestone 2). The headless Game renders a
        frame every tick; the presenter shows it. Private=true so they deploy next to this addin. -->
   <ItemGroup>
-    <ProjectReference Include="..\..\externals\stride\sources\engine\Stride.Engine\Stride.Engine.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\engine\Stride.Games\Stride.Games.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\engine\Stride.Graphics\Stride.Graphics.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\engine\Stride.Input\Stride.Input.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\engine\Stride.Rendering\Stride.Rendering.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\shaders\Stride.Shaders\Stride.Shaders.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\shaders\Stride.Shaders.Effects\Stride.Shaders.Effects.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\shaders\Stride.Shaders.Compilers\Stride.Shaders.Compilers.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\shaders\Stride.Shaders.Parsers\Stride.Shaders.Parsers.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\shaders\Stride.Shaders.Spirv\Stride.Shaders.Spirv.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\core\Stride.Core.IO\Stride.Core.IO.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\core\Stride.Core.Mathematics\Stride.Core.Mathematics.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\core\Stride.Core.MicroThreading\Stride.Core.MicroThreading.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\core\Stride.Core.Serialization\Stride.Core.Serialization.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\engine\Stride.Foundation\Stride.Foundation.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\engine\Stride.Audio\Stride.Audio.csproj"><Private>true</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\engine\Stride.VirtualReality\Stride.VirtualReality.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\engine\Stride.Engine\Stride.Engine.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\engine\Stride.Games\Stride.Games.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\engine\Stride.Graphics\Stride.Graphics.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\engine\Stride.Input\Stride.Input.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\engine\Stride.Rendering\Stride.Rendering.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\shaders\Stride.Shaders\Stride.Shaders.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\shaders\Stride.Shaders.Effects\Stride.Shaders.Effects.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\shaders\Stride.Shaders.Compilers\Stride.Shaders.Compilers.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\shaders\Stride.Shaders.Parsers\Stride.Shaders.Parsers.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\shaders\Stride.Shaders.Spirv\Stride.Shaders.Spirv.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\core\Stride.Core.IO\Stride.Core.IO.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\core\Stride.Core.Mathematics\Stride.Core.Mathematics.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\core\Stride.Core.MicroThreading\Stride.Core.MicroThreading.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\core\Stride.Core.Serialization\Stride.Core.Serialization.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\engine\Stride.Foundation\Stride.Foundation.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\engine\Stride.Audio\Stride.Audio.csproj"><Private>true</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\engine\Stride.VirtualReality\Stride.VirtualReality.csproj"><Private>true</Private></ProjectReference>
     <PackageReference Include="Vortice.Vulkan" />
     <!-- Not in sources/Directory.Packages.props (only pulled in transitively elsewhere in Stride's
          own graph) - VersionOverride is CPM's supported per-project escape hatch, so this stays a
@@ -192,15 +192,15 @@
          running yesterday's engine code (see the technote's "build trap" entry). A ProjectReference
          makes MSBuild build these in dependency order before this addin, every time - the trap can
          no longer happen by construction. -->
-    <ProjectReference Include="..\..\externals\stride\sources\editor\Stride.Core.Assets.Editor\Stride.Core.Assets.Editor.csproj"><Private>false</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\editor\Stride.Assets.Presentation\Stride.Assets.Presentation.csproj"><Private>false</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\editor\Stride.GameStudio\Stride.GameStudio.csproj"><Private>false</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\editor\Stride.Editor\Stride.Editor.csproj"><Private>false</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\presentation\Stride.Core.Presentation\Stride.Core.Presentation.csproj"><Private>false</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\presentation\Stride.Core.Presentation.Wpf\Stride.Core.Presentation.Wpf.csproj"><Private>false</Private></ProjectReference>
-    <ProjectReference Include="..\..\externals\stride\sources\core\Stride.Core.Translation\Stride.Core.Translation.csproj"><Private>false</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\editor\Stride.Core.Assets.Editor\Stride.Core.Assets.Editor.csproj"><Private>false</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\editor\Stride.Assets.Presentation\Stride.Assets.Presentation.csproj"><Private>false</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\editor\Stride.GameStudio\Stride.GameStudio.csproj"><Private>false</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\editor\Stride.Editor\Stride.Editor.csproj"><Private>false</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\presentation\Stride.Core.Presentation\Stride.Core.Presentation.csproj"><Private>false</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\presentation\Stride.Core.Presentation.Wpf\Stride.Core.Presentation.Wpf.csproj"><Private>false</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\core\Stride.Core.Translation\Stride.Core.Translation.csproj"><Private>false</Private></ProjectReference>
     <!-- SceneAsset (real entity/transform data for gap 2's viewport rendering) lives here. -->
-    <ProjectReference Include="..\..\externals\stride\sources\engine\Stride.Assets\Stride.Assets.csproj"><Private>false</Private></ProjectReference>
+    <ProjectReference Include="..\..\..\externals\stride\sources\engine\Stride.Assets\Stride.Assets.csproj"><Private>false</Private></ProjectReference>
     <!-- PackageSession.UpdateDependencies (opening a session whose package has a referenced
          .csproj) touches NuGet.ProjectModel's LockFileFormat directly - not a compile-time
          reference of ours, so it needs its own explicit reference to land in this addin's output

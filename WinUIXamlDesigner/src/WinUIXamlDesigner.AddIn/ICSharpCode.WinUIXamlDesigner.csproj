@@ -55,7 +55,7 @@
     <_WinUIXamlDesignerChild Include="..\WinUIXamlDesigner.UnoHost\WinUIXamlDesigner.UnoHost.csproj" />
     <_WinUIXamlDesignerChild Include="..\WinUIXamlDesigner.SurfaceHost.Child\WinUIXamlDesigner.SurfaceHost.Child.csproj" />
     <!-- The wrappers copy the upstream server's output, so it is built first. -->
-    <_WinUIXamlDesignerChild Include="..\..\..\..\..\externals\winappvsce\server\src\WinUiXaml.LanguageServer\WinUiXaml.LanguageServer.csproj" />
+    <_WinUIXamlDesignerChild Include="..\..\..\externals\winappvsce\server\src\WinUiXaml.LanguageServer\WinUiXaml.LanguageServer.csproj" />
     <_WinUIXamlDesignerChild Include="..\WinUIXamlDesigner.LanguageServer.WinUI\WinUIXamlDesigner.LanguageServer.WinUI.csproj" />
     <_WinUIXamlDesignerChild Include="..\WinUIXamlDesigner.LanguageServer.Uno\WinUIXamlDesigner.LanguageServer.Uno.csproj" />
     <!-- The Hot Reload agent runs inside the debuggee; its deploy target (Windows only) puts it in HotReload/winui/. -->

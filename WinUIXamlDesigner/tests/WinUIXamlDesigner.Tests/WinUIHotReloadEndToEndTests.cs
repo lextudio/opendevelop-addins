@@ -175,7 +175,7 @@ public sealed class WinUIHotReloadEndToEndTests
 	}
 
 	static string LocateAgentForTest() =>
-		Path.Combine(RepositoryRoot(), "src", "AddIns", "DisplayBindings", "WinUIXamlDesigner", "WinUIHotReload.Agent",
+		Path.Combine(RepositoryRoot(), "WinUIXamlDesigner", "src", "WinUIHotReload.Agent",
 			"bin", CurrentConfiguration(), "net8.0-windows", "WinUIHotReload.Agent.dll");
 
 	static string FixtureDirectory() => Path.Combine(RepositoryRoot(), "tests", "fixtures", "WinUIHotReloadFixture");

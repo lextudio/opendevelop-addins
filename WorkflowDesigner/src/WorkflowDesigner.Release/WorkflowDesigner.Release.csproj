@@ -23,7 +23,7 @@
     <OpenDevelopAddinPackageName>WorkflowDesigner</OpenDevelopAddinPackageName>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
-  <Import Project="..\AddInDeploy.props" />
+  <Import Project="..\..\AddInDeploy.props" />
   <PropertyGroup>
     <OutputPath>$(WorkflowDesignerDeployDir)</OutputPath>
   </PropertyGroup>

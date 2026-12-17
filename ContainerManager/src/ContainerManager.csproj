@@ -24,9 +24,6 @@
     <None Include="$(PkgMicrosoft_WSL_Containers)\runtimes\win-arm64\native\wslcsdk.dll" Link="arm64\wslcsdk.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('$(PkgMicrosoft_WSL_Containers)\runtimes\win-arm64\native\wslcsdk.dll')" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="Tests\**" />
-    <EmbeddedResource Remove="Tests\**" />
-    <None Remove="Tests\**" />
     <!-- Remote UI: the XAML is sent to the IDE as text, not compiled here. -->
     <EmbeddedResource Include="Views\*.xaml" LogicalName="ICSharpCode.ContainerManager.%(Filename)%(Extension)" />
   </ItemGroup>

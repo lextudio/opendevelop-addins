@@ -95,15 +95,15 @@ Authorization: AWS accessKey secretKey region:us-east-1 service:s3
 
 ## Architecture
 
-This add-in leverages [Microsoft.DotNet.Interactive.Http.Parsing](https://github.com/dotnet/interactive/tree/main/src/Microsoft.DotNet.Interactive.Http.Parsing) (MIT licensed) for parsing `.http` files and converting parsed requests to .NET `HttpRequestMessage` objects. The parser source is embedded in the `Project/Parsing/` directory.
+This add-in leverages [Microsoft.DotNet.Interactive.Http.Parsing](https://github.com/dotnet/interactive/tree/main/src/Microsoft.DotNet.Interactive.Http.Parsing) (MIT licensed) for parsing `.http` files and converting parsed requests to .NET `HttpRequestMessage` objects. The parser source is embedded in the `src/Parsing/` directory.
 
 ## Building and testing
 
 From the repository root:
 
 ```bash
-./build.sh src/AddIns/Misc/HttpClient/Project/OpenDevelop.HttpClient.csproj
-./build.sh src/AddIns/Misc/HttpClient/Tests/HttpClient.Tests.csproj   # then run the built executable
+./build.sh HttpClient/src/OpenDevelop.HttpClient.csproj
+./build.sh HttpClient/tests/HttpClient.Tests.csproj   # then run the built executable
 ```
 
 The IDE journeys are `HttpClientTests` in `tests/IntegrationTests`.

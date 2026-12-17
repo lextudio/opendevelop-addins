@@ -15,10 +15,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Source shared with the cloud add-ins; see CloudShared/README.md. -->
-    <Compile Include="..\CloudShared\*.cs" Link="CloudShared\%(Filename)%(Extension)" />
-    <Compile Remove="Tests\**" />
-    <EmbeddedResource Remove="Tests\**" />
-    <None Remove="Tests\**" />
+    <Compile Include="..\..\CloudShared\src\*.cs" Link="CloudShared\%(Filename)%(Extension)" />
     <!-- Remote UI: the XAML is sent to the IDE as text, not compiled here. -->
     <EmbeddedResource Include="Views\*.xaml" LogicalName="ICSharpCode.Aspire.%(Filename)%(Extension)" />
   </ItemGroup>

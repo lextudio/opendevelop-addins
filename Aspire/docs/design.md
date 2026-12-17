@@ -64,5 +64,5 @@ Not planned: an own dashboard, deployment, AppHosts in other languages.
 
 ## 6. Tests
 
-`Tests/` covers parsing, wiring, command lines, the service, the choice of what is debugged, and the endpoint over real HTTP and a web socket. `tests/IntegrationTests/AspireTests.cs` runs the installed IDE: with a canned `aspire`
+`tests/` covers parsing, wiring, command lines, the service, the choice of what is debugged, and the endpoint over real HTTP and a web socket. `tests/IntegrationTests/AspireTests.cs` runs the installed IDE: with a canned `aspire`
 always, and with a real one when `OD_ASPIRE` names it (both ways to start, run, attach at a breakpoint, stop; F5 with a breakpoint in a service, in two, and in the AppHost, a restart under the debugger, Ctrl+F5).

@@ -28,7 +28,7 @@ public sealed class UnoDesignHostRpcTests
 			: MicrosoftHostDll();
 		#else
 			// bin/<configuration>/<tfm>/ here; the host is an Addin SDK project, whose output has no target framework folder.
-			: Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../WinUIXamlDesigner.UnoHost/bin",
+			: Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../src/WinUIXamlDesigner.UnoHost/bin",
 				new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar)).Parent!.Name, "WinUIXamlDesigner.UnoHost.dll"));
 		#endif
 
@@ -41,10 +41,10 @@ public sealed class UnoDesignHostRpcTests
 		while (directory != null && !string.Equals(directory.Name, "WinUIXamlDesigner", StringComparison.OrdinalIgnoreCase))
 			directory = directory.Parent;
 		if (directory == null)
-			throw new DirectoryNotFoundException("Could not locate the WinUIXamlDesigner source directory.");
+			throw new DirectoryNotFoundException("Could not locate the WinUIXamlDesigner directory.");
 		// Deployed into the add-in's output folder (WinUIXamlDesignerDeployDir).
 		var configuration = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar)).Parent!.Name;
-		var deployed = Path.Combine(directory.FullName, "WinUIXamlDesigner.AddIn", "bin", configuration, "MicrosoftHost", "WinUIXamlDesigner.MicrosoftHost.dll");
+		var deployed = Path.Combine(directory.FullName, "src", "WinUIXamlDesigner.AddIn", "bin", configuration, "MicrosoftHost", "WinUIXamlDesigner.MicrosoftHost.dll");
 		if (deployed != null && File.Exists(deployed))
 			return deployed;
 

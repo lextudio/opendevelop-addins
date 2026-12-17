@@ -15,12 +15,9 @@
     <NoWarn>$(NoWarn);ODEXT003</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Source shared with the other cloud add-ins; see CloudShared/CliSupport.cs. -->
-    <Compile Include="..\CloudShared\*.cs" Link="CloudShared\%(Filename)%(Extension)" />
-    <Compile Remove="Tests\**" />
+    <!-- Source shared with the other cloud add-ins; see CloudShared/README.md. -->
+    <Compile Include="..\..\CloudShared\src\*.cs" Link="CloudShared\%(Filename)%(Extension)" />
     <Compile Remove="Templates\**" />
-    <EmbeddedResource Remove="Tests\**" />
-    <None Remove="Tests\**" />
     <!-- Remote UI: the XAML is sent to the IDE as text, not compiled here. -->
     <EmbeddedResource Include="Views\*.xaml" LogicalName="ICSharpCode.GoogleCloud.%(Filename)%(Extension)" />
     <!-- The dotnet new templates the Templates contribution installs, copied beside the add-in. -->

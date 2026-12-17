@@ -3,7 +3,7 @@
        runtime has its own server (OpenDevelop's wpf-xaml-ls, librewpf-xaml-ls, winui-xaml-ls,
        progpu-winui-xaml-ls, uno-xaml-ls); see OpenDevelop's doc/technotes/xaml-language-servers.md.
        MIT, like the rest of this folder: it uses OpenDevelop's MIT XAML engine (wxsg), never the
-       GPL code in ../../externals/MAUI-Designer/maui-designer-native. It reads MAUI metadata only - no MAUI runtime or workload
+       GPL code in ../../../externals/MAUI-Designer/maui-designer-native. It reads MAUI metadata only - no MAUI runtime or workload
        is needed to build or run it. The addin bundles it next to itself (LanguageServer/). -->
   <PropertyGroup>
     <OpenDevelopRoot Condition="'$(OpenDevelopRoot)' == ''">$(OPENDEVELOP_ROOT)</OpenDevelopRoot>

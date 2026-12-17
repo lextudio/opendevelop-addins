@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build one add-in project against the installed OpenDevelop (v1 host API).
-#   ./build.sh src/AddIns/DisplayBindings/HexEditor/Project/HexEditor.csproj [extra dotnet args]
+#   ./build.sh HexEditor/src/HexEditor.csproj [extra dotnet args]
 # OPENDEVELOP_APP_PATH may point at another installation (the application executable).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"

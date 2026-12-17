@@ -160,12 +160,12 @@ Apache-2.0 apart from the unverified one.
 
 Existing add-ins used as reference (read from this checkout):
 
-- `src/AddIns/Misc/ContainerManager`: out-of-process extension, `[Contribution]` `Extension`, `Command` in the Tools menu,
+- `ContainerManager/src`: out-of-process extension, `[Contribution]` `Extension`, `Command` in the Tools menu,
   `ToolWindow` returning a `RemoteUserControl` (XAML embedded as text, data context deriving from
   `NotifyPropertyChangedObject`, `AsyncCommand`), `ContainerCliLocator` (override variable, PATH, known locations),
   `ProcessCommandRunner` behind an `ICommandRunner` interface, `CliContainerRuntime`, unit tests, and a
   `ContainerManagerTests` integration class.
-- `src/AddIns/Misc/HttpClient`: in-process (`RequiresInProcessHosting = true`) because it edits the active document;
+- `HttpClient/src`: in-process (`RequiresInProcessHosting = true`) because it edits the active document;
   shows auth flows (OIDC with `HttpListener` and `Process.Start`) but those use in-process code.
 
 Only `OpenDevelop.Extensibility` is to be used (sources `OpenDevelop/src/Main/Extensibility`, docs
@@ -271,7 +271,7 @@ dates are missing; the SDK terms pages returned 404; Cloud Code release notes (g
 
 ## 10. Implementation status (Phase 1, local)
 
-Files: `src/AddIns/Misc/GoogleCloud/` (add-in, `Tests/`, `Templates/CloudRunWeb`, `Views/GoogleCloudView.xaml`) and
+Files: `GoogleCloud/src/` (add-in, `Templates/CloudRunWeb`, `Views/GoogleCloudView.xaml`) and
 `tests/IntegrationTests/GoogleCloudTests.cs`. Built and packed (`./pack.sh GoogleCloud`) against the installed OpenDevelop 6.0.0;
 47 unit tests pass with a fake command runner, and two integration tests pass in that IDE without gcloud: the add-in loads
 (`AddIn_IsLoaded`) and Tools > Google Cloud opens the window with its status line. Checked against a real gcloud 596.0.0

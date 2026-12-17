@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Unit tests for the request parser, the environments, the cURL converter and the snippet generator. The sources are
        linked rather than referenced, so the tests need no IDE. Run with
-       ./build.sh src/AddIns/Misc/HttpClient/Tests/HttpClient.Tests.csproj, then the built executable. -->
+       ./build.sh HttpClient/tests/HttpClient.Tests.csproj, then the built executable. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
@@ -15,11 +15,11 @@
     <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="5.6.0" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\Project\Parsing\*.cs" Link="Parsing\%(Filename)%(Extension)" />
-    <Compile Include="..\Project\HttpEnvironment.cs" Link="HttpClient\HttpEnvironment.cs" />
-    <Compile Include="..\Project\HttpCurlConverter.cs" Link="HttpClient\HttpCurlConverter.cs" />
-    <Compile Include="..\Project\HttpCodeSnippetGenerator.cs" Link="HttpClient\HttpCodeSnippetGenerator.cs" />
-    <Compile Include="..\Project\HttpCookieJar.cs" Link="HttpClient\HttpCookieJar.cs" />
+    <Compile Include="..\src\Parsing\*.cs" Link="Parsing\%(Filename)%(Extension)" />
+    <Compile Include="..\src\HttpEnvironment.cs" Link="HttpClient\HttpEnvironment.cs" />
+    <Compile Include="..\src\HttpCurlConverter.cs" Link="HttpClient\HttpCurlConverter.cs" />
+    <Compile Include="..\src\HttpCodeSnippetGenerator.cs" Link="HttpClient\HttpCodeSnippetGenerator.cs" />
+    <Compile Include="..\src\HttpCookieJar.cs" Link="HttpClient\HttpCookieJar.cs" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Microsoft.CodeAnalysis.Text" />

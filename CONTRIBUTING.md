@@ -43,7 +43,9 @@ The maintainers may also stop releasing an add-in that nobody maintains or uses 
 
 ### The pull request for an accepted add-in
 
-1. Put the sources under `src/AddIns/`, in the category folder that fits.
+1. Put the add-in in a folder of its own in the repository root, named after the add-in: the sources in `<AddIn>/src/` and
+   its own test projects in `<AddIn>/tests/`. A single project sits directly in `src/` or `tests/`; several projects have a
+   folder each.
 2. Add a line to [addins.txt](addins.txt), which describes its own format. The maintainers decide when the add-in is
    released; until then its runner is `none`.
 3. Add a row to the table in [README.md](README.md).

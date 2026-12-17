@@ -9,7 +9,7 @@ namespace OpenDevelop.WinUIXamlDocument.Tests;
 /// </summary>
 public class RealFilesRoundTripTests
 {
-	const string BaselinePath = "src/AddIns/DisplayBindings/WinUIXamlDesigner/WinUIXamlDocument.Tests/real-files-baseline.txt";
+	const string BaselinePath = "WinUIXamlDesigner/tests/WinUIXamlDocument.Tests/real-files-baseline.txt";
 
 	static string RepositoryRoot()
 	{

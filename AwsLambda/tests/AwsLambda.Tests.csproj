@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="3.2.2" />
-    <ProjectReference Include="..\AwsLambda.csproj" />
+    <ProjectReference Include="..\src\AwsLambda.csproj" />
   </ItemGroup>
 </Project>

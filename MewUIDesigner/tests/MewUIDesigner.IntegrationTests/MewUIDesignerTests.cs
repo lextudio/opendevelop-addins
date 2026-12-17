@@ -16,8 +16,8 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 	public MewUIDesignerTests(OpenDevelopAppFixture app)
 	{
 		this.app = app;
-		var repo = LocateRepoRoot();
-		var fixture = Path.Combine(repo, "tests", "fixtures", "MewUIFixture");
+		var addIn = LocateAddInFolder();
+		var fixture = Path.Combine(addIn, "tests", "fixtures", "MewUIFixture");
 		workDir = Path.Combine(Path.GetTempPath(), "MewUIDesignerTests-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(workDir);
 		foreach (var directory in Directory.EnumerateDirectories(fixture, "*", SearchOption.AllDirectories)) {
@@ -38,19 +38,19 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		File.WriteAllText(Path.Combine(workDir, "Windows", "Orphan.mxaml.cs"), "namespace MewUIFixture; partial class Orphan { }");
 	}
 
-	static string LocateRepoRoot()
+	static string LocateAddInFolder()
 	{
 		var dir = AppContext.BaseDirectory;
 		while (dir is not null) {
 			if (Directory.Exists(Path.Combine(dir, "tests", "fixtures", "MewUIFixture"))) return dir;
 			dir = Path.GetDirectoryName(dir);
 		}
-		throw new DirectoryNotFoundException("Could not locate MewUI-Designer repo root from " + AppContext.BaseDirectory);
+		throw new DirectoryNotFoundException("Could not locate the MewUIDesigner folder from " + AppContext.BaseDirectory);
 	}
 
 	public async ValueTask InitializeAsync()
 	{
-		var repo = LocateRepoRoot();
+		var addIn = LocateAddInFolder();
 		var start = new System.Diagnostics.ProcessStartInfo("dotnet") {
 			RedirectStandardError = true,
 			RedirectStandardOutput = true,
@@ -60,7 +60,7 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		start.ArgumentList.Add("restore");
 		start.ArgumentList.Add(projectPath);
 		start.ArgumentList.Add("--configfile");
-		start.ArgumentList.Add(Path.Combine(repo, "src", "NuGet.Config"));
+		start.ArgumentList.Add(Path.Combine(addIn, "NuGet.Config"));
 		start.ArgumentList.Add("--verbosity");
 		start.ArgumentList.Add("quiet");
 		using var process = System.Diagnostics.Process.Start(start)!;

@@ -34,7 +34,7 @@
     <!-- The shared Properties pad is Xceed's PropertyGrid: IPropertyGridEventSource for its Events view. -->
     <OpenDevelopHostReference Include="Xceed.Wpf.Toolkit" />
     <!-- MIT siblings only. This addin is MIT-licensed and must not reference, link or source-include
-         anything from ../../externals/MAUI-Designer/maui-designer-native (GPL); it talks to the GPL design host over DDP only. -->
+         anything from ../../../externals/MAUI-Designer/maui-designer-native (GPL); it talks to the GPL design host over DDP only. -->
     <ProjectReference Include="..\MAUIDesigner.Dialect\MAUIDesigner.Dialect.csproj" />
     <!-- MIT-side preview policy: which previews the project's TFMs allow, the simulator device
          list, and the remembered-choice rules. Pure logic, tested without an IDE. -->
@@ -43,7 +43,7 @@
   </ItemGroup>
 
   <!--
-    Bundling the design host: the GPL DDP host apps are built in ../../externals/MAUI-Designer/maui-designer-native on their
+    Bundling the design host: the GPL DDP host apps are built in ../../../externals/MAUI-Designer/maui-designer-native on their
     own and copied, as separate programs, into Host/ beside this addin (mere aggregation - the
     addin starts them as child processes and talks JSON-RPC; nothing is linked). There is no
     ProjectReference to them: point MauiDesignHostOutput at their build output, or build them first
@@ -51,7 +51,7 @@
     exempts .../Host/ folders from parent-assembly trimming.
   -->
   <PropertyGroup>
-    <MauiDesignHostRoot Condition="'$(MauiDesignHostRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../externals/MAUI-Designer/maui-designer-native/'))</MauiDesignHostRoot>
+    <MauiDesignHostRoot Condition="'$(MauiDesignHostRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../externals/MAUI-Designer/maui-designer-native/'))</MauiDesignHostRoot>
     <_MauiRid>osx-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</_MauiRid>
     <MauiModelHostOutput Condition="'$(MauiModelHostOutput)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Ddp.Host/bin/$(Configuration)/net10.0/</MauiModelHostOutput>
     <MauiNativeMacHostBundle Condition="'$(MauiNativeMacHostBundle)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Host/bin/$(Configuration)/net10.0-macos/$(_MauiRid)/MAUIDesigner.Host.app</MauiNativeMacHostBundle>
@@ -89,27 +89,27 @@
 
   <Target Name="BundleDesignHosts" AfterTargets="Build" BeforeTargets="OpenDevelopPruneHostPayload;PackOdAddin">
     <Warning Condition="!Exists('$(MauiModelHostOutput)MAUIDesigner.Ddp.Host.dll')"
-             Text="The MAUI model-only design host is not built ($(MauiModelHostOutput)); build ../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Ddp.Host first to bundle it." />
+             Text="The MAUI model-only design host is not built ($(MauiModelHostOutput)); build ../../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Ddp.Host first to bundle it." />
     <ItemGroup Condition="Exists('$(MauiModelHostOutput)MAUIDesigner.Ddp.Host.dll')">
       <_MauiModelHostFile Include="$(MauiModelHostOutput)**/*" />
     </ItemGroup>
     <Copy SourceFiles="@(_MauiModelHostFile)" DestinationFiles="@(_MauiModelHostFile->'$(OutputPath)Host/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
 
     <Warning Condition="$([MSBuild]::IsOSPlatform('OSX')) And !Exists('$(MauiNativeMacHostBundle)')"
-             Text="The native MAUI design host is not built ($(MauiNativeMacHostBundle)); build ../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host first to bundle it." />
+             Text="The native MAUI design host is not built ($(MauiNativeMacHostBundle)); build ../../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host first to bundle it." />
     <!-- ditto, not <Copy>: a bundle carries symlinks and executable bits that <Copy> loses. -->
     <RemoveDir Condition="$([MSBuild]::IsOSPlatform('OSX')) And Exists('$(MauiNativeMacHostBundle)')" Directories="$(OutputPath)Host/MAUIDesigner.Host.app" />
     <Exec Condition="$([MSBuild]::IsOSPlatform('OSX')) And Exists('$(MauiNativeMacHostBundle)')"
           Command="ditto &quot;$(MauiNativeMacHostBundle)&quot; &quot;$(OutputPath)Host/MAUIDesigner.Host.app&quot;" />
     <Warning Condition="$([MSBuild]::IsOSPlatform('OSX')) And !Exists('$(MauiNativeIosHostBundle)')"
-             Text="The native iOS MAUI design host is not built ($(MauiNativeIosHostBundle)); build ../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.iOS first to bundle it." />
+             Text="The native iOS MAUI design host is not built ($(MauiNativeIosHostBundle)); build ../../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.iOS first to bundle it." />
     <!-- An iOS simulator app bundle is unsigned by design; install straight from the copied folder. -->
     <RemoveDir Condition="$([MSBuild]::IsOSPlatform('OSX')) And Exists('$(MauiNativeIosHostBundle)')" Directories="$(OutputPath)Host/MAUIDesigner.Host.iOS.app" />
     <Exec Condition="$([MSBuild]::IsOSPlatform('OSX')) And Exists('$(MauiNativeIosHostBundle)')"
           Command="ditto &quot;$(MauiNativeIosHostBundle)&quot; &quot;$(OutputPath)Host/MAUIDesigner.Host.iOS.app&quot;" />
 
     <Warning Condition="!Exists('$(MauiNativeAndroidHostApk)')"
-             Text="The Android MAUI design host is not built ($(MauiNativeAndroidHostApk)); build ../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.Android first to bundle it." />
+             Text="The Android MAUI design host is not built ($(MauiNativeAndroidHostApk)); build ../../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.Android first to bundle it." />
     <Copy Condition="Exists('$(MauiNativeAndroidHostApk)')"
           SourceFiles="$(MauiNativeAndroidHostApk)" DestinationFiles="$(OutputPath)Host/MAUIDesigner.Host.Android.apk" SkipUnchangedFiles="true" />
   </Target>

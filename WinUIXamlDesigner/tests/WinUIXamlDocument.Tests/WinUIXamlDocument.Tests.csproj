@@ -14,11 +14,11 @@
     <RootNamespace>OpenDevelop.WinUIXamlDocument.Tests</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\WinUIXamlDesigner.AddIn\WinUIXamlDocumentEditor.cs"
+    <Compile Include="..\..\src\WinUIXamlDesigner.AddIn\WinUIXamlDocumentEditor.cs"
              Link="Linked\WinUIXamlDocumentEditor.cs" />
-    <Compile Include="..\WinUIXamlDesigner.AddIn\WinUIXamlDropPlacement.cs"
+    <Compile Include="..\..\src\WinUIXamlDesigner.AddIn\WinUIXamlDropPlacement.cs"
              Link="Linked\WinUIXamlDropPlacement.cs" />
-    <Compile Include="..\WinUIXamlDesigner.AddIn\WinUIXamlMarginEditor.cs"
+    <Compile Include="..\..\src\WinUIXamlDesigner.AddIn\WinUIXamlMarginEditor.cs"
              Link="Linked\WinUIXamlMarginEditor.cs" />
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" />

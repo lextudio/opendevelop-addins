@@ -5,7 +5,7 @@
        (UnoHost/, SurfaceHost/, MicrosoftHost/, LanguageServices/, HotReload/winui/); the add-in project builds those
        children after itself (BuildWinUIXamlDesignerChildren). -->
   <PropertyGroup>
-    <WinUIXamlDesignerDeployDir Condition="'$(WinUIXamlDesignerDeployDir)' == ''">$(MSBuildThisFileDirectory)WinUIXamlDesigner.AddIn/bin/$(Configuration)/</WinUIXamlDesignerDeployDir>
+    <WinUIXamlDesignerDeployDir Condition="'$(WinUIXamlDesignerDeployDir)' == ''">$(MSBuildThisFileDirectory)src/WinUIXamlDesigner.AddIn/bin/$(Configuration)/</WinUIXamlDesignerDeployDir>
     <WinUIXamlDesignerDeployDir>$([MSBuild]::NormalizeDirectory('$(WinUIXamlDesignerDeployDir)'))</WinUIXamlDesignerDeployDir>
   </PropertyGroup>
 </Project>

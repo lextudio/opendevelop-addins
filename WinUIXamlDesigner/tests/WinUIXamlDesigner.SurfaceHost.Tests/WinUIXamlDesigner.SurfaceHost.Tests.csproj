@@ -18,11 +18,11 @@
     <Reference Include="ICSharpCode.Designer.Server" HintPath="$(OpenDevelopHostBin)DesignerProtocol/net11.0/ICSharpCode.Designer.Server.dll" />
     <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
     <PackageReference Include="MessagePack" Version="3.1.12" />
-    <ProjectReference Include="..\WinUIXamlDesigner.SurfaceHost\WinUIXamlDesigner.SurfaceHost.csproj" />
+    <ProjectReference Include="..\..\src\WinUIXamlDesigner.SurfaceHost\WinUIXamlDesigner.SurfaceHost.csproj" />
     <!-- The IDE-side client (UnoDesignClient, built standalone without any IDE assembly): IdeClientTests drives it
          against the real child to cover the extra-arguments path the Surface runtime host uses. -->
-    <ProjectReference Include="..\WinUIXamlDesigner.MicrosoftHost.Remote\WinUIXamlDesigner.MicrosoftHost.Remote.csproj" />
+    <ProjectReference Include="..\..\src\WinUIXamlDesigner.MicrosoftHost.Remote\WinUIXamlDesigner.MicrosoftHost.Remote.csproj" />
     <!-- Built, not referenced: SurfaceChildProcessTests launches the child's own output as a separate process. -->
-    <ProjectReference Include="..\WinUIXamlDesigner.SurfaceHost.Child\WinUIXamlDesigner.SurfaceHost.Child.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\WinUIXamlDesigner.SurfaceHost.Child\WinUIXamlDesigner.SurfaceHost.Child.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

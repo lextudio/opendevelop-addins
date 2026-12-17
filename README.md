@@ -32,11 +32,11 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | CopilotAgent | Adds GitHub Copilot CLI to the IDE's Chat window; an example of [an agent from another add-in](https://github.com/lextudio/OpenDevelop/blob/master/src/AddIns/Misc/Chat/README.md#agents-of-other-add-ins) | All | 🧪 Not released yet |
 | RegExpTk | Regular expression toolkit | All | 🧪 Not released yet |
 | Data | Database explorer (SQL Server, SQLite) | All | 🧪 Not released yet |
-| HttpClient | Sends the HTTP requests of `.http` / `.rest` files ([README](src/AddIns/Misc/HttpClient/README.md)) | All | 🧪 Not released yet |
-| GoogleCloud | Shows gcloud state, lists Cloud Run services and logs, and deploys the active project to Cloud Run ([manual](https://opendevelop.net/manual/google-cloud), [design](src/AddIns/Misc/GoogleCloud/docs/design.md)) | All | 🧪 Not released yet |
-| AwsLambda | Shows aws state, lists Lambda functions and logs, and deploys the active project to Lambda ([manual](https://opendevelop.net/manual/aws-lambda), [design](src/AddIns/Misc/AwsLambda/docs/design.md)) | All | 🧪 Not released yet |
-| AzureFunctions | Creates Azure Functions projects and functions with Core Tools, runs them locally in the terminal, and starts Azurite ([manual](https://opendevelop.net/manual/azure-functions), [design](src/AddIns/Misc/AzureFunctions/docs/design.md)) | All | 🧪 Not released yet |
-| Aspire | Creates Aspire apps, adds Aspire to an open solution, runs the AppHost, and shows its resources with logs, links and debugging ([design](src/AddIns/Misc/Aspire/docs/design.md)) | All | 🧪 Not released yet |
+| HttpClient | Sends the HTTP requests of `.http` / `.rest` files ([README](HttpClient/README.md)) | All | 🧪 Not released yet |
+| GoogleCloud | Shows gcloud state, lists Cloud Run services and logs, and deploys the active project to Cloud Run ([manual](https://opendevelop.net/manual/google-cloud), [design](GoogleCloud/docs/design.md)) | All | 🧪 Not released yet |
+| AwsLambda | Shows aws state, lists Lambda functions and logs, and deploys the active project to Lambda ([manual](https://opendevelop.net/manual/aws-lambda), [design](AwsLambda/docs/design.md)) | All | 🧪 Not released yet |
+| AzureFunctions | Creates Azure Functions projects and functions with Core Tools, runs them locally in the terminal, and starts Azurite ([manual](https://opendevelop.net/manual/azure-functions), [design](AzureFunctions/docs/design.md)) | All | 🧪 Not released yet |
+| Aspire | Creates Aspire apps, adds Aspire to an open solution, runs the AppHost, and shows its resources with logs, links and debugging ([design](Aspire/docs/design.md)) | All | 🧪 Not released yet |
 
 - ✅ **Released**: attached to every GitHub release.
 - ⚠️ **Partial**: builds and packs locally, not attached to releases; a known part is missing.
@@ -45,13 +45,19 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 
 ### Where the sources are
 
-| Add-ins | Source |
-|---|---|
-| Everything not listed below | `src/AddIns/` |
-| Workflow Designer | `workflow-designer/` (needs the `externals/CoreWF` submodule) |
-| MewUI Designer | `mewui-designer/` |
-| MAUI Designer | `maui-designer/` (needs the `externals/MAUI-Designer` submodule for its design hosts) |
-| Stride Game Studio | `stride-game-studio/` (needs the `externals/stride` submodule; about 77 MB packed, the build takes 10 minutes) |
+Every add-in has a folder of its own in the repository root, with its sources in `src/` and its own test projects in
+`tests/`. A single project sits directly in `src/` or `tests/`; several projects have a folder each.
+
+Three folders in the root are shared: `CloudShared/` holds sources that the cloud add-ins and Aspire compile in, `tests/` the
+integration tests that drive the IDE and their fixtures, and `externals/` the submodules. These add-ins need a submodule:
+
+| Add-in | Source | Submodule |
+|---|---|---|
+| Workflow Designer | `WorkflowDesigner/` | `externals/CoreWF` |
+| MAUI Designer | `MauiDesigner/` | `externals/MAUI-Designer`, for its design hosts |
+| CodeCoverage | `CodeCoverage/` | `externals/vsmac-codecoverage` |
+| WinUIXamlDesigner | `WinUIXamlDesigner/` | `externals/winappvsce`, for its language servers |
+| Stride Game Studio | `StrideGameStudio/` | `externals/stride`; about 77 MB packed, the build takes 10 minutes |
 
 `addins.txt` is the source of truth for what is packed and which release runner packs it (`none`: local only); keep this table in step with it. `VERSION` is the one version of every add-in; `pack.sh` stamps it into each manifest, and a release tag `vX.Y.Z` overrides it.
 
@@ -62,7 +68,7 @@ git submodule update --init externals/CoreWF     # only for the Workflow Designe
 git submodule update --init externals/MAUI-Designer  # only for the MAUI Designer
 ./pack.sh                  # every add-in -> artifacts/odaddin/<package>.odaddin
 ./pack.sh HexEditor        # one add-in
-./build.sh src/AddIns/DisplayBindings/HexEditor/Project/HexEditor.csproj   # a plain build
+./build.sh HexEditor/src/HexEditor.csproj   # a plain build
 ```
 
 The host comes from `OPENDEVELOP_APP_PATH` (the application executable), else the default install location of the OS

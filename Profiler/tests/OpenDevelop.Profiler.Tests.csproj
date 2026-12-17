@@ -18,14 +18,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Core\OpenDevelop.Profiler.Core.csproj" />
+    <ProjectReference Include="..\src\Core\OpenDevelop.Profiler.Core.csproj" />
   </ItemGroup>
 
   <!-- The capture tests profile a real process, so the fixture has to be built and sit next to the
        tests. It is standalone and nothing else builds it; restored in its own invocation because a
        never-restored standalone project fails a plain Build with NETSDK1004. -->
   <ItemGroup>
-    <_ProfilerFixtureProject Include="../../../../../../tests/fixtures/ProfilerFixture/ProfilerFixture.csproj" />
+    <_ProfilerFixtureProject Include="../../tests/fixtures/ProfilerFixture/ProfilerFixture.csproj" />
   </ItemGroup>
   <Target Name="BuildProfilerFixture" BeforeTargets="Build">
     <MSBuild Projects="@(_ProfilerFixtureProject)" Targets="Restore"

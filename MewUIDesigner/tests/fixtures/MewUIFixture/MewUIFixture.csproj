@@ -8,8 +8,8 @@
 	<!-- The layouts are exposed solely as MewUIPage items. This guards the add-in's item-type
 	     registration instead of allowing the SDK's default None glob to mask a missing provider. -->
 	<EnableDefaultNoneItems>false</EnableDefaultNoneItems>
-    <!-- Repo-relative path to the MXAML->C# generator tool (repo root = 4 levels up). -->
-    <MewUIGenDll>$(MSBuildThisFileDirectory)..\..\..\src\Tools\MewUIGen\bin\$(Configuration)\net11.0\MewUIGen.dll</MewUIGenDll>
+    <!-- Path to the MXAML->C# generator tool (the MewUIDesigner folder is 3 levels up). -->
+    <MewUIGenDll>$(MSBuildThisFileDirectory)..\..\..\src\MewUIGen\bin\$(Configuration)\net11.0\MewUIGen.dll</MewUIGenDll>
     <MewUIGeneratedDir>$(IntermediateOutputPath)mewuigen\</MewUIGeneratedDir>
   </PropertyGroup>
   <ItemGroup>

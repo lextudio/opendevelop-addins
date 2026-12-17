@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="3.2.2" />
-    <ProjectReference Include="..\AzureFunctions.csproj" />
+    <ProjectReference Include="..\src\AzureFunctions.csproj" />
   </ItemGroup>
 </Project>

@@ -13,7 +13,7 @@
     <LanguageServerDeployDir>$(WinUIXamlDesignerDeployDir)LanguageServices/UnoXamlLanguageServer</LanguageServerDeployDir>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\..\externals\winappvsce\server\src\WinUiXaml.LanguageServer\WinUiXaml.LanguageServer.csproj"
+    <ProjectReference Include="..\..\..\externals\winappvsce\server\src\WinUiXaml.LanguageServer\WinUiXaml.LanguageServer.csproj"
                       ReferenceOutputAssembly="false"
                       SkipGetTargetFrameworkProperties="true"
                       Private="false" />
@@ -21,7 +21,7 @@
   <!-- Deploy the upstream server and its generator host under the Uno-owned location. -->
   <Target Name="DeployToAddIns" AfterTargets="Build">
     <ItemGroup>
-      <LanguageServerOutput Include="$(MSBuildThisFileDirectory)..\..\..\..\..\externals\winappvsce\server\src\WinUiXaml.LanguageServer\bin\$(Configuration)\net10.0\**\*" />
+      <LanguageServerOutput Include="$(MSBuildThisFileDirectory)..\..\..\externals\winappvsce\server\src\WinUiXaml.LanguageServer\bin\$(Configuration)\net10.0\**\*" />
     </ItemGroup>
     <Error Condition="'@(LanguageServerOutput)' == ''" Text="The WinAppVSCE language-server output is missing; build its project before deploying the Uno server." />
     <RemoveDir Directories="$(LanguageServerDeployDir)" />

@@ -1,7 +1,7 @@
 # CloudShared
 
 Source shared by the cloud add-ins (GoogleCloud, AwsLambda, AzureFunctions, Aspire). It is not a project and not a package: each add-in
-compiles `*.cs` of this folder into its own assembly (`<Compile Include="..\CloudShared\*.cs" />`), because an add-in is a separate
+compiles `src/*.cs` of this folder into its own assembly (`<Compile Include="..\..\CloudShared\src\*.cs" />`), because an add-in is a separate
 package and must not depend on another add-in or on a shared assembly the IDE does not ship.
 
 Holds only what knows no cloud and no command line: `CliException`, `CommandResult`, `ICommandRunner`, `ProcessCommandRunner`

@@ -1,18 +1,18 @@
 # .NET MAUI designer addin for OpenDevelop (MIT)
 
-This folder is **MIT-licensed** (see `LICENSE`). The rest of this repository, in particular
-`../maui-designer-native`, is **GPL-3.0**.
+This folder is **MIT-licensed** (see `LICENSE`). The design hosts in the submodule
+`../externals/MAUI-Designer/maui-designer-native` are **GPL-3.0**.
 
 | Part | Licence | What it is |
 |---|---|---|
-| `ICSharpCode.MauiDesigner.AddIn` | MIT | The in-process OpenDevelop addin: display binding, view content, the design canvas (built on OpenDevelop's shared designer presentation), Properties/Outline/Toolbox integration, DevFlow actions |
-| `MAUIDesigner.Ddp.Client` | MIT | The DDP client that starts and talks to the design host |
-| `MAUIDesigner.Dialect` | MIT | "Is this .xaml file MAUI?" (markup/project evidence) |
+| `src/ICSharpCode.MauiDesigner.AddIn` | MIT | The in-process OpenDevelop addin: display binding, view content, the design canvas (built on OpenDevelop's shared designer presentation), Properties/Outline/Toolbox integration, DevFlow actions |
+| `src/MAUIDesigner.Ddp.Client` | MIT | The DDP client that starts and talks to the design host |
+| `src/MAUIDesigner.Dialect` | MIT | "Is this .xaml file MAUI?" (markup/project evidence) |
 | `../tests/IntegrationTests/MauiDesigner` | MIT | The packed addin + real host, driven inside OpenDevelop |
-| `../maui-designer-native/MAUIDesigner.Host`, `MAUIDesigner.Ddp.Host`, `MAUIDesigner.Ddp`, `MAUIDesigner.Fresh.Core` | GPL-3.0 | The DDP design host apps and the document model behind them |
+| `../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host`, `MAUIDesigner.Ddp.Host`, `MAUIDesigner.Ddp`, `MAUIDesigner.Fresh.Core` | GPL-3.0 | The DDP design host apps and the document model behind them |
 
 **The boundary.** Nothing here references, links or source-includes anything from
-`../maui-designer-native`. The addin talks to the design host only over the Designer Protocol
+`../externals/MAUI-Designer/maui-designer-native`. The addin talks to the design host only over the Designer Protocol
 (DDP, JSON-RPC over a loopback socket, DTOs from OpenDevelop's MIT `Designer.Remote`); everything
 MAUI-specific - rendering, element layout, the property catalog, the toolbox - comes from the host
 over DDP. `LicenseBoundaryTests` enforces this: it fails on any MIT project item pointing into the
@@ -30,8 +30,8 @@ The hosts and the addin build against an installed OpenDevelop (`OPENDEVELOP_APP
 ```bash
 cd ..                                # the opendevelop-addins root
 ./pack.sh MauiDesigner               # builds the GPL hosts, then packs the addin with them
-dotnet test maui-designer/ICSharpCode.MauiDesigner.AddIn.Tests/ICSharpCode.MauiDesigner.AddIn.Tests.csproj
-dotnet test maui-designer/MAUIDesigner.Dialect.Tests/MAUIDesigner.Dialect.Tests.csproj
+dotnet test MauiDesigner/tests/ICSharpCode.MauiDesigner.AddIn.Tests/ICSharpCode.MauiDesigner.AddIn.Tests.csproj
+dotnet test MauiDesigner/tests/MAUIDesigner.Dialect.Tests/MAUIDesigner.Dialect.Tests.csproj
 cd tests/IntegrationTests
 dotnet run -c Release -- -class OpenDevelopAddIns.IntegrationTests.MauiDesignerTests
 ```
@@ -39,4 +39,4 @@ dotnet run -c Release -- -class OpenDevelopAddIns.IntegrationTests.MauiDesignerT
 The iOS simulator and Android hosts are built by hand, with `-p:OpenDevelopHostBin=<folder of the OpenDevelop
 executable>` (and `-r iossimulator-arm64` for iOS).
 
-The GPL side's design notes and progress log are in `../maui-designer-native/OPENDEVELOP-ADDIN.md`.
+The GPL side's design notes and progress log are in `../externals/MAUI-Designer/maui-designer-native/OPENDEVELOP-ADDIN.md`.

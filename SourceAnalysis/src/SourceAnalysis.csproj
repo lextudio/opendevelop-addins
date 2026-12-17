@@ -14,16 +14,16 @@
     <!-- Imported into the Check commands' builds (CustomAfterMicrosoftCommonTargets). -->
     <Content Include="SharpDevelop.SourceAnalysis.targets" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="Configuration\AssemblyInfo.cs" />
-    <Compile Include="Src\AnalysisIdeOptionsPanel.xaml.cs">
+    <Compile Include="AnalysisIdeOptionsPanel.xaml.cs">
       <DependentUpon>AnalysisIdeOptionsPanel.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Src\AnalysisOptionsPanel.xaml.cs">
+    <Compile Include="AnalysisOptionsPanel.xaml.cs">
       <DependentUpon>AnalysisOptionsPanel.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Src\StyleCopWrapper.cs" />
-    <Compile Include="Src\CheckCurrentProjectCommand.cs" />
-    <Compile Include="Src\SourceAnalysisExtension.cs" />
-    <Page Include="Src\AnalysisIdeOptionsPanel.xaml" />
-    <Page Include="Src\AnalysisOptionsPanel.xaml" />
+    <Compile Include="StyleCopWrapper.cs" />
+    <Compile Include="CheckCurrentProjectCommand.cs" />
+    <Compile Include="SourceAnalysisExtension.cs" />
+    <Page Include="AnalysisIdeOptionsPanel.xaml" />
+    <Page Include="AnalysisOptionsPanel.xaml" />
   </ItemGroup>
 </Project>

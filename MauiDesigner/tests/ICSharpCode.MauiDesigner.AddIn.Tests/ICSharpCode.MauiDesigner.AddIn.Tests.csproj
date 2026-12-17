@@ -34,7 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ICSharpCode.MauiDesigner.AddIn\ICSharpCode.MauiDesigner.AddIn.csproj" />
+    <ProjectReference Include="..\..\src\ICSharpCode.MauiDesigner.AddIn\ICSharpCode.MauiDesigner.AddIn.csproj" />
   </ItemGroup>
 
 </Project>

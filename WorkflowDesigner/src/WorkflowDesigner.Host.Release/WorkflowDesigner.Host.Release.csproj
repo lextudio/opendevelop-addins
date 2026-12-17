@@ -16,7 +16,7 @@
     <UseAppHost>false</UseAppHost>
     <OpenDevelopDistributionBuild>true</OpenDevelopDistributionBuild>
   </PropertyGroup>
-  <Import Project="..\AddInDeploy.props" />
+  <Import Project="..\..\AddInDeploy.props" />
   <ItemGroup>
     <Compile Include="..\WorkflowDesigner.Host\*.cs" />
     <Compile Include="..\WorkflowDesigner.Host\Properties\*.cs" />
@@ -27,7 +27,7 @@
   <ItemGroup>
     <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(_ReleaseProtocolDir)ICSharpCode.Designer.Remote.dll" />
     <Reference Include="ICSharpCode.Designer.Server" HintPath="$(_ReleaseProtocolDir)ICSharpCode.Designer.Server.dll" />
-    <ProjectReference Include="../../externals/CoreWF/src/UiPath.Workflow/UiPath.Workflow.csproj" />
+    <ProjectReference Include="../../../externals/CoreWF/src/UiPath.Workflow/UiPath.Workflow.csproj" />
     <!-- What the two protocol libraries need at run time, at the versions that release was built with. -->
     <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
     <PackageReference Include="MessagePack" Version="3.1.12" />

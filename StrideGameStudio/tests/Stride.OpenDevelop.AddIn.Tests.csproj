@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <StrideAssemblyProcessor>false</StrideAssemblyProcessor>
     <StrideSkipAutoPack>true</StrideSkipAutoPack>
-    <OpenDevelopRoot Condition="'$(OpenDevelopRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../../UnoDevelop/externals/OpenDevelop/'))</OpenDevelopRoot>
+    <OpenDevelopRoot Condition="'$(OpenDevelopRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../OpenDevelop/'))</OpenDevelopRoot>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />

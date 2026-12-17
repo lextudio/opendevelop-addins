@@ -11,13 +11,13 @@
     <AssemblyName>AddinScout</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Src\Gui\AddInDetailsPanel.cs" />
-    <Compile Include="Src\Gui\AddinTreeView.cs" />
-    <Compile Include="Src\Gui\CodonListPanel.cs" />
-    <Compile Include="Src\Gui\TreeTreeView.cs" />
-    <Compile Include="Src\AddInScoutCommand.cs" />
-    <Compile Include="Src\AddInScoutExtension.cs" />
-    <Compile Include="Src\AddInScoutViewContent.cs" />
-    <Compile Include="Src\AssemblyInfo.cs" />
+    <Compile Include="Gui\AddInDetailsPanel.cs" />
+    <Compile Include="Gui\AddinTreeView.cs" />
+    <Compile Include="Gui\CodonListPanel.cs" />
+    <Compile Include="Gui\TreeTreeView.cs" />
+    <Compile Include="AddInScoutCommand.cs" />
+    <Compile Include="AddInScoutExtension.cs" />
+    <Compile Include="AddInScoutViewContent.cs" />
+    <Compile Include="AssemblyInfo.cs" />
   </ItemGroup>
 </Project>

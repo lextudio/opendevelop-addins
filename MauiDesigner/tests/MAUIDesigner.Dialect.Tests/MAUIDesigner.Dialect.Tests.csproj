@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MAUIDesigner.Dialect\MAUIDesigner.Dialect.csproj" />
+    <ProjectReference Include="..\..\src\MAUIDesigner.Dialect\MAUIDesigner.Dialect.csproj" />
   </ItemGroup>
 
 </Project>

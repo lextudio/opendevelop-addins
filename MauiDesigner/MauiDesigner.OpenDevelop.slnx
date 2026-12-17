@@ -1,10 +1,10 @@
 <Solution>
-  <Project Path="ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesigner.AddIn.csproj" />
-  <Project Path="ICSharpCode.MauiDesigner.AddIn.Tests/ICSharpCode.MauiDesigner.AddIn.Tests.csproj" />
-  <Project Path="MAUIDesigner.Ddp.Client/MAUIDesigner.Ddp.Client.csproj" />
-  <Project Path="MAUIDesigner.Dialect/MAUIDesigner.Dialect.csproj" />
-  <Project Path="MAUIDesigner.Dialect.Tests/MAUIDesigner.Dialect.Tests.csproj" />
-  <Project Path="MAUIDesigner.LanguageServer/MAUIDesigner.LanguageServer.csproj" />
-  <Project Path="MAUIDesigner.Preview/MAUIDesigner.Preview.csproj" />
-  <Project Path="MAUIDesigner.Preview.Tests/MAUIDesigner.Preview.Tests.csproj" />
+  <Project Path="src/ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesigner.AddIn.csproj" />
+  <Project Path="tests/ICSharpCode.MauiDesigner.AddIn.Tests/ICSharpCode.MauiDesigner.AddIn.Tests.csproj" />
+  <Project Path="src/MAUIDesigner.Ddp.Client/MAUIDesigner.Ddp.Client.csproj" />
+  <Project Path="src/MAUIDesigner.Dialect/MAUIDesigner.Dialect.csproj" />
+  <Project Path="tests/MAUIDesigner.Dialect.Tests/MAUIDesigner.Dialect.Tests.csproj" />
+  <Project Path="src/MAUIDesigner.LanguageServer/MAUIDesigner.LanguageServer.csproj" />
+  <Project Path="src/MAUIDesigner.Preview/MAUIDesigner.Preview.csproj" />
+  <Project Path="tests/MAUIDesigner.Preview.Tests/MAUIDesigner.Preview.Tests.csproj" />
 </Solution>

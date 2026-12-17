@@ -90,7 +90,7 @@ functions do not need storage for the trigger itself. **[inference]**
 
 ## 5. Architecture
 
-- `src/AddIns/Misc/AzureFunctions/`, an out-of-process `OpenDevelop.Extensibility` extension with a Remote UI window, like
+- `AzureFunctions/src/`, an out-of-process `OpenDevelop.Extensibility` extension with a Remote UI window, like
   `ContainerManager` and `GoogleCloud`. **[inference]** This keeps WPF out of it.
 - `FuncLocator`, `FuncService` (serialized, time-limited process calls; `func --version`, `func new --list`), `FuncCommands`
   (validated operands: template names and project names only match a safe character set), `AzuriteService` (probe ports, start
@@ -145,7 +145,7 @@ The `dotnet-isolated-process-guide` local-debugging section and the Azurite page
 through a summary. The Event Hubs emulator EULA, the Cosmos emulator LICENSE and the Azure CLI LICENSE text were not read.
 GitHub pages carry no dates. Everything above that depends on them is marked **[unverified]**.
 
-## 10. Relationship to Container Manager (read from `src/AddIns/Misc/ContainerManager`, 2026-12-15)
+## 10. Relationship to Container Manager (read from `ContainerManager/src`, 2026-12-15)
 
 What Container Manager is today: an `OpenDevelop.Extensibility` add-in that drives **Apple's `container` CLI (macOS)** and **WSL
 containers (Windows, `wslc`)**. It lists/starts/stops/kills/deletes containers, pulls and deletes images, runs a container from a

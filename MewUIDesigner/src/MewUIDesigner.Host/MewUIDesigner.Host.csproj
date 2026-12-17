@@ -1,5 +1,5 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="..\AddInDeploy.props" />
+  <Import Project="..\..\AddInDeploy.props" />
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
@@ -14,7 +14,7 @@
     <Reference Include="ICSharpCode.Designer.Shell" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Shell.dll" />
     <Reference Include="ICSharpCode.Designer.Server" HintPath="$(OpenDevelopHostBin)AddIns/DisplayBindings/WpfDesign/Host/ICSharpCode.Designer.Server.dll" />
     <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
-    <ProjectReference Include="../../Libraries/MewUI.Xaml/LeXtudio.MewUI.Xaml.csproj" />
+    <ProjectReference Include="../MewUI.Xaml/LeXtudio.MewUI.Xaml.csproj" />
   </ItemGroup>
 
   <!-- The renderer is managed AnyCPU: reference every platform backend so one host build

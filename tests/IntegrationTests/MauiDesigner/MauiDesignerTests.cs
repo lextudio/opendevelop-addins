@@ -40,7 +40,7 @@ public sealed class MauiDesignerTests() : AddInTestBase("ICSharpCode.MauiDesigne
     void SkipUnlessPackaged(string hostFile)
     {
         if (!Path.Exists(Path.Combine(Ide.AddInDirectory, "Host", hostFile)))
-            Assert.Skip("The package has no Host/" + hostFile + "; build that host and pack again (maui-designer/README.md).");
+            Assert.Skip("The package has no Host/" + hostFile + "; build that host and pack again (MauiDesigner/README.md).");
     }
 
     static JsonElement Node(JsonElement tree, string name)
