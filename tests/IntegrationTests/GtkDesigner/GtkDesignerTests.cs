@@ -1565,7 +1565,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 	public async Task GtkDesigner_TranslatorView_TranslatesACultureResxAgainstItsNeutralFile()
 	{
 		// A culture resource file (Form1.fr.resx) opens with the same translator, against Form1.resx: rows keyed by resource
-		// name, no Fuzzy column, typed and non-string resources left out, and the culture file's own XML kept on save.
+		// name, the review columns shown, typed and non-string resources left out, and the culture file's own XML kept on save.
 		var folder = Path.Combine(workDir, "Resources");
 		Directory.CreateDirectory(folder);
 		const string header = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <resheader name=\"resmimetype\">\n    <value>text/microsoft-resx</value>\n  </resheader>\n  <resheader name=\"version\">\n    <value>2.0</value>\n  </resheader>\n  <resheader name=\"reader\">\n    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>\n  </resheader>\n  <resheader name=\"writer\">\n    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>\n  </resheader>\n";
@@ -1584,7 +1584,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.Equal(2, status.GetProperty("total").GetInt32()); // the Point is not a string resource
 		Assert.Equal(1, status.GetProperty("translated").GetInt32());
 		Assert.Equal(1, status.GetProperty("untranslated").GetInt32());
-		Assert.Equal(new[] { "State", "Name", "Source", "Translation", "Comment", "Notes" }, status.GetProperty("columns").EnumerateArray().Select(c => c.GetString()));
+		Assert.Equal(new[] { "State", "Name", "Source", "Translation", "Fuzzy", "Accept", "Comment", "Notes" }, status.GetProperty("columns").EnumerateArray().Select(c => c.GetString()));
 		Assert.Equal(new[] { "saveButton.Text", "openButton.Text" }, status.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("context").GetString()));
 
 		Assert.True((await app.InvokeAsync("od.translator.set-translation", "Open", "Ouvrir")).GetProperty("success").GetBoolean());

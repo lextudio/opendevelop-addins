@@ -4,7 +4,7 @@ using System.Xml.Linq;
 namespace ICSharpCode.MauiDesigner.AddIn.Tests;
 
 /// <summary>
-/// The addin is MIT and must not depend on or use any GPL code from ../maui-designer-native: it
+/// The addin is MIT and must not depend on or use any GPL code from externals/MAUI-Designer/maui-designer-native: it
 /// talks to the (GPL) design host over DDP only, and ships that host beside itself as a separate
 /// program. These tests make the boundary a build failure instead of a convention.
 /// </summary>
