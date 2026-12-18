@@ -66,6 +66,52 @@ public class CpuProfileTests
     static CallTreeNode Child(CallTreeNode node, int frameId) => node.Children.Single(c => c.FrameId == frameId);
 
     [Fact]
+    public void BottomUpTree_StartsAtTheInnermostFrameAndSplitsItsTimeByCaller()
+    {
+        var root = Build().BuildBottomUpTree(ProfileFilter.Default);
+
+        // Five running samples: Helper is innermost in three, Run and Wait in one each.
+        Assert.Equal(5, root.Total);
+        Assert.Equal(new[] { Run, Helper, Wait }, root.Children.Select(c => c.FrameId).OrderBy(id => id));
+        Assert.Equal(Helper, root.Children[0].FrameId); // heaviest first
+        var helper = Child(root, Helper);
+        Assert.Equal(3, helper.Total);
+        Assert.Equal(3, helper.Self);
+        // Two of Helper's samples came through Run, one straight from Main.
+        var viaRun = Child(helper, Run);
+        Assert.Equal(2, viaRun.Total);
+        Assert.Equal(0, viaRun.Self);
+        Assert.Equal(1, Child(helper, Main).Total);
+        // The chain goes on to the thread's first frame.
+        Assert.Equal(2, Child(Child(viaRun, Main), ThreadStart).Total);
+        Assert.Empty(Child(Child(viaRun, Main), ThreadStart).Children);
+        Assert.Equal(root.Total, root.Children.Sum(c => c.Total));
+    }
+
+    [Fact]
+    public void BottomUpTree_WithJustMyCodeShowsWhichUserCodeCalledExternalCode()
+    {
+        var root = Build().BuildBottomUpTree(new ProfileFilter { JustMyCode = true, IsUserCode = IsApp });
+
+        // The sample that ended in Wait is now external code, charged to Run; the thread-start frame is gone.
+        var external = Child(root, CallTreeNode.ExternalCodeFrameId);
+        Assert.Equal(1, external.Total);
+        Assert.Equal(1, Child(external, Run).Total);
+        Assert.Empty(Child(Child(Child(root, Helper), Run), Main).Children);
+    }
+
+    [Fact]
+    public void BottomUpTree_FollowsTheFilter()
+    {
+        var root = Build().BuildBottomUpTree(new ProfileFilter { ThreadId = 2, IncludeExternalSamples = true });
+
+        // Thread 2: one blocked sample in Wait and one running sample in Helper called from Main.
+        Assert.Equal(2, root.Total);
+        Assert.Equal(1, Child(Child(root, Helper), Main).Total);
+        Assert.Equal(1, Child(Child(root, Wait), Run).Total);
+    }
+
+    [Fact]
     public void CallTree_CountsTotalAndSelfAndSkipsBlockedSamples()
     {
         var root = Build().BuildCallTree(ProfileFilter.Default);

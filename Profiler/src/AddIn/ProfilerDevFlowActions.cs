@@ -297,7 +297,7 @@ public static class ProfilerDevFlowActions
 		return Serialize(new { success = true, samples = CpuReportView.BackgroundSampleThreshold });
 	}
 
-	[DevFlowAction("od.profiler.cpu.set-mode", Description = "Switch the CPU report view: CallTree, Functions, CallerCallee or FlameGraph")]
+	[DevFlowAction("od.profiler.cpu.set-mode", Description = "Switch the CPU report view: CallTree, BottomUp, Functions, CallerCallee, FlameGraph, RingDiagram or Counters")]
 	public static Task<string> SetMode(string mode) => WithCpu(cpu => new { applied = cpu.SetMode(mode) });
 
 	[DevFlowAction("od.profiler.cpu.just-my-code", Description = "Turn Show Just My Code on or off in the CPU report")]

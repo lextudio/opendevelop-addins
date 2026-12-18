@@ -28,9 +28,16 @@ public static class ReportExport
     }
 
     /// <summary>One line per call tree node, in tree order, with its depth so the nesting can be rebuilt.</summary>
-    public static string CallTreeCsv(CpuProfile profile, ProfileFilter filter)
+    public static string CallTreeCsv(CpuProfile profile, ProfileFilter filter) => TreeCsv(profile, profile.BuildCallTree(filter));
+
+    /// <summary>
+    /// The inverted call tree in the same shape as <see cref="CallTreeCsv"/>: depth 1 is a function with its own
+    /// weight, each deeper line a caller with the part of that weight spent on its behalf.
+    /// </summary>
+    public static string BottomUpCsv(CpuProfile profile, ProfileFilter filter) => TreeCsv(profile, profile.BuildBottomUpTree(filter));
+
+    static string TreeCsv(CpuProfile profile, CallTreeNode root)
     {
-        var root = profile.BuildCallTree(filter);
         var total = Math.Max(1, root.Total);
         var unit = UnitName(profile.Unit);
         var csv = new StringBuilder();

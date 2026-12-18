@@ -41,6 +41,18 @@ public class ReportExportTests
     }
 
     [Fact]
+    public void BottomUpCsv_ListsAFunctionThenItsCallers()
+    {
+        var lines = Lines(ReportExport.BottomUpCsv(Profile(), ProfileFilter.Default));
+
+        Assert.StartsWith("Depth,Function,Module", lines[0]);
+        Assert.StartsWith("0,Root,,4,100,0,0", lines[1]);
+        // Run did half of the work itself; all of it was called from Main.
+        Assert.StartsWith("1,\"App.Run(int, string)\",App,2,50,2,50", lines[2]);
+        Assert.StartsWith("2,App.Main(),App,2,50,0,0", lines[3]);
+    }
+
+    [Fact]
     public void AllocationProfilesAreLabelledInKilobytes()
     {
         var profile = new CpuProfile(

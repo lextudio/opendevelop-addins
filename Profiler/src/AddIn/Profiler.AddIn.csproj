@@ -14,7 +14,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <NoWarn>$(NoWarn);CA1416;WFO1000</NoWarn>
+    <!-- Document editors (the report view) are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is deliberate, and a
+         change to them is caught when this add-in is built against a new release. -->
+    <NoWarn>$(NoWarn);CA1416;WFO1000;ODEXT003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

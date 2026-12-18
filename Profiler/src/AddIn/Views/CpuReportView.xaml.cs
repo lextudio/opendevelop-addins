@@ -24,6 +24,7 @@ public partial class CpuReportView : UserControl
 	enum Mode
 	{
 		CallTree,
+		BottomUp,
 		Functions,
 		CallerCallee,
 		FlameGraph,
@@ -40,6 +41,7 @@ public partial class CpuReportView : UserControl
 	readonly Func<FrameInfo, bool> isUserCode;
 	readonly Stack<int> history = new();
 	CallTreeNode? tree;
+	CallTreeNode? bottomUp;
 	CpuProfile? baseline;
 	string? baselineName;
 	int? currentFrame;
@@ -62,10 +64,8 @@ public partial class CpuReportView : UserControl
 		InitializeComponent();
 
 		// One entry per Mode, in Mode order: the selector's index is the mode.
-		viewSelector.ItemsSource = new[] { "CallTree", "Functions", "CallerCallee", "FlameGraph", "RingDiagram", "Counters" }
-			.Select(key => new ViewChoice(
-				StringParser.Parse("${res:AddIns.Profiler.Report." + key + "}"),
-				PresentationResourceService.GetImageSource("Profiler." + key)))
+		viewSelector.ItemsSource = new[] { "CallTree", "BottomUp", "Functions", "CallerCallee", "FlameGraph", "RingDiagram", "Counters" }
+			.Select(key => new ViewChoice(ViewLabel(key), PresentationResourceService.GetImageSource("Profiler." + key)))
 			.ToList();
 		viewSelector.SelectedIndex = 0;
 
@@ -81,6 +81,16 @@ public partial class CpuReportView : UserControl
 	}
 
 	Mode CurrentMode => (Mode)Math.Max(viewSelector.SelectedIndex, 0);
+
+	/// <summary>
+	/// A view's name from the host's resources. The Bottom-Up view is newer than the hosts this add-in still loads in
+	/// (OpenDevelop 6.0.0 has neither its string nor its icon), and an unknown resource comes back as the key itself.
+	/// </summary>
+	static string ViewLabel(string key)
+	{
+		var label = StringParser.Parse("${res:AddIns.Profiler.Report." + key + "}");
+		return key == "BottomUp" && label.Contains("AddIns.Profiler.Report.", StringComparison.Ordinal) ? "Bottom-Up" : label;
+	}
 
 	ProfileFilter Filter() => new()
 	{
@@ -132,13 +142,13 @@ public partial class CpuReportView : UserControl
 		UpdateStatus(total);
 		var interval = profile.SampleIntervalMs;
 
-		callTree.Visibility = Visible(mode == Mode.CallTree);
+		callTree.Visibility = Visible(mode is Mode.CallTree or Mode.BottomUp);
 		functions.Visibility = Visible(mode == Mode.Functions);
 		callerCallee.Visibility = Visible(mode == Mode.CallerCallee);
 		flameScroll.Visibility = Visible(mode == Mode.FlameGraph);
 		ringDiagram.Visibility = Visible(mode == Mode.RingDiagram);
 		counters.Visibility = Visible(mode == Mode.Counters);
-		expandHotPathButton.IsEnabled = mode == Mode.CallTree;
+		expandHotPathButton.IsEnabled = mode is Mode.CallTree or Mode.BottomUp;
 
 		async Task<T> Compute<T>(Func<T> work) => background ? await Task.Run(work) : work();
 
@@ -165,6 +175,15 @@ public partial class CpuReportView : UserControl
 						flameGraph.Show(built, interval, profile.Unit);
 					else
 						ringDiagram.Show(built, interval, profile.Unit);
+					break;
+				}
+				case Mode.BottomUp:
+				{
+					var built = bottomUp ?? await Compute(() => profile.BuildBottomUpTree(filter));
+					if (version != refreshVersion)
+						return;
+					bottomUp = built;
+					callTree.Show(built, interval, profile.Unit);
 					break;
 				}
 				case Mode.Functions:
@@ -234,7 +253,7 @@ public partial class CpuReportView : UserControl
 
 	void SelectMode(Mode mode) => viewSelector.SelectedIndex = (int)mode;
 
-	void InvalidateTree() => tree = null;
+	void InvalidateTree() => tree = bottomUp = null;
 
 	void ViewSelector_SelectionChanged(object sender, SelectionChangedEventArgs e) => Refresh();
 
@@ -314,12 +333,15 @@ public partial class CpuReportView : UserControl
 		return true;
 	}
 
-	/// <summary>Writes what the current view shows, as CSV: the call tree in tree view, otherwise the function list.</summary>
+	/// <summary>Writes what the current view shows, as CSV: the tree in a tree view, otherwise the function list.</summary>
 	internal void ExportTo(string path)
 	{
-		var csv = CurrentMode == Mode.CallTree
-			? ReportExport.CallTreeCsv(profile, Filter())
-			: ReportExport.FunctionsCsv(profile, Filter());
+		var csv = CurrentMode switch
+		{
+			Mode.CallTree => ReportExport.CallTreeCsv(profile, Filter()),
+			Mode.BottomUp => ReportExport.BottomUpCsv(profile, Filter()),
+			_ => ReportExport.FunctionsCsv(profile, Filter()),
+		};
 		// A byte order mark, so a spreadsheet reads non-ASCII names correctly.
 		File.WriteAllText(path, csv, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 	}
@@ -330,7 +352,7 @@ public partial class CpuReportView : UserControl
 		{
 			Filter = StringParser.Parse("${res:AddIns.Profiler.FileFilter.Csv}") + "|*.csv",
 			DefaultExt = ".csv",
-			FileName = CurrentMode == Mode.CallTree ? "call-tree.csv" : "functions.csv",
+			FileName = CurrentMode switch { Mode.CallTree => "call-tree.csv", Mode.BottomUp => "bottom-up.csv", _ => "functions.csv" },
 		};
 		if (dialog.ShowDialog() != true)
 			return;
@@ -481,18 +503,18 @@ public partial class CpuReportView : UserControl
 	}
 
 	// Find: Ctrl+F opens the floating find box over the call tree, F3 / Shift+F3 repeat the last search.
-	// Only the call tree is searchable, so searching switches to it.
+	// Only the two tree views are searchable, so searching from another view switches to the call tree.
 
 	void OpenFind(string? text = null)
 	{
-		if (CurrentMode != Mode.CallTree)
+		if (CurrentMode is not (Mode.CallTree or Mode.BottomUp))
 			SelectMode(Mode.CallTree);
 		findOverlay.Open(text);
 	}
 
 	void RunFind(FindRequest request)
 	{
-		if (CurrentMode != Mode.CallTree)
+		if (CurrentMode is not (Mode.CallTree or Mode.BottomUp))
 			SelectMode(Mode.CallTree);
 		var (current, total) = callTree.Find(request.Text, request.Forward, request.Incremental);
 		lastFind = (current, total);

@@ -94,6 +94,35 @@ public sealed class CpuProfile
         return Freeze(root, null);
     }
 
+    /// <summary>
+    /// Builds the inverted call tree: the root's children are the functions that were the innermost frame, heaviest
+    /// first, and below each one come its callers, then their callers. A node's <see cref="CallTreeNode.Total"/> is the
+    /// number of samples whose stack ended with that chain, so a caller shows how much of the function's own time was
+    /// spent on its behalf; this is what answers "who pays for this helper" when a hot function has many callers.
+    /// <see cref="CallTreeNode.Self"/> is that same count on the first level (the function's own time) and zero below.
+    /// </summary>
+    public CallTreeNode BuildBottomUpTree(ProfileFilter filter)
+    {
+        var root = new Builder(CallTreeNode.RootFrameId);
+        var projector = new StackProjector(this, filter);
+        foreach (var sample in Samples)
+        {
+            if (!filter.Accepts(sample))
+                continue;
+            var stack = projector.Project(sample.Stack);
+            root.Total++;
+            var node = root;
+            for (var i = stack.Count - 1; i >= 0; i--)
+            {
+                node = node.Child(stack[i]);
+                node.Total++;
+                if (i == stack.Count - 1)
+                    node.Self++;
+            }
+        }
+        return Freeze(root, null);
+    }
+
     /// <summary>Aggregates by function: how often it was on the stack, and how often it was the innermost frame.</summary>
     public IReadOnlyList<FunctionStat> BuildFunctions(ProfileFilter filter)
     {
