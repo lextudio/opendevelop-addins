@@ -114,6 +114,64 @@ public sealed class PowerShellServerTests() : AddInTestBase("PowerShellBinding",
         Assert.Equal(1, definition.GetProperty("line").GetInt32());
     }
 
+    /// <summary>
+    /// Debug PowerShell Script: the script runs in a debug console in the terminal, the IDE's debugger stops at the breakpoint
+    /// and shows the locals, evaluates, steps and runs to the end, and the console then exits, leaving the output in its tab.
+    /// </summary>
+    [Fact]
+    public async Task DebugScript_StopsStepsAndEndsInTheTerminal()
+    {
+        string path = Path.Combine(directory, "debug.ps1");
+        const string Script = """
+            function Add-Two($a, $b) {
+                $total = $a + $b
+                return $total
+            }
+            $result = Add-Two 2 3
+            Write-Output "result $result"
+
+            """;
+        await File.WriteAllTextAsync(path, Script.ReplaceLineEndings("\n"), TestContext.Current.CancellationToken);
+        await OpenAsync(path);
+        Assert.True((await Ide.InvokeAsync("od.debug.set-breakpoint", path, 2)).GetProperty("success").GetBoolean());
+        try {
+            var run = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Debug", "DebugPowerShellScript");
+            Assert.True(run.GetProperty("ran").GetBoolean(), run.ToString());
+
+            var state = await Ide.InvokeAsync("od.debug.external", 60);
+            Assert.True(state.GetProperty("paused").GetBoolean(), state + "\n" + Ide.Output);
+            var frames = state.GetProperty("frames");
+            Assert.Equal(2, frames[0].GetProperty("line").GetInt32());
+            Assert.Equal(path, frames[0].GetProperty("file").GetString());
+            Assert.Contains(frames.EnumerateArray(), frame => frame.GetProperty("name").GetString() == "Add-Two");
+            // PowerShell Editor Services' Local scope, not its Auto selection.
+            Assert.Contains(state.GetProperty("locals").EnumerateArray(), local => local.GetProperty("name").GetString() == "$a" && local.GetProperty("value").GetString() == "2");
+            Assert.EndsWith("5", (await Ide.InvokeAsync("od.debug.console-eval", "$a + $b")).GetProperty("text").GetString()!.Trim());
+
+            Assert.True((await Ide.InvokeAsync("od.debug.external-command", "stepover")).GetProperty("success").GetBoolean());
+            await WaitAsync("the step", async () => (await Ide.InvokeAsync("od.debug.external", 30)).ToString(),
+                r => r.Contains("\"$total\"", StringComparison.Ordinal));
+
+            Assert.True((await Ide.InvokeAsync("od.debug.external-command", "continue")).GetProperty("success").GetBoolean());
+            // A query that meets the session as it closes is told so, which is an end too.
+            await WaitAsync("the end of the session", async () => {
+                try {
+                    return (await Ide.InvokeAsync("od.debug.external")).ToString();
+                } catch (InvalidOperationException ex) when (ex.Message.Contains("The debug session ended", StringComparison.Ordinal)) {
+                    return "\"active\":false";
+                }
+            }, r => r.Contains("\"active\":false", StringComparison.Ordinal));
+        } finally {
+            try { await Ide.InvokeAsync("od.debug.external-command", "stop"); } catch (Exception) { }
+        }
+        // The output is the console's, and the console exits once the session has ended.
+        string text = await WaitAsync("the console to exit", async () => (await Ide.InvokeAsync("od.terminal.text")).ToString(),
+            r => r.Contains("Process exited", StringComparison.Ordinal));
+        Assert.Contains("result 5", text);
+        Assert.Contains("Debug debug.ps1", (await Ide.InvokeAsync("od.terminal.list")).ToString());
+        Assert.DoesNotContain("at OpenDevelop.PowerShellBinding.", Ide.Output);
+    }
+
     [Fact]
     public async Task RunScript_SavesItAndRunsItInTheTerminal_InItsFolder()
     {

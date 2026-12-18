@@ -91,8 +91,7 @@ namespace OpenDevelop.PowerShellBinding
 						return true;
 					}
 					string session = EditorServicesLaunch.PrepareSessionFolder();
-					var arguments = EditorServicesLaunch.Arguments(bundle, session, OperatingSystem.IsWindows(),
-						typeof(PowerShellBindingExtension).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
+					var arguments = EditorServicesLaunch.Arguments(bundle, session, OperatingSystem.IsWindows(), EditorServicesLaunch.HostVersion);
 					await Extensibility.Languages().RegisterLanguageServerAsync(
 						new LanguageServerRegistration("powershell", PowerShellLanguage.Extensions, shell, arguments), cancellationToken);
 					Log.TraceEvent(TraceEventType.Information, 0, "PowerShell files are served by PowerShell Editor Services in " + shell + ", logging to " + session);
@@ -202,18 +201,41 @@ namespace OpenDevelop.PowerShellBinding
 		public static IReadOnlyList<string> Arguments(string bundle, string sessionFolder, bool isWindows, string hostVersion)
 		{
 			var arguments = new List<string> { "-NoLogo", "-NoProfile", "-NonInteractive" };
-			// Windows PowerShell's default policy refuses to run any script, the start script included.
-			if (isWindows)
-				arguments.AddRange(["-ExecutionPolicy", "Bypass"]);
-			string command = "& " + Quote(StartScript(bundle))
-				+ " -HostName OpenDevelop -HostProfileId OpenDevelop -HostVersion " + hostVersion
-				+ " -BundledModulesPath " + Quote(bundle)
-				+ " -LogPath " + Quote(Path.Combine(sessionFolder, "EditorServices.log"))
-				+ " -SessionDetailsPath " + Quote(Path.Combine(sessionFolder, "session.json"))
-				+ " -FeatureFlags @() -AdditionalModules @() -Stdio -LogLevel Warning";
-			arguments.AddRange(["-Command", command]);
+			AddExecutionPolicy(arguments, isWindows);
+			arguments.AddRange(["-Command", StartCommand(bundle, Path.Combine(sessionFolder, "EditorServices.log"),
+				Path.Combine(sessionFolder, "session.json"), hostVersion, "-Stdio")]);
 			return arguments;
 		}
+
+		/// <summary>
+		/// The command line of a debug console: an interactive PowerShell in the terminal that runs the script being debugged
+		/// and serves only the debugger, over a named pipe that it writes to <paramref name="sessionDetailsPath"/>.
+		/// </summary>
+		public static IReadOnlyList<string> DebugConsoleArguments(string bundle, string logPath, string sessionDetailsPath, bool isWindows, string hostVersion)
+		{
+			var arguments = new List<string> { "-NoLogo", "-NoProfile" };
+			AddExecutionPolicy(arguments, isWindows);
+			arguments.AddRange(["-Command", StartCommand(bundle, logPath, sessionDetailsPath, hostVersion, "-DebugServiceOnly -EnableConsoleRepl")]);
+			return arguments;
+		}
+
+		/// <summary>Windows PowerShell's default policy refuses to run any script, the start script included.</summary>
+		internal static void AddExecutionPolicy(List<string> arguments, bool isWindows)
+		{
+			if (isWindows)
+				arguments.AddRange(["-ExecutionPolicy", "Bypass"]);
+		}
+
+		static string StartCommand(string bundle, string logPath, string sessionDetailsPath, string hostVersion, string mode)
+			=> "& " + Quote(StartScript(bundle))
+				+ " -HostName OpenDevelop -HostProfileId OpenDevelop -HostVersion " + hostVersion
+				+ " -BundledModulesPath " + Quote(bundle)
+				+ " -LogPath " + Quote(logPath)
+				+ " -SessionDetailsPath " + Quote(sessionDetailsPath)
+				+ " -FeatureFlags @() -AdditionalModules @() " + mode + " -LogLevel Warning";
+
+		/// <summary>The host version PowerShell Editor Services is told: this add-in's.</summary>
+		public static string HostVersion => typeof(EditorServicesLaunch).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
 
 		/// <summary>A single-quoted PowerShell string: nothing in it is expanded, and a quote is doubled.</summary>
 		public static string Quote(string value) => "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";

@@ -15,6 +15,11 @@
     <NoWarn>$(NoWarn);ODEXT003</NoWarn>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- The debug adapter the IDE starts: it relays the session to the debug console's pipe (DebugScriptCommand). -->
+    <None Include="DebugRelay.ps1" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- PowerShell Editor Services (MIT) is published only as a GitHub release asset, not as a NuGet package. The build downloads
        the pinned release once into obj, refuses it unless its SHA-256 is the one below (the digest GitHub reports for the
        asset), and ships it in the PowerShellEditorServices folder of the output. To move to another release, change both

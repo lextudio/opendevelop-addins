@@ -7,6 +7,14 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
+  <!-- The add-in compiles against the host's OpenDevelop.Extensibility without copying it; the tests construct its types. -->
+  <PropertyGroup>
+    <_PowerShellTestsHostBin Condition="'$(OPENDEVELOP_APP_PATH)' != ''">$([System.IO.Path]::GetDirectoryName($(OPENDEVELOP_APP_PATH)))</_PowerShellTestsHostBin>
+    <_PowerShellTestsHostBin Condition="'$(_PowerShellTestsHostBin)' == ''">/Applications/OpenDevelop.app/Contents/MacOS</_PowerShellTestsHostBin>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="OpenDevelop.Extensibility" HintPath="$(_PowerShellTestsHostBin)/OpenDevelop.Extensibility.dll" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <!-- Also copies the bundled PowerShell Editor Services, which EditorServicesStartTests starts. -->
