@@ -694,12 +694,13 @@ public sealed class PythonPytestTests() : AddInTestBase("PythonBinding", "Python
 
     public override async ValueTask DisposeAsync()
     {
+        if (Ide != null) try { await Ide.InvokeAsync("od.debug.external-command", "stop"); } catch (Exception) { }
         await base.DisposeAsync();
         try { Directory.Delete(directory, true); } catch (IOException) { }
     }
 
-    [Fact]
-    public async Task UnitTestsPad_DiscoversAndRunsPytestTests_WithTheProjectsInterpreter()
+    /// <summary>A project with a class of two tests (one failing) and a skipped test, open, with its tests in the pad.</summary>
+    async Task<string> OpenCalcAsync()
     {
         var ct = TestContext.Current.CancellationToken;
         string folder = Path.Combine(directory, "Calc");
@@ -742,6 +743,13 @@ public sealed class PythonPytestTests() : AddInTestBase("PythonBinding", "Python
         }
         if (!tree.Contains("test_wrong", StringComparison.Ordinal))
             Assert.Fail("No pytest tests in the pad: " + tree + "\n" + Ide.Output);
+        return tree;
+    }
+
+    [Fact]
+    public async Task UnitTestsPad_DiscoversAndRunsPytestTests_WithTheProjectsInterpreter()
+    {
+        string tree = await OpenCalcAsync();
         // Folder and file are namespaces, the class a class, the tests methods.
         foreach (var (name, type) in new[] { ("tests", "namespace"), ("test_calc.py", "namespace"), ("TestAdd", "class"), ("test_adds", "method") })
             Assert.Contains($"\"displayName\":\"{name}\",\"result\":\"None\",\"type\":\"{type}\"", tree);
@@ -753,5 +761,29 @@ public sealed class PythonPytestTests() : AddInTestBase("PythonBinding", "Python
         // pytest's report reached the Unit Tests output.
         string output = (await Ide.InvokeAsync("od.unit-test.output")).ToString();
         Assert.Contains("1 failed, 1 passed, 1 skipped", output);
+    }
+
+    /// <summary>Debug on a test runs pytest under debugpy in the IDE's debugger: it stops at a breakpoint in the code under test, and the result reaches the pad.</summary>
+    [Fact]
+    public async Task UnitTestsPad_DebugsAPytestTest_StoppingAtABreakpoint()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await OpenCalcAsync();
+        string calc = Path.Combine(directory, "Calc", "calc.py");
+        var breakpoint = await Ide.InvokeAsync("od.debug.set-breakpoint", calc, 2);
+        Assert.True(breakpoint.GetProperty("success").GetBoolean(), breakpoint.ToString());
+
+        var debugging = Ide.InvokeAsync("od.unit-test.debug-one", "test_adds", 120);
+        var state = await Ide.InvokeAsync("od.debug.external", 60);
+        Assert.True(state.GetProperty("paused").GetBoolean(), state + "\n" + Ide.Output);
+        var top = state.GetProperty("frames")[0];
+        Assert.Equal(("add", 2), (top.GetProperty("name").GetString(), top.GetProperty("line").GetInt32()));
+        Assert.Contains("\"a\"", state.GetProperty("locals").ToString());
+
+        Assert.True((await Ide.InvokeAsync("od.debug.external-command", "continue")).GetProperty("success").GetBoolean());
+        var done = await debugging;
+        Assert.True(done.GetProperty("completed").GetBoolean(), done + "\n" + Ide.Output);
+        string tree = (await Ide.InvokeAsync("od.unit-test.tree")).ToString();
+        Assert.Contains("\"displayName\":\"test_adds\",\"result\":\"Success\"", tree);
     }
 }
