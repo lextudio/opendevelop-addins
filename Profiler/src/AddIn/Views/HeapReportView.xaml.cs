@@ -15,7 +15,7 @@ internal sealed record TypeRow(
 	string Name, long Count, long Size, double SizeFraction, long CountDiff, long SizeDiff, long Retained = -1)
 {
 	public string SizeText => ReportFormat.Bytes(Size);
-	public string RetainedText => Retained < 0 ? "…" : ReportFormat.Bytes(Retained);
+	public string RetainedText => Retained < 0 ? "..." : ReportFormat.Bytes(Retained);
 	public DiffTrend CountTrend => DiffColours.TrendOf(CountDiff);
 	public DiffTrend SizeTrend => DiffColours.TrendOf(SizeDiff);
 	public System.Windows.Media.Brush CountDiffBrush => DiffColours.BrushOf(CountTrend);
@@ -49,7 +49,7 @@ internal sealed record HandlerTargetRow(DelegateTarget Target)
 internal sealed record SizeClassRow(SizeClass Class, long BelowSize, long? CountDiff)
 {
 	public string Text =>
-		$"≥ {ReportFormat.Bytes(Class.MinSize)}   × {Class.Count:N0}   {ReportFormat.Bytes(Class.Bytes)}"
+		$">= {ReportFormat.Bytes(Class.MinSize)}   x {Class.Count:N0}   {ReportFormat.Bytes(Class.Bytes)}"
 		+ (CountDiff is { } diff && diff != 0 ? $"   ({diff:+#,0;-#,0})" : string.Empty);
 }
 

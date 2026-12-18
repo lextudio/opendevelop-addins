@@ -35,11 +35,19 @@
 					<GridViewColumn.CellTemplate>
 						<DataTemplate>
 							<StackPanel Orientation="Horizontal" Margin="{Binding Indent}">
-								<TextBlock
+								<Border
 									Width="14"
-									Text="{Binding Glyph}"
+									Background="Transparent"
 									Cursor="Hand"
-									MouseLeftButtonDown="Glyph_MouseLeftButtonDown" />
+									MouseLeftButtonDown="Glyph_MouseLeftButtonDown">
+									<Path
+										Width="9"
+										Height="9"
+										HorizontalAlignment="Left"
+										VerticalAlignment="Center"
+										Data="{Binding Expander}"
+										Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListViewItem}}" />
+								</Border>
 								<TextBlock Text="{Binding Name}" />
 							</StackPanel>
 						</DataTemplate>

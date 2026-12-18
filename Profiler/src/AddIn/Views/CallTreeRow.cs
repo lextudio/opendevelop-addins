@@ -42,10 +42,21 @@ internal sealed class CallTreeRow : INotifyPropertyChanged
 				return;
 			isExpanded = value;
 			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsExpanded)));
-			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Glyph)));
+			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Expander)));
 		}
 	}
 
-	/// <summary>Disclosure triangle; blank for a leaf so names stay aligned.</summary>
-	public string Glyph => !HasChildren ? "" : isExpanded ? "▾" : "▸";
+	// Drawn, not typed: the characters for these triangles are missing from some UI fonts and then show as boxes.
+	static readonly System.Windows.Media.Geometry Collapsed = Frozen("M 1,0 L 6,4.5 L 1,9 Z");
+	static readonly System.Windows.Media.Geometry Expanded = Frozen("M 0,1 L 9,1 L 4.5,6 Z");
+
+	/// <summary>Disclosure triangle; none for a leaf, whose name stays aligned because the triangle's cell keeps its width.</summary>
+	public System.Windows.Media.Geometry? Expander => !HasChildren ? null : isExpanded ? Expanded : Collapsed;
+
+	static System.Windows.Media.Geometry Frozen(string path)
+	{
+		var geometry = System.Windows.Media.Geometry.Parse(path);
+		geometry.Freeze();
+		return geometry;
+	}
 }
