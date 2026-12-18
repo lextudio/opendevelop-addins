@@ -1,0 +1,5 @@
+<Project Sdk="OpenDevelop.Python.Sdk">
+  <PropertyGroup>
+    <StartupFile>main.py</StartupFile>
+  </PropertyGroup>
+</Project>

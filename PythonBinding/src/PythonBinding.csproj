@@ -13,4 +13,11 @@
          change to them breaks this build rather than the add-in at run time. -->
     <NoWarn>$(NoWarn);ODEXT003</NoWarn>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- The MSBuild SDK of Python projects, beside the manifest, where OpenDevelop resolves add-in SDKs from. -->
+    <None Update="Sdks/**/*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The dotnet new templates the Templates contribution installs, copied beside the add-in. -->
+    <None Remove="Templates/**" />
+    <None Include="Templates/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

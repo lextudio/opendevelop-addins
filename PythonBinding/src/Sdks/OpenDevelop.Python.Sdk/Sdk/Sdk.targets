@@ -1,0 +1,32 @@
+<Project>
+  <PropertyGroup>
+    <MSBuildAllProjects>$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+  </PropertyGroup>
+
+  <!-- Every .py file below the project, as Visual Studio's own SDK-style projects take their sources. -->
+  <ItemGroup Condition="'$(EnableDefaultItems)' == 'true'">
+    <Compile Include="**/*.py" Exclude="$(DefaultItemExcludes)" />
+    <None Include="pyproject.toml;requirements*.txt;setup.cfg;README*" Exclude="$(DefaultItemExcludes);@(Compile)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectCapability Include="Python" />
+    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)Rules/PythonProject.xaml">
+      <Context>Project</Context>
+    </PropertyPageSchema>
+  </ItemGroup>
+
+  <!-- The first target is the default one. -->
+  <Target Name="Build">
+    <Warning Condition="'$(StartupFile)' == ''" Text="The project names no StartupFile: F5 has nothing to run. Set &lt;StartupFile&gt; to the main .py file." />
+    <Error Condition="'$(StartupFile)' != '' And !Exists('$([MSBuild]::NormalizePath($(MSBuildProjectDirectory), $(StartupFile)))')"
+           Text="The startup file '$(StartupFile)' does not exist." />
+  </Target>
+  <Target Name="Rebuild" DependsOnTargets="Clean;Build" />
+  <Target Name="Clean" />
+  <!-- Packages come from the interpreter's environment (pip, uv), not from NuGet. -->
+  <Target Name="Restore" />
+  <Target Name="Publish" DependsOnTargets="Build" />
+  <!-- The IDE asks every project for its references (ReferencePath, Analyzer); a Python project has none. -->
+  <Target Name="ResolveReferences" />
+</Project>

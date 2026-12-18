@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The properties of a Python project, in the MSBuild rule format Visual Studio's project system uses. -->
+<Rule Name="PythonProject" DisplayName="Python" PageTemplate="generic" Order="100"
+      Description="How the project's program runs."
+      xmlns="http://schemas.microsoft.com/build/2009/properties">
+  <Rule.DataSource>
+    <DataSource Persistence="ProjectFile" HasConfigurationCondition="False" />
+  </Rule.DataSource>
+  <Rule.Categories>
+    <Category Name="General" DisplayName="General" />
+  </Rule.Categories>
+  <StringProperty Name="StartupFile" DisplayName="Startup file" Category="General"
+                  Description="The .py file F5 runs, relative to the project folder." Subtype="file" />
+  <StringProperty Name="WorkingDirectory" DisplayName="Working directory" Category="General"
+                  Description="The folder the program starts in, relative to the project folder." Subtype="folder" />
+  <StringProperty Name="CommandLineArguments" DisplayName="Script arguments" Category="General"
+                  Description="Passed to the startup file; quote an argument that has spaces." />
+  <StringProperty Name="InterpreterPath" DisplayName="Interpreter" Category="General"
+                  Description="The Python executable; empty for the one in Tools > Options, else the project's .venv, else python3 on the PATH." Subtype="file" />
+  <StringProperty Name="SearchPath" DisplayName="Search paths" Category="General"
+                  Description="Folders added to PYTHONPATH, separated by semicolons, relative to the project folder." />
+</Rule>

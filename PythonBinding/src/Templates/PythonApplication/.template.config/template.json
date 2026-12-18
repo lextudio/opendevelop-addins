@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "OpenDevelop",
+  "classifications": [ "Console", "Python" ],
+  "identity": "OpenDevelop.PythonBinding.PythonApplication",
+  "name": "Python Application",
+  "description": "A Python program (.pyproj): F5 debugs main.py with debugpy, Ctrl+F5 runs it in the terminal.",
+  "shortName": "pyapp",
+  "sourceName": "PythonApplication",
+  "preferNameDirectory": true,
+  "tags": { "language": "Python", "type": "project" },
+  "primaryOutputs": [ { "path": "PythonApplication.pyproj" }, { "path": "main.py" } ]
+}

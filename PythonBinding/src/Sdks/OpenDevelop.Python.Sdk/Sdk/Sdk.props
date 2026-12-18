@@ -1,0 +1,17 @@
+<Project>
+  <!-- OpenDevelop.Python.Sdk: a Python project (<Project Sdk="OpenDevelop.Python.Sdk">, usually a .pyproj). The Python Binding add-in
+       ships it, and OpenDevelop resolves it from the add-in (OPENDEVELOP_ADDIN_SDKS). Python is not compiled: Build checks the
+       startup file and nothing else; F5 and Ctrl+F5 are the add-in's ProjectLauncher. Property names follow Python Tools for
+       Visual Studio (StartupFile, WorkingDirectory, CommandLineArguments, InterpreterPath, SearchPath). -->
+  <PropertyGroup>
+    <MSBuildAllProjects>$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <OpenDevelopPythonSdk>true</OpenDevelopPythonSdk>
+    <!-- The IDE offers a project with an executable output as a startup project. -->
+    <OutputType>Exe</OutputType>
+    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+    <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
+    <WorkingDirectory>.</WorkingDirectory>
+    <EnableDefaultItems>true</EnableDefaultItems>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**;.venv/**;venv/**;env/**;.git/**;.tox/**;.mypy_cache/**;.ruff_cache/**;.pytest_cache/**;node_modules/**;**/__pycache__/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

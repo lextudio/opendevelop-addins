@@ -62,11 +62,15 @@ namespace OpenDevelop.PythonBinding
 			}
 		}
 
-		/// <summary>debugpy's adapter, started with <paramref name="python"/>, launching <paramref name="file"/>.</summary>
-		public static DebugAdapterLaunch CreateLaunch(string python, string file, PythonSettings? settings = null)
+		/// <summary>
+		/// debugpy's adapter, started with <paramref name="python"/>, launching <paramref name="file"/> in
+		/// <paramref name="workingDirectory"/> (the file's folder by default) with <paramref name="environment"/> added.
+		/// </summary>
+		public static DebugAdapterLaunch CreateLaunch(string python, string file, PythonSettings? settings = null, string? workingDirectory = null,
+			IReadOnlyDictionary<string, string>? environment = null)
 		{
 			settings ??= PythonSettings.Defaults;
-			string folder = Path.GetDirectoryName(file)!;
+			string folder = workingDirectory ?? Path.GetDirectoryName(file)!;
 			var arguments = new JsonArray();
 			foreach (string argument in CommandLine.Split(settings.Arguments))
 				arguments.Add(argument);
@@ -81,6 +85,12 @@ namespace OpenDevelop.PythonBinding
 				// In the Output pad only when the program does not run in the terminal, which shows it already.
 				["redirectOutput"] = settings.Console == PythonSettings.OutputConsole,
 			};
+			if (environment is { Count: > 0 }) {
+				var env = new JsonObject();
+				foreach (var (name, value) in environment)
+					env[name] = value;
+				configuration["env"] = env;
+			}
 			return new DebugAdapterLaunch("Python: " + Path.GetFileName(file), python, ["-m", "debugpy.adapter"], configuration.ToJsonString()) {
 				AdapterId = "python",
 				WorkingDirectory = folder,
@@ -179,11 +189,14 @@ namespace OpenDevelop.PythonBinding
 		}
 
 		/// <summary>The terminal program: <c>python -u file args</c> in the file's folder, one terminal per file.</summary>
-		public static TerminalRequest CreateRequest(string python, string file, PythonSettings? settings = null)
+		public static TerminalRequest CreateRequest(string python, string file, PythonSettings? settings = null, string? workingDirectory = null,
+			IReadOnlyDictionary<string, string>? environment = null)
 		{
 			var arguments = new List<string> { "-u", file };
 			arguments.AddRange(CommandLine.Split((settings ?? PythonSettings.Defaults).Arguments));
-			return new TerminalRequest(python, arguments, Path.GetDirectoryName(file)!, "Python: " + Path.GetFileName(file), "PythonBinding.Run:" + file);
+			return new TerminalRequest(python, arguments, workingDirectory ?? Path.GetDirectoryName(file)!, "Python: " + Path.GetFileName(file), "PythonBinding.Run:" + file) {
+				Environment = environment is { Count: > 0 } ? environment : null,
+			};
 		}
 	}
 

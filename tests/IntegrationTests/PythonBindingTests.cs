@@ -287,3 +287,106 @@ public sealed class PythonDebugTests() : AddInTestBase("PythonBinding", "PythonB
         Assert.DoesNotContain("at OpenDevelop.PythonBinding.", Ide.Output);
     }
 }
+
+/// <summary>
+/// Python projects: the IDE resolves OpenDevelop.Python.Sdk from the add-in, loads a .pyproj without a binding class of the
+/// add-in's own, creates one from the New Project dialog, and Ctrl+F5 runs its startup file through the add-in's launcher.
+/// </summary>
+public sealed class PythonProjectJourneyTests() : AddInTestBase("PythonBinding", "PythonBinding.addin")
+{
+    static string? Python => Environment.GetEnvironmentVariable("OD_DEBUGPY_TEST_PYTHON");
+    readonly string directory = Directory.CreateTempSubdirectory("OpenDevelop-PythonProject-").FullName;
+
+    public override async ValueTask InitializeAsync()
+    {
+        Assert.SkipUnless(File.Exists(Python), "OD_DEBUGPY_TEST_PYTHON names no Python.");
+        await base.InitializeAsync();
+    }
+
+    protected override Task<AddInIde> StartIdeAsync() => AddInIde.StartAsync(Package, environment: new Dictionary<string, string?> {
+        ["OD_PYTHON_BIN"] = Python,
+        ["OD_PYTHON_LSP_BIN"] = Path.Combine(directory, "missing", "ty"),
+        ["OD_PYTHON_RUFF_BIN"] = Path.Combine(directory, "missing", "ruff"),
+    });
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        try { Directory.Delete(directory, true); } catch (IOException) { }
+    }
+
+    /// <summary>Ctrl+F5 builds the project with the add-in's SDK, then runs the startup file in its working directory with its search path.</summary>
+    [Fact]
+    public async Task StartWithoutDebugging_RunsTheStartupFile()
+    {
+        string folder = Path.Combine(directory, "App");
+        Directory.CreateDirectory(Path.Combine(folder, "src"));
+        Directory.CreateDirectory(Path.Combine(folder, "lib"));
+        Directory.CreateDirectory(Path.Combine(folder, "data"));
+        string project = Path.Combine(folder, "App.pyproj");
+        await File.WriteAllTextAsync(project, """
+            <Project Sdk="OpenDevelop.Python.Sdk">
+              <PropertyGroup>
+                <StartupFile>src/main.py</StartupFile>
+                <WorkingDirectory>data</WorkingDirectory>
+                <SearchPath>lib</SearchPath>
+                <CommandLineArguments>--name Ada</CommandLineArguments>
+              </PropertyGroup>
+            </Project>
+            """, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(folder, "lib", "helper.py"), "def greet(name):\n    return 'hello ' + name\n", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(folder, "src", "main.py"), """
+            import os, sys
+            import helper
+            with open("ran.txt", "w") as f:
+                f.write(helper.greet(sys.argv[2]) + "|" + os.getcwd() + "|" + sys.executable)
+            """.ReplaceLineEndings("\n"), TestContext.Current.CancellationToken);
+        var opened = await Ide.InvokeAsync("od.open-solution", project);
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened + "\n" + Ide.Output);
+        var properties = (await Ide.InvokeAsync("od.project.properties", "App", "StartupFile;OutputType")).ToString();
+        Assert.Contains("src/main.py", properties);
+
+        var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Debug", "RunWithoutDebugger");
+        Assert.True(ran.GetProperty("ran").GetBoolean(), "Start Without Debugging did not run: " + ran);
+        string marker = Path.Combine(folder, "data", "ran.txt");
+        for (int i = 0; i < 300 && !File.Exists(marker); i++)
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+        Assert.True(File.Exists(marker), "main.py did not run.\n" + (await Ide.InvokeAsync("od.terminal.text")) + "\n" + Ide.Output);
+        string[] parts = (await File.ReadAllTextAsync(marker, TestContext.Current.CancellationToken)).Split('|');
+        Assert.Equal("hello Ada", parts[0]);
+        Assert.Equal(Path.GetFullPath(Path.Combine(folder, "data")), Path.GetFullPath(parts[1]).Replace("/private/var/", "/var/"), ignoreCase: false);
+        Assert.Equal(Path.GetFullPath(Python!), Path.GetFullPath(parts[2]));
+    }
+
+    /// <summary>File > New > Project offers Python Application, which writes an SDK project the IDE loads.</summary>
+    [Fact]
+    public async Task NewProject_PythonApplication()
+    {
+        Assert.True((await Ide.InvokeAsync("od.new-solution-dialog")).GetProperty("started").GetBoolean());
+        // The dialog reads the installed templates after it opens.
+        string status = "";
+        for (int i = 0; i < 120; i++) {
+            var state = await Ide.InvokeAsync("od.new-template-dialog.status");
+            status = state.ToString();
+            if (state.GetProperty("open").GetBoolean() && state.GetProperty("templateCount").GetInt32() > 0)
+                break;
+            await Task.Delay(250, TestContext.Current.CancellationToken);
+        }
+        var submitted = await Ide.InvokeAsync("od.new-solution-dialog.create", "Python Application", "Hello", directory, "Hello");
+        Assert.True(submitted.GetProperty("submitted").GetBoolean(), submitted + "\n" + Ide.Output);
+        string project = Path.Combine(directory, "Hello", "Hello", "Hello.pyproj");
+        for (int i = 0; i < 150 && !File.Exists(project); i++)
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+        Assert.True(File.Exists(project), "No " + project + ":\n" + string.Join("\n", Directory.GetFiles(directory, "*", SearchOption.AllDirectories)) + "\n" + Ide.Output);
+        string text = await File.ReadAllTextAsync(project, TestContext.Current.CancellationToken);
+        Assert.Contains("Sdk=\"OpenDevelop.Python.Sdk\"", text);
+        Assert.Contains("<StartupFile>main.py</StartupFile>", text);
+        Assert.True(File.Exists(Path.Combine(directory, "Hello", "Hello", "main.py")));
+        string properties = "";
+        for (int i = 0; i < 50 && !properties.Contains("main.py", StringComparison.Ordinal); i++) {
+            properties = (await Ide.InvokeAsync("od.project.properties", "Hello", "StartupFile")).ToString();
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+        }
+        Assert.Contains("main.py", properties);
+    }
+}
