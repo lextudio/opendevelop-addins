@@ -7,7 +7,9 @@
     <Deterministic>false</Deterministic>
     <RootNamespace>ICSharpCode.CppBinding</RootNamespace>
     <AssemblyName>CppBinding</AssemblyName>
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- Project languages, their option tabs and language servers are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is
+         deliberate, and a change to them is caught when this add-in is built against a new release. -->
+    <NoWarn>$(NoWarn);CA1416;ODEXT003</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Project\MultiDictionary.cs" />
@@ -28,6 +30,9 @@
     <Compile Include="Project\SpecifyCliRuntimeLibraryCommand.cs" />
     <Compile Include="Project\CppProject.cs" />
     <Compile Include="CppBindingExtension.cs" />
+    <Compile Include="Clangd\ClangdCompileCommands.cs" />
+    <Compile Include="Clangd\ClangdLocator.cs" />
+    <Compile Include="Clangd\CppLanguageServer.cs" />
     <Compile Include="Configuration\AssemblyInfo.cs" />
     <Compile Include="CppProjectBinding.cs" />
     <EmbeddedResource Include="Templates\ConsoleProject.xpt" />

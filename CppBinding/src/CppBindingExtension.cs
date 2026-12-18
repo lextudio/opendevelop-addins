@@ -22,7 +22,7 @@ namespace ICSharpCode.CppBinding
 			RequiresInProcessHosting = true,
 		};
 
-		static readonly string[] SourceExtensions = { ".cpp", ".c", ".hpp", ".h" };
+		internal static readonly string[] SourceExtensions = { ".cpp", ".c", ".hpp", ".h" };
 
 		[Contribution]
 		public static ProjectLanguage Cpp { get; } = new("C++", "C++ project files", new Guid("{0E96FCFA-9DAC-4534-AC18-01A90C368873}"),
