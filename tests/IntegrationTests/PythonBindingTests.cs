@@ -143,7 +143,7 @@ public sealed class PythonServerTests() : AddInTestBase("PythonBinding", "Python
 
         // The status bar names the interpreter; clicking it chooses another, which restarts ty, which then resolves the other import.
         await WaitAsync("the interpreter in the status bar", async () => (await Ide.InvokeAsync("od.status-bar.extension-items")).ToString(),
-            r => r.Contains("\"text\":\"Python: other (3.12.4)\"", StringComparison.Ordinal) && r.Contains("\"visible\":true", StringComparison.Ordinal));
+            r => r.Contains("\"text\":\"other (3.12.4)\",\"icon\":\"Icons.16x16.PythonLogo\"", StringComparison.Ordinal) && r.Contains("\"visible\":true", StringComparison.Ordinal));
         var invoked = await Ide.InvokeAsync("od.status-bar.click-extension-item", "PythonBinding.Interpreter");
         Assert.True(invoked.GetProperty("started").GetBoolean(), invoked.ToString());
         await WaitAsync("the interpreter dialog", async () => (await Ide.InvokeAsync("od.extension-dialog.read", "MessageText")).ToString(),
@@ -153,7 +153,7 @@ public sealed class PythonServerTests() : AddInTestBase("PythonBinding", "Python
         await WaitAsync("ty restarted with the other interpreter", async () => (await Ide.InvokeAsync("od.error-list")).ToString(),
             r => r.Contains(Unresolved("onlyhere"), StringComparison.Ordinal) && !r.Contains(Unresolved("onlyelse"), StringComparison.Ordinal));
         await WaitAsync("the new interpreter in the status bar", async () => (await Ide.InvokeAsync("od.status-bar.extension-items")).ToString(),
-            r => r.Contains("\"text\":\"Python: second (3.12.4)\"", StringComparison.Ordinal));
+            r => r.Contains("\"text\":\"second (3.12.4)\",\"icon\":\"Icons.16x16.PythonLogo\"", StringComparison.Ordinal));
     }
 
     /// <summary>Two Python projects of one solution, each naming its own interpreter: ty checks each against its own.</summary>
@@ -201,10 +201,10 @@ public sealed class PythonServerTests() : AddInTestBase("PythonBinding", "Python
 
         // The status bar names the interpreter of the file in front: Second's was opened last, then First's comes back.
         await WaitAsync("the second project's interpreter in the status bar", async () => (await Ide.InvokeAsync("od.status-bar.extension-items")).ToString(),
-            r => r.Contains("\"text\":\"Python: envSecond (3.12.4)\"", StringComparison.Ordinal));
+            r => r.Contains("\"text\":\"envSecond (3.12.4)\",\"icon\":\"Icons.16x16.PythonLogo\"", StringComparison.Ordinal));
         await OpenAsync(mains[0]);
         await WaitAsync("the first project's interpreter in the status bar", async () => (await Ide.InvokeAsync("od.status-bar.extension-items")).ToString(),
-            r => r.Contains("\"text\":\"Python: envFirst (3.12.4)\"", StringComparison.Ordinal));
+            r => r.Contains("\"text\":\"envFirst (3.12.4)\",\"icon\":\"Icons.16x16.PythonLogo\"", StringComparison.Ordinal));
     }
 
     /// <summary>A project that names no interpreter: ty follows the one Tools &gt; Options &gt; Python names.</summary>

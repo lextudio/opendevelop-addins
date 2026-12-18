@@ -52,6 +52,9 @@ namespace OpenDevelop.PythonBinding
 				.FirstOrDefault();
 		}
 
+		/// <summary>The Python logo the IDE ships, drawn before the status bar entry's text.</summary>
+		public static readonly ImageMoniker PythonLogo = ImageMoniker.Custom("Icons.16x16.PythonLogo");
+
 		/// <summary>The id of the status bar entry that names the interpreter.</summary>
 		public const string StatusBarItemId = "PythonBinding.Interpreter";
 
@@ -159,18 +162,20 @@ namespace OpenDevelop.PythonBinding
 				return null;
 			string text, tooltip;
 			if (interpreter != null) {
-				text = "Python: " + EnvironmentName(interpreter) + VersionSuffix(EnvironmentVersion(interpreter));
+				text = EnvironmentName(interpreter) + VersionSuffix(EnvironmentVersion(interpreter));
 				tooltip = interpreter;
 			} else if (PythonEnvironments.Discover(Path.GetDirectoryName(project)).FirstOrDefault() is { } found) {
-				text = "Python: " + found.Name + VersionSuffix(found.Version);
+				text = found.Name + VersionSuffix(found.Version);
 				tooltip = found.Python + " (found automatically)";
 			} else {
-				text = "Python: none";
+				text = "No interpreter";
 				tooltip = "No Python interpreter was found";
 			}
 			return new StatusBarItem(StatusBarItemId, text) {
 				Tooltip = tooltip + ". Click to choose the interpreter of " + Path.GetFileName(project) + ".",
 				Command = typeof(PythonInterpreterStatusCommand),
+				// The logo says it is Python, so the text is just the environment.
+				Icon = PythonLogo,
 			};
 		}
 

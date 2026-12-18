@@ -156,10 +156,11 @@ public sealed class PythonTyEnvironmentTests
         var item = PythonTyEnvironment.StatusFor("/p/App.pyproj", "/x/envs/work/bin/python");
         Assert.NotNull(item);
         Assert.Equal(PythonTyEnvironment.StatusBarItemId, item.Id);
-        Assert.Equal("Python: work", item.Text);
+        Assert.Equal("work", item.Text);
+        Assert.Equal(PythonTyEnvironment.PythonLogo, item.Icon);
         Assert.Contains("/x/envs/work/bin/python", item.Tooltip);
         Assert.Equal(typeof(PythonInterpreterStatusCommand), item.Command);
-        Assert.Equal("Python: python3.12", PythonTyEnvironment.StatusFor("/p/App.pyproj", "/usr/local/python3.12")!.Text);
+        Assert.Equal("python3.12", PythonTyEnvironment.StatusFor("/p/App.pyproj", "/usr/local/python3.12")!.Text);
     }
 
     [Fact]
@@ -169,7 +170,7 @@ public sealed class PythonTyEnvironmentTests
         Directory.CreateDirectory(Path.Combine(environment, "bin"));
         try {
             File.WriteAllText(Path.Combine(environment, "pyvenv.cfg"), "home = /usr/bin\nversion_info = 3.13.1\n");
-            Assert.Equal("Python: work (3.13.1)", PythonTyEnvironment.StatusFor("/p/App.pyproj", Path.Combine(environment, "bin", "python"))!.Text);
+            Assert.Equal("work (3.13.1)", PythonTyEnvironment.StatusFor("/p/App.pyproj", Path.Combine(environment, "bin", "python"))!.Text);
         } finally {
             Directory.Delete(Path.GetDirectoryName(environment)!, recursive: true);
         }
