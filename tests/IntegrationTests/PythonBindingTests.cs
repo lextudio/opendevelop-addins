@@ -358,6 +358,36 @@ public sealed class PythonProjectJourneyTests() : AddInTestBase("PythonBinding",
         Assert.Equal(Path.GetFullPath(Python!), Path.GetFullPath(parts[2]));
     }
 
+    /// <summary>Project Options shows the SDK's rule as a Python tab, which edits the project file.</summary>
+    [Fact]
+    public async Task ProjectOptions_EditsTheRuleProperties()
+    {
+        string folder = Path.Combine(directory, "Opts");
+        Directory.CreateDirectory(folder);
+        string project = Path.Combine(folder, "Opts.pyproj");
+        await File.WriteAllTextAsync(project, """
+            <Project Sdk="OpenDevelop.Python.Sdk">
+              <PropertyGroup>
+                <StartupFile>main.py</StartupFile>
+              </PropertyGroup>
+            </Project>
+            """, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(folder, "main.py"), "print(1)\n", TestContext.Current.CancellationToken);
+        var opened = await Ide.InvokeAsync("od.open-solution", project);
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened + "\n" + Ide.Output);
+        var options = await Ide.InvokeAsync("od.project-browser.open-project-options", "Opts");
+        Assert.True(options.GetProperty("success").GetBoolean(), options + "\n" + Ide.Output);
+
+        var read = await Ide.InvokeAsync("od.project-options.exercise-page", "Python", null!, "StartupFile");
+        Assert.True(read.GetProperty("success").GetBoolean(), read.ToString());
+        Assert.Equal("main.py", read.GetProperty("value").GetString());
+        var written = await Ide.InvokeAsync("od.project-options.exercise-page", "Python", "app/run.py", "CommandLineArguments");
+        Assert.True(written.GetProperty("success").GetBoolean(), written.ToString());
+        string text = await File.ReadAllTextAsync(project, TestContext.Current.CancellationToken);
+        Assert.Contains("<CommandLineArguments>app/run.py</CommandLineArguments>", text);
+        Assert.Contains("<StartupFile>main.py</StartupFile>", text);
+    }
+
     /// <summary>File > New > Project offers Python Application, which writes an SDK project the IDE loads.</summary>
     [Fact]
     public async Task NewProject_PythonApplication()
