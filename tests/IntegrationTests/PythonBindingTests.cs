@@ -185,10 +185,40 @@ public sealed class PythonServerTests() : AddInTestBase("PythonBinding", "Python
         }
     }
 
-    // A stand-in virtual environment with one package: pyvenv.cfg and site-packages are all ty reads.
-    private async Task<string> StandInEnvironmentAsync(string name, string module)
+    /// <summary>
+    /// A folder with a pyproject.toml opens as a folder workspace (the Python language's folder marker), and ty checks its
+    /// files against the folder's own .venv.
+    /// </summary>
+    [Fact]
+    public async Task PyprojectFolder_OpensAsAFolderWorkspace()
     {
-        string environment = Path.Combine(directory, "envs", name);
+        string folder = Path.Combine(directory, "pyfolder");
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "pyproject.toml"), "[project]\nname = \"pyfolder\"\nversion = \"0.1.0\"\n", TestContext.Current.CancellationToken);
+        await StandInEnvironmentAtAsync(Path.Combine(folder, ".venv"), "onlyhere");
+        string main = Path.Combine(folder, "main.py");
+        await File.WriteAllTextAsync(main, "from onlyhere import X\nfrom onlyelse import Y\n\nprint(X, Y)\n", TestContext.Current.CancellationToken);
+
+        var queued = await Ide.InvokeAsync("od.test.queue-dialog-answer", "folder", System.Text.Json.JsonSerializer.Serialize(new[] { folder }));
+        Assert.True(queued.GetProperty("success").GetBoolean(), queued.ToString());
+        var opened = await Ide.InvokeAsync("od.main-menu.invoke-id", "Open", "FolderWorkspace");
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
+        try {
+            await WaitAsync("the folder in the Projects pad", async () => (await Ide.InvokeAsync("od.project-browser.node", "WorkspaceFile", "main.py")).ToString(),
+                r => r.Contains("\"found\":true", StringComparison.Ordinal));
+            await OpenAsync(main);
+            await WaitAsync("ty with the folder's .venv", async () => (await Ide.InvokeAsync("od.error-list")).ToString(),
+                r => r.Contains(Unresolved("onlyelse"), StringComparison.Ordinal) && !r.Contains(Unresolved("onlyhere"), StringComparison.Ordinal));
+        } finally {
+            await Ide.InvokeAsync("od.main-menu.invoke-id", "Close", "FolderWorkspace");
+        }
+    }
+
+    // A stand-in virtual environment with one package: pyvenv.cfg and site-packages are all ty reads.
+    private Task<string> StandInEnvironmentAsync(string name, string module) => StandInEnvironmentAtAsync(Path.Combine(directory, "envs", name), module);
+
+    private static async Task<string> StandInEnvironmentAtAsync(string environment, string module)
+    {
         string package = Path.Combine(environment, "lib", "python3.12", "site-packages", module);
         Directory.CreateDirectory(package);
         Directory.CreateDirectory(Path.Combine(environment, "bin"));

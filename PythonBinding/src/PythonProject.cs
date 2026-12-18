@@ -31,6 +31,8 @@ namespace OpenDevelop.PythonBinding
 		public static ProjectLanguage Language { get; } = new("Python", "Python project files", ProjectTypeGuid, ".pyproj", ".py") {
 			// The Projects pad's glyph: the Visual Studio image library's Python one, which the IDE ships.
 			ProjectIcon = "Icons.16x16.PythonPackage",
+			// A folder with a pyproject.toml opens as a folder workspace (File > Open > Folder), for ty and Ruff.
+			FolderMarkers = ["pyproject.toml"],
 		};
 
 		/// <summary>The New Project dialog's Python templates (<c>dotnet new</c> templates beside the add-in).</summary>
