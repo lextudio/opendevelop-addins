@@ -11,4 +11,12 @@
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <ProjectReference Include="..\src\PythonBinding.csproj" />
   </ItemGroup>
+  <!-- The add-in compiles against the host's OpenDevelop.Extensibility without copying it; the tests construct its types. -->
+  <PropertyGroup>
+    <_PythonTestsHostBin Condition="'$(OPENDEVELOP_APP_PATH)' != ''">$([System.IO.Path]::GetDirectoryName($(OPENDEVELOP_APP_PATH)))</_PythonTestsHostBin>
+    <_PythonTestsHostBin Condition="'$(_PythonTestsHostBin)' == ''">/Applications/OpenDevelop.app/Contents/MacOS</_PythonTestsHostBin>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="OpenDevelop.Extensibility" HintPath="$(_PythonTestsHostBin)/OpenDevelop.Extensibility.dll" />
+  </ItemGroup>
 </Project>

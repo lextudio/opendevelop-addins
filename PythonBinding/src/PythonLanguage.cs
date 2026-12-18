@@ -121,26 +121,39 @@ namespace OpenDevelop.PythonBinding
 
 	/// <summary>
 	/// Finds ty, Astral's Python type checker and language server: OD_PYTHON_LSP_BIN, then the PATH, then the folders its
-	/// installers use (uv's tool folder, pipx, Cargo, Homebrew). An IDE started from the desktop often has a PATH without
-	/// the user's shell additions, so those folders are searched as well. The add-in ships no ty.
+	/// installers use (uv's tool folder, pipx, Cargo, Homebrew). The add-in ships no ty.
 	/// </summary>
 	public static class TyLocator
 	{
 		public const string OverrideVariable = "OD_PYTHON_LSP_BIN";
 
-		public static string? Locate()
-			=> Locate(Environment.GetEnvironmentVariable(OverrideVariable), SearchFolders().ToArray(), OperatingSystem.IsWindows());
+		public static string? Locate() => ToolLocator.Locate("ty", OverrideVariable);
 
 		/// <summary>The ty to start, or null. A set override is the only candidate, so a wrong one is not silently replaced.</summary>
 		public static string? Locate(string? overridePath, IReadOnlyList<string> folders, bool isWindows)
+			=> ToolLocator.Locate("ty", overridePath, folders, isWindows);
+	}
+
+	/// <summary>
+	/// Finds a command-line tool such as ty or Ruff: its override variable, then the PATH, then the folders its installers
+	/// use (uv's tool folder, pipx, Cargo, Homebrew). An IDE started from the desktop often has a PATH without the user's
+	/// shell additions, so those folders are searched as well.
+	/// </summary>
+	public static class ToolLocator
+	{
+		public static string? Locate(string name, string overrideVariable)
+			=> Locate(name, Environment.GetEnvironmentVariable(overrideVariable), SearchFolders().ToArray(), OperatingSystem.IsWindows());
+
+		/// <summary>The tool to start, or null. A set override is the only candidate, so a wrong one is not silently replaced.</summary>
+		public static string? Locate(string name, string? overridePath, IReadOnlyList<string> folders, bool isWindows)
 		{
 			if (!string.IsNullOrWhiteSpace(overridePath))
 				return File.Exists(overridePath) ? Path.GetFullPath(overridePath) : null;
-			string name = isWindows ? "ty.exe" : "ty";
-			return folders.Select(folder => Path.Combine(folder, name)).FirstOrDefault(File.Exists);
+			string file = isWindows ? name + ".exe" : name;
+			return folders.Select(folder => Path.Combine(folder, file)).FirstOrDefault(File.Exists);
 		}
 
-		static IEnumerable<string> SearchFolders()
+		internal static IEnumerable<string> SearchFolders()
 		{
 			foreach (string folder in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)) {
 				string trimmed = folder.Trim().Trim('"');

@@ -110,3 +110,141 @@ public sealed class PythonServerTests() : AddInTestBase("PythonBinding", "Python
         Assert.Equal(4, definition.GetProperty("line").GetInt32());
     }
 }
+
+/// <summary>
+/// Ruff beside ty in the installed IDE: its lint findings join ty's in the Error List, and Format Document uses its
+/// formatter. Opt-in: OD_RUFF_TEST_BIN names an installed ruff (<c>uv tool install ruff</c>); ty need not be installed,
+/// because OD_PYTHON_LSP_BIN names a missing ty and Ruff then serves the files alone.
+/// </summary>
+public sealed class PythonRuffTests() : AddInTestBase("PythonBinding", "PythonBinding.addin")
+{
+    static string? Ruff => Environment.GetEnvironmentVariable("OD_RUFF_TEST_BIN");
+    static string? Ty => Environment.GetEnvironmentVariable("OD_TY_TEST_BIN");
+    readonly string directory = Directory.CreateTempSubdirectory("OpenDevelop-PythonRuff-").FullName;
+
+    public override async ValueTask InitializeAsync()
+    {
+        Assert.SkipUnless(File.Exists(Ruff), "OD_RUFF_TEST_BIN names no ruff.");
+        await base.InitializeAsync();
+    }
+
+    // With OD_TY_TEST_BIN as well, ty is the main server and Ruff its companion; without, Ruff serves alone.
+    protected override Task<AddInIde> StartIdeAsync() => AddInIde.StartAsync(Package, environment: new Dictionary<string, string?> {
+        ["OD_PYTHON_RUFF_BIN"] = Ruff,
+        ["OD_PYTHON_LSP_BIN"] = File.Exists(Ty) ? Ty : Path.Combine(directory, "missing", "ty"),
+    });
+
+    public override async ValueTask DisposeAsync()
+    {
+        if (Ide != null) await base.DisposeAsync();
+        try { Directory.Delete(directory, true); } catch (IOException) { }
+    }
+
+    [Fact]
+    public async Task RuffLints_AndFormatsTheDocument()
+    {
+        string path = Path.Combine(directory, "app.py");
+        await File.WriteAllTextAsync(path, "import sys\nx = {'a':1}\n", TestContext.Current.CancellationToken);
+        await OpenAsync(path);
+        string last = "";
+        for (int i = 0; i < 150 && !last.Contains("F401", StringComparison.Ordinal); i++) {
+            last = (await Ide.InvokeAsync("od.error-list")).ToString();
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+        }
+        Assert.Contains("F401", last);
+        var formatted = await Ide.InvokeAsync("od.format", path);
+        Assert.True(formatted.GetProperty("count").GetInt32() > 0, formatted + "\n" + Ide.Output);
+        string edits = string.Concat(formatted.GetProperty("edits").EnumerateArray().Select(e => e.GetProperty("newText").GetString()));
+        Assert.Contains("{\"a\": 1}", edits);
+    }
+}
+
+/// <summary>
+/// Debug Python File: debugpy, started through Shell().StartDebugAdapterAsync, stops at a breakpoint, shows the call stack
+/// and locals, steps and runs to the end. Opt-in: OD_DEBUGPY_TEST_PYTHON names a Python with debugpy installed (for
+/// example a uv venv's bin/python after <c>uv pip install debugpy</c>).
+/// </summary>
+public sealed class PythonDebugTests() : AddInTestBase("PythonBinding", "PythonBinding.addin")
+{
+    const string Source = """
+        def add(a, b):
+            total = a + b
+            return total
+
+        result = add(2, 3)
+        print("result", result)
+        """;
+
+    static string? Python => Environment.GetEnvironmentVariable("OD_DEBUGPY_TEST_PYTHON");
+    readonly string directory = Directory.CreateTempSubdirectory("OpenDevelop-PythonDebug-").FullName;
+
+    public override async ValueTask InitializeAsync()
+    {
+        Assert.SkipUnless(File.Exists(Python), "OD_DEBUGPY_TEST_PYTHON names no Python.");
+        await base.InitializeAsync();
+    }
+
+    protected override Task<AddInIde> StartIdeAsync() => AddInIde.StartAsync(Package, environment: new Dictionary<string, string?> {
+        ["OD_PYTHON_BIN"] = Python,
+        ["OD_PYTHON_LSP_BIN"] = Path.Combine(directory, "missing", "ty"),
+        ["OD_PYTHON_RUFF_BIN"] = Path.Combine(directory, "missing", "ruff"),
+    });
+
+    public override async ValueTask DisposeAsync()
+    {
+        if (Ide != null) {
+            try { await Ide.InvokeAsync("od.debug.external-command", "stop"); } catch (Exception) { }
+            await base.DisposeAsync();
+        }
+        try { Directory.Delete(directory, true); } catch (IOException) { }
+    }
+
+    async Task<System.Text.Json.JsonElement> PausedAsync()
+    {
+        var state = await Ide.InvokeAsync("od.debug.external", 30);
+        Assert.True(state.GetProperty("paused").GetBoolean(), state + "\n" + Ide.Output);
+        return state;
+    }
+
+    [Fact]
+    public async Task BreakpointStepAndLocals_WorkWithDebugpy()
+    {
+        string path = Path.Combine(directory, "app.py");
+        await File.WriteAllTextAsync(path, Source.ReplaceLineEndings("\n"), TestContext.Current.CancellationToken);
+        await OpenAsync(path);
+        var breakpoint = await Ide.InvokeAsync("od.debug.set-breakpoint", path, 2);
+        Assert.True(breakpoint.GetProperty("success").GetBoolean(), breakpoint.ToString());
+
+        var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Debug", "OpenDevelop.PythonBinding.DebugPythonFileCommand");
+        Assert.True(ran.GetProperty("ran").GetBoolean(), "Debug Python File did not run: " + ran);
+
+        var state = await PausedAsync();
+        var top = state.GetProperty("frames")[0];
+        Assert.Equal("add", top.GetProperty("name").GetString());
+        Assert.Equal(2, top.GetProperty("line").GetInt32());
+        Assert.Equal(path, top.GetProperty("file").GetString());
+        string locals = state.GetProperty("locals").ToString();
+        Assert.Contains("\"a\"", locals);
+        Assert.Contains("\"b\"", locals);
+
+        Assert.True((await Ide.InvokeAsync("od.debug.external-command", "stepover")).GetProperty("success").GetBoolean());
+        string after = "";
+        for (int i = 0; i < 100; i++) {
+            state = await PausedAsync();
+            after = state.ToString();
+            if (state.GetProperty("frames")[0].GetProperty("line").GetInt32() == 3) break;
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+        Assert.Equal(3, state.GetProperty("frames")[0].GetProperty("line").GetInt32());
+        Assert.Contains("total", after);
+
+        Assert.True((await Ide.InvokeAsync("od.debug.external-command", "continue")).GetProperty("success").GetBoolean());
+        bool ended = false;
+        for (int i = 0; i < 150 && !ended; i++) {
+            ended = !(await Ide.InvokeAsync("od.debug.external")).GetProperty("active").GetBoolean();
+            if (!ended) await Task.Delay(200, TestContext.Current.CancellationToken);
+        }
+        Assert.True(ended, "The Python session did not end.\n" + Ide.Output);
+        Assert.DoesNotContain("at OpenDevelop.PythonBinding.", Ide.Output);
+    }
+}
