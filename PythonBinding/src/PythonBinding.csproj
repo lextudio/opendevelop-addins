@@ -19,5 +19,7 @@
     <!-- The dotnet new templates the Templates contribution installs, copied beside the add-in. -->
     <None Remove="Templates/**" />
     <None Include="Templates/**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- od_pytest, the pytest plugin through which the Unit Tests pad discovers and runs tests. -->
+    <None Include="pytest/od_pytest.py" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

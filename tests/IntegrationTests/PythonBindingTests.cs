@@ -671,3 +671,87 @@ public sealed class PythonProjectJourneyTests() : AddInTestBase("PythonBinding",
         Assert.Contains("main.py", properties);
     }
 }
+
+/// <summary>
+/// pytest in the Unit Tests pad: the add-in's test provider discovers a Python project's tests, in folders, files and classes,
+/// and the pad runs them with the project's interpreter and shows each result.
+/// </summary>
+public sealed class PythonPytestTests() : AddInTestBase("PythonBinding", "PythonBinding.addin")
+{
+    static string? Python => Environment.GetEnvironmentVariable("OD_PYTEST_TEST_PYTHON");
+    readonly string directory = Directory.CreateTempSubdirectory("OpenDevelop-Pytest-").FullName;
+
+    public override async ValueTask InitializeAsync()
+    {
+        Assert.SkipUnless(File.Exists(Python), "OD_PYTEST_TEST_PYTHON names no Python with pytest.");
+        await base.InitializeAsync();
+    }
+
+    protected override Task<AddInIde> StartIdeAsync() => AddInIde.StartAsync(Package, environment: new Dictionary<string, string?> {
+        ["OD_PYTHON_LSP_BIN"] = Path.Combine(directory, "missing", "ty"),
+        ["OD_PYTHON_RUFF_BIN"] = Path.Combine(directory, "missing", "ruff"),
+    });
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        try { Directory.Delete(directory, true); } catch (IOException) { }
+    }
+
+    [Fact]
+    public async Task UnitTestsPad_DiscoversAndRunsPytestTests_WithTheProjectsInterpreter()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        string folder = Path.Combine(directory, "Calc");
+        Directory.CreateDirectory(Path.Combine(folder, "tests"));
+        string project = Path.Combine(folder, "Calc.pyproj");
+        // The interpreter that has pytest is the project's own; no other one does.
+        await File.WriteAllTextAsync(project, $"""
+            <Project Sdk="OpenDevelop.Python.Sdk">
+              <PropertyGroup>
+                <StartupFile>calc.py</StartupFile>
+                <InterpreterPath>{Python}</InterpreterPath>
+              </PropertyGroup>
+            </Project>
+            """, ct);
+        await File.WriteAllTextAsync(Path.Combine(folder, "calc.py"), "def add(a, b):\n    return a + b\n", ct);
+        await File.WriteAllTextAsync(Path.Combine(folder, "tests", "test_calc.py"), """
+            import pytest
+            from calc import add
+
+            class TestAdd:
+                def test_adds(self):
+                    assert add(2, 3) == 5
+
+                def test_wrong(self):
+                    assert add(2, 2) == 5
+
+            @pytest.mark.skip(reason="later")
+            def test_later():
+                pass
+            """.ReplaceLineEndings("\n"), ct);
+        await File.WriteAllTextAsync(Path.Combine(folder, "conftest.py"), "", ct); // puts the project folder on sys.path
+        var opened = await Ide.InvokeAsync("od.open-solution", project);
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened + "\n" + Ide.Output);
+
+        string tree = "";
+        for (int i = 0; i < 150 && !tree.Contains("test_wrong", StringComparison.Ordinal); i++) {
+            await Ide.InvokeAsync("od.unit-test.refresh");
+            tree = (await Ide.InvokeAsync("od.unit-test.tree")).ToString();
+            if (!tree.Contains("test_wrong", StringComparison.Ordinal)) await Task.Delay(400, ct);
+        }
+        if (!tree.Contains("test_wrong", StringComparison.Ordinal))
+            Assert.Fail("No pytest tests in the pad: " + tree + "\n" + Ide.Output);
+        // Folder and file are namespaces, the class a class, the tests methods.
+        foreach (var (name, type) in new[] { ("tests", "namespace"), ("test_calc.py", "namespace"), ("TestAdd", "class"), ("test_adds", "method") })
+            Assert.Contains($"\"displayName\":\"{name}\",\"result\":\"None\",\"type\":\"{type}\"", tree);
+
+        var run = await Ide.InvokeAsync("od.unit-test.run", 120);
+        Assert.True(run.GetProperty("completed").GetBoolean(), run + "\n" + Ide.Output);
+        Assert.Equal((1, 1, 1), (run.GetProperty("passed").GetInt32(), run.GetProperty("failed").GetInt32(), run.GetProperty("skipped").GetInt32()));
+        Assert.Contains("test_wrong", run.GetProperty("failedTests").ToString());
+        // pytest's report reached the Unit Tests output.
+        string output = (await Ide.InvokeAsync("od.unit-test.output")).ToString();
+        Assert.Contains("1 failed, 1 passed, 1 skipped", output);
+    }
+}
