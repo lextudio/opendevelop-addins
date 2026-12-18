@@ -206,6 +206,28 @@ public sealed class PythonDebugTests() : AddInTestBase("PythonBinding", "PythonB
         return state;
     }
 
+    /// <summary>Run Python File starts the file in the integrated terminal with the interpreter the debugger uses.</summary>
+    [Fact]
+    public async Task RunPythonFile_RunsItInTheTerminal()
+    {
+        string path = Path.Combine(directory, "run.py");
+        string marker = Path.Combine(directory, "ran.txt");
+        const string Run = """
+            import os, sys
+            with open(os.path.join(os.path.dirname(__file__), "ran.txt"), "w") as f:
+                f.write(sys.executable)
+            """;
+        await File.WriteAllTextAsync(path, Run.ReplaceLineEndings("\n"), TestContext.Current.CancellationToken);
+        await OpenAsync(path);
+        var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Debug", "OpenDevelop.PythonBinding.RunPythonFileCommand");
+        Assert.True(ran.GetProperty("ran").GetBoolean(), "Run Python File did not run: " + ran);
+        for (int i = 0; i < 150 && !File.Exists(marker); i++)
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+        Assert.True(File.Exists(marker), "run.py did not run.\n" + Ide.Output);
+        // The terminal ran the interpreter Options (here OD_PYTHON_BIN) names, not another python on the PATH.
+        Assert.Equal(Path.GetFullPath(Python!), Path.GetFullPath(await File.ReadAllTextAsync(marker, TestContext.Current.CancellationToken)));
+    }
+
     [Fact]
     public async Task BreakpointStepAndLocals_WorkWithDebugpy()
     {

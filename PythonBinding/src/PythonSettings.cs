@@ -1,0 +1,107 @@
+// Copyright (c) LeXtudio. Licensed under the MIT license.
+
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Settings;
+using OpenDevelop.Extensibility.Shell;
+
+namespace OpenDevelop.PythonBinding
+{
+	/// <summary>
+	/// Tools > Options > Python: the interpreter to run and debug with, the program's arguments, and Just My Code. The IDE
+	/// builds the page from these declarations.
+	/// </summary>
+	public sealed record PythonSettings(string Interpreter, string Arguments, bool JustMyCode)
+	{
+		public static PythonSettings Defaults { get; } = new("", "", true);
+
+		static readonly SettingCategory Category = new("pythonBinding", "Python");
+
+		[Contribution]
+		public static Setting<string> InterpreterSetting { get; } = In(Setting.FormattedString(
+			"PythonBinding.Interpreter", "Python interpreter", SettingStringFormat.Path(SettingPathKind.File), ""), "The python to run and debug with. Empty uses the file's virtual environment (.venv or venv beside it or above), else python3 on the PATH.", order: 1);
+
+		[Contribution]
+		public static Setting<string> ArgumentsSetting { get; } = In(Setting.String("PythonBinding.Arguments", "Program arguments", ""), "Passed to the file by Run Python File and Debug Python File; quote an argument that has spaces.", order: 2);
+
+		[Contribution]
+		public static Setting<bool> JustMyCodeSetting { get; } = In(Setting.Boolean("PythonBinding.JustMyCode", "Just My Code", true), "Step and stop only in your own code, not in the standard library or installed packages.", order: 3);
+
+		static T In<T>(T setting, string description, int order) where T : Setting
+		{
+			setting.ParentCategory = Category;
+			setting.Description = description;
+			setting.Order = order;
+			return setting;
+		}
+
+		public static async Task<PythonSettings> ReadAsync(OpenDevelopExtensibility extensibility, CancellationToken cancellationToken)
+		{
+			var settings = extensibility.Settings();
+			return new PythonSettings(
+				(await settings.ReadEffectiveValueAsync(InterpreterSetting, cancellationToken)).Trim(),
+				await settings.ReadEffectiveValueAsync(ArgumentsSetting, cancellationToken),
+				await settings.ReadEffectiveValueAsync(JustMyCodeSetting, cancellationToken));
+		}
+
+		/// <summary>The interpreter for <paramref name="file"/>; null after telling the user that none was found.</summary>
+		public static async Task<string?> FindInterpreterAsync(OpenDevelopExtensibility extensibility, PythonSettings settings, string file, CancellationToken cancellationToken)
+		{
+			string? python = PythonInterpreterLocator.Locate(file, settings.Interpreter);
+			if (python != null)
+				return python;
+			string message = string.IsNullOrEmpty(settings.Interpreter)
+				? "No Python interpreter was found for " + Path.GetFileName(file) + ". Create a virtual environment beside it (\"uv venv\"), put python3 on the PATH, or choose one in Tools > Options > Python."
+				: "The Python interpreter chosen in Tools > Options > Python does not exist: " + settings.Interpreter;
+			await extensibility.Shell().ShowPromptAsync(message, PromptOptions.OK, cancellationToken);
+			return null;
+		}
+	}
+
+	/// <summary>Splits a line of program arguments as a shell would: spaces separate, double or single quotes group, \ escapes.</summary>
+	public static class CommandLine
+	{
+		public static IReadOnlyList<string> Split(string? line)
+		{
+			var arguments = new List<string>();
+			if (string.IsNullOrWhiteSpace(line))
+				return arguments;
+			var current = new StringBuilder();
+			bool inArgument = false;
+			char quote = '\0';
+			for (int i = 0; i < line.Length; i++) {
+				char c = line[i];
+				if (quote != '\0') {
+					if (c == quote)
+						quote = '\0';
+					else if (c == '\\' && quote == '"' && i + 1 < line.Length && line[i + 1] is '"' or '\\')
+						current.Append(line[++i]);
+					else
+						current.Append(c);
+				} else if (c is '"' or '\'') {
+					quote = c;
+					inArgument = true;
+				} else if (char.IsWhiteSpace(c)) {
+					if (inArgument) {
+						arguments.Add(current.ToString());
+						current.Clear();
+						inArgument = false;
+					}
+				} else if (c == '\\' && i + 1 < line.Length && (line[i + 1] is '"' or '\'' or '\\' || char.IsWhiteSpace(line[i + 1]))) {
+					current.Append(line[++i]);
+					inArgument = true;
+				} else {
+					current.Append(c);
+					inArgument = true;
+				}
+			}
+			if (inArgument)
+				arguments.Add(current.ToString());
+			return arguments;
+		}
+	}
+}
