@@ -867,4 +867,61 @@ public sealed class PythonPytestTests() : AddInTestBase("PythonBinding", "Python
             .Select(v => v.GetProperty("label").GetString()).ToArray();
         Assert.Equal(["Folder View", "Pkg.sln"], labels);
     }
+
+    /// <summary>
+    /// Package restore is off by default: the first Python project with packages asks (suppressed in test mode, so the answer is no
+    /// answer and nothing is installed). With the option on, opening the project installs its requirements into its environment.
+    /// </summary>
+    [Fact]
+    public async Task PackageRestore_AsksFirst_ThenInstallsWhenTurnedOn()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string Page = "OpenDevelop.PythonBinding.Settings", Setting = "PythonBinding.RestorePackages";
+        string folder = Path.Combine(directory, "Restore");
+        Directory.CreateDirectory(folder);
+        string project = Path.Combine(folder, "Restore.pyproj");
+        await File.WriteAllTextAsync(project, $"""
+            <Project Sdk="OpenDevelop.Python.Sdk">
+              <PropertyGroup>
+                <StartupFile>main.py</StartupFile>
+                <InterpreterPath>{Python}</InterpreterPath>
+              </PropertyGroup>
+            </Project>
+            """, ct);
+        await File.WriteAllTextAsync(Path.Combine(folder, "main.py"), "import pytest\n", ct);
+        // Already in the test interpreter, so the install needs no network.
+        await File.WriteAllTextAsync(Path.Combine(folder, "requirements.txt"), "pytest\n", ct);
+
+        var page = (await Ide.InvokeAsync("od.options.extension-page", Page)).ToString();
+        Assert.Contains("Restore packages when a project opens", page);
+        await Ide.InvokeAsync("od.test.suppressed-dialogs", "true");
+        var opened = await Ide.InvokeAsync("od.open-solution", project);
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened + "\n" + Ide.Output);
+        await WaitUntilAsync(async () => (await Ide.InvokeAsync("od.test.suppressed-dialogs")).ToString().Contains("lists packages in requirements.txt"), "the restore question");
+        Assert.DoesNotContain("Restored the packages", (await Ide.InvokeAsync("od.output-text", "Python Packages")).GetProperty("text").GetString());
+
+        var saved = await Ide.InvokeAsync("od.options.extension-page-save", Page, Setting, "on");
+        Assert.True(saved.GetProperty("saved").GetBoolean(), saved.ToString());
+        try {
+            opened = await Ide.InvokeAsync("od.open-solution", project);
+            Assert.True(opened.GetProperty("success").GetBoolean(), opened + "\n" + Ide.Output);
+            string text = "";
+            await WaitUntilAsync(async () => (text = (await Ide.InvokeAsync("od.output-text", "Python Packages")).GetProperty("text").GetString() ?? "")
+                .Contains("Restored the packages of Restore.pyproj.") || text.Contains("failed"), "the restore", TimeSpan.FromMinutes(2));
+            Assert.Contains("Restored the packages of Restore.pyproj.", text);
+            Assert.Contains(Path.Combine(folder, "requirements.txt"), text);
+        } finally {
+            await Ide.InvokeAsync("od.options.extension-page-save", Page, Setting, "ask");
+        }
+    }
+
+    async Task WaitUntilAsync(Func<Task<bool>> condition, string what, TimeSpan? timeout = null)
+    {
+        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(60));
+        while (!await condition()) {
+            if (DateTime.UtcNow > deadline)
+                Assert.Fail("Timed out waiting for " + what + ". Suppressed dialogs: " + await Ide.InvokeAsync("od.test.suppressed-dialogs") + "\n" + Ide.Output);
+            await Task.Delay(250, TestContext.Current.CancellationToken);
+        }
+    }
 }

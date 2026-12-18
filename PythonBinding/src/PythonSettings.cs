@@ -51,6 +51,22 @@ namespace OpenDevelop.PythonBinding
 			new EnumSettingEntry(OutputConsole, "Output pad")),
 			"Where Debug Python File runs the program: a tab of the integrated terminal, where it can read input, or the Output pad.", 4);
 
+		/// <summary>Restore packages: off, and ask the first time a Python project opens (the default).</summary>
+		public const string RestoreAsk = "ask";
+
+		/// <summary>Restore packages whenever a Python project opens.</summary>
+		public const string RestoreOn = "on";
+
+		/// <summary>Never restore packages on open.</summary>
+		public const string RestoreOff = "off";
+
+		[Contribution]
+		public static Setting<string> RestorePackagesSetting { get; } = In(Setting.Enum("PythonBinding.RestorePackages", "Restore packages when a project opens", RestoreAsk,
+			new EnumSettingEntry(RestoreAsk, "Off (ask when a Python project first opens)"),
+			new EnumSettingEntry(RestoreOn, "On"),
+			new EnumSettingEntry(RestoreOff, "Off")),
+			"Install a Python project's packages into its virtual environment when it opens: uv sync with a uv.lock, else the project itself from pyproject.toml, else requirements.txt.", 5);
+
 		public static async Task<PythonSettings> ReadAsync(OpenDevelopExtensibility extensibility, CancellationToken cancellationToken)
 		{
 			var settings = extensibility.Settings();

@@ -204,13 +204,23 @@ namespace OpenDevelop.PythonBinding
 		{
 			if (await PythonProjectCommands.ActiveProjectAsync(Extensibility, context, cancellationToken) is not { } projectPath)
 				return;
+			await CreateAsync(Extensibility, projectPath, cancellationToken);
+		}
+
+		/// <summary>
+		/// Creates the project's <c>.venv</c> (or offers the one that exists) and has the project use it; returns its interpreter, or null
+		/// when none was made (the user has been told why).
+		/// </summary>
+		internal static async Task<string?> CreateAsync(OpenDevelopExtensibility Extensibility, string projectPath, CancellationToken cancellationToken)
+		{
 			string folder = Path.GetDirectoryName(projectPath)!;
 			bool isWindows = OperatingSystem.IsWindows();
 			string target = Path.Combine(folder, PythonEnvironments.LocalNames[0]);
 			if (PythonEnvironments.InterpreterIn(target, isWindows) is { } existing) {
-				if (await Extensibility.Shell().ShowPromptAsync(Path.GetFileName(target) + " already exists in the project's folder. Use it?", PromptOptions.OKCancel, cancellationToken))
-					await PythonProjectCommands.SetInterpreterAsync(Extensibility, projectPath, existing, cancellationToken);
-				return;
+				if (!await Extensibility.Shell().ShowPromptAsync(Path.GetFileName(target) + " already exists in the project's folder. Use it?", PromptOptions.OKCancel, cancellationToken))
+					return null;
+				await PythonProjectCommands.SetInterpreterAsync(Extensibility, projectPath, existing, cancellationToken);
+				return existing;
 			}
 			// The base: the interpreter the project uses now when that is no virtual environment, else the first that is not.
 			var current = await PythonProjectInterpreter.ForProjectAsync(Extensibility, projectPath, cancellationToken);
@@ -220,7 +230,7 @@ namespace OpenDevelop.PythonBinding
 			string? uv = ToolLocator.Locate("uv", UvOverrideVariable);
 			if (basePython == null && uv == null) {
 				await Extensibility.Shell().ShowPromptAsync("No Python was found to create the environment with. Install Python or uv (https://docs.astral.sh/uv/).", PromptOptions.OK, cancellationToken);
-				return;
+				return null;
 			}
 			var steps = EnvironmentPlan.For(folder, target, basePython, uv, isWindows);
 			using (var progress = await Extensibility.Shell().StartProgressReportingAsync("Creating the Python environment", cancellationToken)) {
@@ -229,28 +239,41 @@ namespace OpenDevelop.PythonBinding
 					var (exitCode, output) = await RunAsync(step, folder, cancellationToken);
 					if (exitCode != 0) {
 						await Extensibility.Shell().ShowPromptAsync(step.Description + " failed (exit code " + exitCode + "):\n\n" + Tail(output), PromptOptions.ErrorConfirm, cancellationToken);
-						return;
+						return null;
 					}
 				}
 			}
-			if (PythonEnvironments.InterpreterIn(target, isWindows) is { } python)
-				await PythonProjectCommands.SetInterpreterAsync(Extensibility, projectPath, python, cancellationToken);
+			if (PythonEnvironments.InterpreterIn(target, isWindows) is not { } python)
+				return null;
+			await PythonProjectCommands.SetInterpreterAsync(Extensibility, projectPath, python, cancellationToken);
+			return python;
 		}
 
 		/// <summary>Names the uv to use instead of searching for it.</summary>
 		public const string UvOverrideVariable = "OD_UV_BIN";
 
-		static async Task<(int ExitCode, string Output)> RunAsync(EnvironmentStep step, string folder, CancellationToken cancellationToken)
+		/// <summary>Runs <paramref name="step"/> in <paramref name="folder"/>; <paramref name="line"/> gets each line of its output as it comes.</summary>
+		internal static async Task<(int ExitCode, string Output)> RunAsync(EnvironmentStep step, string folder, CancellationToken cancellationToken, Action<string>? line = null)
 		{
 			var info = new ProcessStartInfo(step.Executable) { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
 			foreach (string argument in step.Arguments)
 				info.ArgumentList.Add(argument);
 			// A virtual environment the IDE was started in must not receive the packages.
 			info.Environment.Remove("VIRTUAL_ENV");
+			foreach (var (name, value) in step.Environment)
+				info.Environment[name] = value;
 			var output = new StringBuilder();
 			using var process = new Process { StartInfo = info };
-			process.OutputDataReceived += (_, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
-			process.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
+			void Received(string? data)
+			{
+				if (data == null)
+					return;
+				lock (output)
+					output.AppendLine(data);
+				line?.Invoke(data);
+			}
+			process.OutputDataReceived += (_, e) => Received(e.Data);
+			process.ErrorDataReceived += (_, e) => Received(e.Data);
 			try {
 				process.Start();
 			} catch (System.ComponentModel.Win32Exception ex) {
@@ -268,7 +291,7 @@ namespace OpenDevelop.PythonBinding
 				return (process.ExitCode, output.ToString());
 		}
 
-		static string Tail(string output)
+		internal static string Tail(string output)
 		{
 			var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 			return string.Join("\n", lines.Skip(Math.Max(0, lines.Length - 15)));
@@ -276,7 +299,11 @@ namespace OpenDevelop.PythonBinding
 	}
 
 	/// <summary>One program Create Python Environment runs.</summary>
-	public sealed record EnvironmentStep(string Description, string Executable, IReadOnlyList<string> Arguments);
+	public sealed record EnvironmentStep(string Description, string Executable, IReadOnlyList<string> Arguments)
+	{
+		/// <summary>Variables set for the program besides the IDE's own.</summary>
+		public IReadOnlyDictionary<string, string> Environment { get; init; } = new Dictionary<string, string>();
+	}
 
 	/// <summary>The programs that create a virtual environment and install a project's requirements into it.</summary>
 	public static class EnvironmentPlan
