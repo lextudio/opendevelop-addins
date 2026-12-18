@@ -150,23 +150,57 @@ public sealed class PythonServerTests() : AddInTestBase("PythonBinding", "Python
         await Ide.InvokeAsync("od.extension-dialog.click", "OKButton");
         await WaitAsync("ty restarted with the other interpreter", async () => (await Ide.InvokeAsync("od.error-list")).ToString(),
             r => r.Contains(Unresolved("onlyhere"), StringComparison.Ordinal) && !r.Contains(Unresolved("onlyelse"), StringComparison.Ordinal));
-        // A stand-in virtual environment with one package: pyvenv.cfg and site-packages are all ty reads.
-        async Task<string> StandInEnvironmentAsync(string name, string module)
-        {
-            string environment = Path.Combine(directory, "envs", name);
-            string package = Path.Combine(environment, "lib", "python3.12", "site-packages", module);
-            Directory.CreateDirectory(package);
-            Directory.CreateDirectory(Path.Combine(environment, "bin"));
-            string interpreter = Path.Combine(environment, "bin", "python");
-            await File.WriteAllTextAsync(interpreter, "", TestContext.Current.CancellationToken);
-            await File.WriteAllTextAsync(Path.Combine(environment, "pyvenv.cfg"), "home = /usr/bin\nversion_info = 3.12.4\n", TestContext.Current.CancellationToken);
-            await File.WriteAllTextAsync(Path.Combine(package, "__init__.py"), "X = 1\nY = 2\n", TestContext.Current.CancellationToken);
-            return interpreter;
-        }
-
-        // ty's message, as the Error List's JSON spells its backticks.
-        static string Unresolved(string module) => "resolve imported module \\u0060" + module;
     }
+
+    /// <summary>A project that names no interpreter: ty follows the one Tools &gt; Options &gt; Python names.</summary>
+    [Fact]
+    public async Task Ty_FollowsTheOptionsInterpreter()
+    {
+        string python = await StandInEnvironmentAsync("options", "onlyhere");
+        string folder = Path.Combine(directory, "Plain");
+        Directory.CreateDirectory(folder);
+        string project = Path.Combine(folder, "Plain.pyproj");
+        await File.WriteAllTextAsync(project, """
+            <Project Sdk="OpenDevelop.Python.Sdk">
+              <PropertyGroup>
+                <StartupFile>main.py</StartupFile>
+              </PropertyGroup>
+            </Project>
+            """, TestContext.Current.CancellationToken);
+        string main = Path.Combine(folder, "main.py");
+        await File.WriteAllTextAsync(main, "from onlyhere import X\n\nprint(X)\n", TestContext.Current.CancellationToken);
+        var opened = await Ide.InvokeAsync("od.open-solution", project);
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened + "\n" + Ide.Output);
+        await OpenAsync(main);
+        await WaitAsync("unresolved import", async () => (await Ide.InvokeAsync("od.error-list")).ToString(),
+            r => r.Contains(Unresolved("onlyhere"), StringComparison.Ordinal));
+
+        var saved = await Ide.InvokeAsync("od.options.extension-page-save", "OpenDevelop.PythonBinding.Settings", "PythonBinding.Interpreter", python);
+        Assert.True(saved.GetProperty("saved").GetBoolean(), saved.ToString());
+        try {
+            await WaitAsync("ty restarted with the Options interpreter", async () => (await Ide.InvokeAsync("od.error-list")).ToString(),
+                r => !r.Contains(Unresolved("onlyhere"), StringComparison.Ordinal));
+        } finally {
+            await Ide.InvokeAsync("od.options.extension-page-save", "OpenDevelop.PythonBinding.Settings", "PythonBinding.Interpreter", "");
+        }
+    }
+
+    // A stand-in virtual environment with one package: pyvenv.cfg and site-packages are all ty reads.
+    private async Task<string> StandInEnvironmentAsync(string name, string module)
+    {
+        string environment = Path.Combine(directory, "envs", name);
+        string package = Path.Combine(environment, "lib", "python3.12", "site-packages", module);
+        Directory.CreateDirectory(package);
+        Directory.CreateDirectory(Path.Combine(environment, "bin"));
+        string interpreter = Path.Combine(environment, "bin", "python");
+        await File.WriteAllTextAsync(interpreter, "", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(environment, "pyvenv.cfg"), "home = /usr/bin\nversion_info = 3.12.4\n", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(package, "__init__.py"), "X = 1\nY = 2\n", TestContext.Current.CancellationToken);
+        return interpreter;
+    }
+
+    // ty's message, as the Error List's JSON spells its backticks.
+    private static string Unresolved(string module) => "resolve imported module \\u0060" + module;
 }
 
 /// <summary>
