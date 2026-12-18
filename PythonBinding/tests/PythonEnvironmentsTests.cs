@@ -103,3 +103,26 @@ public sealed class PythonEnvironmentsTests : IDisposable
         Assert.Throws<ArgumentException>(() => EnvironmentPlan.For(folder, target, null, null, false));
     }
 }
+
+/// <summary>What ty is told about the interpreter.</summary>
+public sealed class PythonTyEnvironmentTests
+{
+    static OpenDevelop.Extensibility.Workspaces.ProjectSnapshot Project(string path) => new(Path.GetFileNameWithoutExtension(path), path, "", "", []);
+
+    [Fact]
+    public void SettingsFor_NamesTheInterpreterOrNothing()
+    {
+        Assert.Equal("{}", PythonTyEnvironment.SettingsFor(null));
+        Assert.Equal("""{"ty":{"configuration":{"environment":{"python":"/e/bin/python"}}}}""", PythonTyEnvironment.SettingsFor("/e/bin/python"));
+    }
+
+    [Fact]
+    public void ChooseProject_PrefersTheStartupPythonProject()
+    {
+        var solution = new OpenDevelop.Extensibility.Workspaces.SolutionSnapshot("/s/S.sln", [Project("/s/Lib.csproj"), Project("/s/A.pyproj"), Project("/s/B.pyproj")]);
+        Assert.Equal("/s/A.pyproj", PythonTyEnvironment.ChooseProject(solution));
+        Assert.Equal("/s/B.pyproj", PythonTyEnvironment.ChooseProject(new OpenDevelop.Extensibility.Workspaces.SolutionSnapshot(solution.Path, solution.Projects) { StartupProjects = ["/s/Lib.csproj", "/s/B.pyproj"] }));
+        Assert.Null(PythonTyEnvironment.ChooseProject(new OpenDevelop.Extensibility.Workspaces.SolutionSnapshot("/s/S.sln", [Project("/s/Lib.csproj")])));
+        Assert.Null(PythonTyEnvironment.ChooseProject(null));
+    }
+}

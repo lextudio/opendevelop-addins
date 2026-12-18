@@ -28,7 +28,10 @@ namespace OpenDevelop.PythonBinding
 		public static readonly Guid ProjectTypeGuid = new("{888888A0-9F3D-457C-B088-3A5042F75D52}");
 
 		[Contribution]
-		public static ProjectLanguage Language { get; } = new("Python", "Python project files", ProjectTypeGuid, ".pyproj", ".py");
+		public static ProjectLanguage Language { get; } = new("Python", "Python project files", ProjectTypeGuid, ".pyproj", ".py") {
+			// The Projects pad's glyph: the Visual Studio image library's Python one, which the IDE ships.
+			ProjectIcon = "Icons.16x16.PythonPackage",
+		};
 
 		/// <summary>The New Project dialog's Python templates (<c>dotnet new</c> templates beside the add-in).</summary>
 		[Contribution]

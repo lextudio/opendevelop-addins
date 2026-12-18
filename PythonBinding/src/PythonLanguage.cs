@@ -53,6 +53,7 @@ namespace OpenDevelop.PythonBinding
 		readonly HashSet<string> reported = new(StringComparer.Ordinal);
 		DiagnosticsReporter? reporter;
 		IDisposable? subscription;
+		IDisposable? tyEnvironment;
 		bool registered;
 
 		public override CommandConfiguration CommandConfiguration => new("Register the Python language server") {
@@ -79,8 +80,15 @@ namespace OpenDevelop.PythonBinding
 					return true;
 				string? ty = TyLocator.Locate();
 				if (ty != null) {
+					// ty checks against the interpreter the code runs with, and follows it when the solution changes.
+					var (settings, environment) = await PythonTyEnvironment.StartAsync(Extensibility, cancellationToken);
+					tyEnvironment = environment;
 					await Extensibility.Languages().RegisterLanguageServerAsync(
-						new LanguageServerRegistration("python", PythonLanguage.Extensions, ty, ["server"]), cancellationToken);
+						new LanguageServerRegistration("python", PythonLanguage.Extensions, ty, ["server"]) {
+							Settings = settings,
+							// ty reads its settings when it starts, so a new interpreter needs a new process.
+							RestartOnSettingsChange = true,
+						}, cancellationToken);
 					registered = true;
 					subscription?.Dispose();
 					subscription = null;

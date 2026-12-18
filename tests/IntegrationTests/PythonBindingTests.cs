@@ -109,6 +109,64 @@ public sealed class PythonServerTests() : AddInTestBase("PythonBinding", "Python
         var definition = (await Ide.InvokeAsync("od.go-to-definition", path, 8, 15)).GetProperty("targets")[0];
         Assert.Equal(4, definition.GetProperty("line").GetInt32());
     }
+
+    /// <summary>
+    /// ty resolves imports from the interpreter the Python project names (InterpreterPath), which lies outside the project where
+    /// ty would not look on its own, and follows the project when another interpreter is chosen.
+    /// </summary>
+    [Fact]
+    public async Task Ty_UsesTheProjectsInterpreter()
+    {
+        string python = await StandInEnvironmentAsync("other", "onlyhere");
+        string second = await StandInEnvironmentAsync("second", "onlyelse");
+        string folder = Path.Combine(directory, "Uses");
+        Directory.CreateDirectory(folder);
+        string project = Path.Combine(folder, "Uses.pyproj");
+        await File.WriteAllTextAsync(project, $"""
+            <Project Sdk="OpenDevelop.Python.Sdk">
+              <PropertyGroup>
+                <StartupFile>main.py</StartupFile>
+                <InterpreterPath>{python}</InterpreterPath>
+              </PropertyGroup>
+            </Project>
+            """, TestContext.Current.CancellationToken);
+        string main = Path.Combine(folder, "main.py");
+        await File.WriteAllTextAsync(main, "from onlyhere import X\nfrom onlyelse import Y\n\nprint(X, Y)\n", TestContext.Current.CancellationToken);
+        var opened = await Ide.InvokeAsync("od.open-solution", project);
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened + "\n" + Ide.Output);
+        await OpenAsync(main);
+
+        // The unresolvable import shows that ty has checked the file; the other one resolves only through the project's interpreter.
+        string errors = await WaitAsync("unresolved import", async () => (await Ide.InvokeAsync("od.error-list")).ToString(),
+            r => r.Contains(Unresolved("onlyelse"), StringComparison.Ordinal) && !r.Contains(Unresolved("onlyhere"), StringComparison.Ordinal));
+        Assert.DoesNotContain(Unresolved("onlyhere"), errors);
+
+        // Choosing another interpreter restarts ty, which then resolves the other import.
+        var invoked = await Ide.InvokeAsync("od.project-browser.invoke-context-menu", "Project", "OpenDevelop.PythonBinding.SelectPythonInterpreterCommand", "Uses");
+        Assert.True(invoked.GetProperty("started").GetBoolean(), invoked.ToString());
+        await WaitAsync("the interpreter dialog", async () => (await Ide.InvokeAsync("od.extension-dialog.read", "MessageText")).ToString(),
+            r => r.Contains("\"shown\":true", StringComparison.Ordinal));
+        await Ide.InvokeAsync("od.extension-dialog.set-text", "PathBox", second);
+        await Ide.InvokeAsync("od.extension-dialog.click", "OKButton");
+        await WaitAsync("ty restarted with the other interpreter", async () => (await Ide.InvokeAsync("od.error-list")).ToString(),
+            r => r.Contains(Unresolved("onlyhere"), StringComparison.Ordinal) && !r.Contains(Unresolved("onlyelse"), StringComparison.Ordinal));
+        // A stand-in virtual environment with one package: pyvenv.cfg and site-packages are all ty reads.
+        async Task<string> StandInEnvironmentAsync(string name, string module)
+        {
+            string environment = Path.Combine(directory, "envs", name);
+            string package = Path.Combine(environment, "lib", "python3.12", "site-packages", module);
+            Directory.CreateDirectory(package);
+            Directory.CreateDirectory(Path.Combine(environment, "bin"));
+            string interpreter = Path.Combine(environment, "bin", "python");
+            await File.WriteAllTextAsync(interpreter, "", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(environment, "pyvenv.cfg"), "home = /usr/bin\nversion_info = 3.12.4\n", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(package, "__init__.py"), "X = 1\nY = 2\n", TestContext.Current.CancellationToken);
+            return interpreter;
+        }
+
+        // ty's message, as the Error List's JSON spells its backticks.
+        static string Unresolved(string module) => "resolve imported module \\u0060" + module;
+    }
 }
 
 /// <summary>
