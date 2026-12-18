@@ -56,6 +56,15 @@ public sealed class PythonCommandsTests
     }
 
     [Fact]
+    public void Launch_InTheOutputPad_RedirectsTheOutput()
+    {
+        var launch = DebugPythonFileCommand.CreateLaunch("/env/bin/python", "/w/app.py", PythonSettings.Defaults with { Console = PythonSettings.OutputConsole });
+        var configuration = JsonNode.Parse(launch.Configuration)!.AsObject();
+        Assert.Equal("internalConsole", (string?)configuration["console"]);
+        Assert.True((bool)configuration["redirectOutput"]!);
+    }
+
+    [Fact]
     public void Run_StartsPythonUnbufferedInTheFilesFolder()
     {
         var request = RunPythonFileCommand.CreateRequest("/env/bin/python", "/w/app.py", new PythonSettings("", "x 'y z'", true));
@@ -68,7 +77,7 @@ public sealed class PythonCommandsTests
     [Fact]
     public void Settings_AreInThePythonCategory()
     {
-        foreach (var setting in new OpenDevelop.Extensibility.Settings.Setting[] { PythonSettings.InterpreterSetting, PythonSettings.ArgumentsSetting, PythonSettings.JustMyCodeSetting }) {
+        foreach (var setting in new OpenDevelop.Extensibility.Settings.Setting[] { PythonSettings.InterpreterSetting, PythonSettings.ArgumentsSetting, PythonSettings.JustMyCodeSetting, PythonSettings.ConsoleSetting }) {
             Assert.Equal("pythonBinding", setting.ParentCategory!.Id);
             Assert.False(string.IsNullOrEmpty(setting.Description));
         }

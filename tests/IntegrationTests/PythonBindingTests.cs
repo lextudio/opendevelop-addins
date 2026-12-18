@@ -171,8 +171,9 @@ public sealed class PythonDebugTests() : AddInTestBase("PythonBinding", "PythonB
             total = a + b
             return total
 
+        name = input("name? ")
         result = add(2, 3)
-        print("result", result)
+        print("result", result, name)
         """;
 
     static string? Python => Environment.GetEnvironmentVariable("OD_DEBUGPY_TEST_PYTHON");
@@ -240,6 +241,16 @@ public sealed class PythonDebugTests() : AddInTestBase("PythonBinding", "PythonB
         var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Debug", "OpenDevelop.PythonBinding.DebugPythonFileCommand");
         Assert.True(ran.GetProperty("ran").GetBoolean(), "Debug Python File did not run: " + ran);
 
+        // The program runs in a tab of the integrated terminal (debugpy's runInTerminal), where it reads its input. The
+        // screen text drops the prompt's trailing space.
+        string prompt = "";
+        for (int i = 0; i < 150 && !prompt.Contains("name?", StringComparison.Ordinal); i++) {
+            prompt = (await Ide.InvokeAsync("od.terminal.text")).ToString();
+            if (!prompt.Contains("name?", StringComparison.Ordinal)) await Task.Delay(200, TestContext.Current.CancellationToken);
+        }
+        Assert.True(prompt.Contains("name?", StringComparison.Ordinal), prompt + "\n" + (await Ide.InvokeAsync("od.terminal.list")) + "\n" + Ide.Output);
+        Assert.True((await Ide.InvokeAsync("od.terminal.send", "Ada\r")).GetProperty("success").GetBoolean());
+
         var state = await PausedAsync();
         var top = state.GetProperty("frames")[0];
         Assert.Equal("add", top.GetProperty("name").GetString());
@@ -267,6 +278,12 @@ public sealed class PythonDebugTests() : AddInTestBase("PythonBinding", "PythonB
             if (!ended) await Task.Delay(200, TestContext.Current.CancellationToken);
         }
         Assert.True(ended, "The Python session did not end.\n" + Ide.Output);
+        string text = "";
+        for (int i = 0; i < 50 && !text.Contains("result 5 Ada", StringComparison.Ordinal); i++) {
+            text = (await Ide.InvokeAsync("od.terminal.text")).ToString();
+            if (!text.Contains("result 5 Ada", StringComparison.Ordinal)) await Task.Delay(200, TestContext.Current.CancellationToken);
+        }
+        Assert.Contains("result 5 Ada", text);
         Assert.DoesNotContain("at OpenDevelop.PythonBinding.", Ide.Output);
     }
 }

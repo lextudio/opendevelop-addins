@@ -67,7 +67,8 @@ public sealed class PythonDebuggingTests : IDisposable
         Assert.Equal(file, (string?)configuration["program"]);
         Assert.Equal(Path.GetDirectoryName(file), (string?)configuration["cwd"]);
         Assert.Equal("/env/bin/python", (string?)configuration["python"]![0]);
-        Assert.Equal("internalConsole", (string?)configuration["console"]);
+        Assert.Equal("integratedTerminal", (string?)configuration["console"]);
+        Assert.False((bool)configuration["redirectOutput"]!);
     }
 
     [Fact]

@@ -76,9 +76,10 @@ namespace OpenDevelop.PythonBinding
 				["args"] = arguments,
 				["cwd"] = folder,
 				["python"] = new JsonArray(python),
-				["console"] = "internalConsole",
+				["console"] = settings.Console,
 				["justMyCode"] = settings.JustMyCode,
-				["redirectOutput"] = true,
+				// In the Output pad only when the program does not run in the terminal, which shows it already.
+				["redirectOutput"] = settings.Console == PythonSettings.OutputConsole,
 			};
 			return new DebugAdapterLaunch("Python: " + Path.GetFileName(file), python, ["-m", "debugpy.adapter"], configuration.ToJsonString()) {
 				AdapterId = "python",

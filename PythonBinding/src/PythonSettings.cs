@@ -15,8 +15,14 @@ namespace OpenDevelop.PythonBinding
 	/// Tools > Options > Python: the interpreter to run and debug with, the program's arguments, and Just My Code. The IDE
 	/// builds the page from these declarations.
 	/// </summary>
-	public sealed record PythonSettings(string Interpreter, string Arguments, bool JustMyCode)
+	public sealed record PythonSettings(string Interpreter, string Arguments, bool JustMyCode, string Console = PythonSettings.TerminalConsole)
 	{
+		/// <summary>debugpy's console value: the program runs in a tab of the integrated terminal (its input works there).</summary>
+		public const string TerminalConsole = "integratedTerminal";
+
+		/// <summary>debugpy's console value: the program's output goes to the Output pad; it has no input.</summary>
+		public const string OutputConsole = "internalConsole";
+
 		public static PythonSettings Defaults { get; } = new("", "", true);
 
 		static readonly SettingCategory Category = new("pythonBinding", "Python");
@@ -39,13 +45,20 @@ namespace OpenDevelop.PythonBinding
 			return setting;
 		}
 
+		[Contribution]
+		public static Setting<string> ConsoleSetting { get; } = In(Setting.Enum("PythonBinding.Console", "Program output", TerminalConsole,
+			new EnumSettingEntry(TerminalConsole, "Integrated terminal (with input)"),
+			new EnumSettingEntry(OutputConsole, "Output pad")),
+			"Where Debug Python File runs the program: a tab of the integrated terminal, where it can read input, or the Output pad.", 4);
+
 		public static async Task<PythonSettings> ReadAsync(OpenDevelopExtensibility extensibility, CancellationToken cancellationToken)
 		{
 			var settings = extensibility.Settings();
 			return new PythonSettings(
 				(await settings.ReadEffectiveValueAsync(InterpreterSetting, cancellationToken)).Trim(),
 				await settings.ReadEffectiveValueAsync(ArgumentsSetting, cancellationToken),
-				await settings.ReadEffectiveValueAsync(JustMyCodeSetting, cancellationToken));
+				await settings.ReadEffectiveValueAsync(JustMyCodeSetting, cancellationToken),
+				await settings.ReadEffectiveValueAsync(ConsoleSetting, cancellationToken) is OutputConsole ? OutputConsole : TerminalConsole);
 		}
 
 		/// <summary>The interpreter for <paramref name="file"/>; null after telling the user that none was found.</summary>
