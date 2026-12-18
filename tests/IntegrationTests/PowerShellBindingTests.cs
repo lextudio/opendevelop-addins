@@ -113,4 +113,26 @@ public sealed class PowerShellServerTests() : AddInTestBase("PowerShellBinding",
         var definition = (await Ide.InvokeAsync("od.go-to-definition", path, 7, 3)).GetProperty("targets")[0];
         Assert.Equal(1, definition.GetProperty("line").GetInt32());
     }
+
+    [Fact]
+    public async Task RunScript_SavesItAndRunsItInTheTerminal_InItsFolder()
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(directory, "my scripts")).FullName;
+        string path = Path.Combine(folder, "hello.ps1");
+        // The folder's own name: the full temporary path wraps in the terminal, and macOS may report it under /private.
+        await File.WriteAllTextAsync(path, "Write-Output \"ran in $(Split-Path -Leaf $PWD)\"\n", TestContext.Current.CancellationToken);
+        await OpenAsync(path);
+        // An unsaved edit is saved before the run.
+        await Ide.InvokeAsync("od.editor.type-text", "Write-Output 'edited'\n", 0);
+
+        var run = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Debug", "RunPowerShellScript");
+        Assert.True(run.GetProperty("ran").GetBoolean(), run.ToString());
+
+        string text = await WaitAsync("script output", async () => (await Ide.InvokeAsync("od.terminal.text")).ToString(),
+            r => r.Contains("Process exited with code 0", StringComparison.Ordinal));
+        Assert.Contains("edited", text);
+        Assert.Contains("ran in my scripts", text);
+        Assert.StartsWith("Write-Output 'edited'", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.Contains("hello.ps1", (await Ide.InvokeAsync("od.terminal.list")).ToString());
+    }
 }
