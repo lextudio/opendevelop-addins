@@ -156,6 +156,50 @@ public sealed class PythonServerTests() : AddInTestBase("PythonBinding", "Python
             r => r.Contains("\"text\":\"Python: second\"", StringComparison.Ordinal));
     }
 
+    /// <summary>Two Python projects of one solution, each naming its own interpreter: ty checks each against its own.</summary>
+    [Fact]
+    public async Task Ty_ChecksEachProjectAgainstItsOwnInterpreter()
+    {
+        string root = Path.Combine(directory, "Pair");
+        var mains = new List<string>();
+        foreach (string name in new[] { "First", "Second" }) {
+            string module = "only" + name.ToLowerInvariant();
+            string python = await StandInEnvironmentAsync("env" + name, module);
+            string folder = Path.Combine(root, name);
+            Directory.CreateDirectory(folder);
+            await File.WriteAllTextAsync(Path.Combine(folder, name + ".pyproj"), $"""
+                <Project Sdk="OpenDevelop.Python.Sdk">
+                  <PropertyGroup>
+                    <StartupFile>{module}.py</StartupFile>
+                    <InterpreterPath>{python}</InterpreterPath>
+                  </PropertyGroup>
+                </Project>
+                """, TestContext.Current.CancellationToken);
+            string main = Path.Combine(folder, module + ".py");
+            await File.WriteAllTextAsync(main, $"from {module} import X\nfrom nothere import Y\n\nprint(X, Y)\n", TestContext.Current.CancellationToken);
+            mains.Add(main);
+        }
+        string solution = Path.Combine(root, "Pair.slnx");
+        await File.WriteAllTextAsync(solution, """
+            <Solution>
+              <Project Path="First/First.pyproj" />
+              <Project Path="Second/Second.pyproj" />
+            </Solution>
+            """, TestContext.Current.CancellationToken);
+        var opened = await Ide.InvokeAsync("od.open-solution", solution);
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened + "\n" + Ide.Output);
+        foreach (string main in mains)
+            await OpenAsync(main);
+
+        // Both files are checked (each reports the import no environment has), and each resolves the module only its own
+        // project's environment has: with one interpreter for the solution, one of them would not.
+        string errors = await WaitAsync("both files checked", async () => (await Ide.InvokeAsync("od.error-list")).ToString(),
+            r => r.Contains(Unresolved("nothere"), StringComparison.Ordinal)
+                && r.Contains("onlyfirst.py", StringComparison.Ordinal) && r.Contains("onlysecond.py", StringComparison.Ordinal));
+        Assert.DoesNotContain(Unresolved("onlyfirst"), errors);
+        Assert.DoesNotContain(Unresolved("onlysecond"), errors);
+    }
+
     /// <summary>A project that names no interpreter: ty follows the one Tools &gt; Options &gt; Python names.</summary>
     [Fact]
     public async Task Ty_FollowsTheOptionsInterpreter()

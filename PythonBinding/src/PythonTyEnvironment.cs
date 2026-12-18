@@ -1,6 +1,7 @@
 // Copyright (c) LeXtudio. Licensed under the MIT license.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -14,10 +15,11 @@ using OpenDevelop.Extensibility.Workspaces;
 namespace OpenDevelop.PythonBinding
 {
 	/// <summary>
-	/// Keeps ty checking code against the interpreter the code runs with: ty's <c>environment.python</c> setting is the interpreter of
-	/// the solution's startup Python project (else its first Python project), else the one Tools > Options > Python names. Without
-	/// either, ty finds the environment itself (<c>.venv</c> or <c>VIRTUAL_ENV</c>). ty serves the whole solution with one setting,
-	/// so Python projects that name different interpreters are checked against the startup one.
+	/// Keeps ty checking code against the interpreter the code runs with: ty's <c>environment.python</c> setting for each Python
+	/// project's folder is that project's interpreter, else the one Tools > Options > Python names; for files outside every Python
+	/// project it is the interpreter of the startup Python project (else the first one). Without either, ty finds the environment
+	/// itself (<c>.venv</c> or <c>VIRTUAL_ENV</c>). The IDE makes each project folder a workspace folder of ty (the settings'
+	/// <c>$folders</c>), and ty configures each workspace folder alone.
 	/// </summary>
 	public sealed class PythonTyEnvironment : ISolutionEventsListener
 	{
@@ -32,16 +34,35 @@ namespace OpenDevelop.PythonBinding
 		PythonTyEnvironment(OpenDevelopExtensibility extensibility) => this.extensibility = extensibility;
 
 		/// <summary>ty's settings for <paramref name="python"/>: <c>{"ty":{"configuration":{"environment":{"python":...}}}}</c>, or <c>{}</c> for none.</summary>
-		public static string SettingsFor(string? python) => python == null
-			? "{}"
-			: new JsonObject { ["ty"] = new JsonObject { ["configuration"] = new JsonObject { ["environment"] = new JsonObject { ["python"] = python } } } }.ToJsonString();
+		public static string SettingsFor(string? python) => Settings(python).ToJsonString();
+
+		/// <summary>
+		/// ty's settings for <paramref name="python"/>, with the settings of each folder in <paramref name="folders"/> (a project
+		/// folder and its interpreter, null for the one ty finds itself) under <c>$folders</c>.
+		/// </summary>
+		public static string SettingsFor(string? python, IReadOnlyDictionary<string, string?> folders)
+		{
+			var settings = Settings(python);
+			if (folders.Count > 0) {
+				var all = new JsonObject();
+				foreach (var (folder, interpreter) in folders)
+					all[folder] = Settings(interpreter);
+				settings["$folders"] = all;
+			}
+			return settings.ToJsonString();
+		}
+
+		static JsonObject Settings(string? python) => python == null
+			? new JsonObject()
+			: new JsonObject { ["ty"] = new JsonObject { ["configuration"] = new JsonObject { ["environment"] = new JsonObject { ["python"] = python } } } };
+
+		static bool IsPython(string path) => path.EndsWith(".pyproj", StringComparison.OrdinalIgnoreCase);
 
 		/// <summary>The project whose interpreter ty uses: the startup project when it is a Python one, else the first Python project.</summary>
 		public static string? ChooseProject(SolutionSnapshot? solution)
 		{
 			if (solution == null)
 				return null;
-			static bool IsPython(string path) => path.EndsWith(".pyproj", StringComparison.OrdinalIgnoreCase);
 			return solution.StartupProjects.FirstOrDefault(IsPython) ?? solution.Projects.Select(p => p.Path).FirstOrDefault(IsPython);
 		}
 
@@ -53,8 +74,7 @@ namespace OpenDevelop.PythonBinding
 			var solution = await extensibility.Workspaces().SubscribeAsync(sync, cancellationToken);
 			var interpreterSetting = await extensibility.Settings().SubscribeAsync(PythonSettings.InterpreterSetting, cancellationToken,
 				changed => { _ = sync.RefreshInBackgroundAsync(); });
-			var (project, interpreter) = await sync.ChooseInterpreterAsync(cancellationToken);
-			string settings = SettingsFor(interpreter);
+			var (project, interpreter, settings) = await sync.ChooseInterpreterAsync(cancellationToken);
 			await sync.gate.WaitAsync(cancellationToken);
 			try {
 				// A refresh meanwhile has the newer choice.
@@ -69,20 +89,33 @@ namespace OpenDevelop.PythonBinding
 			return (settings, new Subscriptions(solution, interpreterSetting));
 		}
 
-		async Task<(string? Project, string? Interpreter)> ChooseInterpreterAsync(CancellationToken cancellationToken)
+		/// <summary>The project the status bar names, its interpreter, and ty's settings for the whole solution.</summary>
+		async Task<(string? Project, string? Interpreter, string Settings)> ChooseInterpreterAsync(CancellationToken cancellationToken)
 		{
-			string? project = ChooseProject(await extensibility.Workspaces().GetSolutionAsync(cancellationToken));
-			if (project != null) {
-				try {
-					var chosen = await PythonProjectInterpreter.ForProjectAsync(extensibility, project, cancellationToken);
-					if (chosen.Interpreter != null)
-						return (project, File.Exists(chosen.Interpreter) ? chosen.Interpreter : null);
-				} catch (ArgumentException) {
-					// The project is still loading or was removed: the next event tries again.
-				}
-			}
+			var solution = await extensibility.Workspaces().GetSolutionAsync(cancellationToken);
 			string configured = (await PythonSettings.ReadAsync(extensibility, cancellationToken)).Interpreter;
-			return (project, configured.Length > 0 && File.Exists(configured) ? Path.GetFullPath(configured) : null);
+			string? fallback = configured.Length > 0 && File.Exists(configured) ? Path.GetFullPath(configured) : null;
+			string? project = ChooseProject(solution);
+			string? interpreter = project == null ? fallback : await InterpreterOfAsync(project, fallback, cancellationToken);
+			var folders = new Dictionary<string, string?>(StringComparer.Ordinal);
+			foreach (string other in solution?.Projects.Select(p => p.Path).Where(IsPython) ?? []) {
+				if (Path.GetDirectoryName(Path.GetFullPath(other)) is { } folder)
+					folders[folder] = other == project ? interpreter : await InterpreterOfAsync(other, fallback, cancellationToken);
+			}
+			return (project, interpreter, SettingsFor(interpreter, folders));
+		}
+
+		/// <summary>The interpreter <paramref name="project"/> names (null when it is missing), else <paramref name="fallback"/>.</summary>
+		async Task<string?> InterpreterOfAsync(string project, string? fallback, CancellationToken cancellationToken)
+		{
+			try {
+				var chosen = await PythonProjectInterpreter.ForProjectAsync(extensibility, project, cancellationToken);
+				if (chosen.Interpreter != null)
+					return File.Exists(chosen.Interpreter) ? chosen.Interpreter : null;
+			} catch (ArgumentException) {
+				// The project is still loading or was removed: the next event tries again.
+			}
+			return fallback;
 		}
 
 		/// <summary>
@@ -136,8 +169,7 @@ namespace OpenDevelop.PythonBinding
 		{
 			await gate.WaitAsync(cancellationToken);
 			try {
-				var (project, interpreter) = await ChooseInterpreterAsync(cancellationToken);
-				string settings = SettingsFor(interpreter);
+				var (project, interpreter, settings) = await ChooseInterpreterAsync(cancellationToken);
 				if (settings != pushed) {
 					await extensibility.Languages().SetLanguageServerSettingsAsync("python", settings, cancellationToken);
 					// Only once ty has them, so that a failed push is tried again on the next event.

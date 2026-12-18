@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenDevelop.PythonBinding;
 using Xunit;
 
@@ -114,6 +115,15 @@ public sealed class PythonTyEnvironmentTests
     {
         Assert.Equal("{}", PythonTyEnvironment.SettingsFor(null));
         Assert.Equal("""{"ty":{"configuration":{"environment":{"python":"/e/bin/python"}}}}""", PythonTyEnvironment.SettingsFor("/e/bin/python"));
+    }
+
+    [Fact]
+    public void SettingsFor_GivesEachProjectFolderItsOwnInterpreter()
+    {
+        var folders = new Dictionary<string, string?> { ["/s/A"] = "/a/bin/python", ["/s/B"] = null };
+        Assert.Equal("""{"ty":{"configuration":{"environment":{"python":"/a/bin/python"}}},"$folders":{"/s/A":{"ty":{"configuration":{"environment":{"python":"/a/bin/python"}}}},"/s/B":{}}}""",
+            PythonTyEnvironment.SettingsFor("/a/bin/python", folders));
+        Assert.Equal("{}", PythonTyEnvironment.SettingsFor(null, new Dictionary<string, string?>()));
     }
 
     [Fact]
