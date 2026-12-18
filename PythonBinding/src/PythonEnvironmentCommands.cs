@@ -144,6 +144,12 @@ namespace OpenDevelop.PythonBinding
 		{
 			if (await PythonProjectCommands.ActiveProjectAsync(Extensibility, context, cancellationToken) is not { } projectPath)
 				return;
+			await ChooseAsync(Extensibility, projectPath, cancellationToken);
+		}
+
+		/// <summary>Lets the user choose the interpreter of the Python project <paramref name="projectPath"/>.</summary>
+		internal static async Task ChooseAsync(OpenDevelopExtensibility Extensibility, string projectPath, CancellationToken cancellationToken)
+		{
 			var current = await PythonProjectInterpreter.ForProjectAsync(Extensibility, projectPath, cancellationToken);
 			var environments = PythonEnvironments.Discover(Path.GetDirectoryName(projectPath));
 			string? effective = current.Interpreter ?? environments.FirstOrDefault()?.Python;
@@ -162,6 +168,22 @@ namespace OpenDevelop.PythonBinding
 				return;
 			}
 			await PythonProjectCommands.SetInterpreterAsync(Extensibility, projectPath, chosen, cancellationToken);
+		}
+	}
+
+	/// <summary>
+	/// A click on the status bar's interpreter entry: chooses the interpreter of the Python project ty follows (the startup one,
+	/// else the first).
+	/// </summary>
+	[Contribution]
+	public sealed class PythonInterpreterStatusCommand : Command
+	{
+		public override CommandConfiguration CommandConfiguration => new("Choose Python Interpreter");
+
+		public override async Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+		{
+			if (PythonTyEnvironment.ChooseProject(await Extensibility.Workspaces().GetSolutionAsync(cancellationToken)) is { } projectPath)
+				await SelectPythonInterpreterCommand.ChooseAsync(Extensibility, projectPath, cancellationToken);
 		}
 	}
 

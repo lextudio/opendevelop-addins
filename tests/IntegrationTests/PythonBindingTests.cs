@@ -141,8 +141,10 @@ public sealed class PythonServerTests() : AddInTestBase("PythonBinding", "Python
             r => r.Contains(Unresolved("onlyelse"), StringComparison.Ordinal) && !r.Contains(Unresolved("onlyhere"), StringComparison.Ordinal));
         Assert.DoesNotContain(Unresolved("onlyhere"), errors);
 
-        // Choosing another interpreter restarts ty, which then resolves the other import.
-        var invoked = await Ide.InvokeAsync("od.project-browser.invoke-context-menu", "Project", "OpenDevelop.PythonBinding.SelectPythonInterpreterCommand", "Uses");
+        // The status bar names the interpreter; clicking it chooses another, which restarts ty, which then resolves the other import.
+        await WaitAsync("the interpreter in the status bar", async () => (await Ide.InvokeAsync("od.status-bar.extension-items")).ToString(),
+            r => r.Contains("\"text\":\"Python: other\"", StringComparison.Ordinal) && r.Contains("\"visible\":true", StringComparison.Ordinal));
+        var invoked = await Ide.InvokeAsync("od.status-bar.click-extension-item", "PythonBinding.Interpreter");
         Assert.True(invoked.GetProperty("started").GetBoolean(), invoked.ToString());
         await WaitAsync("the interpreter dialog", async () => (await Ide.InvokeAsync("od.extension-dialog.read", "MessageText")).ToString(),
             r => r.Contains("\"shown\":true", StringComparison.Ordinal));
@@ -150,6 +152,8 @@ public sealed class PythonServerTests() : AddInTestBase("PythonBinding", "Python
         await Ide.InvokeAsync("od.extension-dialog.click", "OKButton");
         await WaitAsync("ty restarted with the other interpreter", async () => (await Ide.InvokeAsync("od.error-list")).ToString(),
             r => r.Contains(Unresolved("onlyhere"), StringComparison.Ordinal) && !r.Contains(Unresolved("onlyelse"), StringComparison.Ordinal));
+        await WaitAsync("the new interpreter in the status bar", async () => (await Ide.InvokeAsync("od.status-bar.extension-items")).ToString(),
+            r => r.Contains("\"text\":\"Python: second\"", StringComparison.Ordinal));
     }
 
     /// <summary>A project that names no interpreter: ty follows the one Tools &gt; Options &gt; Python names.</summary>

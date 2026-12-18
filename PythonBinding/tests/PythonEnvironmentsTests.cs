@@ -124,5 +124,19 @@ public sealed class PythonTyEnvironmentTests
         Assert.Equal("/s/B.pyproj", PythonTyEnvironment.ChooseProject(new OpenDevelop.Extensibility.Workspaces.SolutionSnapshot(solution.Path, solution.Projects) { StartupProjects = ["/s/Lib.csproj", "/s/B.pyproj"] }));
         Assert.Null(PythonTyEnvironment.ChooseProject(new OpenDevelop.Extensibility.Workspaces.SolutionSnapshot("/s/S.sln", [Project("/s/Lib.csproj")])));
         Assert.Null(PythonTyEnvironment.ChooseProject(null));
+
+    }
+
+    [Fact]
+    public void StatusFor_NamesTheEnvironmentAndRunsThePicker()
+    {
+        Assert.Null(PythonTyEnvironment.StatusFor(null, "/x/envs/work/bin/python"));
+        var item = PythonTyEnvironment.StatusFor("/p/App.pyproj", "/x/envs/work/bin/python");
+        Assert.NotNull(item);
+        Assert.Equal(PythonTyEnvironment.StatusBarItemId, item.Id);
+        Assert.Equal("Python: work", item.Text);
+        Assert.Contains("/x/envs/work/bin/python", item.Tooltip);
+        Assert.Equal(typeof(PythonInterpreterStatusCommand), item.Command);
+        Assert.Equal("Python: python3.12", PythonTyEnvironment.StatusFor("/p/App.pyproj", "/usr/local/python3.12")!.Text);
     }
 }

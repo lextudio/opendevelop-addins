@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Settings;
+using OpenDevelop.Extensibility.Shell;
 using OpenDevelop.Extensibility.Workspaces;
 
 namespace OpenDevelop.PythonBinding
@@ -23,6 +24,10 @@ namespace OpenDevelop.PythonBinding
 		readonly OpenDevelopExtensibility extensibility;
 		readonly SemaphoreSlim gate = new(1, 1);
 		string? pushed;
+		StatusBarItem? shown;
+
+		/// <summary>The id of the status bar entry that names the interpreter.</summary>
+		public const string StatusBarItemId = "PythonBinding.Interpreter";
 
 		PythonTyEnvironment(OpenDevelopExtensibility extensibility) => this.extensibility = extensibility;
 
@@ -46,44 +51,99 @@ namespace OpenDevelop.PythonBinding
 			var sync = new PythonTyEnvironment(extensibility);
 			// Subscribed first, so that no change between the first choice and the subscriptions is missed.
 			var solution = await extensibility.Workspaces().SubscribeAsync(sync, cancellationToken);
-			var interpreter = await extensibility.Settings().SubscribeAsync(PythonSettings.InterpreterSetting, cancellationToken,
+			var interpreterSetting = await extensibility.Settings().SubscribeAsync(PythonSettings.InterpreterSetting, cancellationToken,
 				changed => { _ = sync.RefreshInBackgroundAsync(); });
-			string settings = SettingsFor(await sync.ChooseInterpreterAsync(cancellationToken));
+			var (project, interpreter) = await sync.ChooseInterpreterAsync(cancellationToken);
+			string settings = SettingsFor(interpreter);
 			await sync.gate.WaitAsync(cancellationToken);
 			try {
 				// A refresh meanwhile has the newer choice.
-				settings = sync.pushed ??= settings;
+				if (sync.pushed == null) {
+					sync.pushed = settings;
+					await sync.ShowAsync(project, interpreter, cancellationToken);
+				}
+				settings = sync.pushed;
 			} finally {
 				sync.gate.Release();
 			}
-			return (settings, new Subscriptions(solution, interpreter));
+			return (settings, new Subscriptions(solution, interpreterSetting));
 		}
 
-		async Task<string?> ChooseInterpreterAsync(CancellationToken cancellationToken)
+		async Task<(string? Project, string? Interpreter)> ChooseInterpreterAsync(CancellationToken cancellationToken)
 		{
-			if (ChooseProject(await extensibility.Workspaces().GetSolutionAsync(cancellationToken)) is { } project) {
+			string? project = ChooseProject(await extensibility.Workspaces().GetSolutionAsync(cancellationToken));
+			if (project != null) {
 				try {
 					var chosen = await PythonProjectInterpreter.ForProjectAsync(extensibility, project, cancellationToken);
 					if (chosen.Interpreter != null)
-						return File.Exists(chosen.Interpreter) ? chosen.Interpreter : null;
+						return (project, File.Exists(chosen.Interpreter) ? chosen.Interpreter : null);
 				} catch (ArgumentException) {
 					// The project is still loading or was removed: the next event tries again.
 				}
 			}
 			string configured = (await PythonSettings.ReadAsync(extensibility, cancellationToken)).Interpreter;
-			return configured.Length > 0 && File.Exists(configured) ? Path.GetFullPath(configured) : null;
+			return (project, configured.Length > 0 && File.Exists(configured) ? Path.GetFullPath(configured) : null);
+		}
+
+		/// <summary>
+		/// The status bar entry for a solution whose Python project is <paramref name="project"/> and whose code ty checks against
+		/// <paramref name="interpreter"/> (null: the environment found beside the project); null without a Python project.
+		/// </summary>
+		public static StatusBarItem? StatusFor(string? project, string? interpreter)
+		{
+			if (project == null)
+				return null;
+			string text, tooltip;
+			if (interpreter != null) {
+				text = "Python: " + EnvironmentName(interpreter);
+				tooltip = interpreter;
+			} else if (PythonEnvironments.Discover(Path.GetDirectoryName(project)).FirstOrDefault() is { } found) {
+				text = "Python: " + found.Name;
+				tooltip = found.Python + " (found automatically)";
+			} else {
+				text = "Python: none";
+				tooltip = "No Python interpreter was found";
+			}
+			return new StatusBarItem(StatusBarItemId, text) {
+				Tooltip = tooltip + ". Click to choose the interpreter of " + Path.GetFileName(project) + ".",
+				Command = typeof(PythonInterpreterStatusCommand),
+			};
+		}
+
+		// An environment's folder for its bin/python or Scripts\python.exe, else the interpreter's file name.
+		static string EnvironmentName(string interpreter)
+		{
+			string? folder = Path.GetDirectoryName(interpreter);
+			string name = Path.GetFileName(folder ?? "");
+			return name is "bin" or "Scripts" && Path.GetFileName(Path.GetDirectoryName(folder)) is { Length: > 0 } environment
+				? environment
+				: Path.GetFileName(interpreter);
+		}
+
+		async Task ShowAsync(string? project, string? interpreter, CancellationToken cancellationToken)
+		{
+			var item = StatusFor(project, interpreter);
+			if (item == shown)
+				return;
+			if (item != null)
+				await extensibility.Shell().SetStatusBarItemAsync(item, cancellationToken);
+			else
+				await extensibility.Shell().RemoveStatusBarItemAsync(StatusBarItemId, cancellationToken);
+			shown = item;
 		}
 
 		async Task RefreshAsync(CancellationToken cancellationToken)
 		{
 			await gate.WaitAsync(cancellationToken);
 			try {
-				string settings = SettingsFor(await ChooseInterpreterAsync(cancellationToken));
-				if (settings == pushed)
-					return;
-				await extensibility.Languages().SetLanguageServerSettingsAsync("python", settings, cancellationToken);
-				// Only once ty has them, so that a failed push is tried again on the next event.
-				pushed = settings;
+				var (project, interpreter) = await ChooseInterpreterAsync(cancellationToken);
+				string settings = SettingsFor(interpreter);
+				if (settings != pushed) {
+					await extensibility.Languages().SetLanguageServerSettingsAsync("python", settings, cancellationToken);
+					// Only once ty has them, so that a failed push is tried again on the next event.
+					pushed = settings;
+				}
+				await ShowAsync(project, interpreter, cancellationToken);
 			} finally {
 				gate.Release();
 			}
