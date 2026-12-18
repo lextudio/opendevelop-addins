@@ -161,4 +161,17 @@ public sealed class PythonTyEnvironmentTests
         Assert.Equal(typeof(PythonInterpreterStatusCommand), item.Command);
         Assert.Equal("Python: python3.12", PythonTyEnvironment.StatusFor("/p/App.pyproj", "/usr/local/python3.12")!.Text);
     }
+
+    [Fact]
+    public void StatusFor_AddsTheVersionTheEnvironmentGives()
+    {
+        string environment = Path.Combine(Path.GetTempPath(), "od-status-" + Guid.NewGuid().ToString("N"), "work");
+        Directory.CreateDirectory(Path.Combine(environment, "bin"));
+        try {
+            File.WriteAllText(Path.Combine(environment, "pyvenv.cfg"), "home = /usr/bin\nversion_info = 3.13.1\n");
+            Assert.Equal("Python: work (3.13.1)", PythonTyEnvironment.StatusFor("/p/App.pyproj", Path.Combine(environment, "bin", "python"))!.Text);
+        } finally {
+            Directory.Delete(Path.GetDirectoryName(environment)!, recursive: true);
+        }
+    }
 }

@@ -159,10 +159,10 @@ namespace OpenDevelop.PythonBinding
 				return null;
 			string text, tooltip;
 			if (interpreter != null) {
-				text = "Python: " + EnvironmentName(interpreter);
+				text = "Python: " + EnvironmentName(interpreter) + VersionSuffix(EnvironmentVersion(interpreter));
 				tooltip = interpreter;
 			} else if (PythonEnvironments.Discover(Path.GetDirectoryName(project)).FirstOrDefault() is { } found) {
-				text = "Python: " + found.Name;
+				text = "Python: " + found.Name + VersionSuffix(found.Version);
 				tooltip = found.Python + " (found automatically)";
 			} else {
 				text = "Python: none";
@@ -172,6 +172,18 @@ namespace OpenDevelop.PythonBinding
 				Tooltip = tooltip + ". Click to choose the interpreter of " + Path.GetFileName(project) + ".",
 				Command = typeof(PythonInterpreterStatusCommand),
 			};
+		}
+
+		static string VersionSuffix(string? version) => version != null ? " (" + version + ")" : "";
+
+		// The version an environment's files give, for an interpreter in its bin or Scripts folder; null otherwise.
+		static string? EnvironmentVersion(string interpreter)
+		{
+			string? folder = Path.GetDirectoryName(interpreter);
+			return Path.GetFileName(folder) is "bin" or "Scripts" && Path.GetDirectoryName(folder) is { } prefix
+				&& (File.Exists(Path.Combine(prefix, "pyvenv.cfg")) || Directory.Exists(Path.Combine(prefix, "conda-meta")))
+				? PythonEnvironments.VersionOf(prefix)
+				: null;
 		}
 
 		// An environment's folder for its bin/python or Scripts\python.exe, else the interpreter's file name.
