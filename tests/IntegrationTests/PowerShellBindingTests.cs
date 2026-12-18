@@ -30,10 +30,10 @@ public sealed class PowerShellBindingTests() : AddInTestBase("PowerShellBinding"
         string last = "";
         for (int i = 0; i < 100; i++) {
             last = (await Ide.InvokeAsync("od.error-list")).ToString();
-            if (last.Contains("PowerShell 7 (pwsh)", StringComparison.Ordinal)) break;
+            if (last.Contains("7.4.6 or later (pwsh)", StringComparison.Ordinal)) break;
             await Task.Delay(200, TestContext.Current.CancellationToken);
         }
-        Assert.Contains("PowerShell 7 (pwsh)", last);
+        Assert.Contains("7.4.6 or later (pwsh)", last);
         Assert.Contains("learn.microsoft.com/powershell", last);
         Assert.DoesNotContain("at OpenDevelop.PowerShellBinding.", Ide.Output);
     }
@@ -103,7 +103,7 @@ public sealed class PowerShellServerTests() : AddInTestBase("PowerShellBinding",
         string list = await WaitAsync("script analyzer", async () => (await Ide.InvokeAsync("od.error-list")).ToString(),
             r => r.Contains("PSUseDeclaredVarsMoreThanAssignments", StringComparison.Ordinal));
         Assert.Contains("PSAvoidUsingCmdletAliases", list);
-        Assert.DoesNotContain("PowerShell 7 (pwsh)", list);
+        Assert.DoesNotContain("7.4.6 or later", list);
 
         // The alias after "gci" (line 6, column 4) completes to itself, described by its command.
         await WaitAsync("completion", async () => (await Ide.InvokeAsync("od.completions", path, 6, 4)).ToString(),
@@ -112,6 +112,31 @@ public sealed class PowerShellServerTests() : AddInTestBase("PowerShellBinding",
         Assert.Contains("Write-Host", (await Ide.InvokeAsync("od.quick-info", path, 4, 7)).ToString());
         var definition = (await Ide.InvokeAsync("od.go-to-definition", path, 7, 3)).GetProperty("targets")[0];
         Assert.Equal(1, definition.GetProperty("line").GetInt32());
+    }
+
+    /// <summary>
+    /// Format Document keeps the usual PowerShell style: the IDE tells the server its settings, without which every
+    /// formatting option is off and open braces move onto lines of their own.
+    /// </summary>
+    [Fact]
+    public async Task FormatDocument_KeepsBracesOnTheirLine()
+    {
+        string path = Path.Combine(directory, "format.ps1");
+        await File.WriteAllTextAsync(path, "function Get-X {\n    param($a,$b)\n    if ($a -gt 1) {\n        $c=$a+$b\n    } else { $c = 0 }\n    return $c\n}\n",
+            TestContext.Current.CancellationToken);
+        await OpenAsync(path);
+
+        string edits = await WaitAsync("formatting", async () => (await Ide.InvokeAsync("od.format", path)).ToString(),
+            r => r.Contains("newText", StringComparison.Ordinal));
+        string formatted = string.Concat((await Ide.InvokeAsync("od.format", path)).GetProperty("edits").EnumerateArray()
+            .Select(e => e.GetProperty("newText").GetString()));
+        // The indentation is the editor's (tabs or spaces); the braces and spacing are the server's.
+        Assert.Contains("function Get-X {\n", formatted);
+        Assert.Contains("if ($a -gt 1) {\n", formatted);
+        Assert.DoesNotContain("\n{", formatted);
+        Assert.Contains("param($a, $b)", formatted);
+        Assert.Contains("$c = $a + $b", formatted);
+        Assert.Contains("else { $c = 0 }", formatted);
     }
 
     /// <summary>

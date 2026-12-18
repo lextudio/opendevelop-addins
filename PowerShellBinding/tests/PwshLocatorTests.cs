@@ -23,7 +23,7 @@ public sealed class PwshLocatorTests : IDisposable
     {
         string brew = Write("brew/pwsh");
         Write("usr/pwsh");
-        Assert.Equal(brew, PwshLocator.Locate(null, [Folder("empty"), Folder("brew"), Folder("usr")], false, null));
+        Assert.Equal(brew, PwshLocator.Locate(null, [Folder("empty"), Folder("brew"), Folder("usr")], false));
     }
 
     [Fact]
@@ -31,18 +31,8 @@ public sealed class PwshLocatorTests : IDisposable
     {
         Write("a/pwsh");
         string exe = Write("b/pwsh.exe");
-        Assert.Equal(exe, PwshLocator.Locate(null, [Folder("a"), Folder("b")], true, null));
-        Assert.Null(PwshLocator.Locate(null, [Folder("b")], false, null));
-    }
-
-    [Fact]
-    public void WindowsPowerShell_IsTheLastResort_OnWindowsOnly()
-    {
-        string desktop = Write("System32/WindowsPowerShell/v1.0/powershell.exe");
-        string core = Write("ps7/pwsh.exe");
-        Assert.Equal(core, PwshLocator.Locate(null, [Folder("ps7")], true, desktop));
-        Assert.Equal(desktop, PwshLocator.Locate(null, [Folder("none")], true, desktop));
-        Assert.Null(PwshLocator.Locate(null, [Folder("none")], false, desktop));
+        Assert.Equal(exe, PwshLocator.Locate(null, [Folder("a"), Folder("b")], true));
+        Assert.Null(PwshLocator.Locate(null, [Folder("b")], false));
     }
 
     [Fact]
@@ -50,13 +40,13 @@ public sealed class PwshLocatorTests : IDisposable
     {
         string onPath = Write("path/pwsh");
         string chosen = Write("chosen/pwsh");
-        Assert.Equal(chosen, PwshLocator.Locate(chosen, [Folder("path")], false, null));
+        Assert.Equal(chosen, PwshLocator.Locate(chosen, [Folder("path")], false));
         // A wrong override is reported as missing rather than replaced by another PowerShell.
-        Assert.Null(PwshLocator.Locate(Path.Combine(root, "missing", "pwsh"), [Path.GetDirectoryName(onPath)!], false, null));
+        Assert.Null(PwshLocator.Locate(Path.Combine(root, "missing", "pwsh"), [Path.GetDirectoryName(onPath)!], false));
     }
 
     [Fact]
-    public void NoPowerShell_IsNull() => Assert.Null(PwshLocator.Locate(null, [Folder("none")], false, null));
+    public void NoPowerShell_IsNull() => Assert.Null(PwshLocator.Locate(null, [Folder("none")], false));
 
     [Theory]
     [InlineData("/w/build.ps1", true)]
@@ -67,10 +57,45 @@ public sealed class PwshLocatorTests : IDisposable
     public void PathPattern_MatchesScriptsModulesAndDataFiles(string path, bool matches)
         => Assert.Equal(matches, Regex.IsMatch(path, PowerShellLanguage.PathPattern, RegexOptions.IgnoreCase));
 
+    [Theory]
+    [InlineData("7.6.0", "7.6.0")]
+    [InlineData("7.4.6\n", "7.4.6")]
+    [InlineData("7.7.0-preview.2", "7.7.0")]
+    [InlineData("", null)]
+    [InlineData("pwsh: not found", null)]
+    public void Version_IsReadFromWhatPwshPrints(string printed, string? expected)
+        => Assert.Equal(expected, PwshVersion.Parse(printed)?.ToString());
+
+    [Fact]
+    public void OlderThan746_CannotRunTheServer()
+    {
+        Assert.Null(PwshVersion.Problem("/p/pwsh", new Version(7, 4, 6)));
+        Assert.Null(PwshVersion.Problem("/p/pwsh", new Version(7, 6, 0)));
+        // A version that could not be read is let through; the server says what is wrong.
+        Assert.Null(PwshVersion.Problem("/p/pwsh", null));
+        string? problem = PwshVersion.Problem("/p/pwsh", new Version(7, 4, 5));
+        Assert.Contains("7.4.6 or later", problem);
+        Assert.Contains("/p/pwsh is PowerShell 7.4.5", problem);
+        Assert.NotNull(PwshVersion.Problem("/p/pwsh", new Version(7, 2, 0)));
+    }
+
+    [Fact]
+    public void TheServer_IsToldVsCodesFormattingDefaults()
+    {
+        using var settings = System.Text.Json.JsonDocument.Parse(EditorServicesLaunch.Settings);
+        var formatting = settings.RootElement.GetProperty("powershell").GetProperty("codeFormatting");
+        // Unset, each of these is false and Format Document moves braces onto lines of their own.
+        Assert.True(formatting.GetProperty("openBraceOnSameLine").GetBoolean());
+        Assert.True(formatting.GetProperty("whitespaceAroundOperator").GetBoolean());
+        Assert.True(formatting.GetProperty("ignoreOneLineBlock").GetBoolean());
+        Assert.True(settings.RootElement.GetProperty("powershell").GetProperty("scriptAnalysis").GetProperty("enable").GetBoolean());
+    }
+
     [Fact]
     public void MissingServer_PointsAtTheInstallPage()
     {
         Assert.StartsWith("https://learn.microsoft.com/powershell/", PowerShellLanguage.HelpUrl, StringComparison.Ordinal);
         Assert.Contains("pwsh", PowerShellLanguage.MissingServerMessage, StringComparison.Ordinal);
+        Assert.Contains("7.4.6 or later", PowerShellLanguage.MissingServerMessage, StringComparison.Ordinal);
     }
 }

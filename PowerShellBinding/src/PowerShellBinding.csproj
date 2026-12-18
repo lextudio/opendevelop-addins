@@ -47,12 +47,14 @@
     <Touch Files="$(_PsesStamp)" AlwaysCreate="true" />
   </Target>
 
-  <!-- Everything but the release's docs, and PSScriptAnalyzer's compatibility_profiles (278 of its 286 MB): only the
-       PSUseCompatible* rules read them, and they are off unless a settings file turns them on. -->
+  <!-- Everything but the release's docs, PSScriptAnalyzer's compatibility_profiles (278 of its 286 MB): only the
+       PSUseCompatible* rules read them, and they are off unless a settings file turns them on; and the assemblies only
+       Windows PowerShell 5.1 loads (bin/Desktop, and PSScriptAnalyzer's top-level analyzer DLLs: pwsh loads those in PSv7),
+       since only PowerShell 7 runs the server. -->
   <Target Name="IncludePowerShellEditorServices" BeforeTargets="AssignTargetPaths" DependsOnTargets="FetchPowerShellEditorServices">
     <ItemGroup>
       <_PsesFile Include="$(_PsesUnpacked)**"
-                 Exclude="$(_PsesUnpacked)docs/**;$(_PsesUnpacked)PSScriptAnalyzer/*/compatibility_profiles/**" />
+                 Exclude="$(_PsesUnpacked)docs/**;$(_PsesUnpacked)PSScriptAnalyzer/*/compatibility_profiles/**;$(_PsesUnpacked)PowerShellEditorServices/bin/Desktop/**;$(_PsesUnpacked)PSScriptAnalyzer/*/Microsoft.*.dll" />
       <None Include="@(_PsesFile)" Link="PowerShellEditorServices/%(_PsesFile.RecursiveDir)%(_PsesFile.Filename)%(_PsesFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>

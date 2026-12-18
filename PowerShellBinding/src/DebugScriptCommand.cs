@@ -59,8 +59,10 @@ namespace OpenDevelop.PowerShellBinding
 			if (script == null || !script.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase))
 				return;
 			string? shell = PwshLocator.Locate();
-			if (shell == null) {
-				await ShowAsync(PowerShellLanguage.MissingServerMessage + " " + PowerShellLanguage.HelpUrl, cancellationToken);
+			// The debugger is PowerShell Editor Services too, so it needs the version the language server does.
+			string? problem = shell == null ? PowerShellLanguage.MissingServerMessage : await PwshVersion.CheckAsync(shell, cancellationToken);
+			if (shell == null || problem != null) {
+				await ShowAsync(problem + " " + PowerShellLanguage.HelpUrl, cancellationToken);
 				return;
 			}
 			string bundle = EditorServicesLaunch.BundleFolder;

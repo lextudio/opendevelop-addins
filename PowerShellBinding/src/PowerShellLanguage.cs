@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,9 +36,13 @@ namespace OpenDevelop.PowerShellBinding
 		};
 
 		public const string MissingServerMessage
-			= "PowerShell completion and checks need PowerShell 7 (pwsh), which was not found. Open Help Link tells how to install it.";
+			= "PowerShell completion and checks need PowerShell " + PwshVersion.MinimumText + " or later (pwsh), which was not found. "
+			+ "Open Help Link tells how to install it.";
 
-		internal static DocumentDiagnostic MissingServer(string path) => new(path, 0, 0, MissingServerMessage) {
+		internal static DocumentDiagnostic MissingServer(string path) => NeedsPowerShell(path, MissingServerMessage);
+
+		/// <summary>An Error List message on <paramref name="path"/> that the installed PowerShell cannot serve it.</summary>
+		internal static DocumentDiagnostic NeedsPowerShell(string path, string message) => new(path, 0, 0, message) {
 			Severity = DiagnosticSeverity.Information,
 			ProviderName = "PowerShell Binding",
 			HelpLink = HelpUrl,
@@ -82,7 +87,8 @@ namespace OpenDevelop.PowerShellBinding
 				if (registered)
 					return true;
 				string? shell = PwshLocator.Locate();
-				if (shell != null) {
+				string? problem = shell == null ? PowerShellLanguage.MissingServerMessage : await PwshVersion.CheckAsync(shell, cancellationToken);
+				if (shell != null && problem == null) {
 					string bundle = EditorServicesLaunch.BundleFolder;
 					if (!File.Exists(EditorServicesLaunch.StartScript(bundle))) {
 						// A broken installation of this add-in, not something the user can fix by installing PowerShell.
@@ -93,7 +99,9 @@ namespace OpenDevelop.PowerShellBinding
 					string session = EditorServicesLaunch.PrepareSessionFolder();
 					var arguments = EditorServicesLaunch.Arguments(bundle, session, OperatingSystem.IsWindows(), EditorServicesLaunch.HostVersion);
 					await Extensibility.Languages().RegisterLanguageServerAsync(
-						new LanguageServerRegistration("powershell", PowerShellLanguage.Extensions, shell, arguments), cancellationToken);
+						new LanguageServerRegistration("powershell", PowerShellLanguage.Extensions, shell, arguments) {
+							Settings = EditorServicesLaunch.Settings,
+						}, cancellationToken);
 					Log.TraceEvent(TraceEventType.Information, 0, "PowerShell files are served by PowerShell Editor Services in " + shell + ", logging to " + session);
 					registered = true;
 					subscription?.Dispose();
@@ -105,7 +113,7 @@ namespace OpenDevelop.PowerShellBinding
 				}
 				if (path != null && reported.Add(path)) {
 					reporter ??= Extensibility.Languages().GetDiagnosticsReporter("PowerShellBinding.PowerShell");
-					await reporter.ReportDiagnosticAsync(PowerShellLanguage.MissingServer(path), cancellationToken);
+					await reporter.ReportDiagnosticAsync(PowerShellLanguage.NeedsPowerShell(path, problem ?? PowerShellLanguage.MissingServerMessage), cancellationToken);
 				}
 				return false;
 			} finally {
@@ -134,31 +142,25 @@ namespace OpenDevelop.PowerShellBinding
 	}
 
 	/// <summary>
-	/// Finds the PowerShell that runs PowerShell Editor Services: OD_PWSH_BIN, then pwsh on the PATH, then in the folders its
-	/// installers use (an IDE started from the desktop often has a PATH without the user's shell additions), and on Windows
-	/// last of all the Windows PowerShell 5.1 that comes with the OS, which the bundled server also supports.
+	/// Finds the PowerShell 7 (pwsh) that runs PowerShell Editor Services: OD_PWSH_BIN, then pwsh on the PATH, then in the
+	/// folders its installers use (an IDE started from the desktop often has a PATH without the user's shell additions).
+	/// Windows PowerShell 5.1 is not used.
 	/// </summary>
 	public static class PwshLocator
 	{
 		public const string OverrideVariable = "OD_PWSH_BIN";
 
 		public static string? Locate()
-			=> Locate(Environment.GetEnvironmentVariable(OverrideVariable), SearchFolders().ToArray(), OperatingSystem.IsWindows(), WindowsPowerShell());
+			=> Locate(Environment.GetEnvironmentVariable(OverrideVariable), SearchFolders().ToArray(), OperatingSystem.IsWindows());
 
 		/// <summary>The PowerShell to start, or null. A set override is the only candidate, so a wrong one is not silently replaced.</summary>
-		public static string? Locate(string? overridePath, IReadOnlyList<string> folders, bool isWindows, string? windowsPowerShell)
+		public static string? Locate(string? overridePath, IReadOnlyList<string> folders, bool isWindows)
 		{
 			if (!string.IsNullOrWhiteSpace(overridePath))
 				return File.Exists(overridePath) ? Path.GetFullPath(overridePath) : null;
 			string name = isWindows ? "pwsh.exe" : "pwsh";
-			return folders.Select(folder => Path.Combine(folder, name)).FirstOrDefault(File.Exists)
-				?? (isWindows && windowsPowerShell != null && File.Exists(windowsPowerShell) ? windowsPowerShell : null);
+			return folders.Select(folder => Path.Combine(folder, name)).FirstOrDefault(File.Exists);
 		}
-
-		static string? WindowsPowerShell()
-			=> OperatingSystem.IsWindows()
-				? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe")
-				: null;
 
 		static IEnumerable<string> SearchFolders()
 		{
@@ -187,6 +189,73 @@ namespace OpenDevelop.PowerShellBinding
 		}
 	}
 
+	/// <summary>Which PowerShell 7 versions can run the bundled PowerShell Editor Services.</summary>
+	public static class PwshVersion
+	{
+		/// <summary>
+		/// The oldest that works: the bundled PSScriptAnalyzer refuses anything older, and PowerShell Editor Services' host is
+		/// built for .NET 8, which PowerShell runs on from 7.4.
+		/// </summary>
+		public static Version Minimum { get; } = new(7, 4, 6);
+
+		public const string MinimumText = "7.4.6";
+
+		static readonly Dictionary<string, (DateTime Written, Version? Version)> known = new(StringComparer.Ordinal);
+
+		/// <summary>
+		/// Null when <paramref name="shell"/> can run the server, otherwise the message that says why not. A version that
+		/// cannot be read is let through: the server then reports its own failure.
+		/// </summary>
+		public static async Task<string?> CheckAsync(string shell, CancellationToken cancellationToken)
+			=> Problem(shell, await ReadAsync(shell, cancellationToken));
+
+		public static string? Problem(string shell, Version? version)
+			=> version == null || version >= Minimum ? null
+				: "The PowerShell Binding needs PowerShell " + MinimumText + " or later; " + shell + " is PowerShell "
+					+ version + ". Open Help Link tells how to install a newer one.";
+
+		/// <summary>The version <c>$PSVersionTable.PSVersion</c> prints, such as <c>7.6.0</c> or <c>7.6.0-preview.4</c>.</summary>
+		public static Version? Parse(string? text)
+		{
+			string trimmed = (text ?? "").Trim();
+			int end = trimmed.IndexOfAny(['-', '+', ' ', '\r', '\n']);
+			return Version.TryParse(end < 0 ? trimmed : trimmed[..end], out Version? version) ? version : null;
+		}
+
+		/// <summary>The version of <paramref name="shell"/>, asked once for each build of it; null when it does not say.</summary>
+		static async Task<Version?> ReadAsync(string shell, CancellationToken cancellationToken)
+		{
+			DateTime written = File.GetLastWriteTimeUtc(shell);
+			lock (known)
+				if (known.TryGetValue(shell, out var cached) && cached.Written == written)
+					return cached.Version;
+			Version? version = null;
+			try {
+				var start = new ProcessStartInfo(shell) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+				foreach (string argument in new[] { "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "$PSVersionTable.PSVersion.ToString()" })
+					start.ArgumentList.Add(argument);
+				using var process = Process.Start(start);
+				if (process != null) {
+					using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+					timeout.CancelAfter(TimeSpan.FromSeconds(20));
+					Task<string> output = process.StandardOutput.ReadToEndAsync(timeout.Token);
+					_ = process.StandardError.ReadToEndAsync(timeout.Token);
+					try {
+						await process.WaitForExitAsync(timeout.Token);
+						version = Parse(await output);
+					} catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) {
+						process.Kill(true);
+					}
+				}
+			} catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException) {
+				// Not startable: Locate found a file that is not a working pwsh; the server start reports it.
+			}
+			lock (known)
+				known[shell] = (written, version);
+			return version;
+		}
+	}
+
 	/// <summary>How PowerShell Editor Services is started: its Start-EditorServices.ps1 over stdio, with its log and session
 	/// details in a folder of this IDE process under the temporary folder.</summary>
 	public static class EditorServicesLaunch
@@ -194,6 +263,41 @@ namespace OpenDevelop.PowerShellBinding
 		/// <summary>The bundled modules folder: PowerShellEditorServices, PSScriptAnalyzer and PSReadLine.</summary>
 		public static string BundleFolder
 			=> Path.Combine(Path.GetDirectoryName(typeof(EditorServicesLaunch).Assembly.Location)!, "PowerShellEditorServices");
+
+		/// <summary>
+		/// The settings the server is told at start. Without them every formatting option is off, which is not PowerShell
+		/// Editor Services' documented behaviour: Format Document then moves each open brace to a line of its own and splits
+		/// one-line blocks. These are the defaults VS Code's PowerShell extension (2026.1.2) sends.
+		/// </summary>
+		public static string Settings { get; } = JsonSerializer.Serialize(new {
+			powershell = new {
+				codeFormatting = new {
+					preset = "Custom",
+					autoCorrectAliases = false,
+					avoidSemicolonsAsLineTerminators = false,
+					openBraceOnSameLine = true,
+					newLineAfterOpenBrace = true,
+					newLineAfterCloseBrace = true,
+					pipelineIndentationStyle = "NoIndentation",
+					whitespaceBeforeOpenBrace = true,
+					whitespaceBeforeOpenParen = true,
+					whitespaceAroundOperator = true,
+					whitespaceAfterSeparator = true,
+					whitespaceInsideBrace = true,
+					whitespaceBetweenParameters = false,
+					addWhitespaceAroundPipe = true,
+					trimWhitespaceAroundPipe = false,
+					ignoreOneLineBlock = true,
+					alignPropertyValuePairs = true,
+					alignEnumMemberValues = true,
+					useConstantStrings = false,
+					useCorrectCasing = false,
+				},
+				// A PSScriptAnalyzerSettings.psd1 in the workspace folder customizes the checks, as in VS Code.
+				scriptAnalysis = new { enable = true, settingsPath = "PSScriptAnalyzerSettings.psd1" },
+				codeFolding = new { enable = true, showLastLine = true },
+			},
+		});
 
 		public static string StartScript(string bundle) => Path.Combine(bundle, "PowerShellEditorServices", "Start-EditorServices.ps1");
 
@@ -219,7 +323,10 @@ namespace OpenDevelop.PowerShellBinding
 			return arguments;
 		}
 
-		/// <summary>Windows PowerShell's default policy refuses to run any script, the start script included.</summary>
+		/// <summary>
+		/// Lets Windows run the add-in's own scripts and the user's whatever the machine's policy: pwsh's default there,
+		/// RemoteSigned, refuses a script marked as downloaded, and a policy can require signatures (VS Code does the same).
+		/// </summary>
 		internal static void AddExecutionPolicy(List<string> arguments, bool isWindows)
 		{
 			if (isWindows)

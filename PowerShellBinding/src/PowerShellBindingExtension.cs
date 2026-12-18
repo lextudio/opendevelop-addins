@@ -11,7 +11,7 @@ namespace OpenDevelop.PowerShellBinding
 		public override ExtensionConfiguration ExtensionConfiguration => new() {
 			Metadata = new ExtensionMetadata("OpenDevelop.PowerShellBinding", new Version(1, 0), "OpenDevelop", "PowerShell Binding",
 				"PowerShell completion, checks, navigation and formatting from PowerShell Editor Services, which this add-in ships; "
-				+ "needs PowerShell 7 (or Windows PowerShell 5.1) installed."),
+				+ "needs PowerShell " + PwshVersion.MinimumText + " or later installed."),
 		};
 	}
 }
