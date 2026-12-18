@@ -193,4 +193,38 @@ public sealed class PowerShellServerTests() : AddInTestBase("PowerShellBinding",
         Assert.StartsWith("Write-Output 'edited'", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken), StringComparison.Ordinal);
         Assert.Contains("hello.ps1", (await Ide.InvokeAsync("od.terminal.list")).ToString());
     }
+
+    [Fact]
+    public async Task RunSelection_F8RunsTheLineOrTheSelection_InOneSession()
+    {
+        string path = Path.Combine(directory, "selection.ps1");
+        const string script = "$n = 5; \"n is $n\"\nif ($n -gt 3) {\n    $msg = \"big $n\"\n}\nelse {\n    $msg = 'small'\n}\n\"msg: $msg\"\n";
+        await File.WriteAllTextAsync(path, script, TestContext.Current.CancellationToken);
+        await OpenAsync(path);
+
+        async Task PressF8(int start, int length)
+        {
+            await OpenAsync(path);
+            var selected = await Ide.InvokeAsync("od.editor.select", start, length);
+            Assert.True(selected.GetProperty("success").GetBoolean(), selected.ToString());
+            // F8 is Build Solution too: in a PowerShell file the selection's command is the one that runs.
+            var pressed = await Ide.InvokeAsync("od.keybindings.invoke", "F8");
+            Assert.True(pressed.GetProperty("executed").GetBoolean(), pressed.ToString());
+        }
+        Task<string> TerminalShows(string what) => WaitAsync(what, async () => (await Ide.InvokeAsync("od.terminal.text")).ToString(),
+            r => r.Contains(what, StringComparison.Ordinal));
+
+        // No selection: the caret's line, which starts the session.
+        await PressF8(2, 0);
+        await TerminalShows("n is 5");
+        // Several lines run as one piece (an if with its else), in the same session: $n is still there.
+        int start = script.IndexOf("if", StringComparison.Ordinal);
+        int end = script.IndexOf('}', script.IndexOf("else", StringComparison.Ordinal)) + 1;
+        await PressF8(start, end - start);
+        await PressF8(script.LastIndexOf("msg", StringComparison.Ordinal), 0);
+        await TerminalShows("msg: big 5");
+
+        var sessions = (await Ide.InvokeAsync("od.terminal.list")).GetProperty("sessions").EnumerateArray();
+        Assert.Single(sessions, s => s.GetProperty("name").GetString() == "PowerShell");
+    }
 }
