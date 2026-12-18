@@ -33,6 +33,8 @@ namespace OpenDevelop.PythonBinding
 			ProjectIcon = "Icons.16x16.PythonPackage",
 			// A folder with a pyproject.toml opens as a folder workspace (File > Open > Folder), for ty and Ruff.
 			FolderMarkers = ["pyproject.toml"],
+			// ... and can get a .pyproj (Switch Views), so it also opens as a project; pyproject.toml stays what the tools read.
+			FolderProjectFile = new(SdkName, "pyproject.toml"),
 		};
 
 		/// <summary>The New Project dialog's Python templates (<c>dotnet new</c> templates beside the add-in).</summary>

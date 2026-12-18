@@ -11,6 +11,11 @@
     <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
     <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
     <WorkingDirectory>.</WorkingDirectory>
+    <!-- A project made for a folder names no startup file: the usual entry point beside it, if there is one. The project's own
+         StartupFile, set after this file, wins. -->
+    <StartupFile Condition="'$(StartupFile)' == '' and Exists('$(MSBuildProjectDirectory)/main.py')">main.py</StartupFile>
+    <StartupFile Condition="'$(StartupFile)' == '' and Exists('$(MSBuildProjectDirectory)/__main__.py')">__main__.py</StartupFile>
+    <StartupFile Condition="'$(StartupFile)' == '' and Exists('$(MSBuildProjectDirectory)/app.py')">app.py</StartupFile>
     <EnableDefaultItems>true</EnableDefaultItems>
     <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**;.venv/**;venv/**;env/**;.git/**;.tox/**;.mypy_cache/**;.ruff_cache/**;.pytest_cache/**;node_modules/**;**/__pycache__/**</DefaultItemExcludes>
   </PropertyGroup>

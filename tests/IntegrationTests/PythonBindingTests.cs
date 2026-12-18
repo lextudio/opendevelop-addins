@@ -819,4 +819,52 @@ public sealed class PythonPytestTests() : AddInTestBase("PythonBinding", "Python
         Assert.Equal((1, 1), (run.GetProperty("passed").GetInt32(), run.GetProperty("failed").GetInt32()));
         Assert.Contains("test_two", run.GetProperty("failedTests").ToString());
     }
+
+    /// <summary>
+    /// A folder with a pyproject.toml gets a .pyproj from Switch Views and opens as that project, with the tests and the
+    /// startup file the folder had; the Folder View is one switch away again.
+    /// </summary>
+    [Fact]
+    public async Task SwitchViews_CreatesAPyprojForAFolder_AndOpensItAsAProject()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        string folder = Path.Combine(directory, "Pkg");
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "pyproject.toml"), "[project]\nname = \"pkg\"\nversion = \"0.1\"\n", ct);
+        await File.WriteAllTextAsync(Path.Combine(folder, "main.py"), "print('pkg')\n", ct);
+        await File.WriteAllTextAsync(Path.Combine(folder, "test_pkg.py"), "def test_pkg():\n    assert True\n", ct);
+        var queued = await Ide.InvokeAsync("od.test.queue-dialog-answer", "folder", System.Text.Json.JsonSerializer.Serialize(new[] { folder }));
+        Assert.True(queued.GetProperty("success").GetBoolean(), queued.ToString());
+        var opened = await Ide.InvokeAsync("od.main-menu.invoke-id", "Open", "FolderWorkspace");
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened + "\n" + Ide.Output);
+
+        var toolbar = await Ide.InvokeAsync("od.project-browser.toolbar");
+        Assert.True(toolbar.GetProperty("folderView").GetBoolean(), toolbar.ToString());
+        Assert.Contains(toolbar.GetProperty("views").EnumerateArray(), v => v.GetProperty("label").GetString() == "Create Pkg.pyproj");
+        var switched = await Ide.InvokeAsync("od.project-browser.switch-view", "Create Pkg.pyproj");
+        Assert.True(switched.GetProperty("success").GetBoolean(), switched + "\n" + Ide.Output);
+        Assert.False(switched.GetProperty("folderView").GetBoolean(), switched.ToString());
+        string pyproj = Path.Combine(folder, "Pkg.pyproj");
+        Assert.Equal("<Project Sdk=\"OpenDevelop.Python.Sdk\" />\n", await File.ReadAllTextAsync(pyproj, ct));
+
+        // The SDK takes the folder's entry point (and its files: the tests below are found through the project).
+        var properties = await Ide.InvokeAsync("od.project.properties", "Pkg", "StartupFile");
+        Assert.True(properties.GetProperty("success").GetBoolean(), properties.ToString());
+        Assert.Contains("main.py", properties.ToString());
+
+        string tree = "";
+        for (int i = 0; i < 150 && !tree.Contains("test_pkg", StringComparison.Ordinal); i++) {
+            await Ide.InvokeAsync("od.unit-test.refresh");
+            tree = (await Ide.InvokeAsync("od.unit-test.tree")).ToString();
+            if (!tree.Contains("test_pkg", StringComparison.Ordinal)) await Task.Delay(400, ct);
+        }
+        Assert.Contains("test_pkg", tree);
+
+        // Back to the folder: the project's solution is its view now, so no project file entry is offered twice.
+        var back = await Ide.InvokeAsync("od.project-browser.switch-view", "Folder View");
+        Assert.True(back.GetProperty("success").GetBoolean() && back.GetProperty("folderView").GetBoolean(), back + "\n" + Ide.Output);
+        var labels = (await Ide.InvokeAsync("od.project-browser.toolbar")).GetProperty("views").EnumerateArray()
+            .Select(v => v.GetProperty("label").GetString()).ToArray();
+        Assert.Equal(["Folder View", "Pkg.sln"], labels);
+    }
 }
