@@ -690,6 +690,8 @@ public sealed class PythonPytestTests() : AddInTestBase("PythonBinding", "Python
     protected override Task<AddInIde> StartIdeAsync() => AddInIde.StartAsync(Package, environment: new Dictionary<string, string?> {
         ["OD_PYTHON_LSP_BIN"] = Path.Combine(directory, "missing", "ty"),
         ["OD_PYTHON_RUFF_BIN"] = Path.Combine(directory, "missing", "ruff"),
+        // A folder workspace names no interpreter: this one is the only Python the add-in may use.
+        ["OD_PYTHON_BIN"] = Python,
     });
 
     public override async ValueTask DisposeAsync()
@@ -785,5 +787,36 @@ public sealed class PythonPytestTests() : AddInTestBase("PythonBinding", "Python
         Assert.True(done.GetProperty("completed").GetBoolean(), done + "\n" + Ide.Output);
         string tree = (await Ide.InvokeAsync("od.unit-test.tree")).ToString();
         Assert.Contains("\"displayName\":\"test_adds\",\"result\":\"Success\"", tree);
+    }
+
+    /// <summary>A folder opened as a workspace with a pyproject.toml has its pytest tests in the pad, without a project.</summary>
+    [Fact]
+    public async Task UnitTestsPad_RunsThePytestTestsOfAFolderWorkspace()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        string folder = Path.Combine(directory, "Lib");
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "pyproject.toml"), "[project]\nname = \"lib\"\nversion = \"0.1\"\n", ct);
+        await File.WriteAllTextAsync(Path.Combine(folder, "test_lib.py"), "def test_one():\n    assert 1 == 1\n\ndef test_two():\n    assert 2 == 3\n", ct);
+        var queued = await Ide.InvokeAsync("od.test.queue-dialog-answer", "folder", System.Text.Json.JsonSerializer.Serialize(new[] { folder }));
+        Assert.True(queued.GetProperty("success").GetBoolean(), queued.ToString());
+        var opened = await Ide.InvokeAsync("od.main-menu.invoke-id", "Open", "FolderWorkspace");
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened + "\n" + Ide.Output);
+
+        string tree = "";
+        for (int i = 0; i < 150 && !tree.Contains("test_two", StringComparison.Ordinal); i++) {
+            await Ide.InvokeAsync("od.unit-test.refresh");
+            tree = (await Ide.InvokeAsync("od.unit-test.tree")).ToString();
+            if (!tree.Contains("test_two", StringComparison.Ordinal)) await Task.Delay(400, ct);
+        }
+        if (!tree.Contains("test_two", StringComparison.Ordinal))
+            Assert.Fail("No pytest tests for the folder: " + tree + "\n" + Ide.Output);
+        // The folder is the root, as a project would be.
+        Assert.Contains("\"displayName\":\"Lib\",\"result\":\"None\",\"type\":\"project\"", tree);
+
+        var run = await Ide.InvokeAsync("od.unit-test.run", 120);
+        Assert.True(run.GetProperty("completed").GetBoolean(), run + "\n" + Ide.Output);
+        Assert.Equal((1, 1), (run.GetProperty("passed").GetInt32(), run.GetProperty("failed").GetInt32()));
+        Assert.Contains("test_two", run.GetProperty("failedTests").ToString());
     }
 }

@@ -17,7 +17,8 @@ using OpenDevelop.Extensibility.Workspaces;
 namespace OpenDevelop.PythonBinding
 {
 	/// <summary>
-	/// The pytest tests of Python projects in the Unit Tests pad. pytest runs in the project's interpreter with the plugin
+	/// The pytest tests of Python projects, and of folders opened as workspaces that have a pytest or Python project file, in
+	/// the Unit Tests pad. pytest runs in the project's interpreter with the plugin
 	/// <c>od_pytest</c> (beside the add-in), which writes what it collects and each result to a file this provider reads.
 	/// </summary>
 	[Contribution]
@@ -28,11 +29,19 @@ namespace OpenDevelop.PythonBinding
 
 		int subscribed;
 
-		public override TestProviderConfiguration TestProviderConfiguration => new("pytest", ".pyproj");
+		/// <summary>The folder workspaces whose tests were discovered, so that a save in one discovers them again.</summary>
+		readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> folders = new(StringComparer.Ordinal);
+
+		/// <summary>The files that make an opened folder one whose tests pytest finds.</summary>
+		public static readonly IReadOnlyList<string> FolderMarkers = ["pyproject.toml", "pytest.ini", "conftest.py"];
+
+		public override TestProviderConfiguration TestProviderConfiguration => new("pytest", ".pyproj") { FolderMarkers = FolderMarkers };
 
 		public override async Task<IReadOnlyList<TestItem>> DiscoverTestsAsync(TestDiscoveryContext context, CancellationToken cancellationToken)
 		{
 			await SubscribeOnceAsync(cancellationToken);
+			if (Directory.Exists(context.ProjectPath))
+				folders.TryAdd(Path.TrimEndingDirectorySeparator(Path.GetFullPath(context.ProjectPath)), 0);
 			var run = await PytestRun.ForProjectAsync(Extensibility, context.ProjectPath, cancellationToken);
 			string report = Path.Combine(Path.GetTempPath(), "od-pytest-" + Guid.NewGuid().ToString("N") + ".jsonl");
 			try {
@@ -96,18 +105,27 @@ namespace OpenDevelop.PythonBinding
 		async Task SubscribeOnceAsync(CancellationToken cancellationToken)
 		{
 			if (Interlocked.Exchange(ref subscribed, 1) == 0)
-				await Extensibility.Documents().SubscribeAsync(new SavedFiles(Extensibility), PythonLanguage.PathPattern, cancellationToken);
+				await Extensibility.Documents().SubscribeAsync(new SavedFiles(this), PythonLanguage.PathPattern, cancellationToken);
 		}
 
-		sealed class SavedFiles(OpenDevelopExtensibility extensibility) : IDocumentEventsListener
+		/// <summary>The discovered folder workspace that holds <paramref name="file"/> (the innermost), or null.</summary>
+		internal string? FolderOf(string file)
+		{
+			string full = Path.GetFullPath(file);
+			return folders.Keys.Where(f => full.StartsWith(f + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+				.OrderByDescending(f => f.Length).FirstOrDefault();
+		}
+
+		sealed class SavedFiles(PytestTestProvider provider) : IDocumentEventsListener
 		{
 			public async Task SavedAsync(DocumentEventArgs e, CancellationToken cancellationToken)
 			{
 				if (string.IsNullOrEmpty(e.FilePath))
 					return;
-				var project = await PythonProjectInterpreter.ForFileAsync(extensibility, e.FilePath, cancellationToken);
-				if (project != null)
-					await extensibility.Testing().InvalidateTestsAsync(project.ProjectPath, cancellationToken);
+				var project = await PythonProjectInterpreter.ForFileAsync(provider.Extensibility, e.FilePath, cancellationToken);
+				string? tests = project?.ProjectPath ?? provider.FolderOf(e.FilePath);
+				if (tests != null)
+					await provider.Extensibility.Testing().InvalidateTestsAsync(tests, cancellationToken);
 			}
 		}
 
@@ -127,8 +145,17 @@ namespace OpenDevelop.PythonBinding
 		/// <summary>The folder of <c>od_pytest.py</c>, beside the add-in.</summary>
 		public static string PluginFolder => Path.Combine(Path.GetDirectoryName(typeof(PytestRun).Assembly.Location)!, "pytest");
 
+		/// <summary>The run of a <c>.pyproj</c>, or of a folder workspace when <paramref name="projectPath"/> is a folder.</summary>
 		public static async Task<PytestRun> ForProjectAsync(OpenDevelopExtensibility extensibility, string projectPath, CancellationToken cancellationToken)
 		{
+			if (Directory.Exists(projectPath)) {
+				// A folder has no project properties: the interpreter is the one Options names or the environment in the folder.
+				string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(projectPath));
+				var folderSettings = await PythonSettings.ReadAsync(extensibility, cancellationToken);
+				string folderPython = PythonInterpreterLocator.Locate(Path.Combine(root, "conftest.py"), folderSettings.Interpreter)
+					?? throw new InvalidOperationException("No Python interpreter was found for the folder " + root + ".");
+				return new PytestRun(folderPython, root, Variables([]));
+			}
 			var properties = await extensibility.Workspaces().GetProjectPropertiesAsync(projectPath, PythonProject.PropertyNames, cancellationToken);
 			string folder = Path.GetDirectoryName(Path.GetFullPath(projectPath))!;
 			string? Get(string name) => properties.TryGetValue(name, out string? value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
