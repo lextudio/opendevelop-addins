@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- Firefox Debugger, written against OpenDevelop.Extensibility and built against the installed OpenDevelop: the Addin SDK
+       generates FirefoxDebugger.addin from the [Contribution] classes. It debugs "type": "firefox" launch.json configurations
+       with the vendored firefox-debugadapter, run with Node, so it runs in the add-in host process and needs no WPF.
+       Needs an OpenDevelop with launch.json debug configuration providers. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>OpenDevelop.FirefoxDebugger</RootNamespace>
+    <AssemblyName>FirefoxDebugger</AssemblyName>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>enable</Nullable>
+    <!-- Debug adapters and debug configuration providers are evaluation APIs of OpenDevelop 6.0 (ODEXT003). -->
+    <NoWarn>$(NoWarn);ODEXT003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The adapter (an npm package, MIT), beside the add-in; see FirefoxDebugAdapter/SOURCE.md. -->
+    <None Remove="FirefoxDebugAdapter/**" />
+    <None Include="FirefoxDebugAdapter/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

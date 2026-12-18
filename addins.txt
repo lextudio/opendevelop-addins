@@ -52,3 +52,7 @@ PythonBinding|PythonBinding/src/PythonBinding.csproj|-|none|
 # PowerShell Binding: an out-of-process OpenDevelop.Extensibility extension that serves PowerShell files from the PowerShell
 # Editor Services it ships (downloaded and hash-checked by its build), run by the user's pwsh.
 PowerShellBinding|PowerShellBinding/src/PowerShellBinding.csproj|-|none|
+# Firefox Debugger: an out-of-process OpenDevelop.Extensibility extension that debugs "type": "firefox" launch.json
+# configurations with the vendored firefox-debugadapter (MIT), run with Node. Needs an OpenDevelop with launch.json debug
+# configuration providers (DebugConfigurationProvider), which no release has yet.
+FirefoxDebugger|FirefoxDebugger/src/FirefoxDebugger.csproj|-|none|

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);ODEXT003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <ProjectReference Include="..\src\FirefoxDebugger.csproj" />
+  </ItemGroup>
+  <!-- The add-in compiles against the host's OpenDevelop.Extensibility without copying it; the tests construct its types. -->
+  <PropertyGroup>
+    <_FirefoxTestsHostBin Condition="'$(OPENDEVELOP_APP_PATH)' != ''">$([System.IO.Path]::GetDirectoryName($(OPENDEVELOP_APP_PATH)))</_FirefoxTestsHostBin>
+    <_FirefoxTestsHostBin Condition="'$(_FirefoxTestsHostBin)' == ''">/Applications/OpenDevelop.app/Contents/MacOS</_FirefoxTestsHostBin>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="OpenDevelop.Extensibility" HintPath="$(_FirefoxTestsHostBin)/OpenDevelop.Extensibility.dll" />
+  </ItemGroup>
+</Project>
