@@ -273,8 +273,12 @@ public static class ProfilerDevFlowActions
 	}
 
 	[DevFlowAction("od.profiler.report", Description = "Describe the active Profiler report (kind, mode, status text, visible rows), waiting until the capture file has been parsed")]
-	public static async Task<string> ReportAsync()
+	public static Task<string> ReportAsync() => ReportRowsAsync(40);
+
+	[DevFlowAction("od.profiler.report.rows", Description = "Describe the active Profiler report as od.profiler.report does, with up to this many rows of its tree, function and type lists instead of the first 40")]
+	public static async Task<string> ReportRowsAsync(int rows)
 	{
+		rows = Math.Clamp(rows, 1, 100000);
 		if (await ActiveReportControlAsync() is not { } control)
 			return Serialize(new { success = false, error = "The active view is not a Profiler report." });
 		await control.Ready;
@@ -282,8 +286,8 @@ public static class ProfilerDevFlowActions
 			await settling.Settled;
 		return control.ReportView switch
 		{
-			CpuReportView cpu => Serialize(new { success = true, kind = "cpu", state = cpu.Describe() }),
-			HeapReportView heap => Serialize(new { success = true, kind = "heap", state = heap.Snapshot(40) }),
+			CpuReportView cpu => Serialize(new { success = true, kind = "cpu", state = cpu.Describe(rows) }),
+			HeapReportView heap => Serialize(new { success = true, kind = "heap", state = heap.Snapshot(rows) }),
 			DumpReportView dump => Serialize(new { success = true, kind = "dump", state = dump.Describe() }),
 			System.Windows.Controls.TextBlock message => Serialize(new { success = true, kind = "message", text = message.Text }),
 			_ => Serialize(new { success = false, error = "Unknown report content." }),

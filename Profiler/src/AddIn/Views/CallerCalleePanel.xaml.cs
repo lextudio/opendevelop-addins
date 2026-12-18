@@ -110,7 +110,10 @@ public partial class CallerCalleePanel : UserControl
 	}
 
 
-	/// <summary>The shown function and its neighbours' names, for the integration-test probes.</summary>
+	/// <summary>
+	/// The shown function and its neighbours, for the integration-test probes: their names, and in
+	/// <c>callerRows</c>/<c>calleeRows</c> the same rows with the weight the view shows beside each name.
+	/// </summary>
 	internal object Snapshot() => new
 	{
 		function = functionName.Text,
@@ -119,8 +122,13 @@ public partial class CallerCalleePanel : UserControl
 		body = bodyText.Text,
 		callers = (callerList.ItemsSource as IEnumerable<NeighbourRow> ?? []).Select(r => r.Name).ToList(),
 		callees = (calleeList.ItemsSource as IEnumerable<NeighbourRow> ?? []).Select(r => r.Name).ToList(),
+		callerRows = Weights(callerList.ItemsSource),
+		calleeRows = Weights(calleeList.ItemsSource),
 		canGoBack = backButton.IsEnabled,
 	};
+
+	static List<object> Weights(System.Collections.IEnumerable? rows) =>
+		(rows as IEnumerable<NeighbourRow> ?? []).Select(r => (object)new { name = r.Name, total = r.TotalMs, fraction = r.TotalFraction }).ToList();
 
 	static string Describe(long samples, long totalSamples, double sampleIntervalMs, ProfileUnit unit) =>
 		$"{ReportFormat.Quantity(samples * sampleIntervalMs, unit)}  ({ReportFormat.Fraction(samples, totalSamples):P1})";

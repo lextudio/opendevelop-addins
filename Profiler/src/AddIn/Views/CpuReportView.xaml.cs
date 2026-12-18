@@ -42,6 +42,7 @@ public partial class CpuReportView : UserControl
 	readonly Stack<int> history = new();
 	CallTreeNode? tree;
 	CallTreeNode? bottomUp;
+	long shownSamples;
 	CpuProfile? baseline;
 	string? baselineName;
 	int? currentFrame;
@@ -232,6 +233,7 @@ public partial class CpuReportView : UserControl
 
 	void UpdateStatus(long totalSamples)
 	{
+		shownSamples = totalSamples;
 		if (totalSamples == 0)
 		{
 			statusText.Text = StringParser.Parse("${res:AddIns.Profiler.Report.NoSamples}");
@@ -441,7 +443,11 @@ public partial class CpuReportView : UserControl
 		return true;
 	}
 
-	internal object Describe() => new
+	/// <summary>
+	/// The report's state for the probes. <c>samples</c> counts every sample of the capture, blocked ones included;
+	/// <c>shownSamples</c> the ones the views are built from under the current filter, the number in the status text.
+	/// </summary>
+	internal object Describe(int rows = 40) => new
 	{
 		mode = CurrentMode.ToString(),
 		status = statusText.Text,
@@ -454,9 +460,10 @@ public partial class CpuReportView : UserControl
 		rangeStartMs,
 		rangeEndMs,
 		samples = profile.Samples.Count,
+		shownSamples,
 		durationMs = profile.DurationMs,
-		tree = callTree.Snapshot(40),
-		functions = functions.Snapshot(15),
+		tree = callTree.Snapshot(rows),
+		functions = functions.Snapshot(rows == 40 ? 15 : rows),
 		callerCallee = callerCallee.Snapshot(),
 		ring = ringDiagram.Snapshot(),
 		counters = counters.Snapshot(),
