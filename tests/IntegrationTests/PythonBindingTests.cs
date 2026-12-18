@@ -218,6 +218,31 @@ public sealed class PythonServerTests() : AddInTestBase("PythonBinding", "Python
         }
     }
 
+    /// <summary>Any folder opens as a folder workspace, as in Visual Studio Code: here one with only a .py file and a .venv.</summary>
+    [Fact]
+    public async Task PlainFolder_OpensAsAFolderWorkspace()
+    {
+        string folder = Path.Combine(directory, "plain");
+        Directory.CreateDirectory(folder);
+        await StandInEnvironmentAtAsync(Path.Combine(folder, ".venv"), "onlyhere");
+        string main = Path.Combine(folder, "main.py");
+        await File.WriteAllTextAsync(main, "from onlyhere import X\nfrom onlyelse import Y\n\nprint(X, Y)\n", TestContext.Current.CancellationToken);
+
+        var queued = await Ide.InvokeAsync("od.test.queue-dialog-answer", "folder", System.Text.Json.JsonSerializer.Serialize(new[] { folder }));
+        Assert.True(queued.GetProperty("success").GetBoolean(), queued.ToString());
+        var opened = await Ide.InvokeAsync("od.main-menu.invoke-id", "Open", "FolderWorkspace");
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
+        try {
+            await WaitAsync("the folder in the Projects pad", async () => (await Ide.InvokeAsync("od.project-browser.node", "WorkspaceFile", "main.py")).ToString(),
+                r => r.Contains("\"found\":true", StringComparison.Ordinal));
+            await OpenAsync(main);
+            await WaitAsync("ty with the folder's .venv", async () => (await Ide.InvokeAsync("od.error-list")).ToString(),
+                r => r.Contains(Unresolved("onlyelse"), StringComparison.Ordinal) && !r.Contains(Unresolved("onlyhere"), StringComparison.Ordinal));
+        } finally {
+            await Ide.InvokeAsync("od.main-menu.invoke-id", "Close", "FolderWorkspace");
+        }
+    }
+
     // A stand-in virtual environment with one package: pyvenv.cfg and site-packages are all ty reads.
     private Task<string> StandInEnvironmentAsync(string name, string module) => StandInEnvironmentAtAsync(Path.Combine(directory, "envs", name), module);
 
