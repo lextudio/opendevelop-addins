@@ -38,6 +38,7 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | AzureFunctions | Creates Azure Functions projects and functions with Core Tools, runs them locally in the terminal, and starts Azurite ([manual](https://opendevelop.net/manual/azure-functions), [design](AzureFunctions/docs/design.md)) | All | 🧪 Not released yet |
 | Aspire | Creates Aspire apps, adds Aspire to an open solution, runs the AppHost, and shows its resources with logs, links and debugging ([design](Aspire/docs/design.md)) | All | 🧪 Not released yet |
 | PythonBinding | Python completion, type checks, navigation and formatting from Astral's [ty](https://docs.astral.sh/ty/) language server (install ty with `uv tool install ty`) | All | 🧪 Not released yet |
+| PowerShellBinding | PowerShell completion, PSScriptAnalyzer checks, navigation and formatting from the bundled [PowerShell Editor Services](https://github.com/PowerShell/PowerShellEditorServices) (needs PowerShell 7, or Windows PowerShell 5.1) | All | 🧪 Not released yet |
 
 - ✅ **Released**: attached to every GitHub release.
 - ⚠️ **Partial**: builds and packs locally, not attached to releases; a known part is missing.

@@ -49,3 +49,6 @@ Aspire|Aspire/src/Aspire.csproj|-|none|
 # Python Binding: an out-of-process OpenDevelop.Extensibility extension that serves Python files from Astral's ty language
 # server when ty is installed (none is shipped).
 PythonBinding|PythonBinding/src/PythonBinding.csproj|-|none|
+# PowerShell Binding: an out-of-process OpenDevelop.Extensibility extension that serves PowerShell files from the PowerShell
+# Editor Services it ships (downloaded and hash-checked by its build), run by the user's pwsh.
+PowerShellBinding|PowerShellBinding/src/PowerShellBinding.csproj|-|none|

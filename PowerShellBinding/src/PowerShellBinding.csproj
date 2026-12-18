@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- PowerShell Binding, written against OpenDevelop.Extensibility and built against the installed OpenDevelop: the Addin SDK
+       generates PowerShellBinding.addin from the [Contribution] classes. It finds the user's PowerShell and registers the
+       PowerShell Editor Services this add-in ships as the language server for PowerShell files, so it runs in the add-in host
+       process and needs no WPF. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>OpenDevelop.PowerShellBinding</RootNamespace>
+    <AssemblyName>PowerShellBinding</AssemblyName>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>enable</Nullable>
+    <!-- File types and language servers are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is deliberate, and a
+         change to them breaks this build rather than the add-in at run time. -->
+    <NoWarn>$(NoWarn);ODEXT003</NoWarn>
+  </PropertyGroup>
+
+  <!-- PowerShell Editor Services (MIT) is published only as a GitHub release asset, not as a NuGet package. The build downloads
+       the pinned release once into obj, refuses it unless its SHA-256 is the one below (the digest GitHub reports for the
+       asset), and ships it in the PowerShellEditorServices folder of the output. To move to another release, change both
+       properties together. -->
+  <PropertyGroup>
+    <PowerShellEditorServicesVersion>4.7.0</PowerShellEditorServicesVersion>
+    <PowerShellEditorServicesSha256>5084F0326CC88539E9D880B08F6C52CE5BE4672BB8ECEE8921E35F8895A6B9D7</PowerShellEditorServicesSha256>
+    <_PsesRoot>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)pses/$(PowerShellEditorServicesVersion)/</_PsesRoot>
+    <_PsesZip>$(_PsesRoot)PowerShellEditorServices.zip</_PsesZip>
+    <_PsesUnpacked>$(_PsesRoot)unpacked/</_PsesUnpacked>
+    <_PsesStamp>$(_PsesRoot)unpacked.done</_PsesStamp>
+  </PropertyGroup>
+
+  <Target Name="FetchPowerShellEditorServices" Condition="!Exists('$(_PsesStamp)')">
+    <DownloadFile Condition="!Exists('$(_PsesZip)')" SourceUrl="https://github.com/PowerShell/PowerShellEditorServices/releases/download/v$(PowerShellEditorServicesVersion)/PowerShellEditorServices.zip"
+                  DestinationFolder="$(_PsesRoot)" DestinationFileName="PowerShellEditorServices.zip" Retries="3" />
+    <GetFileHash Files="$(_PsesZip)" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="_PsesActualSha256" />
+    </GetFileHash>
+    <Delete Condition="'$(_PsesActualSha256.ToUpperInvariant())' != '$(PowerShellEditorServicesSha256)'" Files="$(_PsesZip)" />
+    <Error Condition="'$(_PsesActualSha256.ToUpperInvariant())' != '$(PowerShellEditorServicesSha256)'"
+           Text="PowerShellEditorServices.zip $(PowerShellEditorServicesVersion) has SHA-256 $(_PsesActualSha256), not the pinned $(PowerShellEditorServicesSha256); it was deleted." />
+    <RemoveDir Directories="$(_PsesUnpacked)" />
+    <Unzip SourceFiles="$(_PsesZip)" DestinationFolder="$(_PsesUnpacked)" />
+    <Touch Files="$(_PsesStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <!-- Everything but the release's docs, and PSScriptAnalyzer's compatibility_profiles (278 of its 286 MB): only the
+       PSUseCompatible* rules read them, and they are off unless a settings file turns them on. -->
+  <Target Name="IncludePowerShellEditorServices" BeforeTargets="AssignTargetPaths" DependsOnTargets="FetchPowerShellEditorServices">
+    <ItemGroup>
+      <_PsesFile Include="$(_PsesUnpacked)**"
+                 Exclude="$(_PsesUnpacked)docs/**;$(_PsesUnpacked)PSScriptAnalyzer/*/compatibility_profiles/**" />
+      <None Include="@(_PsesFile)" Link="PowerShellEditorServices/%(_PsesFile.RecursiveDir)%(_PsesFile.Filename)%(_PsesFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>
