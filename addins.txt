@@ -46,3 +46,6 @@ GoogleCloud|GoogleCloud/src/GoogleCloud.csproj|-|none|
 AwsLambda|AwsLambda/src/AwsLambda.csproj|-|none|
 AzureFunctions|AzureFunctions/src/AzureFunctions.csproj|-|none|
 Aspire|Aspire/src/Aspire.csproj|-|none|
+# Python Binding: an out-of-process OpenDevelop.Extensibility extension that serves Python files from Astral's ty language
+# server when ty is installed (none is shipped).
+PythonBinding|PythonBinding/src/PythonBinding.csproj|-|none|

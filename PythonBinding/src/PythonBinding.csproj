@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- Python Binding, written against OpenDevelop.Extensibility and built against the installed OpenDevelop: the Addin SDK
+       generates PythonBinding.addin from the [Contribution] classes. It only finds Astral's ty and registers it as the
+       language server for Python files, so it runs in the add-in host process and needs no WPF. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>OpenDevelop.PythonBinding</RootNamespace>
+    <AssemblyName>PythonBinding</AssemblyName>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>enable</Nullable>
+    <!-- File types and language servers are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is deliberate, and a
+         change to them breaks this build rather than the add-in at run time. -->
+    <NoWarn>$(NoWarn);ODEXT003</NoWarn>
+  </PropertyGroup>
+</Project>
