@@ -130,6 +130,11 @@ public sealed class DebugScriptTests
         Assert.Equal(script, configuration.RootElement.GetProperty("script").GetString());
         Assert.Equal(ScriptRun.WorkingDirectory(script), configuration.RootElement.GetProperty("cwd").GetString());
         Assert.False(configuration.RootElement.GetProperty("createTemporaryIntegratedConsole").GetBoolean());
+        Assert.Equal(0, configuration.RootElement.GetProperty("args").GetArrayLength());
+
+        var withArguments = DebugScriptCommand.CreateLaunch("/usr/bin/pwsh", "/addin/DebugRelay.ps1", "od-ps-abc", script, " -Name 'a b' ");
+        using var told = JsonDocument.Parse(withArguments.Configuration);
+        Assert.Equal("-Name 'a b'", told.RootElement.GetProperty("args")[0].GetString());
     }
 
     [Fact]

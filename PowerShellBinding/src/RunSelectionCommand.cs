@@ -46,7 +46,7 @@ namespace OpenDevelop.PowerShellBinding
 			string code = SelectionRun.CodeToRun(view.Document.Text, view.Selection.Start, view.Selection.Length, view.CaretOffset);
 			if (code.Length == 0)
 				return;
-			string? shell = PwshLocator.Locate();
+			string? shell = await PwshLocator.LocateAsync(Extensibility, cancellationToken);
 			if (shell == null) {
 				await Extensibility.Shell().ShowPromptAsync(PowerShellLanguage.MissingServerMessage + " " + PowerShellLanguage.HelpUrl,
 					PromptOptions.OK, cancellationToken);

@@ -37,7 +37,7 @@ namespace OpenDevelop.PowerShellBinding
 
 		public const string MissingServerMessage
 			= "PowerShell completion and checks need PowerShell " + PwshVersion.MinimumText + " or later (pwsh), which was not found. "
-			+ "Open Help Link tells how to install it.";
+			+ "Open Help Link tells how to install it; Tools > Options > PowerShell chooses one that is installed elsewhere.";
 
 		internal static DocumentDiagnostic MissingServer(string path) => NeedsPowerShell(path, MissingServerMessage);
 
@@ -62,6 +62,9 @@ namespace OpenDevelop.PowerShellBinding
 		readonly HashSet<string> reported = new(StringComparer.Ordinal);
 		DiagnosticsReporter? reporter;
 		IDisposable? subscription;
+		readonly List<IDisposable> settingSubscriptions = [];
+		readonly SemaphoreSlim pushGate = new(1, 1);
+		string? told;
 		bool registered;
 
 		public override CommandConfiguration CommandConfiguration => new("Register the PowerShell language server") {
@@ -86,7 +89,8 @@ namespace OpenDevelop.PowerShellBinding
 			try {
 				if (registered)
 					return true;
-				string? shell = PwshLocator.Locate();
+				var settings = await PowerShellSettings.ReadAsync(Extensibility, cancellationToken);
+				string? shell = PwshLocator.Locate(settings.Executable);
 				string? problem = shell == null ? PowerShellLanguage.MissingServerMessage : await PwshVersion.CheckAsync(shell, cancellationToken);
 				if (shell != null && problem == null) {
 					string bundle = EditorServicesLaunch.BundleFolder;
@@ -100,8 +104,9 @@ namespace OpenDevelop.PowerShellBinding
 					var arguments = EditorServicesLaunch.Arguments(bundle, session, OperatingSystem.IsWindows(), EditorServicesLaunch.HostVersion);
 					await Extensibility.Languages().RegisterLanguageServerAsync(
 						new LanguageServerRegistration("powershell", PowerShellLanguage.Extensions, shell, arguments) {
-							Settings = EditorServicesLaunch.Settings,
+							Settings = told = settings.ServerSettingsJson(),
 						}, cancellationToken);
+					await FollowSettingsAsync(cancellationToken);
 					Log.TraceEvent(TraceEventType.Information, 0, "PowerShell files are served by PowerShell Editor Services in " + shell + ", logging to " + session);
 					registered = true;
 					subscription?.Dispose();
@@ -120,6 +125,32 @@ namespace OpenDevelop.PowerShellBinding
 				gate.Release();
 			}
 		}
+
+		/// <summary>Tells the server each change of a setting it uses, without a restart.</summary>
+		async Task FollowSettingsAsync(CancellationToken cancellationToken)
+		{
+			var settings = Extensibility.Settings();
+			foreach (var setting in PowerShellSettings.ServerTextSettings)
+				settingSubscriptions.Add(await settings.SubscribeAsync(setting, cancellationToken, _ => PushSettings()));
+			foreach (var setting in PowerShellSettings.ServerSwitchSettings)
+				settingSubscriptions.Add(await settings.SubscribeAsync(setting, cancellationToken, _ => PushSettings()));
+		}
+
+		// Each subscription also calls this once at first: settings that did not change are not told again.
+		void PushSettings() => _ = Task.Run(async () => {
+			await pushGate.WaitAsync();
+			try {
+				string json = (await PowerShellSettings.ReadAsync(Extensibility, CancellationToken.None)).ServerSettingsJson();
+				if (json == told)
+					return;
+				await Extensibility.Languages().SetLanguageServerSettingsAsync("powershell", json, CancellationToken.None);
+				told = json;
+			} catch (Exception ex) {
+				Log.TraceEvent(TraceEventType.Warning, 0, "Telling PowerShell Editor Services the new settings failed: " + ex.Message);
+			} finally {
+				pushGate.Release();
+			}
+		});
 
 		public async Task OpenedAsync(DocumentEventArgs e, CancellationToken cancellationToken) => await TryRegisterAsync(e.FilePath, cancellationToken);
 
@@ -142,8 +173,9 @@ namespace OpenDevelop.PowerShellBinding
 	}
 
 	/// <summary>
-	/// Finds the PowerShell 7 (pwsh) that runs PowerShell Editor Services: OD_PWSH_BIN, then pwsh on the PATH, then in the
-	/// folders its installers use (an IDE started from the desktop often has a PATH without the user's shell additions).
+	/// Finds the PowerShell 7 (pwsh) that runs PowerShell Editor Services: the one chosen in Tools > Options > PowerShell, else
+	/// OD_PWSH_BIN, then pwsh on the PATH, then in the folders its installers use (an IDE started from the desktop often has a
+	/// PATH without the user's shell additions).
 	/// Windows PowerShell 5.1 is not used.
 	/// </summary>
 	public static class PwshLocator
@@ -152,6 +184,14 @@ namespace OpenDevelop.PowerShellBinding
 
 		public static string? Locate()
 			=> Locate(Environment.GetEnvironmentVariable(OverrideVariable), SearchFolders().ToArray(), OperatingSystem.IsWindows());
+
+		/// <summary>As <see cref="Locate()"/>, with <paramref name="chosen"/> (from Options) first when it is set.</summary>
+		public static string? Locate(string? chosen)
+			=> string.IsNullOrWhiteSpace(chosen) ? Locate() : Locate(chosen, [], OperatingSystem.IsWindows());
+
+		/// <summary>The pwsh of the current settings, or null.</summary>
+		public static async Task<string?> LocateAsync(OpenDevelopExtensibility extensibility, CancellationToken cancellationToken)
+			=> Locate((await PowerShellSettings.ReadAsync(extensibility, cancellationToken)).Executable);
 
 		/// <summary>The PowerShell to start, or null. A set override is the only candidate, so a wrong one is not silently replaced.</summary>
 		public static string? Locate(string? overridePath, IReadOnlyList<string> folders, bool isWindows)
@@ -263,41 +303,6 @@ namespace OpenDevelop.PowerShellBinding
 		/// <summary>The bundled modules folder: PowerShellEditorServices, PSScriptAnalyzer and PSReadLine.</summary>
 		public static string BundleFolder
 			=> Path.Combine(Path.GetDirectoryName(typeof(EditorServicesLaunch).Assembly.Location)!, "PowerShellEditorServices");
-
-		/// <summary>
-		/// The settings the server is told at start. Without them every formatting option is off, which is not PowerShell
-		/// Editor Services' documented behaviour: Format Document then moves each open brace to a line of its own and splits
-		/// one-line blocks. These are the defaults VS Code's PowerShell extension (2026.1.2) sends.
-		/// </summary>
-		public static string Settings { get; } = JsonSerializer.Serialize(new {
-			powershell = new {
-				codeFormatting = new {
-					preset = "Custom",
-					autoCorrectAliases = false,
-					avoidSemicolonsAsLineTerminators = false,
-					openBraceOnSameLine = true,
-					newLineAfterOpenBrace = true,
-					newLineAfterCloseBrace = true,
-					pipelineIndentationStyle = "NoIndentation",
-					whitespaceBeforeOpenBrace = true,
-					whitespaceBeforeOpenParen = true,
-					whitespaceAroundOperator = true,
-					whitespaceAfterSeparator = true,
-					whitespaceInsideBrace = true,
-					whitespaceBetweenParameters = false,
-					addWhitespaceAroundPipe = true,
-					trimWhitespaceAroundPipe = false,
-					ignoreOneLineBlock = true,
-					alignPropertyValuePairs = true,
-					alignEnumMemberValues = true,
-					useConstantStrings = false,
-					useCorrectCasing = false,
-				},
-				// A PSScriptAnalyzerSettings.psd1 in the workspace folder customizes the checks, as in VS Code.
-				scriptAnalysis = new { enable = true, settingsPath = "PSScriptAnalyzerSettings.psd1" },
-				codeFolding = new { enable = true, showLastLine = true },
-			},
-		});
 
 		public static string StartScript(string bundle) => Path.Combine(bundle, "PowerShellEditorServices", "Start-EditorServices.ps1");
 

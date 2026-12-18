@@ -14,4 +14,14 @@ public sealed class ScriptRunTests
         Assert.Equal("powershell:run:" + script, ScriptRun.SessionKey(script));
         Assert.NotEqual(ScriptRun.SessionKey(script), ScriptRun.SessionKey(Path.Combine(Path.GetTempPath(), "other.ps1")));
     }
+
+    [Fact]
+    public void Arguments_AreReadAsPowerShellReadsThem()
+    {
+        string script = Path.Combine(Path.GetTempPath(), "it's", "build.ps1");
+
+        Assert.Equal(["-NoLogo", "-File", script], ScriptRun.Arguments(script, "  "));
+        Assert.Equal(["-NoLogo", "-Command", "& '" + script.Replace("'", "''") + "' -Name 'a b' -Verbose; exit $LASTEXITCODE"],
+            ScriptRun.Arguments(script, " -Name 'a b' -Verbose "));
+    }
 }

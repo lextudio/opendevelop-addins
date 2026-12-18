@@ -58,7 +58,22 @@ namespace OpenDevelop.PowerShellBinding
 			string? script = await context.GetActiveDocumentPathAsync(cancellationToken);
 			if (script == null || !script.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase))
 				return;
-			string? shell = PwshLocator.Locate();
+			var settings = await PowerShellSettings.ReadAsync(Extensibility, cancellationToken);
+			await Extensibility.Documents().SaveDocumentAsync(script, cancellationToken);
+			await DebugAsync(Extensibility, script, settings.ScriptArguments, ScriptRun.WorkingDirectory(script), Path.GetFileName(script), settings, cancellationToken);
+		}
+
+		/// <summary>
+		/// Debugs <paramref name="script"/> with <paramref name="scriptArguments"/> in a debug console in the terminal, titled
+		/// "Debug <paramref name="title"/>", in <paramref name="workingDirectory"/>. Run Pester Tests debugs its runner script
+		/// this way, so the breakpoints of the test file stop.
+		/// </summary>
+		internal static async Task DebugAsync(OpenDevelopExtensibility extensibility, string script, string? scriptArguments, string workingDirectory,
+			string title, PowerShellSettings settings, CancellationToken cancellationToken)
+		{
+			Task ShowAsync(string message, CancellationToken token)
+				=> extensibility.Shell().ShowPromptAsync(message, PromptOptions.OK, token);
+			string? shell = PwshLocator.Locate(settings.Executable);
 			// The debugger is PowerShell Editor Services too, so it needs the version the language server does.
 			string? problem = shell == null ? PowerShellLanguage.MissingServerMessage : await PwshVersion.CheckAsync(shell, cancellationToken);
 			if (shell == null || problem != null) {
@@ -71,16 +86,14 @@ namespace OpenDevelop.PowerShellBinding
 				await ShowAsync("PowerShell Editor Services is missing from " + bundle + "; reinstall the PowerShell Binding.", cancellationToken);
 				return;
 			}
-			await Extensibility.Documents().SaveDocumentAsync(script, cancellationToken);
-
 			var session = DebugSession.Create(EditorServicesLaunch.PrepareSessionFolder());
-			Func<Task> endConsole = () => Extensibility.Shell().SendTerminalTextAsync(session.TerminalKey, EndConsole, CancellationToken.None);
+			Func<Task> endConsole = () => extensibility.Shell().SendTerminalTextAsync(session.TerminalKey, EndConsole, CancellationToken.None);
 			var server = new NamedPipeServerStream(session.BridgePipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
 			NamedPipeClientStream? console = null;
 			try {
-				await Extensibility.Shell().OpenTerminalAsync(new TerminalRequest(shell,
+				await extensibility.Shell().OpenTerminalAsync(new TerminalRequest(shell,
 					EditorServicesLaunch.DebugConsoleArguments(bundle, session.LogPath, session.DetailsPath, OperatingSystem.IsWindows(), EditorServicesLaunch.HostVersion),
-					ScriptRun.WorkingDirectory(script), "Debug " + Path.GetFileName(script), session.TerminalKey), cancellationToken);
+					workingDirectory, "Debug " + title, session.TerminalKey), cancellationToken);
 				string? consolePipe = await SessionDetails.WaitForDebugPipeAsync(session.DetailsPath, ConsoleStartTimeout, cancellationToken);
 				if (consolePipe == null) {
 					server.Dispose();
@@ -99,33 +112,32 @@ namespace OpenDevelop.PowerShellBinding
 			// From here the bridge owns both pipes and ends the console however the session ends, also when the relay never
 			// comes because the adapter did not start.
 			_ = DebugBridge.RunAsync(server, console, ConsoleStartTimeout,
-				() => Extensibility.Shell().SendTerminalTextAsync(session.TerminalKey, KeyPress, CancellationToken.None), endConsole)
+				() => extensibility.Shell().SendTerminalTextAsync(session.TerminalKey, KeyPress, CancellationToken.None), endConsole)
 				.ContinueWith(t => Log.TraceEvent(TraceEventType.Warning, 0, "The PowerShell debug session ended: " + t.Exception!.GetBaseException().Message),
 					TaskContinuationOptions.OnlyOnFaulted);
 			try {
-				await Extensibility.Shell().StartDebugAdapterAsync(CreateLaunch(shell, relay, session.BridgePipe, script), cancellationToken);
+				await extensibility.Shell().StartDebugAdapterAsync(CreateLaunch(shell, relay, session.BridgePipe, script, scriptArguments, workingDirectory), cancellationToken);
 			} catch (InvalidOperationException ex) {
 				await ShowAsync(ex.Message, cancellationToken);
 			}
 		}
 
-		Task ShowAsync(string message, CancellationToken cancellationToken)
-			=> Extensibility.Shell().ShowPromptAsync(message, PromptOptions.OK, cancellationToken);
-
 		/// <summary>The relay script beside this add-in.</summary>
 		public static string RelayScript => Path.Combine(Path.GetDirectoryName(typeof(DebugScriptCommand).Assembly.Location)!, "DebugRelay.ps1");
 
 		/// <summary>The adapter the IDE starts: <paramref name="relay"/>, joined to the add-in's <paramref name="bridgePipe"/>.</summary>
-		public static DebugAdapterLaunch CreateLaunch(string shell, string relay, string bridgePipe, string script)
+		/// <param name="scriptArguments">PowerShell Editor Services runs the script with them as written (<c>. 'script' args</c>).</param>
+		public static DebugAdapterLaunch CreateLaunch(string shell, string relay, string bridgePipe, string script, string? scriptArguments = null,
+			string? workingDirectory = null)
 		{
 			var arguments = new List<string> { "-NoLogo", "-NoProfile", "-NonInteractive" };
 			EditorServicesLaunch.AddExecutionPolicy(arguments, OperatingSystem.IsWindows());
 			arguments.AddRange(["-File", relay, "-PipeName", bridgePipe]);
-			string folder = ScriptRun.WorkingDirectory(script);
+			string folder = workingDirectory ?? ScriptRun.WorkingDirectory(script);
 			var configuration = new JsonObject {
 				["type"] = "PowerShell",
 				["script"] = script,
-				["args"] = new JsonArray(),
+				["args"] = string.IsNullOrWhiteSpace(scriptArguments) ? new JsonArray() : new JsonArray(scriptArguments.Trim()),
 				["cwd"] = folder,
 				["createTemporaryIntegratedConsole"] = false,
 			};

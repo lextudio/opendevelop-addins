@@ -82,13 +82,41 @@ public sealed class PwshLocatorTests : IDisposable
     [Fact]
     public void TheServer_IsToldVsCodesFormattingDefaults()
     {
-        using var settings = System.Text.Json.JsonDocument.Parse(EditorServicesLaunch.Settings);
+        using var settings = System.Text.Json.JsonDocument.Parse(PowerShellSettings.Defaults.ServerSettingsJson());
         var formatting = settings.RootElement.GetProperty("powershell").GetProperty("codeFormatting");
         // Unset, each of these is false and Format Document moves braces onto lines of their own.
         Assert.True(formatting.GetProperty("openBraceOnSameLine").GetBoolean());
         Assert.True(formatting.GetProperty("whitespaceAroundOperator").GetBoolean());
         Assert.True(formatting.GetProperty("ignoreOneLineBlock").GetBoolean());
         Assert.True(settings.RootElement.GetProperty("powershell").GetProperty("scriptAnalysis").GetProperty("enable").GetBoolean());
+    }
+
+    [Fact]
+    public void TheOptions_AreWhatTheServerIsTold()
+    {
+        var chosen = PowerShellSettings.Defaults with {
+            FormattingPreset = "Allman", OpenBraceOnSameLine = false, PipelineIndentation = "IncreaseIndentationAfterEveryPipeline",
+            AlignPropertyValuePairs = false, UseCorrectCasing = true, AutoCorrectAliases = true,
+            ScriptAnalysis = false, ScriptAnalysisSettingsPath = "/rules/PSSA.psd1",
+        };
+        using var settings = System.Text.Json.JsonDocument.Parse(chosen.ServerSettingsJson());
+        var powershell = settings.RootElement.GetProperty("powershell");
+        var formatting = powershell.GetProperty("codeFormatting");
+        Assert.Equal("Allman", formatting.GetProperty("preset").GetString());
+        Assert.False(formatting.GetProperty("openBraceOnSameLine").GetBoolean());
+        Assert.Equal("IncreaseIndentationAfterEveryPipeline", formatting.GetProperty("pipelineIndentationStyle").GetString());
+        Assert.False(formatting.GetProperty("alignPropertyValuePairs").GetBoolean());
+        Assert.True(formatting.GetProperty("useCorrectCasing").GetBoolean());
+        Assert.True(formatting.GetProperty("autoCorrectAliases").GetBoolean());
+        Assert.False(powershell.GetProperty("scriptAnalysis").GetProperty("enable").GetBoolean());
+        Assert.Equal("/rules/PSSA.psd1", powershell.GetProperty("scriptAnalysis").GetProperty("settingsPath").GetString());
+    }
+
+    [Fact]
+    public void AChosenPwsh_IsTheOnlyCandidate()
+    {
+        string missing = Path.Combine(Path.GetTempPath(), "no-such-folder", "pwsh");
+        Assert.Null(PwshLocator.Locate(missing));
     }
 
     [Fact]

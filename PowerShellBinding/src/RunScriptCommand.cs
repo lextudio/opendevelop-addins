@@ -38,25 +38,32 @@ namespace OpenDevelop.PowerShellBinding
 			string? path = await context.GetActiveDocumentPathAsync(cancellationToken);
 			if (path == null || !path.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase))
 				return;
-			string? shell = PwshLocator.Locate();
+			var settings = await PowerShellSettings.ReadAsync(Extensibility, cancellationToken);
+			string? shell = PwshLocator.Locate(settings.Executable);
 			if (shell == null) {
 				await Extensibility.Shell().ShowPromptAsync(PowerShellLanguage.MissingServerMessage + " " + PowerShellLanguage.HelpUrl,
 					PromptOptions.OK, cancellationToken);
 				return;
 			}
 			await Extensibility.Documents().SaveDocumentAsync(path, cancellationToken);
-			await Extensibility.Shell().OpenTerminalAsync(Request(shell, path), cancellationToken);
+			await Extensibility.Shell().OpenTerminalAsync(Request(shell, path, settings.ScriptArguments), cancellationToken);
 		}
 
-		static TerminalRequest Request(string shell, string script)
-			=> new(shell, ScriptRun.Arguments(script), ScriptRun.WorkingDirectory(script), ScriptRun.Title(script), ScriptRun.SessionKey(script));
+		static TerminalRequest Request(string shell, string script, string scriptArguments)
+			=> new(shell, ScriptRun.Arguments(script, scriptArguments), ScriptRun.WorkingDirectory(script), ScriptRun.Title(script), ScriptRun.SessionKey(script));
 	}
 
 	/// <summary>The terminal program for a script: the user's own PowerShell session, profile included, in the script's folder.</summary>
 	public static class ScriptRun
 	{
-		/// <summary>-File, not -Command: the path is one argument, so spaces and quotes in it need no escaping.</summary>
-		public static IReadOnlyList<string> Arguments(string script) => ["-NoLogo", "-File", script];
+		/// <summary>
+		/// Without arguments -File, so the path needs no escaping. With them -Command, so they are read as PowerShell reads
+		/// them (quotes, -Switch, @(1, 2)), as Debug PowerShell Script passes them; the script's exit code is the program's.
+		/// </summary>
+		public static IReadOnlyList<string> Arguments(string script, string? scriptArguments = null)
+			=> string.IsNullOrWhiteSpace(scriptArguments)
+				? ["-NoLogo", "-File", script]
+				: ["-NoLogo", "-Command", "& " + EditorServicesLaunch.Quote(script) + " " + scriptArguments.Trim() + "; exit $LASTEXITCODE"];
 
 		public static string WorkingDirectory(string script) => Path.GetDirectoryName(script)!;
 

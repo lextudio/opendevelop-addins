@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Xunit;
 
 namespace OpenDevelopAddIns.IntegrationTests;
@@ -139,26 +140,212 @@ public sealed class PowerShellServerTests() : AddInTestBase("PowerShellBinding",
         Assert.Contains("else { $c = 0 }", formatted);
     }
 
+    const string EditorMenu = "/SharpDevelop/ViewContent/TextEditor/ContextMenu";
+
+    /// <summary>
+    /// The editor's PowerShell commands answered by PowerShell Editor Services: Show PowerShell Help writes Get-Help of the
+    /// command at the caret to the Output pad, and Expand PowerShell Aliases replaces the file's aliases.
+    /// </summary>
+    [Fact]
+    public async Task ShowHelp_AndExpandAliases()
+    {
+        string path = Path.Combine(directory, "aliases.ps1");
+        const string Text = "function Get-Total($a) { $a }\nGet-Total 1\ngci | % { $_.Name }\n";
+        await File.WriteAllTextAsync(path, Text, TestContext.Current.CancellationToken);
+        await OpenAsync(path);
+        await WaitAsync("the server", async () => (await Ide.InvokeAsync("od.format", path)).ToString(),
+            r => r.Contains("\"count\"", StringComparison.Ordinal) && !r.Contains("\"success\":false", StringComparison.Ordinal));
+
+        int gci = Text.IndexOf("gci", StringComparison.Ordinal);
+        Assert.True((await Ide.InvokeAsync("od.editor.select", gci + 1, 0)).GetProperty("success").GetBoolean());
+        var help = await Ide.InvokeAsync("od.menu.invoke-path", EditorMenu, "ShowPowerShellHelp");
+        Assert.True(help.GetProperty("ran").GetBoolean(), help.ToString());
+        string shown = await WaitAsync("the help", async () => (await Ide.InvokeAsync("od.output-text", "PowerShell Help")).ToString(),
+            r => r.Contains("SYNTAX", StringComparison.Ordinal));
+        Assert.Contains("Get-ChildItem", shown);
+
+        Assert.True((await Ide.InvokeAsync("od.editor.select", 0, 0)).GetProperty("success").GetBoolean());
+        var expand = await Ide.InvokeAsync("od.menu.invoke-path", EditorMenu, "ExpandPowerShellAliases");
+        Assert.True(expand.GetProperty("ran").GetBoolean(), expand.ToString());
+        string expected = Text.Replace("gci | % {", "Get-ChildItem | ForEach-Object {", StringComparison.Ordinal);
+        string selected = await WaitAsync("the expansion", async () => (await Ide.InvokeAsync("od.editor.select", 0, expected.Length)).ToString(),
+            r => r.Contains("\"success\":true", StringComparison.Ordinal));
+        Assert.Contains(JsonSerializer.Serialize(expected)[1..^1], selected);
+    }
+
+    /// <summary>Whether Pester 5 or later is installed for the pwsh on the PATH (the Pester tests need it).</summary>
+    static bool PesterInstalled()
+    {
+        try {
+            using var check = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("pwsh",
+                ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "if (Get-Module -ListAvailable Pester | Where-Object Version -ge '5.0') { exit 0 } else { exit 1 }"]) {
+                RedirectStandardOutput = true, RedirectStandardError = true });
+            return check != null && check.WaitForExit(60_000) && check.ExitCode == 0;
+        } catch (System.ComponentModel.Win32Exception) {
+            return false;
+        }
+    }
+
+    const string PesterTests = """
+        BeforeAll { . $PSScriptRoot/Calc.ps1 }
+        Describe 'Add' {
+            It 'adds' {
+                $sum = Add 1 2
+                $sum | Should -Be 3
+            }
+            It 'fails' {
+                Add 1 2 | Should -Be 4
+            }
+        }
+
+        """;
+
+    async Task<string> WritePesterFilesAsync()
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(directory, "pester")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(folder, "Calc.ps1"), "function Add($a, $b) { $a + $b }\n", TestContext.Current.CancellationToken);
+        string tests = Path.Combine(folder, "Calc.Tests.ps1");
+        await File.WriteAllTextAsync(tests, PesterTests.ReplaceLineEndings("\n"), TestContext.Current.CancellationToken);
+        return tests;
+    }
+
+    /// <summary>Run Pester Tests runs the It block at the caret in the terminal: one test passes and the other does not run.</summary>
+    [Fact]
+    public async Task RunPesterTests_RunsTheBlockAtTheCaret()
+    {
+        Assert.SkipUnless(PesterInstalled(), "Pester 5 or later is not installed.");
+        string path = await WritePesterFilesAsync();
+        await OpenAsync(path);
+        Assert.True((await Ide.InvokeAsync("od.editor.select", PesterTests.IndexOf("$sum = Add", StringComparison.Ordinal), 0)).GetProperty("success").GetBoolean());
+
+        var run = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Debug", "RunPesterTests");
+        Assert.True(run.GetProperty("ran").GetBoolean(), run.ToString());
+        string text = await WaitAsync("the tests", async () => (await Ide.InvokeAsync("od.terminal.text")).ToString(),
+            r => r.Contains("Process exited", StringComparison.Ordinal) && r.Contains("Tests Passed", StringComparison.Ordinal));
+        Assert.Contains("Tests Passed: 1", text);
+        Assert.Contains("Failed: 0", text);
+        Assert.Contains("NotRun: 1", text);
+        var sessions = (await Ide.InvokeAsync("od.terminal.list")).GetProperty("sessions").EnumerateArray();
+        Assert.Contains(sessions, session => session.ToString().Contains("Calc.Tests.ps1 \\u003E It adds", StringComparison.Ordinal)
+            || session.EnumerateObject().Any(p => p.Value.ValueKind == JsonValueKind.String && p.Value.GetString() == "Calc.Tests.ps1 > It adds"));
+    }
+
+    /// <summary>Debug Pester Tests stops at a breakpoint of the test file and shows its locals.</summary>
+    [Fact]
+    public async Task DebugPesterTests_StopsAtTheTestsBreakpoint()
+    {
+        Assert.SkipUnless(PesterInstalled(), "Pester 5 or later is not installed.");
+        string path = await WritePesterFilesAsync();
+        await OpenAsync(path);
+        Assert.True((await Ide.InvokeAsync("od.debug.set-breakpoint", path, 5)).GetProperty("success").GetBoolean());
+        Assert.True((await Ide.InvokeAsync("od.editor.select", PesterTests.IndexOf("$sum = Add", StringComparison.Ordinal), 0)).GetProperty("success").GetBoolean());
+        try {
+            var run = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Debug", "DebugPesterTests");
+            Assert.True(run.GetProperty("ran").GetBoolean(), run.ToString());
+            var state = await Ide.InvokeAsync("od.debug.external", 90);
+            Assert.True(state.GetProperty("paused").GetBoolean(), state + "\n" + Ide.Output);
+            var frames = state.GetProperty("frames");
+            Assert.Equal(5, frames[0].GetProperty("line").GetInt32());
+            Assert.Equal(path, frames[0].GetProperty("file").GetString());
+            Assert.EndsWith("3", (await Ide.InvokeAsync("od.debug.console-eval", "$sum")).GetProperty("text").GetString()!.Trim());
+            Assert.True((await Ide.InvokeAsync("od.debug.external-command", "continue")).GetProperty("success").GetBoolean());
+            await WaitAsync("the end of the session", async () => {
+                try {
+                    return (await Ide.InvokeAsync("od.debug.external")).ToString();
+                } catch (InvalidOperationException ex) when (ex.Message.Contains("The debug session ended", StringComparison.Ordinal)) {
+                    return "\"active\":false";
+                }
+            }, r => r.Contains("\"active\":false", StringComparison.Ordinal));
+        } finally {
+            try { await Ide.InvokeAsync("od.debug.external-command", "stop"); } catch (Exception) { }
+            await Ide.InvokeAsync("od.debug.clear-breakpoints", path);
+        }
+        string text = await WaitAsync("the console to exit", async () => (await Ide.InvokeAsync("od.terminal.text")).ToString(),
+            r => r.Contains("Process exited", StringComparison.Ordinal));
+        Assert.Contains("Tests Passed: 1", text);
+    }
+
+    const string OptionsPage = "OpenDevelop.PowerShellBinding.Settings";
+
+    async Task SetOptionAsync(string setting, string value)
+    {
+        var saved = await Ide.InvokeAsync("od.options.extension-page-save", OptionsPage, setting, value);
+        Assert.True(saved.GetProperty("success").GetBoolean() && saved.GetProperty("saved").GetBoolean(), saved.ToString());
+    }
+
+    /// <summary>
+    /// Tools > Options > PowerShell shows its settings, and a change of the formatting style reaches the running server at
+    /// once: Allman puts the braces on lines of their own, Custom puts them back.
+    /// </summary>
+    [Fact]
+    public async Task Options_FormattingStyle_ReachesTheServerAtOnce()
+    {
+        var page = await Ide.InvokeAsync("od.options.extension-page", OptionsPage);
+        Assert.True(page.GetProperty("success").GetBoolean(), page.ToString());
+        string shown = page.ToString();
+        foreach (string label in new[] { "PowerShell (pwsh)", "Script arguments", "Formatting style", "Check scripts with PSScriptAnalyzer" })
+            Assert.Contains(label, shown);
+
+        string path = Path.Combine(directory, "style.ps1");
+        await File.WriteAllTextAsync(path, "function Get-Y {\n    if ($true) {\n        1\n    }\n}\n", TestContext.Current.CancellationToken);
+        await OpenAsync(path);
+        // Wait for the server to answer at all.
+        await WaitAsync("the server", async () => (await Ide.InvokeAsync("od.format", path)).ToString(),
+            r => r.Contains("\"count\"", StringComparison.Ordinal) && !r.Contains("\"success\":false", StringComparison.Ordinal));
+        // The edits replace the whole document; the indentation is the editor's, the braces are the server's.
+        static bool BraceOnItsOwnLine(string answer) => System.Text.RegularExpressions.Regex.IsMatch(answer, @"\\n(\\t| )*\{");
+        try {
+            await SetOptionAsync("PowerShellBinding.FormattingPreset", "Allman");
+            await WaitAsync("Allman braces", async () => (await Ide.InvokeAsync("od.format", path)).ToString(), BraceOnItsOwnLine);
+        } finally {
+            await SetOptionAsync("PowerShellBinding.FormattingPreset", "Custom");
+        }
+        await WaitAsync("Custom again", async () => (await Ide.InvokeAsync("od.format", path)).ToString(),
+            r => r.Contains("\"count\"", StringComparison.Ordinal) && !BraceOnItsOwnLine(r));
+    }
+
+    /// <summary>The script arguments of Options reach the script, read as PowerShell reads them.</summary>
+    [Fact]
+    public async Task RunScript_PassesTheScriptArgumentsOfOptions()
+    {
+        string path = Path.Combine(directory, "greet.ps1");
+        await File.WriteAllTextAsync(path, "param($Name, [switch]$Loud)\nWrite-Output \"name=[$Name] loud=$Loud\"\n", TestContext.Current.CancellationToken);
+        await OpenAsync(path);
+        try {
+            await SetOptionAsync("PowerShellBinding.ScriptArguments", "-Name 'a b' -Loud");
+            var run = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Debug", "RunPowerShellScript");
+            Assert.True(run.GetProperty("ran").GetBoolean(), run.ToString());
+            string text = await WaitAsync("script output", async () => (await Ide.InvokeAsync("od.terminal.text")).ToString(),
+                r => r.Contains("name=[", StringComparison.Ordinal));
+            Assert.Contains("name=[a b] loud=True", text);
+        } finally {
+            await SetOptionAsync("PowerShellBinding.ScriptArguments", "");
+        }
+    }
+
     /// <summary>
     /// Debug PowerShell Script: the script runs in a debug console in the terminal, the IDE's debugger stops at the breakpoint
     /// and shows the locals, evaluates, steps and runs to the end, and the console then exits, leaving the output in its tab.
+    /// The script arguments of Options reach the script.
     /// </summary>
     [Fact]
     public async Task DebugScript_StopsStepsAndEndsInTheTerminal()
     {
         string path = Path.Combine(directory, "debug.ps1");
         const string Script = """
+            param($Extra)
             function Add-Two($a, $b) {
                 $total = $a + $b
                 return $total
             }
             $result = Add-Two 2 3
-            Write-Output "result $result"
+            Write-Output "result $result extra $Extra"
 
             """;
         await File.WriteAllTextAsync(path, Script.ReplaceLineEndings("\n"), TestContext.Current.CancellationToken);
         await OpenAsync(path);
-        Assert.True((await Ide.InvokeAsync("od.debug.set-breakpoint", path, 2)).GetProperty("success").GetBoolean());
+        Assert.True((await Ide.InvokeAsync("od.debug.set-breakpoint", path, 3)).GetProperty("success").GetBoolean());
+        await SetOptionAsync("PowerShellBinding.ScriptArguments", "-Extra 'x y'");
         try {
             var run = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Debug", "DebugPowerShellScript");
             Assert.True(run.GetProperty("ran").GetBoolean(), run.ToString());
@@ -166,7 +353,7 @@ public sealed class PowerShellServerTests() : AddInTestBase("PowerShellBinding",
             var state = await Ide.InvokeAsync("od.debug.external", 60);
             Assert.True(state.GetProperty("paused").GetBoolean(), state + "\n" + Ide.Output);
             var frames = state.GetProperty("frames");
-            Assert.Equal(2, frames[0].GetProperty("line").GetInt32());
+            Assert.Equal(3, frames[0].GetProperty("line").GetInt32());
             Assert.Equal(path, frames[0].GetProperty("file").GetString());
             Assert.Contains(frames.EnumerateArray(), frame => frame.GetProperty("name").GetString() == "Add-Two");
             // PowerShell Editor Services' Local scope, not its Auto selection.
@@ -188,11 +375,12 @@ public sealed class PowerShellServerTests() : AddInTestBase("PowerShellBinding",
             }, r => r.Contains("\"active\":false", StringComparison.Ordinal));
         } finally {
             try { await Ide.InvokeAsync("od.debug.external-command", "stop"); } catch (Exception) { }
+            await SetOptionAsync("PowerShellBinding.ScriptArguments", "");
         }
         // The output is the console's, and the console exits once the session has ended.
         string text = await WaitAsync("the console to exit", async () => (await Ide.InvokeAsync("od.terminal.text")).ToString(),
             r => r.Contains("Process exited", StringComparison.Ordinal));
-        Assert.Contains("result 5", text);
+        Assert.Contains("result 5 extra x y", text);
         Assert.Contains("Debug debug.ps1", (await Ide.InvokeAsync("od.terminal.list")).ToString());
         Assert.DoesNotContain("at OpenDevelop.PowerShellBinding.", Ide.Output);
     }
