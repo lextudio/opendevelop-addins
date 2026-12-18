@@ -54,6 +54,15 @@ public sealed class CpuProfile
 
     public IReadOnlyList<int> ThreadIds { get; }
 
+    /// <summary>When the capture session began, if the capture file says so; what markers are placed by.</summary>
+    public DateTime? SessionStartUtc { get; init; }
+
+    /// <summary>How many stacks the sampler had cut off and <see cref="TruncatedStacks"/> put back in place.</summary>
+    public int RepairedStacks { get; init; }
+
+    /// <summary>The moments marked while the capture was recording, in time order.</summary>
+    public IReadOnlyList<ProfileMarker> Markers { get; set; } = [];
+
     public string NameOf(int frameId) => frameId switch
     {
         CallTreeNode.RootFrameId => "Root",
@@ -121,6 +130,26 @@ public sealed class CpuProfile
             }
         }
         return Freeze(root, null);
+    }
+
+    /// <summary>
+    /// How many of the samples a filter accepts end in <c>[External Code]</c>, and how many there are. With Just My
+    /// Code on, a large share means the time is in code the view folds away and the user should look without it.
+    /// </summary>
+    public (long External, long Total) ExternalCodeSelf(ProfileFilter filter)
+    {
+        var projector = new StackProjector(this, filter);
+        long external = 0, total = 0;
+        foreach (var sample in Samples)
+        {
+            if (!filter.Accepts(sample))
+                continue;
+            total++;
+            var stack = projector.Project(sample.Stack);
+            if (stack.Count > 0 && stack[^1] == CallTreeNode.ExternalCodeFrameId)
+                external++;
+        }
+        return (external, total);
     }
 
     /// <summary>Aggregates by function: how often it was on the stack, and how often it was the innermost frame.</summary>

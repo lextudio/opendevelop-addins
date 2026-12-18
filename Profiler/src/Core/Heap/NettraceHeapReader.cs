@@ -51,7 +51,21 @@ public static class NettraceHeapReader
             {
                 var root = data.Values(i);
                 rootAddress.Add(root.RootedNodeAddress);
-                rootKind.Add(root.GCRootKind.ToString());
+                // What kind of handle: a pinning or reference-counted one is held by native code or interop.
+                var flags = root.GCRootFlag;
+                rootKind.Add(flags == 0 ? root.GCRootKind.ToString() : $"{root.GCRootKind} ({flags})");
+            }
+        };
+        // A static field's object is reported here; the edges above only show it as held by a handle (the array the
+        // runtime keeps statics in), which says nothing about who holds it.
+        var staticRoots = new List<(ulong Address, ulong TypeId, string Field)>();
+        source.Clr.GCBulkRootStaticVar += data =>
+        {
+            for (var i = 0; i < data.Count; i++)
+            {
+                var field = data.Values(i);
+                if (field.ObjectID != 0)
+                    staticRoots.Add((field.ObjectID, field.TypeID, field.FieldName));
             }
         };
         source.Process();
@@ -78,6 +92,13 @@ public static class NettraceHeapReader
             nodeType[i] = IndexOfType(nodeTypeId[i]);
             var entry = perType.GetValueOrDefault(nodeType[i]);
             perType[nodeType[i]] = (entry.Count + 1, entry.Size + nodeSize[i]);
+        }
+
+        // The event's type id is the type of the object, not of the class that declares the field, so only the field is named.
+        foreach (var (address, _, field) in staticRoots)
+        {
+            rootAddress.Add(address);
+            rootKind.Add($"Static field {field}");
         }
 
         var types = perType.Select(p => new HeapTypeStat(names[p.Key], p.Value.Count, p.Value.Size)).ToList();

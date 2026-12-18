@@ -318,6 +318,57 @@ public static class ProfilerDevFlowActions
 		return new { applied = true };
 	});
 
+	static Task<string>? begunCapture;
+
+	[DevFlowAction("od.profiler.capture.begin", Description = "Start recording a running .NET process for a number of seconds (mode Cpu or Allocation) and return at once, so that od.profiler.mark and actions on the target can run while it records; od.profiler.capture.status tells when it is done")]
+	public static string BeginCapture(int processId, int seconds, string mode)
+	{
+		if (begunCapture is { IsCompleted: false })
+			return Serialize(new { success = false, error = "A capture begun earlier is still recording." });
+		if (!Enum.TryParse<Collection.CaptureMode>(mode, ignoreCase: true, out var captureMode))
+			return Serialize(new { success = false, error = "Unknown mode: " + mode });
+		Process process;
+		try
+		{
+			process = Process.GetProcessById(processId);
+		}
+		catch (ArgumentException exception)
+		{
+			return Serialize(new { success = false, error = exception.Message });
+		}
+		begunCapture = RunAsync();
+		return Serialize(new { success = true });
+
+		async Task<string> RunAsync()
+		{
+			using (process)
+				return await CaptureCoordinator.CaptureCpuAsync(
+					process.ProcessName, process, ownsProcess: false, TimeSpan.FromSeconds(seconds), mode: captureMode);
+		}
+	}
+
+	[DevFlowAction("od.profiler.capture.status", Description = "Whether the capture started with od.profiler.capture.begin is still recording, and once it is done its capture file or its error")]
+	public static string CaptureStatus() => begunCapture switch
+	{
+		null => Serialize(new { success = true, recording = false }),
+		{ IsCompleted: false } => Serialize(new { success = true, recording = true }),
+		{ IsCompletedSuccessfully: true } done => Serialize(new { success = true, recording = false, path = done.Result }),
+		var failed => Serialize(new { success = false, recording = false, error = failed.Exception?.GetBaseException().Message }),
+	};
+
+	[DevFlowAction("od.profiler.mark", Description = "Mark the present moment of the CPU or allocation capture that is recording with a label, as the Mark button of its window does; the report shows the markers on its timeline")]
+	public static string Mark(string label) => Serialize(new { success = CaptureCoordinator.AddMarker(label) });
+
+	[DevFlowAction("od.profiler.cpu.select-marker", Description = "Select the time from the n-th marker (0-based) to the next one, or to the end of the capture, on the CPU report's timeline")]
+	public static Task<string> SelectMarker(int index) => WithCpu(cpu => new { applied = cpu.SelectMarker(index) });
+
+	[DevFlowAction("od.profiler.heap.select-size-class", Description = "In the heap report, list only the instances of the selected type in the size class that starts at this many bytes (0, 1000, 10000, ...); -1 lists all again")]
+	public static Task<string> SelectSizeClass(long minSize) => WithHeap(async heap =>
+	{
+		var selected = await heap.SelectSizeClassAsync(minSize);
+		return (object)new { selected, details = heap.Details() };
+	});
+
 	[DevFlowAction("od.profiler.cpu.clear-range", Description = "Clear the CPU report's selected time range")]
 	public static Task<string> ClearRange() => WithCpu(cpu =>
 	{

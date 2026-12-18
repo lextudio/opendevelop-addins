@@ -5,6 +5,7 @@ using ICSharpCode.SharpDevelop.Project;
 using ICSharpCode.UnitTesting;
 using OpenDevelop.Profiler.AddIn.Dialogs;
 using OpenDevelop.Profiler.Collection;
+using OpenDevelop.Profiler.Cpu;
 using OpenDevelop.Profiler.Heap;
 using OpenDevelop.Profiler.Sessions;
 
@@ -268,6 +269,17 @@ internal static class CaptureCoordinator
 	}
 
 	/// <summary>Samples a running process until it is stopped (or <paramref name="duration"/> passes) and opens the report. Returns the capture file.</summary>
+	static Action<string>? activeMark;
+
+	/// <summary>Marks the present moment of the capture that is recording; false when none is.</summary>
+	internal static bool AddMarker(string label)
+	{
+		if (activeMark is not { } mark)
+			return false;
+		mark(label);
+		return true;
+	}
+
 	internal static Task<string> CaptureCpuAsync(
 		string displayName, Process process, bool ownsProcess, TimeSpan? duration = null, SuspendedLaunch? launch = null,
 		CaptureMode mode = CaptureMode.Cpu) =>
@@ -316,6 +328,15 @@ internal static class CaptureCoordinator
 		{
 			Owner = SD.Workbench.MainWindow,
 		};
+		// Markers: the button, or od.profiler.mark from a script that drives the target, names the present moment.
+		void Mark(string label)
+		{
+			// The time is taken here, where the caller is; the window only counts, and may be asked from another thread.
+			CaptureMarkers.Add(session.Directory, label, DateTime.UtcNow);
+			window.Dispatcher.BeginInvoke(window.MarkerAdded);
+		}
+		window.EnableMarkers(ProfilerText.Get("Capture.Mark", "Mark"), Mark);
+		activeMark = Mark;
 		window.ActionRequested += async (_, _) =>
 		{
 			window.SetBusy(StringParser.Parse("${res:AddIns.Profiler.Capture.Stopping}"));
@@ -342,6 +363,7 @@ internal static class CaptureCoordinator
 		}
 		finally
 		{
+			activeMark = null;
 			window.CloseFromCode();
 		}
 

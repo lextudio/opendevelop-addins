@@ -57,15 +57,19 @@
 				<ListBox x:Name="pathList" />
 			</TabItem>
 			<TabItem Header="{core:Localize AddIns.Profiler.Report.Instances}">
-				<ListView x:Name="instanceList" SelectionMode="Single" SelectionChanged="InstanceList_SelectionChanged">
-					<ListView.View>
-						<GridView>
-							<GridViewColumn Width="180" Header="{core:Localize AddIns.Profiler.Report.Address}" DisplayMemberBinding="{Binding AddressText}" />
-							<GridViewColumn Width="100" Header="{core:Localize AddIns.Profiler.Report.Size}" DisplayMemberBinding="{Binding SizeText}" />
-							<GridViewColumn Width="120" Header="{core:Localize AddIns.Profiler.Report.RetainedSize}" DisplayMemberBinding="{Binding RetainedText}" />
-						</GridView>
-					</ListView.View>
-				</ListView>
+				<DockPanel>
+					<!-- The type's objects by own size; choosing a class lists only its instances. -->
+					<ListBox x:Name="sizeClassList" DockPanel.Dock="Left" Width="250" DisplayMemberPath="Text" SelectionChanged="SizeClassList_SelectionChanged" />
+					<ListView x:Name="instanceList" SelectionMode="Single" SelectionChanged="InstanceList_SelectionChanged">
+						<ListView.View>
+							<GridView>
+								<GridViewColumn Width="180" Header="{core:Localize AddIns.Profiler.Report.Address}" DisplayMemberBinding="{Binding AddressText}" />
+								<GridViewColumn Width="100" Header="{core:Localize AddIns.Profiler.Report.Size}" DisplayMemberBinding="{Binding SizeText}" />
+								<GridViewColumn Width="120" Header="{core:Localize AddIns.Profiler.Report.RetainedSize}" DisplayMemberBinding="{Binding RetainedText}" />
+							</GridView>
+						</ListView.View>
+					</ListView>
+				</DockPanel>
 			</TabItem>
 			<TabItem Header="{core:Localize AddIns.Profiler.Report.Insights}">
 				<ScrollViewer VerticalScrollBarVisibility="Auto">

@@ -119,6 +119,13 @@ public static class ReportLoader
 
     public static ProfilingReport Load(string path) => Load(path, Detect(path));
 
+    static CpuProfile WithMarkers(CpuProfile profile, string path)
+    {
+        if (profile.SessionStartUtc is { } start)
+            profile.Markers = CaptureMarkers.Load(path, start, profile.OriginMs, profile.DurationMs);
+        return profile;
+    }
+
     /// <summary>Loads a capture whose kind the caller already has from <see cref="Detect"/>, so a large capture is not inspected twice.</summary>
     public static ProfilingReport Load(string path, CaptureKind kind)
     {
@@ -128,8 +135,8 @@ public static class ReportLoader
         {
             return kind switch
             {
-                CaptureKind.Cpu => new ProfilingReport(NettraceCpuReader.Read(path), CaptureKind.Cpu, ReadCounters(path)),
-                CaptureKind.Allocation => new ProfilingReport(NettraceAllocationReader.Read(path), CaptureKind.Allocation, ReadCounters(path)),
+                CaptureKind.Cpu => new ProfilingReport(WithMarkers(NettraceCpuReader.Read(path), path), CaptureKind.Cpu, ReadCounters(path)),
+                CaptureKind.Allocation => new ProfilingReport(WithMarkers(NettraceAllocationReader.Read(path), path), CaptureKind.Allocation, ReadCounters(path)),
                 CaptureKind.Dump => new ProfilingReport(DumpReader.Read(path)),
                 _ => new ProfilingReport(NettraceHeapReader.Read(path)),
             };

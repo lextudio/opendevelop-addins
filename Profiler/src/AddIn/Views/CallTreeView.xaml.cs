@@ -102,7 +102,8 @@ public partial class CallTreeView : UserControl
 		.Take(max)
 		.Select(r => (object)new
 		{
-			depth = r.Depth, name = r.Name, module = r.Module, totalMs = r.TotalMs, selfMs = r.SelfMs, expanded = r.IsExpanded,
+			// totalMs and selfMs hold kilobytes in an allocation report; total and self are the same values under a name that fits both.
+			depth = r.Depth, name = r.Name, module = r.Module, totalMs = r.TotalMs, selfMs = r.SelfMs, total = r.TotalMs, self = r.SelfMs, expanded = r.IsExpanded,
 		})
 		.ToList();
 

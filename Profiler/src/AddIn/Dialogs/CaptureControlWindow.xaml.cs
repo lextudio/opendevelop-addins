@@ -37,6 +37,32 @@ public partial class CaptureControlWindow : Window
 		timer.Start();
 	}
 
+	string markText = "";
+	int marks;
+
+	/// <summary>
+	/// Shows a second button that marks the present moment of the capture; <paramref name="mark"/> records it and gets the
+	/// label, the marker's number. The button shows how many there are.
+	/// </summary>
+	public void EnableMarkers(string text, Action<string> mark)
+	{
+		markText = text;
+		markButton.Content = text;
+		markButton.Visibility = Visibility.Visible;
+		markRequested = mark;
+	}
+
+	Action<string>? markRequested;
+
+	/// <summary>Counts a marker that was added from outside the window, so the button's number stays right.</summary>
+	public void MarkerAdded()
+	{
+		marks++;
+		markButton.Content = $"{markText} ({marks})";
+	}
+
+	void MarkButton_Click(object sender, RoutedEventArgs e) => markRequested?.Invoke((marks + 1).ToString(System.Globalization.CultureInfo.CurrentCulture));
+
 	/// <summary>Raised once when the user asks to end the capture.</summary>
 	public event EventHandler? ActionRequested;
 

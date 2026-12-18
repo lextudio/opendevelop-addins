@@ -93,7 +93,7 @@ public partial class FunctionsView : UserControl
 	internal IReadOnlyList<object> Snapshot(int max) =>
 		(functionList.ItemsSource as IEnumerable<FunctionRow> ?? [])
 		.Take(max)
-		.Select(r => (object)new { name = r.Name, module = r.Module, totalMs = r.TotalMs, selfMs = r.SelfMs, selfChange = r.SelfChangeText, selfTrend = r.SelfTrend.ToString() })
+		.Select(r => (object)new { name = r.Name, module = r.Module, totalMs = r.TotalMs, selfMs = r.SelfMs, total = r.TotalMs, self = r.SelfMs, selfChange = r.SelfChangeText, selfTrend = r.SelfTrend.ToString() })
 		.ToList();
 
 	void Activate()

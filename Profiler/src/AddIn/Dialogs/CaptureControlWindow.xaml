@@ -22,12 +22,18 @@
 			Margin="0,10,0,0"
 			TextWrapping="Wrap"
 			Visibility="Collapsed" />
-		<Button
-			x:Name="actionButton"
-			Margin="0,12,0,0"
-			HorizontalAlignment="Right"
-			MinWidth="120"
-			IsDefault="True"
-			Click="ActionButton_Click" />
+		<StackPanel Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+			<Button
+				x:Name="markButton"
+				Margin="0,0,8,0"
+				MinWidth="100"
+				Visibility="Collapsed"
+				Click="MarkButton_Click" />
+			<Button
+				x:Name="actionButton"
+				MinWidth="120"
+				IsDefault="True"
+				Click="ActionButton_Click" />
+		</StackPanel>
 	</StackPanel>
 </Window>

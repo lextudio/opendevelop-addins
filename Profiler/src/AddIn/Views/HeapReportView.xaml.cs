@@ -42,6 +42,17 @@ internal sealed record HandlerTargetRow(DelegateTarget Target)
 	public string RetainedText => ReportFormat.Bytes(Target.RetainedSize);
 }
 
+/// <summary>
+/// One size class of the selected type beside the Instances list: its lower bound, how many objects and bytes, and when
+/// comparing, how many objects more or fewer than in the other snapshot.
+/// </summary>
+internal sealed record SizeClassRow(SizeClass Class, long BelowSize, long? CountDiff)
+{
+	public string Text =>
+		$"≥ {ReportFormat.Bytes(Class.MinSize)}   × {Class.Count:N0}   {ReportFormat.Bytes(Class.Bytes)}"
+		+ (CountDiff is { } diff && diff != 0 ? $"   ({diff:+#,0;-#,0})" : string.Empty);
+}
+
 /// <summary>One line of the Instances tab.</summary>
 internal sealed record InstanceRow(HeapInstance Instance)
 {
@@ -260,7 +271,14 @@ public partial class HeapReportView : UserControl
 	/// <summary>Selects a type by name, as a click on its row would, and shows what holds it.</summary>
 	internal async Task<bool> SelectTypeAsync(string name)
 	{
-		var row = (typeList.ItemsSource as IEnumerable<TypeRow> ?? []).FirstOrDefault(r => r.Name == name);
+		TypeRow? Find() => (typeList.ItemsSource as IEnumerable<TypeRow> ?? []).FirstOrDefault(r => r.Name == name);
+		var row = Find();
+		if (row is null)
+		{
+			// A filter that hides the type is what a person would change first: show the type, then select it.
+			SetFilter(name);
+			row = Find();
+		}
 		if (row is null)
 			return false;
 		typeList.SelectedItem = row;
@@ -287,6 +305,9 @@ public partial class HeapReportView : UserControl
 		path = pathList.Items.Cast<object>().Select(item => item.ToString()).ToList(),
 		referencedBy = (referencedByList.ItemsSource as IEnumerable<TypeLink> ?? []).Take(10).Select(l => new { name = l.TypeName, references = l.References }).ToList(),
 		references = (referencesList.ItemsSource as IEnumerable<TypeLink> ?? []).Take(10).Select(l => new { name = l.TypeName, references = l.References }).ToList(),
+		sizeClasses = (sizeClassList.ItemsSource as IEnumerable<SizeClassRow> ?? [])
+			.Select(c => new { minSize = c.Class.MinSize, count = c.Class.Count, bytes = c.Class.Bytes, countDiff = c.CountDiff, selected = ReferenceEquals(c, sizeClassList.SelectedItem) }).ToList(),
+		instanceCount = (instanceList.ItemsSource as IReadOnlyList<InstanceRow>)?.Count ?? 0,
 		instances = (instanceList.ItemsSource as IEnumerable<InstanceRow> ?? []).Take(5)
 			.Select(i => new { address = i.AddressText, size = i.Instance.Size, retained = i.Instance.RetainedSize }).ToList(),
 		insights = new
@@ -307,6 +328,7 @@ public partial class HeapReportView : UserControl
 		referencedByList.ItemsSource = null;
 		referencesList.ItemsSource = null;
 		instanceList.ItemsSource = null;
+		sizeClassList.ItemsSource = null;
 		if (row is null)
 			return;
 		if (snapshot.Graph is not { } graph)
@@ -317,7 +339,8 @@ public partial class HeapReportView : UserControl
 
 		referencedByList.ItemsSource = graph.ReferencedBy(row.Name);
 		referencesList.ItemsSource = graph.References(row.Name);
-		ShowPath(graph.PathToRoot(row.Name));
+		ShowPaths(graph.PathsToRoot(row.Name));
+		sizeClassList.ItemsSource = SizeClassRows(graph, row.Name);
 
 		// Instances need the dominator tree, which may still be computing: wait for it off the UI thread, and drop
 		// the result if the selection has moved on in the meantime.
@@ -326,25 +349,69 @@ public partial class HeapReportView : UserControl
 			instanceList.ItemsSource = instances.Select(i => new InstanceRow(i)).ToList();
 	}
 
-	void ShowPath(HeapPath? path)
+	// One path per kind of root that reaches the type or object, static fields first: the shortest path alone is often
+	// a handle that says little, while a static field or a stack names who holds on.
+	void ShowPaths(IReadOnlyList<HeapPath> paths)
 	{
 		pathList.Items.Clear();
-		if (path is null)
+		if (paths.Count == 0)
 		{
 			pathList.Items.Add(StringParser.Parse("${res:AddIns.Profiler.Report.PathNone}"));
 			return;
 		}
 
-		pathList.Items.Add(StringParser.Format("${res:AddIns.Profiler.Report.PathRoot}", path.RootKind));
-		for (var i = 0; i < path.Types.Count; i++)
-			pathList.Items.Add(new string(' ', 2 * (i + 1)) + "→ " + path.Types[i]);
+		foreach (var path in paths)
+		{
+			pathList.Items.Add(StringParser.Format("${res:AddIns.Profiler.Report.PathRoot}", path.RootKind));
+			for (var i = 0; i < path.Types.Count; i++)
+				pathList.Items.Add(new string(' ', 2 * (i + 1)) + "→ " + path.Types[i]);
+		}
+	}
+
+	List<SizeClassRow> SizeClassRows(HeapGraph graph, string typeName)
+	{
+		var before = baseline?.Graph?.SizeClasses(typeName).ToDictionary(c => c.MinSize, c => c.Count);
+		var bounds = HeapGraph.SizeClassBounds;
+		return graph.SizeClasses(typeName)
+			.Select(c =>
+			{
+				var next = bounds.FirstOrDefault(b => b > c.MinSize, long.MaxValue);
+				return new SizeClassRow(c, next, before is null ? null : c.Count - before.GetValueOrDefault(c.MinSize));
+			})
+			.ToList();
+	}
+
+	async void SizeClassList_SelectionChanged(object sender, SelectionChangedEventArgs e) => await ShowInstancesAsync();
+
+	// The instances of the selected type, of the selected size class when there is one.
+	async Task ShowInstancesAsync()
+	{
+		if (typeList.SelectedItem is not TypeRow row || snapshot.Graph is not { } graph)
+			return;
+		var version = detailsVersion;
+		var sizes = sizeClassList.SelectedItem as SizeClassRow;
+		var instances = await Task.Run(() => graph.Instances(row.Name, InstanceLimit, sizes?.Class.MinSize ?? 0, sizes?.BelowSize ?? long.MaxValue));
+		if (version == detailsVersion && ReferenceEquals(sizes, sizeClassList.SelectedItem))
+			instanceList.ItemsSource = instances.Select(i => new InstanceRow(i)).ToList();
+	}
+
+	/// <summary>Lists the instances of one size class of the selected type, as choosing it does; -1 lists all again.</summary>
+	internal async Task<bool> SelectSizeClassAsync(long minSize)
+	{
+		var rows = sizeClassList.ItemsSource as IEnumerable<SizeClassRow> ?? [];
+		var row = minSize < 0 ? null : rows.FirstOrDefault(r => r.Class.MinSize == minSize);
+		if (minSize >= 0 && row is null)
+			return false;
+		sizeClassList.SelectedItem = row;
+		await ShowInstancesAsync();
+		return true;
 	}
 
 	// Choosing one instance replaces the type's shortest path with the way a root reaches that very object.
 	void InstanceList_SelectionChanged(object sender, SelectionChangedEventArgs e)
 	{
 		if (instanceList.SelectedItem is InstanceRow row && snapshot.Graph is { } graph)
-			ShowPath(graph.PathToRoot(row.Instance.Node));
+			ShowPaths(graph.PathsToRoot(row.Instance.Node));
 	}
 
 	internal async Task CompareWithAsync(string path)

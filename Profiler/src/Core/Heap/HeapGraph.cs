@@ -9,6 +9,12 @@ public sealed record HeapPath(string RootKind, IReadOnlyList<string> Types);
 /// <summary>One object: where it lives, its own size, and everything that would be freed with it.</summary>
 public sealed record HeapInstance(int Node, ulong Address, long Size, long RetainedSize);
 
+/// <summary>
+/// The objects of one type whose own size is at least <see cref="MinSize"/> and below the next class: how many and how
+/// many bytes. A type's total hides a few large arrays among many small ones; the classes show them.
+/// </summary>
+public sealed record SizeClass(long MinSize, long Count, long Bytes);
+
 /// <summary>An object with the type it is, for lists that mix types.</summary>
 public sealed record HeapObject(string TypeName, HeapInstance Instance);
 
@@ -107,10 +113,52 @@ public sealed class HeapGraph
     public HeapPath? PathToRoot(int node) => ShortestPath(candidate => candidate == node);
 
     /// <summary>
+    /// The shortest chain from each kind of GC root that reaches an object of the type: static fields first, then
+    /// stacks, then the rest. One path alone can be the least telling one (a handle that pins the object for a moment)
+    /// while a static field holds it for good.
+    /// </summary>
+    public IReadOnlyList<HeapPath> PathsToRoot(string typeName) =>
+        typeIndex.TryGetValue(typeName, out var target) ? PathsPerRootCategory(node => nodeType[node] == target) : [];
+
+    /// <summary>The shortest chain from each kind of GC root to one particular object.</summary>
+    public IReadOnlyList<HeapPath> PathsToRoot(int node) => PathsPerRootCategory(candidate => candidate == node);
+
+    /// <summary>The lower bounds of the size classes, in bytes.</summary>
+    public static IReadOnlyList<long> SizeClassBounds { get; } = [0, 1_000, 10_000, 100_000, 1_000_000, 10_000_000];
+
+    /// <summary>The objects of a type by own size, largest class first; classes without objects are left out.</summary>
+    public IReadOnlyList<SizeClass> SizeClasses(string typeName)
+    {
+        if (!typeIndex.TryGetValue(typeName, out var type))
+            return [];
+        var bounds = SizeClassBounds;
+        var counts = new long[bounds.Count];
+        var bytes = new long[bounds.Count];
+        for (var node = 0; node < nodeType.Length; node++)
+        {
+            if (nodeType[node] != type)
+                continue;
+            var index = bounds.Count - 1;
+            while (index > 0 && nodeSize[node] < bounds[index])
+                index--;
+            counts[index]++;
+            bytes[index] += nodeSize[node];
+        }
+        var result = new List<SizeClass>();
+        for (var i = bounds.Count - 1; i >= 0; i--)
+            if (counts[i] > 0)
+                result.Add(new SizeClass(bounds[i], counts[i], bytes[i]));
+        return result;
+    }
+
+    /// <summary>
     /// The objects of a type with the largest retained size, largest first. Unreachable objects (garbage not yet
     /// collected) are left out because nothing keeps them alive and their retained size is not meaningful.
     /// </summary>
-    public IReadOnlyList<HeapInstance> Instances(string typeName, int maxCount)
+    public IReadOnlyList<HeapInstance> Instances(string typeName, int maxCount) => Instances(typeName, maxCount, 0, long.MaxValue);
+
+    /// <summary>The same, for the objects whose own size is at least <paramref name="minSize"/> and below <paramref name="belowSize"/>.</summary>
+    public IReadOnlyList<HeapInstance> Instances(string typeName, int maxCount, long minSize, long belowSize)
     {
         if (!typeIndex.TryGetValue(typeName, out var type))
             return [];
@@ -118,7 +166,7 @@ public sealed class HeapGraph
         var result = new List<HeapInstance>();
         for (var node = 0; node < nodeType.Length; node++)
         {
-            if (nodeType[node] == type && info.IsReachable(node))
+            if (nodeType[node] == type && nodeSize[node] >= minSize && nodeSize[node] < belowSize && info.IsReachable(node))
                 result.Add(new HeapInstance(node, nodeAddress[node], nodeSize[node], info.Retained[node]));
         }
         return result.OrderByDescending(i => i.RetainedSize).ThenBy(i => i.Address).Take(maxCount).ToList();
@@ -226,7 +274,33 @@ public sealed class HeapGraph
             || simple.StartsWith("EventHandler`", StringComparison.Ordinal);
     }
 
-    HeapPath? ShortestPath(Func<int, bool> isTarget)
+    /// <summary>What kind of root a root's description names: the word before any detail, such as "Static" or "Handle".</summary>
+    public static string RootCategory(string rootKind)
+    {
+        var end = rootKind.IndexOfAny([' ', '(']);
+        return end < 0 ? rootKind : rootKind[..end];
+    }
+
+    static int RootCategoryOrder(string category) => category switch
+    {
+        "Static" => 0,
+        "Stack" => 1,
+        "Handle" => 3,
+        _ => 2,
+    };
+
+    IReadOnlyList<HeapPath> PathsPerRootCategory(Func<int, bool> isTarget)
+    {
+        var paths = new List<HeapPath>();
+        foreach (var category in rootKinds.Select(RootCategory).Distinct().OrderBy(RootCategoryOrder).ThenBy(c => c, StringComparer.Ordinal))
+        {
+            if (ShortestPath(isTarget, category) is { } path)
+                paths.Add(path);
+        }
+        return paths;
+    }
+
+    HeapPath? ShortestPath(Func<int, bool> isTarget, string? category = null)
     {
         var parent = new int[nodeType.Length];
         Array.Fill(parent, -2); // -2 unvisited, -1 a root
@@ -235,7 +309,7 @@ public sealed class HeapGraph
         for (var i = 0; i < roots.Length; i++)
         {
             var node = roots[i];
-            if (node < 0 || parent[node] != -2)
+            if (node < 0 || parent[node] != -2 || (category is not null && RootCategory(rootKinds[i]) != category))
                 continue;
             parent[node] = -1;
             rootKindOf[node] = rootKinds[i];

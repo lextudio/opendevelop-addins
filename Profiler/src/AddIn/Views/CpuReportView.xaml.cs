@@ -43,6 +43,10 @@ public partial class CpuReportView : UserControl
 	CallTreeNode? tree;
 	CallTreeNode? bottomUp;
 	long shownSamples;
+	double externalShare;
+
+	/// <summary>The share of the shown samples that must end in [External Code] before the status text says so.</summary>
+	const double ExternalCodeHintShare = 0.5;
 	CpuProfile? baseline;
 	string? baselineName;
 	int? currentFrame;
@@ -77,6 +81,7 @@ public partial class CpuReportView : UserControl
 
 		flameGraph.Focusable = true;
 		initialised = true;
+		timeline.SetMarkers(profile.Markers);
 		RebuildTimeline();
 		Refresh();
 	}
@@ -89,8 +94,7 @@ public partial class CpuReportView : UserControl
 	/// </summary>
 	static string ViewLabel(string key)
 	{
-		var label = StringParser.Parse("${res:AddIns.Profiler.Report." + key + "}");
-		return key == "BottomUp" && label.Contains("AddIns.Profiler.Report.", StringComparison.Ordinal) ? "Bottom-Up" : label;
+		return Services.ProfilerText.Get("Report." + key, key == "BottomUp" ? "Bottom-Up" : key);
 	}
 
 	ProfileFilter Filter() => new()
@@ -152,6 +156,20 @@ public partial class CpuReportView : UserControl
 		expandHotPathButton.IsEnabled = mode is Mode.CallTree or Mode.BottomUp;
 
 		async Task<T> Compute<T>(Func<T> work) => background ? await Task.Run(work) : work();
+
+		// With Just My Code on, the time of everything else is one [External Code] row. When that row is most of the
+		// report the answer is behind it, so say so instead of leaving the user with a tree that explains nothing.
+		externalShare = 0;
+		if (filter.JustMyCode && total > 0)
+		{
+			var (external, _) = await Compute(() => profile.ExternalCodeSelf(filter));
+			if (version != refreshVersion)
+				return;
+			externalShare = (double)external / total;
+			if (externalShare >= ExternalCodeHintShare)
+				statusText.Text += "  " + Services.ProfilerText.Format(
+					"Report.ExternalCodeHint", "{0} of this is in external code: turn off Just My Code to see it.", externalShare.ToString("P0"));
+		}
 
 		int run = loadTracker.Begin();
 		if (background) {
@@ -429,6 +447,17 @@ public partial class CpuReportView : UserControl
 
 	internal void SelectRange(double startMs, double endMs) => timeline.SelectRange(startMs, endMs);
 
+	/// <summary>Selects the time from a marker to the next one (or to the end of the capture), as dragging between their lines does.</summary>
+	internal bool SelectMarker(int index)
+	{
+		var markers = profile.Markers;
+		if (index < 0 || index >= markers.Count)
+			return false;
+		var end = index + 1 < markers.Count ? markers[index + 1].TimeMs : profile.DurationMs + 0.001;
+		timeline.SelectRange(markers[index].TimeMs, end);
+		return true;
+	}
+
 	internal void ClearRange() => ClearRange_Click(this, new RoutedEventArgs());
 
 	/// <summary>Shows the caller/callee view of the first function whose name contains the text.</summary>
@@ -461,6 +490,10 @@ public partial class CpuReportView : UserControl
 		rangeEndMs,
 		samples = profile.Samples.Count,
 		shownSamples,
+		capture = profile.Unit == ProfileUnit.Kilobytes ? "allocation" : "cpu",
+		externalShare,
+		repairedStacks = profile.RepairedStacks,
+		markers = profile.Markers.Select(m => new { timeMs = m.TimeMs, label = m.Label }).ToList(),
 		durationMs = profile.DurationMs,
 		tree = callTree.Snapshot(rows),
 		functions = functions.Snapshot(rows == 40 ? 15 : rows),

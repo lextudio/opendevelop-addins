@@ -99,8 +99,13 @@ public static class NettraceCpuReader
             samples.Add(new CpuSample(time, data.ThreadID, selection.State, scratch.ToArray()));
         }
 
+        var repaired = TruncatedStacks.Repair(frames, samples);
         var (interval, unit) = measure();
-        return new CpuProfile(frames, samples, lastMs, interval, unit, double.IsNaN(firstMs) ? 0 : firstMs);
+        return new CpuProfile(frames, samples, lastMs, interval, unit, double.IsNaN(firstMs) ? 0 : firstMs)
+        {
+            SessionStartUtc = log.SessionStartTime.ToUniversalTime(),
+            RepairedStacks = repaired,
+        };
     }
 
     static string Describe(TraceCodeAddress address)

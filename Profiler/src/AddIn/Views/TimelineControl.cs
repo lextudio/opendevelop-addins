@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using OpenDevelop.Profiler.Cpu;
 
 namespace OpenDevelop.Profiler.AddIn.Views;
 
@@ -27,6 +28,7 @@ public sealed class TimelineControl : FrameworkElement
 	double? selectionEndMs;
 	double? dragOriginX;
 	double? dragCurrentX;
+	IReadOnlyList<ProfileMarker> markers = [];
 
 	public TimelineControl()
 	{
@@ -42,6 +44,13 @@ public sealed class TimelineControl : FrameworkElement
 		bins = sampleCounts;
 		durationMs = durationInMs;
 		selectionStartMs = selectionEndMs = null;
+		InvalidateVisual();
+	}
+
+	/// <summary>Shows the moments marked while the capture was recording as lines with their labels.</summary>
+	public void SetMarkers(IReadOnlyList<ProfileMarker> markers)
+	{
+		this.markers = markers;
 		InvalidateVisual();
 	}
 
@@ -90,6 +99,7 @@ public sealed class TimelineControl : FrameworkElement
 		}
 
 		DrawSelection(context, width, height);
+		DrawMarkers(context, width, plotHeight);
 		DrawLabel(context, "0 s", 2, height - 13, TextAlignment.Left, width);
 		DrawLabel(context, FormatSeconds(durationMs), width - 2, height - 13, TextAlignment.Right, width);
 	}
@@ -114,6 +124,27 @@ public sealed class TimelineControl : FrameworkElement
 		fill.Opacity = 0.25;
 		var pen = new Pen(SystemColors.HighlightBrush, 1);
 		context.DrawRectangle(fill, pen, new Rect(left.Value, 0, Math.Max(right.Value - left.Value, 1), height - 14));
+	}
+
+	void DrawMarkers(DrawingContext context, double width, double plotHeight)
+	{
+		if (markers.Count == 0 || durationMs <= 0)
+			return;
+		var pen = new Pen(SystemColors.ControlTextBrush, 1);
+		var nextFreeX = 0.0;
+		foreach (var marker in markers)
+		{
+			var x = Math.Clamp(marker.TimeMs / durationMs * width, 0, width);
+			context.DrawLine(pen, new Point(x, 0), new Point(x, plotHeight));
+			// Labels of markers that sit close together would print over each other: the first one wins.
+			if (x + 2 < nextFreeX)
+				continue;
+			var text = new FormattedText(
+				marker.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10,
+				SystemColors.ControlTextBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+			context.DrawText(text, new Point(Math.Min(x + 2, Math.Max(width - text.Width, 0)), 0));
+			nextFreeX = x + 2 + text.Width + 4;
+		}
 	}
 
 	void DrawLabel(DrawingContext context, string text, double x, double y, TextAlignment alignment, double width)
@@ -145,6 +176,9 @@ public sealed class TimelineControl : FrameworkElement
 		var from = index * durationMs / bins.Length;
 		var to = (index + 1) * durationMs / bins.Length;
 		var text = $"{bins[index]:0} samples\n{from / 1000:0.0#} s to {to / 1000:0.0#} s";
+		foreach (var marker in markers)
+			if (marker.TimeMs >= from && marker.TimeMs < to)
+				text += $"\n{marker.Label} ({marker.TimeMs / 1000:0.0##} s)";
 		ToolTip = text;
 		return text;
 	}
@@ -159,6 +193,7 @@ public sealed class TimelineControl : FrameworkElement
 		peak = bins.Length == 0 ? 0 : bins.Max(),
 		selectionStartMs,
 		selectionEndMs,
+		markers = markers.Select(m => new { timeMs = m.TimeMs, label = m.Label }).ToList(),
 	};
 
 	protected override void OnMouseMove(MouseEventArgs e)
