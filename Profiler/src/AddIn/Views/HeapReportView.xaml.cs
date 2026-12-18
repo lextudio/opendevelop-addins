@@ -66,7 +66,7 @@ internal sealed record InstanceRow(HeapInstance Instance)
 /// much they keep alive. Selecting a type shows what holds it, what it holds, its largest instances and the way
 /// a GC root reaches it. A second snapshot can be loaded to see which types grew or shrank between the two.
 /// </summary>
-public partial class HeapReportView : UserControl
+public partial class HeapReportView : UserControl, IReportInsights
 {
 	const double HiddenColumnWidth = 0;
 	const double CountDiffWidth = 80;
@@ -74,6 +74,7 @@ public partial class HeapReportView : UserControl
 	const int InstanceLimit = 100;
 
 	readonly HeapSnapshot snapshot;
+	ContentInsights? contents;
 	readonly ColumnSorter<TypeRow> sorter;
 	readonly TaskCompletionSource retainedReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	List<TypeRow> allRows = [];
@@ -90,6 +91,7 @@ public partial class HeapReportView : UserControl
 	{
 		this.snapshot = snapshot;
 		InitializeComponent();
+		insightsButton.ToolTip = Services.ProfilerText.Get("Report.CopySummary", "Copy a summary of this report for an AI assistant");
 		ShowContents(contents);
 		sorter = new ColumnSorter<TypeRow>(typeList, new Dictionary<string, Func<TypeRow, IComparable>>
 		{
@@ -180,6 +182,21 @@ public partial class HeapReportView : UserControl
 	internal void ExportTo(string path) =>
 		System.IO.File.WriteAllText(path, ReportExport.HeapTypesCsv(snapshot), new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 
+	/// <summary>The snapshot, and what grew if another one is being compared, for a reader without a screen.</summary>
+	public Func<object> PrepareInsights(int top)
+	{
+		var (compared, scanned) = (baseline, contents);
+		return () => new { kind = "heap", report = OpenDevelop.Profiler.Insights.HeapInsights.Build(snapshot, compared, scanned, top) };
+	}
+
+	public Func<object?> PrepareInsightsDetail(string name, int top)
+	{
+		var compared = baseline;
+		return () => OpenDevelop.Profiler.Insights.HeapInsights.Type(snapshot, compared, name);
+	}
+
+	async void CopyInsights_Click(object sender, RoutedEventArgs e) => await ReportInsightsText.CopyAsync(this);
+
 	void Export_Click(object sender, RoutedEventArgs e)
 	{
 		var dialog = new SaveFileDialog
@@ -244,6 +261,7 @@ public partial class HeapReportView : UserControl
 	// What reading the heap's contents found, or a note on how to get it when the capture has no scan.
 	void ShowContents(ContentInsights? insights)
 	{
+		contents = insights;
 		if (insights is null)
 		{
 			contentsSummary.Text = StringParser.Parse("${res:AddIns.Profiler.Report.ContentsNone}");

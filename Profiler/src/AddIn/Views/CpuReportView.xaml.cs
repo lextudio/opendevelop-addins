@@ -17,7 +17,7 @@ namespace OpenDevelop.Profiler.AddIn.Views;
 /// functions, caller/callee, flame graph). Every view is recomputed from the profile for the current
 /// filter, so nothing is cached except the call tree shared by the tree and the flame graph.
 /// </summary>
-public partial class CpuReportView : UserControl
+public partial class CpuReportView : UserControl, IReportInsights
 {
 	const int TimelineBins = 200;
 
@@ -67,6 +67,7 @@ public partial class CpuReportView : UserControl
 		isUserCode = userCode ?? UserCode.ForProfile(profile, solutionAssemblies);
 		tree = initialTree;
 		InitializeComponent();
+		insightsButton.ToolTip = Services.ProfilerText.Get("Report.CopySummary", "Copy a summary of this report for an AI assistant");
 
 		// One entry per Mode, in Mode order: the selector's index is the mode.
 		viewSelector.ItemsSource = new[] { "CallTree", "BottomUp", "Functions", "CallerCallee", "FlameGraph", "RingDiagram", "Counters" }
@@ -471,6 +472,34 @@ public partial class CpuReportView : UserControl
 		ShowCallerCalleeRequested(this, index.i);
 		return true;
 	}
+
+	/// <summary>The report as the current range, thread and blocked-sample choice show it, for a reader without a screen.</summary>
+	public Func<object> PrepareInsights(int top)
+	{
+		var filter = Filter();
+		var compared = baseline;
+		return () => new
+		{
+			kind = profile.Unit == ProfileUnit.Kilobytes ? "allocation" : "cpu",
+			report = OpenDevelop.Profiler.Insights.CpuInsights.Build(profile, filter, top),
+			// What changed against the capture compared with, largest change of own cost first.
+			comparedWith = compared is null
+				? null
+				: profile.CompareFunctions(compared, filter).Take(top)
+					.Select(d => new { d.Name, d.Module, selfShare = d.SelfFraction, selfShareBefore = d.BaseSelfFraction, totalShare = d.TotalFraction, totalShareBefore = d.BaseTotalFraction })
+					.ToList(),
+			counters = runtimeCounters.Select(c => new { c.Name, c.DisplayName, c.Units, max = c.Max, last = c.Last }).ToList(),
+			markers = profile.Markers.Select(m => new { m.TimeMs, m.Label }).ToList(),
+		};
+	}
+
+	public Func<object?> PrepareInsightsDetail(string name, int top)
+	{
+		var filter = Filter();
+		return () => OpenDevelop.Profiler.Insights.CpuInsights.Function(profile, filter, name, top) is { Count: > 0 } functions ? functions : null;
+	}
+
+	async void CopyInsights_Click(object sender, RoutedEventArgs e) => await ReportInsightsText.CopyAsync(this);
 
 	/// <summary>
 	/// The report's state for the probes. <c>samples</c> counts every sample of the capture, blocked ones included;

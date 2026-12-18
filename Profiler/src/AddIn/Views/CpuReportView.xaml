@@ -84,6 +84,11 @@
 					<Image Width="16" Height="16" Source="{core:GetBitmap Profiler.Export}" />
 				</Button>
 				<Button
+					x:Name="insightsButton"
+					Click="CopyInsights_Click">
+					<Image Width="16" Height="16" Source="{core:GetBitmap Profiler.Copy}" />
+				</Button>
+				<Button
 					x:Name="findButton"
 					ToolTip="{core:Localize AddIns.Profiler.Report.FindTooltip}"
 					Click="FindButton_Click">

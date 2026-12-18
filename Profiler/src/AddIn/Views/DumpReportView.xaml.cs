@@ -8,13 +8,15 @@ namespace OpenDevelop.Profiler.AddIn.Views;
 /// A memory dump opened as a report: what it is, then the managed heap (the same views as a captured heap snapshot, plus the
 /// duplicate strings and sparse arrays found in it) and the managed threads with their stacks. Read offline; nothing is running.
 /// </summary>
-public partial class DumpReportView : UserControl
+public partial class DumpReportView : UserControl, IReportInsights
 {
 	readonly HeapReportView heapView;
+	readonly DumpReport dump;
 	readonly ThreadsView threadsView = new();
 
 	public DumpReportView(DumpReport dump)
 	{
+		this.dump = dump;
 		InitializeComponent();
 		infoText.Text = StringParser.Format(
 			"${res:AddIns.Profiler.Report.DumpInfo}", dump.Info.RuntimeVersion, dump.Info.Platform, dump.Info.Architecture,
@@ -33,6 +35,10 @@ public partial class DumpReportView : UserControl
 		heap = heapView.Snapshot(40),
 		threads = threadsView.Snapshot(),
 	};
+
+	public Func<object> PrepareInsights(int top) => () => new { kind = "dump", report = OpenDevelop.Profiler.Insights.HeapInsights.Build(dump, top) };
+
+	public Func<object?> PrepareInsightsDetail(string name, int top) => heapView.PrepareInsightsDetail(name, top);
 
 	internal bool SelectThread(int managedId) => threadsView.Select(managedId);
 

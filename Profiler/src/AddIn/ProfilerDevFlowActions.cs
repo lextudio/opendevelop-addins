@@ -272,6 +272,71 @@ public static class ProfilerDevFlowActions
 		return Serialize(new { success = deleted, sessions = window.Describe() });
 	}
 
+	[DevFlowAction("od.profiler.insights", Description = "What the active Profiler report says, reduced to what a diagnosis starts from: findings in words, the hot path, the functions that cost most with the callers they are reached through, the user's own functions responsible, modules, kinds of work, threads and time slices for a CPU or allocation capture; the largest and the grown types with size classes and what keeps them alive for a heap snapshot; threads grouped by where they stand for a dump. It follows the view's time range, thread and comparison. Shares are fractions of what is in scope")]
+	public static Task<string> InsightsAsync() => InsightsTopAsync(10);
+
+	[DevFlowAction("od.profiler.insights.top", Description = "od.profiler.insights with this many entries per list instead of 10")]
+	public static async Task<string> InsightsTopAsync(int top)
+	{
+		if (await ActiveInsightsAsync() is not { } insights)
+			return Serialize(new { success = false, error = "The active view is not a loaded Profiler report." });
+		// The heap's dominator tree and root searches take seconds on a large snapshot: not on the UI thread's time.
+		var result = await Task.Run(insights.PrepareInsights(Math.Clamp(top, 1, 200)));
+		return ReportInsightsText.Serialize(new { success = true, insights = result });
+	}
+
+	[DevFlowAction("od.profiler.insights.detail", Description = "One function of the active CPU or allocation report (callers and callees with their shares), or one type of the active heap report (size classes, what keeps it alive, what refers to it), found by a part of its name")]
+	public static async Task<string> InsightsDetailAsync(string name)
+	{
+		if (await ActiveInsightsAsync() is not { } insights)
+			return Serialize(new { success = false, error = "The active view is not a loaded Profiler report." });
+		var detail = await Task.Run(insights.PrepareInsightsDetail(name, 15));
+		return detail is null
+			? Serialize(new { success = false, error = "Nothing in the report matches " + name + "." })
+			: ReportInsightsText.Serialize(new { success = true, detail });
+	}
+
+	[DevFlowAction("od.profiler.insights.file", Description = "od.profiler.insights for a capture file (.nettrace, .gcdump, a process dump) without opening it in a view: whole capture, all threads")]
+	public static async Task<string> InsightsFileAsync(string path)
+	{
+		if (!System.IO.File.Exists(path))
+			return Serialize(new { success = false, error = "No such file: " + path });
+		var assemblies = ProfilerWorkspace.SolutionAssemblyNames();
+		try
+		{
+			var insights = await Task.Run<object>(() =>
+			{
+				var report = ReportLoader.Load(path);
+				if (report.Cpu is { } cpu)
+					return new
+					{
+						kind = report.Kind == CaptureKind.Allocation ? "allocation" : "cpu",
+						report = Insights.CpuInsights.Build(cpu, CpuReportView.DefaultFilter(Cpu.UserCode.ForProfile(cpu, assemblies))),
+						counters = report.Counters.Select(c => new { c.Name, c.DisplayName, c.Units, max = c.Max, last = c.Last }).ToList(),
+					};
+				if (report.Dump is { } dump)
+					return new { kind = "dump", report = Insights.HeapInsights.Build(dump) };
+				var contents = Heap.ContentInsights.TryLoad(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path) ?? string.Empty, Heap.ContentInsights.FileName));
+				return new { kind = "heap", report = Insights.HeapInsights.Build(report.Heap!, null, contents) };
+			});
+			return ReportInsightsText.Serialize(new { success = true, path, insights });
+		}
+		catch (Exception exception) when (exception is ProfilingException or System.IO.IOException or InvalidDataException or NotSupportedException)
+		{
+			return Serialize(new { success = false, error = exception.Message });
+		}
+	}
+
+	static async Task<IReportInsights?> ActiveInsightsAsync()
+	{
+		if (await ActiveReportControlAsync() is not { } control)
+			return null;
+		await control.Ready;
+		if (control.ReportView is CpuReportView settling)
+			await settling.Settled;
+		return control.ReportView as IReportInsights;
+	}
+
 	[DevFlowAction("od.profiler.report", Description = "Describe the active Profiler report (kind, mode, status text, visible rows), waiting until the capture file has been parsed")]
 	public static Task<string> ReportAsync() => ReportRowsAsync(40);
 
