@@ -1,0 +1,105 @@
+using OpenDevelop.PythonBinding;
+using Xunit;
+
+/// <summary>Interpreter discovery, what the project records for a choice, and how an environment is created.</summary>
+public sealed class PythonEnvironmentsTests : IDisposable
+{
+    readonly string root = Directory.CreateTempSubdirectory("od-pyenv-").FullName;
+
+    public void Dispose() => Directory.Delete(root, recursive: true);
+
+    string Touch(params string[] parts)
+    {
+        string path = Path.Combine([root, .. parts]);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "");
+        return path;
+    }
+
+    string Venv(string folder, string version)
+    {
+        string python = Touch(folder, "bin", "python");
+        File.WriteAllText(Path.Combine(root, folder, "pyvenv.cfg"), "home = /usr/bin\nversion_info = " + version + ".final.0\n");
+        return python;
+    }
+
+    PythonEnvironments.Sources Sources(params string[] pathFolders) => new(Path.Combine(root, "home"), pathFolders.Select(f => Path.Combine(root, f)).ToArray(), false);
+
+    [Fact]
+    public void Discover_FindsEverySourceNearestFirstWithoutDuplicates()
+    {
+        string local = Venv(Path.Combine("work", "app", ".venv"), "3.12.4");
+        string parent = Venv(Path.Combine("work", "venv"), "3.11.9");
+        string active = Venv("active", "3.10.1");
+        string conda = Touch("home", "miniconda3", "envs", "data", "bin", "python");
+        Touch("home", "miniconda3", "envs", "data", "conda-meta", "python-3.13.1-h123_0.json");
+        string pyenvOld = Touch("home", ".pyenv", "versions", "3.9.18", "bin", "python");
+        string pyenvNew = Touch("home", ".pyenv", "versions", "3.12.1", "bin", "python");
+        string uv = Touch("home", ".local", "share", "uv", "python", "cpython-3.13.0-macos-aarch64-none", "bin", "python3");
+        string system = Touch("usr", "bin", "python3");
+
+        var found = PythonEnvironments.Discover(Path.Combine(root, "work", "app"),
+            Sources("usr/bin", "usr/bin") with { VirtualEnv = Path.Combine(root, "active") });
+
+        Assert.Equal([local, parent, active, conda, pyenvNew, pyenvOld, uv, system], found.Select(e => e.Python));
+        Assert.Equal(["3.12.4", "3.11.9", "3.10.1", "3.13.1", "3.12.1", "3.9.18", "3.13.0", null], found.Select(e => e.Version));
+        Assert.Equal(PythonEnvironmentKind.Local, found[0].Kind);
+        Assert.Equal(PythonEnvironmentKind.Active, found[2].Kind);
+        Assert.Equal(PythonEnvironmentKind.Conda, found[3].Kind);
+        Assert.Equal(PythonEnvironmentKind.Uv, found[6].Kind);
+        Assert.Equal(PythonEnvironmentKind.System, found[7].Kind);
+        Assert.True(found[0].IsVirtual);
+        Assert.False(found[4].IsVirtual);
+        Assert.Equal(".venv (3.12.4) – virtual environment", found[0].DisplayName);
+    }
+
+    [Fact]
+    public void Discover_ReadsCondaEnvironmentsRecordedAnywhere()
+    {
+        string elsewhere = Touch("projects", "ml-env", "bin", "python");
+        Directory.CreateDirectory(Path.Combine(root, "home", ".conda"));
+        File.WriteAllText(Path.Combine(root, "home", ".conda", "environments.txt"), Path.Combine(root, "projects", "ml-env") + "\n\nrelative/ignored\n");
+
+        var found = PythonEnvironments.Discover(null, Sources());
+
+        Assert.Equal(PythonEnvironmentKind.Conda, Assert.Single(found, e => e.Python == elsewhere).Kind);
+    }
+
+    [Fact]
+    public void ValueFor_LeavesTheProjectsOwnEnvironmentToDiscoveryAndKeepsOthersPortable()
+    {
+        string project = Touch("app", "App.pyproj");
+        string own = Touch("app", ".venv", "bin", "python");
+        string second = Touch("app", "tools", "venv", "bin", "python");
+        string outside = Touch("other", "bin", "python");
+
+        Assert.Null(PythonProjectInterpreter.ValueFor(project, own, false));
+        Assert.Equal(Path.Combine("tools", "venv", "bin", "python"), PythonProjectInterpreter.ValueFor(project, second, false));
+        Assert.Equal(outside, PythonProjectInterpreter.ValueFor(project, outside, false));
+        Assert.Equal(second, PythonProjectInterpreter.Resolve(project, Path.Combine("tools", "venv", "bin", "python")));
+        Assert.Null(PythonProjectInterpreter.Resolve(project, " "));
+    }
+
+    [Fact]
+    public void EnvironmentPlan_PrefersUvAndInstallsRequirementsWhenPresent()
+    {
+        string folder = Path.Combine(root, "app");
+        Directory.CreateDirectory(folder);
+        string target = Path.Combine(folder, ".venv");
+        string python = Path.Combine(target, "bin", "python");
+
+        var bare = PythonEnvironments.Discover(null, Sources());
+        Assert.Empty(bare);
+        var withoutRequirements = EnvironmentPlan.For(folder, target, "/usr/bin/python3", null, false);
+        Assert.Equal(["-m", "venv", target], Assert.Single(withoutRequirements).Arguments);
+
+        File.WriteAllText(Path.Combine(folder, "requirements.txt"), "rich\n");
+        var uv = EnvironmentPlan.For(folder, target, "/usr/bin/python3", "/bin/uv", false);
+        Assert.Equal(["venv", "--python", "/usr/bin/python3", target], uv[0].Arguments);
+        Assert.Equal(["pip", "install", "--python", python, "-r", Path.Combine(folder, "requirements.txt")], uv[1].Arguments);
+        var pip = EnvironmentPlan.For(folder, target, "/usr/bin/python3", null, false);
+        Assert.Equal(python, pip[1].Executable);
+        Assert.Equal(["venv", target], EnvironmentPlan.For(folder, target, null, "/bin/uv", false)[0].Arguments);
+        Assert.Throws<ArgumentException>(() => EnvironmentPlan.For(folder, target, null, null, false));
+    }
+}

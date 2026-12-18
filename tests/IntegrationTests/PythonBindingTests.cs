@@ -388,6 +388,55 @@ public sealed class PythonProjectJourneyTests() : AddInTestBase("PythonBinding",
         Assert.Contains("<StartupFile>main.py</StartupFile>", text);
     }
 
+    /// <summary>
+    /// Project > Select Python Interpreter writes the chosen interpreter to the project; Project > Create Python Environment makes the
+    /// project's .venv and, since the project then finds it on its own, removes InterpreterPath again.
+    /// </summary>
+    [Fact]
+    public async Task SelectInterpreter_ThenCreateEnvironment()
+    {
+        string folder = Path.Combine(directory, "Envs");
+        Directory.CreateDirectory(folder);
+        string project = Path.Combine(folder, "Envs.pyproj");
+        await File.WriteAllTextAsync(project, """
+            <Project Sdk="OpenDevelop.Python.Sdk">
+              <PropertyGroup>
+                <StartupFile>main.py</StartupFile>
+              </PropertyGroup>
+            </Project>
+            """, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(folder, "main.py"), "print(1)\n", TestContext.Current.CancellationToken);
+        var opened = await Ide.InvokeAsync("od.open-solution", project);
+        Assert.True(opened.GetProperty("success").GetBoolean(), opened + "\n" + Ide.Output);
+
+        var invoked = await Ide.InvokeAsync("od.project-browser.invoke-context-menu", "Project", "OpenDevelop.PythonBinding.SelectPythonInterpreterCommand", "Envs");
+        Assert.True(invoked.GetProperty("started").GetBoolean(), invoked.ToString());
+        await WaitAsync(async () => (await Ide.InvokeAsync("od.extension-dialog.read", "MessageText")).GetProperty("shown").GetBoolean(), "the interpreter dialog");
+        var typed = await Ide.InvokeAsync("od.extension-dialog.set-text", "PathBox", Python!);
+        Assert.True(typed.GetProperty("success").GetBoolean(), typed.ToString());
+        await Ide.InvokeAsync("od.extension-dialog.click", "OKButton");
+        string expected = "<InterpreterPath>" + Python + "</InterpreterPath>";
+        await WaitAsync(async () => (await File.ReadAllTextAsync(project)).Contains(expected), "InterpreterPath in the project");
+
+        invoked = await Ide.InvokeAsync("od.project-browser.invoke-context-menu", "Project", "OpenDevelop.PythonBinding.CreatePythonEnvironmentCommand", "Envs");
+        Assert.True(invoked.GetProperty("started").GetBoolean(), invoked.ToString());
+        string venvPython = OperatingSystem.IsWindows() ? Path.Combine(folder, ".venv", "Scripts", "python.exe") : Path.Combine(folder, ".venv", "bin", "python");
+        await WaitAsync(async () => File.Exists(venvPython) && !(await File.ReadAllTextAsync(project)).Contains("<InterpreterPath>"),
+            "the .venv and InterpreterPath removed", TimeSpan.FromMinutes(2));
+    }
+
+    async Task WaitAsync(Func<Task<bool>> condition, string what, TimeSpan? timeout = null)
+    {
+        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(30));
+        while (!await condition()) {
+            if (DateTime.UtcNow > deadline) {
+                var dialogs = await Ide.InvokeAsync("od.test.suppressed-dialogs");
+                Assert.Fail("Timed out waiting for " + what + ". Suppressed dialogs: " + dialogs + "\n" + Ide.Output);
+            }
+            await Task.Delay(250, TestContext.Current.CancellationToken);
+        }
+    }
+
     /// <summary>File > New > Project offers Python Application, which writes an SDK project the IDE loads.</summary>
     [Fact]
     public async Task NewProject_PythonApplication()

@@ -93,18 +93,9 @@ namespace OpenDevelop.PythonBinding
 			var settings = await PythonSettings.ReadAsync(Extensibility, cancellationToken);
 			// The project's arguments replace the ones Options gives single files.
 			settings = settings with { Arguments = run.Arguments };
-			string? python;
-			if (run.Interpreter != null) {
-				python = run.Interpreter;
-				if (!File.Exists(python)) {
-					await Extensibility.Shell().ShowPromptAsync("The interpreter the project names (InterpreterPath) does not exist: " + python, PromptOptions.OK, cancellationToken);
-					return true;
-				}
-			} else {
-				python = await PythonSettings.FindInterpreterAsync(Extensibility, settings, run.StartupFile, cancellationToken);
-				if (python == null)
-					return true;
-			}
+			string? python = await PythonSettings.FindInterpreterAsync(Extensibility, settings, run.StartupFile, run.Interpreter, context.ProjectPath, cancellationToken);
+			if (python == null)
+				return true;
 			if (context.Debug)
 				await DebugPythonFileCommand.StartAdapterAsync(Extensibility, python,
 					DebugPythonFileCommand.CreateLaunch(python, run.StartupFile, settings, run.WorkingDirectory, run.Environment), cancellationToken);

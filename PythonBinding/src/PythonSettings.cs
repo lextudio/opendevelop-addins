@@ -61,9 +61,30 @@ namespace OpenDevelop.PythonBinding
 				await settings.ReadEffectiveValueAsync(ConsoleSetting, cancellationToken) is OutputConsole ? OutputConsole : TerminalConsole);
 		}
 
-		/// <summary>The interpreter for <paramref name="file"/>; null after telling the user that none was found.</summary>
+		/// <summary>
+		/// The interpreter for <paramref name="file"/>: the one its Python project names (InterpreterPath), else as
+		/// <see cref="PythonInterpreterLocator"/> finds it; null after telling the user that none was found.
+		/// </summary>
 		public static async Task<string?> FindInterpreterAsync(OpenDevelopExtensibility extensibility, PythonSettings settings, string file, CancellationToken cancellationToken)
 		{
+			var project = await PythonProjectInterpreter.ForFileAsync(extensibility, file, cancellationToken);
+			return await FindInterpreterAsync(extensibility, settings, file, project?.Interpreter, project?.ProjectPath, cancellationToken);
+		}
+
+		/// <summary>
+		/// The interpreter for <paramref name="file"/>: OD_PYTHON_BIN, else <paramref name="projectInterpreter"/> (the full path the
+		/// project names), else the Options setting, else the nearest virtual environment, the active one or the PATH's Python.
+		/// </summary>
+		public static async Task<string?> FindInterpreterAsync(OpenDevelopExtensibility extensibility, PythonSettings settings, string file,
+			string? projectInterpreter, string? projectPath, CancellationToken cancellationToken)
+		{
+			if (projectInterpreter != null && string.IsNullOrWhiteSpace(System.Environment.GetEnvironmentVariable(PythonInterpreterLocator.OverrideVariable))) {
+				if (File.Exists(projectInterpreter))
+					return projectInterpreter;
+				await extensibility.Shell().ShowPromptAsync("The interpreter " + Path.GetFileName(projectPath) + " names (InterpreterPath) does not exist: " + projectInterpreter
+					+ "\n\nChoose another with Project > Select Python Interpreter.", PromptOptions.OK, cancellationToken);
+				return null;
+			}
 			string? python = PythonInterpreterLocator.Locate(file, settings.Interpreter);
 			if (python != null)
 				return python;

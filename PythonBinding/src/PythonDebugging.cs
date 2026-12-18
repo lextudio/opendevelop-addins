@@ -222,13 +222,13 @@ namespace OpenDevelop.PythonBinding
 			if (!string.IsNullOrWhiteSpace(overridePath))
 				return File.Exists(overridePath) ? Path.GetFullPath(overridePath) : null;
 			for (var folder = Path.GetDirectoryName(Path.GetFullPath(file)); folder != null; folder = Path.GetDirectoryName(folder)) {
-				foreach (string name in new[] { ".venv", "venv" }) {
-					string? python = InEnvironment(Path.Combine(folder, name), isWindows);
+				foreach (string name in PythonEnvironments.LocalNames) {
+					string? python = PythonEnvironments.InterpreterIn(Path.Combine(folder, name), isWindows);
 					if (python != null)
 						return python;
 				}
 			}
-			if (!string.IsNullOrWhiteSpace(virtualEnv) && InEnvironment(virtualEnv, isWindows) is { } active)
+			if (!string.IsNullOrWhiteSpace(virtualEnv) && PythonEnvironments.InterpreterIn(virtualEnv, isWindows) is { } active)
 				return active;
 			foreach (string name in isWindows ? new[] { "python.exe", "py.exe" } : new[] { "python3", "python" }) {
 				string? found = folders.Select(folder => Path.Combine(folder, name)).FirstOrDefault(File.Exists);
@@ -238,10 +238,5 @@ namespace OpenDevelop.PythonBinding
 			return null;
 		}
 
-		static string? InEnvironment(string environment, bool isWindows)
-		{
-			string python = isWindows ? Path.Combine(environment, "Scripts", "python.exe") : Path.Combine(environment, "bin", "python");
-			return File.Exists(python) ? python : null;
-		}
 	}
 }
