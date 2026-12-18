@@ -127,6 +127,18 @@ public sealed class PythonTyEnvironmentTests
     }
 
     [Fact]
+    public void ProjectFor_IsTheInnermostPythonProjectHoldingTheFile()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "od-pair");
+        string outer = Path.Combine(root, "Outer.pyproj"), inner = Path.Combine(root, "Inner", "Inner.pyproj"), lib = Path.Combine(root, "Inner", "Lib.csproj");
+        string[] projects = [outer, inner, lib];
+        Assert.Equal(inner, PythonTyEnvironment.ProjectFor(Path.Combine(root, "Inner", "main.py"), projects));
+        Assert.Equal(outer, PythonTyEnvironment.ProjectFor(Path.Combine(root, "InnerX", "main.py"), projects));
+        Assert.Null(PythonTyEnvironment.ProjectFor(Path.Combine(Path.GetTempPath(), "elsewhere.py"), projects));
+        Assert.Null(PythonTyEnvironment.ProjectFor(null, projects));
+    }
+
+    [Fact]
     public void ChooseProject_PrefersTheStartupPythonProject()
     {
         var solution = new OpenDevelop.Extensibility.Workspaces.SolutionSnapshot("/s/S.sln", [Project("/s/Lib.csproj"), Project("/s/A.pyproj"), Project("/s/B.pyproj")]);

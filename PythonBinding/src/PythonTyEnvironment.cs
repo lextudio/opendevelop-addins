@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Documents;
 using OpenDevelop.Extensibility.Settings;
 using OpenDevelop.Extensibility.Shell;
 using OpenDevelop.Extensibility.Workspaces;
@@ -19,14 +20,37 @@ namespace OpenDevelop.PythonBinding
 	/// project's folder is that project's interpreter, else the one Tools > Options > Python names; for files outside every Python
 	/// project it is the interpreter of the startup Python project (else the first one). Without either, ty finds the environment
 	/// itself (<c>.venv</c> or <c>VIRTUAL_ENV</c>). The IDE makes each project folder a workspace folder of ty (the settings'
-	/// <c>$folders</c>), and ty configures each workspace folder alone.
+	/// <c>$folders</c>), and ty configures each workspace folder alone. The status bar names the interpreter of the project of the
+	/// Python file last shown in front, else of the startup one.
 	/// </summary>
-	public sealed class PythonTyEnvironment : ISolutionEventsListener
+	public sealed class PythonTyEnvironment : ISolutionEventsListener, IDocumentEventsListener
 	{
 		readonly OpenDevelopExtensibility extensibility;
 		readonly SemaphoreSlim gate = new(1, 1);
 		string? pushed;
+		string? activeFile;
 		StatusBarItem? shown;
+
+		/// <summary>The Python project the status bar entry names now, whose interpreter a click on it chooses; null for none.</summary>
+		public static string? StatusProject { get; private set; }
+
+		/// <summary>
+		/// The Python project of <paramref name="file"/>: of <paramref name="projects"/>, the one with the innermost folder that holds
+		/// it; null for none.
+		/// </summary>
+		public static string? ProjectFor(string? file, IEnumerable<string> projects)
+		{
+			if (file == null)
+				return null;
+			var comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+			string full = Path.GetFullPath(file);
+			return projects.Where(IsPython)
+				.Select(project => (Project: project, Folder: Path.GetDirectoryName(Path.GetFullPath(project))))
+				.Where(entry => entry.Folder != null && full.StartsWith(Path.TrimEndingDirectorySeparator(entry.Folder) + Path.DirectorySeparatorChar, comparison))
+				.OrderByDescending(entry => entry.Folder!.Length)
+				.Select(entry => entry.Project)
+				.FirstOrDefault();
+		}
 
 		/// <summary>The id of the status bar entry that names the interpreter.</summary>
 		public const string StatusBarItemId = "PythonBinding.Interpreter";
@@ -74,6 +98,7 @@ namespace OpenDevelop.PythonBinding
 			var solution = await extensibility.Workspaces().SubscribeAsync(sync, cancellationToken);
 			var interpreterSetting = await extensibility.Settings().SubscribeAsync(PythonSettings.InterpreterSetting, cancellationToken,
 				changed => { _ = sync.RefreshInBackgroundAsync(); });
+			var documents = await extensibility.Documents().SubscribeAsync(sync, PythonLanguage.PathPattern, cancellationToken);
 			var (project, interpreter, settings) = await sync.ChooseInterpreterAsync(cancellationToken);
 			await sync.gate.WaitAsync(cancellationToken);
 			try {
@@ -86,7 +111,7 @@ namespace OpenDevelop.PythonBinding
 			} finally {
 				sync.gate.Release();
 			}
-			return (settings, new Subscriptions(solution, interpreterSetting));
+			return (settings, new Subscriptions(solution, interpreterSetting, documents));
 		}
 
 		/// <summary>The project the status bar names, its interpreter, and ty's settings for the whole solution.</summary>
@@ -98,11 +123,17 @@ namespace OpenDevelop.PythonBinding
 			string? project = ChooseProject(solution);
 			string? interpreter = project == null ? fallback : await InterpreterOfAsync(project, fallback, cancellationToken);
 			var folders = new Dictionary<string, string?>(StringComparer.Ordinal);
-			foreach (string other in solution?.Projects.Select(p => p.Path).Where(IsPython) ?? []) {
+			var projects = solution?.Projects.Select(p => p.Path).Where(IsPython).ToArray() ?? [];
+			foreach (string other in projects) {
 				if (Path.GetDirectoryName(Path.GetFullPath(other)) is { } folder)
 					folders[folder] = other == project ? interpreter : await InterpreterOfAsync(other, fallback, cancellationToken);
 			}
-			return (project, interpreter, SettingsFor(interpreter, folders));
+			string settings = SettingsFor(interpreter, folders);
+			// The status bar follows the file in front when it belongs to another Python project.
+			if (ProjectFor(activeFile, projects) is { } active && active != project
+				&& folders.TryGetValue(Path.GetDirectoryName(Path.GetFullPath(active))!, out var activeInterpreter))
+				return (active, activeInterpreter, settings);
+			return (project, interpreter, settings);
 		}
 
 		/// <summary>The interpreter <paramref name="project"/> names (null when it is missing), else <paramref name="fallback"/>.</summary>
@@ -156,6 +187,7 @@ namespace OpenDevelop.PythonBinding
 		async Task ShowAsync(string? project, string? interpreter, CancellationToken cancellationToken)
 		{
 			var item = StatusFor(project, interpreter);
+			StatusProject = project;
 			if (item == shown)
 				return;
 			if (item != null)
@@ -206,5 +238,14 @@ namespace OpenDevelop.PythonBinding
 		public Task ProjectRemovedAsync(SolutionEventArgs e, CancellationToken cancellationToken) => RefreshAsync(cancellationToken);
 		public Task ProjectChangedAsync(SolutionEventArgs e, CancellationToken cancellationToken) => RefreshAsync(cancellationToken);
 		public Task StartupProjectsChangedAsync(SolutionEventArgs e, CancellationToken cancellationToken) => RefreshAsync(cancellationToken);
+
+		// A Python file came to the front: the status bar names its project's interpreter.
+		public Task ShownAsync(DocumentEventArgs e, CancellationToken cancellationToken)
+		{
+			if (string.IsNullOrEmpty(e.FilePath) || e.FilePath == activeFile)
+				return Task.CompletedTask;
+			activeFile = e.FilePath;
+			return RefreshAsync(cancellationToken);
+		}
 	}
 }

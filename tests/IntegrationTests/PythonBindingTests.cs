@@ -198,6 +198,13 @@ public sealed class PythonServerTests() : AddInTestBase("PythonBinding", "Python
                 && r.Contains("onlyfirst.py", StringComparison.Ordinal) && r.Contains("onlysecond.py", StringComparison.Ordinal));
         Assert.DoesNotContain(Unresolved("onlyfirst"), errors);
         Assert.DoesNotContain(Unresolved("onlysecond"), errors);
+
+        // The status bar names the interpreter of the file in front: Second's was opened last, then First's comes back.
+        await WaitAsync("the second project's interpreter in the status bar", async () => (await Ide.InvokeAsync("od.status-bar.extension-items")).ToString(),
+            r => r.Contains("\"text\":\"Python: envSecond\"", StringComparison.Ordinal));
+        await OpenAsync(mains[0]);
+        await WaitAsync("the first project's interpreter in the status bar", async () => (await Ide.InvokeAsync("od.status-bar.extension-items")).ToString(),
+            r => r.Contains("\"text\":\"Python: envFirst\"", StringComparison.Ordinal));
     }
 
     /// <summary>A project that names no interpreter: ty follows the one Tools &gt; Options &gt; Python names.</summary>

@@ -172,8 +172,8 @@ namespace OpenDevelop.PythonBinding
 	}
 
 	/// <summary>
-	/// A click on the status bar's interpreter entry: chooses the interpreter of the Python project ty follows (the startup one,
-	/// else the first).
+	/// A click on the status bar's interpreter entry: chooses the interpreter of the Python project the entry names (that of the
+	/// Python file in front, else the startup one, else the first).
 	/// </summary>
 	[Contribution]
 	public sealed class PythonInterpreterStatusCommand : Command
@@ -182,7 +182,7 @@ namespace OpenDevelop.PythonBinding
 
 		public override async Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
 		{
-			if (PythonTyEnvironment.ChooseProject(await Extensibility.Workspaces().GetSolutionAsync(cancellationToken)) is { } projectPath)
+			if ((PythonTyEnvironment.StatusProject ?? PythonTyEnvironment.ChooseProject(await Extensibility.Workspaces().GetSolutionAsync(cancellationToken))) is { } projectPath)
 				await SelectPythonInterpreterCommand.ChooseAsync(Extensibility, projectPath, cancellationToken);
 		}
 	}
