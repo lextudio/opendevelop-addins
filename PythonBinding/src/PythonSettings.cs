@@ -62,10 +62,10 @@ namespace OpenDevelop.PythonBinding
 
 		[Contribution]
 		public static Setting<string> RestorePackagesSetting { get; } = In(Setting.Enum("PythonBinding.RestorePackages", "Restore packages when a project opens", RestoreAsk,
-			new EnumSettingEntry(RestoreAsk, "Off (ask when a Python project first opens)"),
+			new EnumSettingEntry(RestoreAsk, "Off (ask when a Python project or folder first opens)"),
 			new EnumSettingEntry(RestoreOn, "On"),
 			new EnumSettingEntry(RestoreOff, "Off")),
-			"Install a Python project's packages into its virtual environment when it opens: uv sync with a uv.lock, else the project itself from pyproject.toml, else requirements.txt.", 5);
+			"Install the packages of a Python project, or of a folder opened as a workspace, into its virtual environment when it opens: uv sync with a uv.lock, else the project itself from pyproject.toml, else requirements.txt.", 5);
 
 		public static async Task<PythonSettings> ReadAsync(OpenDevelopExtensibility extensibility, CancellationToken cancellationToken)
 		{

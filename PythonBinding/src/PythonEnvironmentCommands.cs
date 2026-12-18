@@ -204,28 +204,30 @@ namespace OpenDevelop.PythonBinding
 		{
 			if (await PythonProjectCommands.ActiveProjectAsync(Extensibility, context, cancellationToken) is not { } projectPath)
 				return;
-			await CreateAsync(Extensibility, projectPath, cancellationToken);
+			await CreateAsync(Extensibility, Path.GetDirectoryName(projectPath)!, projectPath, cancellationToken);
 		}
 
 		/// <summary>
-		/// Creates the project's <c>.venv</c> (or offers the one that exists) and has the project use it; returns its interpreter, or null
-		/// when none was made (the user has been told why).
+		/// Creates the <c>.venv</c> of <paramref name="folder"/> (or offers the one that exists) and has the project use it; returns its
+		/// interpreter, or null when none was made (the user has been told why). For a folder workspace (<paramref name="projectPath"/>
+		/// null) there is no project to write InterpreterPath to: the folder's <c>.venv</c> is the interpreter its files find anyway.
 		/// </summary>
-		internal static async Task<string?> CreateAsync(OpenDevelopExtensibility Extensibility, string projectPath, CancellationToken cancellationToken)
+		internal static async Task<string?> CreateAsync(OpenDevelopExtensibility Extensibility, string folder, string? projectPath, CancellationToken cancellationToken)
 		{
-			string folder = Path.GetDirectoryName(projectPath)!;
 			bool isWindows = OperatingSystem.IsWindows();
 			string target = Path.Combine(folder, PythonEnvironments.LocalNames[0]);
 			if (PythonEnvironments.InterpreterIn(target, isWindows) is { } existing) {
+				if (projectPath == null)
+					return existing;
 				if (!await Extensibility.Shell().ShowPromptAsync(Path.GetFileName(target) + " already exists in the project's folder. Use it?", PromptOptions.OKCancel, cancellationToken))
 					return null;
 				await PythonProjectCommands.SetInterpreterAsync(Extensibility, projectPath, existing, cancellationToken);
 				return existing;
 			}
 			// The base: the interpreter the project uses now when that is no virtual environment, else the first that is not.
-			var current = await PythonProjectInterpreter.ForProjectAsync(Extensibility, projectPath, cancellationToken);
+			string? currentInterpreter = projectPath != null ? (await PythonProjectInterpreter.ForProjectAsync(Extensibility, projectPath, cancellationToken)).Interpreter : null;
 			var environments = PythonEnvironments.Discover(folder);
-			string? basePython = (current.Interpreter != null && environments.FirstOrDefault(e => e.Python == current.Interpreter) is { IsVirtual: false } chosen ? chosen.Python : null)
+			string? basePython = (currentInterpreter != null && environments.FirstOrDefault(e => e.Python == currentInterpreter) is { IsVirtual: false } chosen ? chosen.Python : null)
 				?? environments.FirstOrDefault(e => !e.IsVirtual)?.Python;
 			string? uv = ToolLocator.Locate("uv", UvOverrideVariable);
 			if (basePython == null && uv == null) {
@@ -245,7 +247,8 @@ namespace OpenDevelop.PythonBinding
 			}
 			if (PythonEnvironments.InterpreterIn(target, isWindows) is not { } python)
 				return null;
-			await PythonProjectCommands.SetInterpreterAsync(Extensibility, projectPath, python, cancellationToken);
+			if (projectPath != null)
+				await PythonProjectCommands.SetInterpreterAsync(Extensibility, projectPath, python, cancellationToken);
 			return python;
 		}
 

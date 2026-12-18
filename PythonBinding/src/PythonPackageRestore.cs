@@ -110,8 +110,9 @@ namespace OpenDevelop.PythonBinding
 	}
 
 	/// <summary>
-	/// Restores the packages of each Python project that opens, when Tools &gt; Options &gt; Python says so (off by default). With the
-	/// default, the first Python project with packages to install asks whether to turn it on, and the answer becomes the setting.
+	/// Restores the packages of each Python project that opens, and of a folder opened as a workspace (File &gt; Open &gt; Folder), when
+	/// Tools &gt; Options &gt; Python says so (off by default). With the default, the first Python project or folder with packages to
+	/// install asks whether to turn it on, and the answer becomes the setting.
 	/// </summary>
 	/// <remarks>
 	/// This runs here rather than in the Python SDK's <c>Restore</c> target on purpose: the IDE runs MSBuild's restore of every project
@@ -157,6 +158,16 @@ namespace OpenDevelop.PythonBinding
 			return Task.CompletedTask;
 		}
 
+		/// <summary>A folder workspace (File &gt; Open &gt; Folder) restores like a project, from the files at its root.</summary>
+		public Task FolderOpenedAsync(SolutionEventArgs e, CancellationToken cancellationToken)
+		{
+			string root = e.SolutionPath;
+			InBackground(token => RestoreAsync(root, isFolder: true, token));
+			return Task.CompletedTask;
+		}
+
+		public Task FolderClosedAsync(SolutionEventArgs e, CancellationToken cancellationToken) => ClosedAsync(e, cancellationToken);
+
 		public Task ClosedAsync(SolutionEventArgs e, CancellationToken cancellationToken)
 		{
 			var closed = Interlocked.Exchange(ref solution, new CancellationTokenSource());
@@ -167,19 +178,23 @@ namespace OpenDevelop.PythonBinding
 			return Task.CompletedTask;
 		}
 
-		/// <summary>Restores in the background, so that opening the solution does not wait for pip.</summary>
-		void StartForSolution(string? onlyProject)
+		void StartForSolution(string? onlyProject) => InBackground(async token => {
+			var snapshot = await Extensibility.Workspaces().GetSolutionAsync(token);
+			var projects = snapshot?.Projects.Select(p => p.Path)
+				.Where(p => p.EndsWith(".pyproj", StringComparison.OrdinalIgnoreCase)
+					&& (onlyProject == null || string.Equals(p, onlyProject, StringComparison.OrdinalIgnoreCase)))
+				.ToArray() ?? [];
+			foreach (string project in projects)
+				await RestoreAsync(project, isFolder: false, token);
+		});
+
+		/// <summary>Restores in the background, so that opening the solution or folder does not wait for pip; closing it cancels.</summary>
+		void InBackground(Func<CancellationToken, Task> work)
 		{
 			var token = solution.Token;
 			_ = Task.Run(async () => {
 				try {
-					var snapshot = await Extensibility.Workspaces().GetSolutionAsync(token);
-					var projects = snapshot?.Projects.Select(p => p.Path)
-						.Where(p => p.EndsWith(".pyproj", StringComparison.OrdinalIgnoreCase)
-							&& (onlyProject == null || string.Equals(p, onlyProject, StringComparison.OrdinalIgnoreCase)))
-						.ToArray() ?? [];
-					foreach (string project in projects)
-						await RestoreAsync(project, token);
+					await work(token);
 				} catch (OperationCanceledException) {
 				} catch (Exception ex) {
 					await WriteAsync("Restoring Python packages failed: " + ex.Message);
@@ -188,37 +203,40 @@ namespace OpenDevelop.PythonBinding
 			}, token);
 		}
 
-		async Task RestoreAsync(string projectPath, CancellationToken cancellationToken)
+		/// <param name="path">A <c>.pyproj</c>, or the root of a folder workspace when <paramref name="isFolder"/>.</param>
+		async Task RestoreAsync(string path, bool isFolder, CancellationToken cancellationToken)
 		{
 			await gate.WaitAsync(cancellationToken);
 			try {
 				lock (restored)
-					if (restored.Contains(projectPath))
+					if (restored.Contains(path))
 						return;
-				string folder = Path.GetDirectoryName(Path.GetFullPath(projectPath))!;
+				string folder = isFolder ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)) : Path.GetDirectoryName(Path.GetFullPath(path))!;
+				string name = Path.GetFileName(isFolder ? folder : path);
 				string? uv = ToolLocator.Locate("uv", CreatePythonEnvironmentCommand.UvOverrideVariable);
 				if (PackageRestorePlan.ManifestIn(folder, uv != null) is not { } manifest)
 					return;
-				if (!await WantedAsync(projectPath, manifest, cancellationToken))
+				if (!await WantedAsync(name, manifest, cancellationToken))
 					return;
 
 				var settings = await PythonSettings.ReadAsync(Extensibility, cancellationToken);
-				var project = await PythonProjectInterpreter.ForProjectAsync(Extensibility, projectPath, cancellationToken);
-				string? python = project.Interpreter is { } named && File.Exists(named) ? named : PythonInterpreterLocator.Locate(projectPath, settings.Interpreter);
+				// A folder has no project properties: its interpreter is the one Options names or the environment in or above it.
+				string? named = isFolder ? null : (await PythonProjectInterpreter.ForProjectAsync(Extensibility, path, cancellationToken)).Interpreter;
+				string? python = named != null && File.Exists(named) ? named : PythonInterpreterLocator.Locate(Path.Combine(folder, manifest), settings.Interpreter);
 				string? environment = python != null ? PackageRestorePlan.EnvironmentOf(python) : null;
 				if (environment == null && PackageRestorePlan.NeedsEnvironment(manifest)) {
 					// Never into a Python of the system's or another tool's: offer the project a .venv of its own.
-					if (!await Extensibility.Shell().ShowPromptAsync(Path.GetFileName(projectPath) + " has no virtual environment to install its packages into (from "
+					if (!await Extensibility.Shell().ShowPromptAsync(name + " has no virtual environment to install its packages into (from "
 						+ manifest + "). Create .venv in its folder and install them there?", PromptOptions.OKCancel, cancellationToken))
 						return;
-					python = await CreatePythonEnvironmentCommand.CreateAsync(Extensibility, projectPath, cancellationToken);
+					python = await CreatePythonEnvironmentCommand.CreateAsync(Extensibility, folder, isFolder ? null : path, cancellationToken);
 					environment = python != null ? PackageRestorePlan.EnvironmentOf(python) : null;
 					if (environment == null)
 						return;
 				}
 
 				var step = PackageRestorePlan.StepFor(manifest, folder, python, environment, uv);
-				await WriteAsync(step.Description + " of " + Path.GetFileName(projectPath) + ": " + step.Executable + " " + string.Join(" ", step.Arguments));
+				await WriteAsync(step.Description + " of " + name + ": " + step.Executable + " " + string.Join(" ", step.Arguments));
 				int exitCode;
 				using (var progress = await Extensibility.Shell().StartProgressReportingAsync("Restoring Python packages", cancellationToken)) {
 					progress.Report(new ProgressStatus(null, step.Description));
@@ -226,18 +244,18 @@ namespace OpenDevelop.PythonBinding
 				}
 				await FlushAsync();
 				await WriteAsync(exitCode == 0
-					? "Restored the packages of " + Path.GetFileName(projectPath) + "."
-					: "Restoring the packages of " + Path.GetFileName(projectPath) + " failed (exit code " + exitCode + ").");
+					? "Restored the packages of " + name + "."
+					: "Restoring the packages of " + name + " failed (exit code " + exitCode + ").");
 				if (exitCode == 0)
 					lock (restored)
-						restored.Add(projectPath);
+						restored.Add(path);
 			} finally {
 				gate.Release();
 			}
 		}
 
 		/// <summary>Whether to restore now: the setting, or, while it is still the default, the user's answer, which then becomes the setting.</summary>
-		async Task<bool> WantedAsync(string projectPath, string manifest, CancellationToken cancellationToken)
+		async Task<bool> WantedAsync(string name, string manifest, CancellationToken cancellationToken)
 		{
 			var settings = Extensibility.Settings();
 			switch (PackageRestorePlan.Decide(await settings.ReadEffectiveValueAsync(PythonSettings.RestorePackagesSetting, cancellationToken))) {
@@ -254,8 +272,8 @@ namespace OpenDevelop.PythonBinding
 				{ "Turn on", RestoreAnswer.On },
 				{ "Keep off", RestoreAnswer.Off },
 			}, 0, RestoreAnswer.Dismissed) { Title = "Python packages" };
-			var answer = await Extensibility.Shell().ShowPromptAsync(Path.GetFileName(projectPath) + " lists packages in " + manifest
-				+ ". Install the packages of Python projects into their virtual environments when they open?\n\nYou can change this later in Tools > Options > Python.",
+			var answer = await Extensibility.Shell().ShowPromptAsync(name + " lists packages in " + manifest
+				+ ". Install the packages of Python projects and folders into their virtual environments when they open?\n\nYou can change this later in Tools > Options > Python.",
 				options, cancellationToken);
 			if (answer == RestoreAnswer.Dismissed)
 				return false;

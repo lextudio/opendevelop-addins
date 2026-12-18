@@ -915,6 +915,36 @@ public sealed class PythonPytestTests() : AddInTestBase("PythonBinding", "Python
         }
     }
 
+    /// <summary>A folder opened as a workspace restores like a project, into the environment its files run with.</summary>
+    [Fact]
+    public async Task PackageRestore_RestoresAFolderWorkspace()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string Page = "OpenDevelop.PythonBinding.Settings", Setting = "PythonBinding.RestorePackages";
+        string folder = Path.Combine(directory, "Scripts");
+        Directory.CreateDirectory(folder);
+        // Tool settings only, so the packages come from requirements.txt (already in the test interpreter: no network).
+        await File.WriteAllTextAsync(Path.Combine(folder, "pyproject.toml"), "[tool.pytest.ini_options]\naddopts = \"-q\"\n", ct);
+        await File.WriteAllTextAsync(Path.Combine(folder, "requirements.txt"), "pytest\n", ct);
+        await File.WriteAllTextAsync(Path.Combine(folder, "main.py"), "import pytest\n", ct);
+
+        var saved = await Ide.InvokeAsync("od.options.extension-page-save", Page, Setting, "on");
+        Assert.True(saved.GetProperty("saved").GetBoolean(), saved.ToString());
+        try {
+            var queued = await Ide.InvokeAsync("od.test.queue-dialog-answer", "folder", System.Text.Json.JsonSerializer.Serialize(new[] { folder }));
+            Assert.True(queued.GetProperty("success").GetBoolean(), queued.ToString());
+            var opened = await Ide.InvokeAsync("od.main-menu.invoke-id", "Open", "FolderWorkspace");
+            Assert.True(opened.GetProperty("success").GetBoolean(), opened + "\n" + Ide.Output);
+            string text = "";
+            await WaitUntilAsync(async () => (text = (await Ide.InvokeAsync("od.output-text", "Python Packages")).GetProperty("text").GetString() ?? "")
+                .Contains("Restored the packages of Scripts.") || text.Contains("failed"), "the folder's restore", TimeSpan.FromMinutes(2));
+            Assert.Contains("Restored the packages of Scripts.", text);
+            Assert.Contains(Path.Combine(folder, "requirements.txt"), text);
+        } finally {
+            await Ide.InvokeAsync("od.options.extension-page-save", Page, Setting, "ask");
+        }
+    }
+
     async Task WaitUntilAsync(Func<Task<bool>> condition, string what, TimeSpan? timeout = null)
     {
         var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(60));
