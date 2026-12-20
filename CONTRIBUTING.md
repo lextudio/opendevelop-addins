@@ -56,8 +56,8 @@ All add-ins share the version in `VERSION` and are released together, so do not 
 ## Building and testing
 
 [README.md](README.md#build-and-pack) describes how to build and pack an add-in and how to run its integration tests. You
-need an installed OpenDevelop, but not its source code. Add-ins marked "Not released yet" need OpenDevelop 6.0.0
-or later.
+need an installed OpenDevelop, but not its source code. Every add-in is built on `OpenDevelop.Extensibility` and needs OpenDevelop 6.0.0 or
+later.
 
 ## Pull requests
 

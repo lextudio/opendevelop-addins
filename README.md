@@ -21,18 +21,18 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | MewUI Designer | Visual C# designer for Aprillz.MewUI applications | All | ✅ Released |
 | Stride Game Studio | Hosts the Stride asset and scene editors | Windows, macOS | ✅ Released |
 | MAUI Designer | Visual designer for .NET MAUI XAML | All | ⚠️ Not released; packed locally only ([details](#maui-designer-what-the-package-contains)) |
-| CodeCoverage | Code coverage results and highlighting | All | 🧪 Not released yet |
+| CodeCoverage | Code coverage results and highlighting | All | ✅ Released |
 | GtkDesigner | GTK 4 UI designer (needs GTK 4 and libadwaita) | All | 🧪 Not released yet |
 | WinUIXamlDesigner | WinUI / Uno XAML designer | All (Microsoft WinUI host: Windows) | 🧪 Not released yet |
-| ClassDiagram | Class diagrams from the Roslyn model | All | 🧪 Not released yet |
-| ContainerManager | Manages containers | All | 🧪 Not released yet |
-| IconEditor | Editor for `.ico` / `.cur` files | All | 🧪 Not released yet |
-| Profiler | EventPipe CPU and heap profiling with report views | All | 🧪 Not released yet |
-| CodeQuality | Assembly dependency matrix | All | 🧪 Not released yet |
+| ClassDiagram | Class diagrams from the Roslyn model | All | ✅ Released |
+| ContainerManager | Manages containers | All | ✅ Released |
+| IconEditor | Editor for `.ico` / `.cur` files | All | ✅ Released |
+| Profiler | EventPipe CPU and heap profiling with report views | All | ✅ Released |
+| CodeQuality | Assembly dependency matrix | All | ✅ Released |
 | CopilotAgent | Adds GitHub Copilot CLI to the IDE's Chat window; an example of [an agent from another add-in](https://github.com/lextudio/OpenDevelop/blob/master/src/AddIns/Misc/Chat/README.md#agents-of-other-add-ins) | All | 🧪 Not released yet |
-| RegExpTk | Regular expression toolkit | All | 🧪 Not released yet |
-| Data | Database explorer (SQL Server, SQLite) | All | 🧪 Not released yet |
-| HttpClient | Sends the HTTP requests of `.http` / `.rest` files ([README](HttpClient/README.md)) | All | 🧪 Not released yet |
+| RegExpTk | Regular expression toolkit | All | ✅ Released |
+| Data | Database explorer (SQL Server, SQLite) | All | ✅ Released |
+| HttpClient | Sends the HTTP requests of `.http` / `.rest` files ([README](HttpClient/README.md)) | All | ✅ Released |
 | GoogleCloud | Shows gcloud state, lists Cloud Run services and logs, and deploys the active project to Cloud Run ([manual](https://opendevelop.net/manual/google-cloud), [design](GoogleCloud/docs/design.md)) | All | 🧪 Not released yet |
 | AwsLambda | Shows aws state, lists Lambda functions and logs, and deploys the active project to Lambda ([manual](https://opendevelop.net/manual/aws-lambda), [design](AwsLambda/docs/design.md)) | All | 🧪 Not released yet |
 | AzureFunctions | Creates Azure Functions projects and functions with Core Tools, runs them locally in the terminal, and starts Azurite ([manual](https://opendevelop.net/manual/azure-functions), [design](AzureFunctions/docs/design.md)) | All | 🧪 Not released yet |
@@ -41,10 +41,11 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | PowerShellBinding | PowerShell completion, PSScriptAnalyzer checks, navigation, formatting, help and alias expansion from the bundled [PowerShell Editor Services](https://github.com/PowerShell/PowerShellEditorServices); run, debug and run-selection (F8) of scripts, run and debug of Pester tests, with options in Tools > Options (needs PowerShell 7.4.6 or later) | All | 🧪 Not released yet |
 | FirefoxDebugger | Debugs pages in Firefox, Firefox Developer Edition, Nightly, Zen or LibreWolf from `"type": "firefox"` launch.json configurations (F5 in a folder), with the vendored MIT [firefox-debugadapter](https://github.com/firefox-devtools/vscode-firefox-debug) run by Node; needs an OpenDevelop with launch.json debug configuration providers ([design](FirefoxDebugger/docs/design.md)) | All | 🧪 Not released yet |
 
-- ✅ **Released**: attached to every GitHub release.
+- ✅ **Released**: attached to the GitHub releases, which so far are all pre-releases.
 - ⚠️ **Partial**: builds and packs locally, not attached to releases; a known part is missing.
-- 🧪 **Not released yet**: builds and packs locally; built on `OpenDevelop.Extensibility`, so it needs
-  OpenDevelop 6.0.0 or later and is released once the job builds against that version (`OPENDEVELOP_TAG`).
+- 🧪 **Not released yet**: builds and packs locally only (runner `none` in `addins.txt`).
+
+Every add-in is built on `OpenDevelop.Extensibility`, so all of them need OpenDevelop 6.0.0 or later.
 
 ### Where the sources are
 

@@ -21,9 +21,10 @@ An OpenDevelop add-in that provides HTTP client support for `.http` and `.rest` 
 
 ## Installation
 
-Build the package from the repository root with `./pack.sh HttpClient`, then install
-`artifacts/odaddin/HttpClient.odaddin` with **Tools > AddIn Manager > Install from file** and restart OpenDevelop. It needs
-an OpenDevelop that ships `OpenDevelop.Extensibility`, so it is not attached to releases yet.
+Download `HttpClient.odaddin` from a [release](https://github.com/lextudio/opendevelop-addins/releases), or build it
+from the repository root with `./pack.sh HttpClient` (it lands in `artifacts/odaddin/HttpClient.odaddin`). Install it with
+**Tools > AddIn Manager > Install from file** and restart OpenDevelop. It needs OpenDevelop 6.0.0 or later, which ships
+`OpenDevelop.Extensibility`.
 
 ## Usage
 
