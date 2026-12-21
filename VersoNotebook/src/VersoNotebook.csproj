@@ -1,0 +1,30 @@
+<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
+  <!-- Spike: an in-process OpenDevelop.Extensibility extension (the notebook view, UI side) that runs Verso notebooks
+       through Verso's own host process (Verso.Host, MIT, https://github.com/DataficationSDK/Verso). The host is not
+       published as a package: build it from Verso's sources and pass its publish folder as VersoHostDir, or set
+       VERSO_HOST_DLL when the IDE starts. -->
+  <PropertyGroup>
+    <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RootNamespace>OpenDevelop.VersoNotebook</RootNamespace>
+    <AssemblyName>OpenDevelop.VersoNotebook</AssemblyName>
+    <OpenDevelopAddinPackageName>VersoNotebook</OpenDevelopAddinPackageName>
+    <Nullable>annotations</Nullable>
+    <UseWPF>true</UseWPF>
+    <NoWarn>$(NoWarn);CA1416;ODEXT003</NoWarn>
+  </PropertyGroup>
+  <!-- Rich (HTML) outputs: OpenAvalon's WebView2 control from the sibling WebView2Core checkout (not packed yet), shipped
+       beside the add-in. Without WebView2CoreDir the outputs fall back to their text. -->
+  <PropertyGroup>
+    <WebView2CoreDir Condition="'$(WebView2CoreDir)' == '' And Exists('$(MSBuildThisFileDirectory)../../../WebView2Core/src/LeXtudio.Web.WebView2.Wpf/bin/Debug/net10.0/LeXtudio.Web.WebView2.Wpf.dll')">$(MSBuildThisFileDirectory)../../../WebView2Core/src/LeXtudio.Web.WebView2.Wpf/bin/Debug/net10.0/</WebView2CoreDir>
+    <DefineConstants Condition="'$(WebView2CoreDir)' != ''">$(DefineConstants);WEBVIEW2</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(WebView2CoreDir)' != ''">
+    <Reference Include="LeXtudio.Web.WebView2.Core" HintPath="$(WebView2CoreDir)LeXtudio.Web.WebView2.Core.dll" />
+    <Reference Include="LeXtudio.Web.WebView2.Wpf" HintPath="$(WebView2CoreDir)LeXtudio.Web.WebView2.Wpf.dll" />
+  </ItemGroup>
+  <!-- Copies a Verso.Host publish folder into VersoHost/ beside the add-in. -->
+  <ItemGroup Condition="'$(VersoHostDir)' != ''">
+    <None Include="$(VersoHostDir)/**" LinkBase="VersoHost" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
