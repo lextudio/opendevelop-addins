@@ -4,20 +4,23 @@
     <OpenDevelopAddInAttributes>copyright=prj:///doc/copyright.txt</OpenDevelopAddInAttributes>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
     <EnableDefaultItems>false</EnableDefaultItems>
     <RootNamespace>AddInScout</RootNamespace>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
     <AssemblyName>AddinScout</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Gui\AddInDetailsPanel.cs" />
-    <Compile Include="Gui\AddinTreeView.cs" />
-    <Compile Include="Gui\CodonListPanel.cs" />
-    <Compile Include="Gui\TreeTreeView.cs" />
+    <!-- Narrow DevFlow probes (AddInScoutDevFlowActions) for the integration tests. The host provides the assembly. -->
+    <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="AddInScoutCommand.cs" />
+    <Compile Include="AddInScoutDevFlowActions.cs" />
     <Compile Include="AddInScoutExtension.cs" />
+    <Compile Include="AddInScoutView.xaml.cs" DependentUpon="AddInScoutView.xaml" />
     <Compile Include="AddInScoutViewContent.cs" />
     <Compile Include="AssemblyInfo.cs" />
+    <Compile Include="ScoutModel.cs" />
+    <Page Include="AddInScoutView.xaml" />
   </ItemGroup>
 </Project>

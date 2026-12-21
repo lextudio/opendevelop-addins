@@ -137,6 +137,43 @@ public sealed class AddinScoutTests() : AddInTestBase("AddinScout", "AddinScout.
                     await Task.Delay(100, TestContext.Current.CancellationToken);
             }
             Assert.Equal(ViewType, typeName);
+
+            // The add-in lists itself, and its details replace those of the add-in selected at first.
+            var self = await Ide.InvokeAsync("od.addin-scout.select-add-in", "AddInScout");
+            Assert.True(self.GetProperty("success").GetBoolean(), self.ToString());
+            Assert.Equal("AddInScout", self.GetProperty("addIn").GetString());
+            Assert.Contains("Satguru P Srivastava", await Ide.GetUITreeTextAsync());
+
+            // The merged tree reaches a path several add-ins add to, and its codons are drawn as rows.
+            const string ToolsMenu = "/SharpDevelop/Workbench/MainMenu/Tools";
+            var tools = await Ide.InvokeAsync("od.addin-scout.select-path", ToolsMenu);
+            Assert.True(tools.GetProperty("success").GetBoolean(), tools.ToString());
+            Assert.Equal(ToolsMenu, tools.GetProperty("path").GetString());
+            var codons = tools.GetProperty("codons").EnumerateArray().ToArray();
+            Assert.Contains(codons, c => c.GetProperty("addIn").GetString() == "AddInScout");
+            Assert.True(codons.Select(c => c.GetProperty("addIn").GetString()).Distinct().Count() > 1, tools.ToString());
+
+            // Below an add-in the same path lists only what that add-in adds.
+            var own = await Ide.InvokeAsync("od.addin-scout.select-add-in", "AddInScout", ToolsMenu);
+            Assert.Equal(ToolsMenu, own.GetProperty("path").GetString());
+            Assert.Equal(["AddInScout"], own.GetProperty("codons").EnumerateArray().Select(c => c.GetProperty("addIn").GetString()));
+            await Ide.InvokeAsync("od.addin-scout.select-path", ToolsMenu);
+            Assert.True(tools.GetProperty("realizedRows").GetInt32() > 0, tools.ToString());
+
+            var search = await Ide.InvokeAsync("od.addin-scout.search", "addinscout");
+            Assert.Equal(["AddInScout"], search.GetProperty("visibleAddIns").EnumerateArray().Select(a => a.GetString()));
+
+            // Clearing the search brings everything back and leaves the selected path selected.
+            var cleared = await Ide.InvokeAsync("od.addin-scout.search", "");
+            Assert.True(cleared.GetProperty("visibleAddIns").GetArrayLength() > 1, cleared.ToString());
+            Assert.Equal(ToolsMenu, cleared.GetProperty("path").GetString());
+
+            // The same for a path selected while searching: its folders were expanded only by the search.
+            await Ide.InvokeAsync("od.addin-scout.search", "OptionsDialog");
+            const string Options = "/SharpDevelop/Dialogs/OptionsDialog";
+            var found = await Ide.InvokeAsync("od.addin-scout.select-path", Options);
+            Assert.True(found.GetProperty("success").GetBoolean(), found.ToString());
+            Assert.Equal(Options, (await Ide.InvokeAsync("od.addin-scout.search", "")).GetProperty("path").GetString());
         } finally {
             await Ide.InvokeAsync("od.close-active-view");
         }

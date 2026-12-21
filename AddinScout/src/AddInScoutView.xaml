@@ -1,0 +1,324 @@
+<UserControl
+	x:Class="AddInScout.AddInScoutView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:core="http://icsharpcode.net/sharpdevelop/core"
+	Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
+	Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
+	<UserControl.Resources>
+		<BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+		<Style x:Key="Badge" TargetType="{x:Type Border}">
+			<Setter Property="CornerRadius" Value="9" />
+			<Setter Property="Padding" Value="8,1,8,2" />
+			<Setter Property="Margin" Value="0,2,6,2" />
+			<Setter Property="VerticalAlignment" Value="Center" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+		</Style>
+
+		<Style x:Key="LinkText" TargetType="{x:Type Hyperlink}">
+			<Setter Property="Foreground" Value="{DynamicResource EditorHyperlinkForeground}" />
+		</Style>
+
+		<!-- A row as wide as the tree, with a chevron, so the selection reads as one band. -->
+		<Style x:Key="ScoutTreeItem" TargetType="{x:Type TreeViewItem}">
+			<Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+			<Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+			<Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}" />
+			<Setter Property="ToolTip" Value="{Binding ToolTip}" />
+			<Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+			<Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="{x:Type TreeViewItem}">
+						<StackPanel>
+							<Border x:Name="Row" Background="Transparent" CornerRadius="4" Padding="2,3" SnapsToDevicePixels="True">
+								<DockPanel>
+									<ToggleButton
+										x:Name="Expander"
+										DockPanel.Dock="Left"
+										Width="16"
+										Focusable="False"
+										ClickMode="Press"
+										IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+										<ToggleButton.Template>
+											<ControlTemplate TargetType="{x:Type ToggleButton}">
+												<Border Background="Transparent">
+													<Path
+														x:Name="Chevron"
+														Width="8"
+														Height="8"
+														HorizontalAlignment="Center"
+														VerticalAlignment="Center"
+														Data="M 2.5,0.5 L 6,4 L 2.5,7.5"
+														Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type TreeViewItem}}}"
+														StrokeThickness="1.2" />
+												</Border>
+												<ControlTemplate.Triggers>
+													<Trigger Property="IsChecked" Value="True">
+														<Setter TargetName="Chevron" Property="Data" Value="M 0.5,2.5 L 4,6 L 7.5,2.5" />
+													</Trigger>
+												</ControlTemplate.Triggers>
+											</ControlTemplate>
+										</ToggleButton.Template>
+									</ToggleButton>
+									<ContentPresenter x:Name="PART_Header" ContentSource="Header" VerticalAlignment="Center" />
+								</DockPanel>
+							</Border>
+							<ItemsPresenter x:Name="ItemsHost" Margin="14,0,0,0" />
+						</StackPanel>
+						<ControlTemplate.Triggers>
+							<Trigger Property="HasItems" Value="False">
+								<Setter TargetName="Expander" Property="Visibility" Value="Hidden" />
+							</Trigger>
+							<Trigger Property="IsExpanded" Value="False">
+								<Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed" />
+							</Trigger>
+							<Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+								<Setter TargetName="Row" Property="Background" Value="{DynamicResource HoverBackground}" />
+							</Trigger>
+							<Trigger Property="IsSelected" Value="True">
+								<Setter TargetName="Row" Property="Background" Value="{DynamicResource Selection}" />
+								<Setter Property="Foreground" Value="{DynamicResource SelectionForeground}" />
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<HierarchicalDataTemplate x:Key="ScoutTreeNode" ItemsSource="{Binding Children}">
+			<StackPanel x:Name="Node" Orientation="Horizontal">
+				<Image Source="{Binding Icon}" Width="16" Height="16" Margin="2,0,6,0" />
+				<TextBlock
+					Text="{Binding Name}"
+					VerticalAlignment="Center"
+					Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type TreeViewItem}}}" />
+			</StackPanel>
+			<HierarchicalDataTemplate.Triggers>
+				<DataTrigger Binding="{Binding IsDimmed}" Value="True">
+					<Setter TargetName="Node" Property="Opacity" Value="0.5" />
+				</DataTrigger>
+			</HierarchicalDataTemplate.Triggers>
+		</HierarchicalDataTemplate>
+
+		<Style x:Key="ScoutTree" TargetType="{x:Type TreeView}">
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="Padding" Value="4" />
+			<Setter Property="ItemContainerStyle" Value="{StaticResource ScoutTreeItem}" />
+			<Setter Property="ItemTemplate" Value="{StaticResource ScoutTreeNode}" />
+		</Style>
+	</UserControl.Resources>
+
+	<Grid>
+		<Grid.ColumnDefinitions>
+			<!-- Proportional: with the side panes open, the document can be little more than 400 wide. -->
+			<ColumnDefinition Width="*" MinWidth="160" MaxWidth="480" />
+			<ColumnDefinition Width="Auto" />
+			<ColumnDefinition Width="2*" MinWidth="200" />
+		</Grid.ColumnDefinitions>
+
+		<DockPanel Background="{DynamicResource ToolWindowBackground}">
+			<Border
+				DockPanel.Dock="Top"
+				Margin="10,10,10,8"
+				Padding="6,3"
+				CornerRadius="4"
+				BorderThickness="1"
+				BorderBrush="{DynamicResource Border}"
+				Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}">
+				<DockPanel>
+					<Image DockPanel.Dock="Left" Source="{core:GetBitmap Icons.16x16.Search}" Width="16" Height="16" Margin="0,0,4,0" />
+					<Grid>
+						<TextBlock
+							x:Name="SearchHint"
+							Margin="3,0"
+							VerticalAlignment="Center"
+							IsHitTestVisible="False"
+							Foreground="{DynamicResource MutedForeground}"
+							Text="Search add-ins and paths" />
+						<TextBox
+							x:Name="SearchBox"
+							BorderThickness="0"
+							Background="Transparent"
+							Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"
+							CaretBrush="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"
+							VerticalContentAlignment="Center"
+							AutomationProperties.Name="Search add-ins and paths"
+							TextChanged="SearchBox_TextChanged"
+							KeyDown="SearchBox_KeyDown" />
+					</Grid>
+				</DockPanel>
+			</Border>
+			<TextBlock
+				x:Name="SummaryText"
+				DockPanel.Dock="Bottom"
+				Margin="12,6,12,8"
+				Foreground="{DynamicResource MutedForeground}" />
+			<TabControl x:Name="Tabs" Margin="6,0" SelectionChanged="Tabs_SelectionChanged">
+				<TabItem Header="Add-ins">
+					<TreeView
+						x:Name="AddInTreeView"
+						Style="{StaticResource ScoutTree}"
+						SelectedItemChanged="Tree_SelectedItemChanged" />
+				</TabItem>
+				<TabItem Header="Paths" ToolTip="Extension paths of all add-ins">
+					<TreeView
+						x:Name="PathTreeView"
+						Style="{StaticResource ScoutTree}"
+						SelectedItemChanged="Tree_SelectedItemChanged" />
+				</TabItem>
+			</TabControl>
+		</DockPanel>
+
+		<GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" Background="{DynamicResource ToolWindowBackground}" ResizeBehavior="PreviousAndNext" />
+
+		<Grid Grid.Column="2">
+			<Grid.RowDefinitions>
+				<RowDefinition Height="2*" MinHeight="90" />
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="3*" MinHeight="90" />
+			</Grid.RowDefinitions>
+
+			<ScrollViewer x:Name="DetailsPanel" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="20,16,20,12">
+				<StackPanel>
+					<DockPanel>
+						<Border
+							DockPanel.Dock="Left"
+							Width="48"
+							Height="48"
+							Margin="0,0,14,0"
+							VerticalAlignment="Top"
+							CornerRadius="8"
+							Background="{DynamicResource HoverBackground}">
+							<Image Source="{core:GetBitmap Icons.16x16.Extension}" Width="28" Height="28" />
+						</Border>
+						<StackPanel>
+							<WrapPanel>
+								<TextBlock x:Name="AddInName" Margin="0,0,10,0" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+								<Border x:Name="VersionBadge" Style="{StaticResource Badge}">
+									<TextBlock x:Name="VersionText" Foreground="{DynamicResource MutedForeground}" />
+								</Border>
+								<Border x:Name="DisabledBadge" Style="{StaticResource Badge}" Background="{DynamicResource HoverBackground}">
+									<TextBlock Text="Disabled" />
+								</Border>
+							</WrapPanel>
+							<TextBlock x:Name="AddInAuthor" Margin="0,2,0,0" Foreground="{DynamicResource MutedForeground}" TextWrapping="Wrap" />
+							<TextBlock x:Name="AddInDescription" Margin="0,8,0,0" TextWrapping="Wrap" />
+						</StackPanel>
+					</DockPanel>
+
+					<Border
+						Margin="0,12,0,0"
+						Padding="10,6"
+						CornerRadius="4"
+						BorderThickness="1"
+						BorderBrush="{DynamicResource InfoBarBorder}"
+						Background="{DynamicResource InfoBarBackground}"
+						Visibility="{Binding Visibility, ElementName=ErrorText}">
+						<TextBlock x:Name="ErrorText" TextWrapping="Wrap" />
+					</Border>
+
+					<StackPanel Margin="0,14,0,0">
+						<DockPanel x:Name="FileLine" Margin="0,3">
+							<TextBlock DockPanel.Dock="Left" Width="110" Foreground="{DynamicResource MutedForeground}" Text="Manifest" />
+							<TextBlock TextWrapping="Wrap">
+								<Hyperlink Style="{StaticResource LinkText}" Click="OpenFile_Click"><Run x:Name="FileText" /></Hyperlink>
+							</TextBlock>
+						</DockPanel>
+						<DockPanel x:Name="UrlLine" Margin="0,3">
+							<TextBlock DockPanel.Dock="Left" Width="110" Foreground="{DynamicResource MutedForeground}" Text="Website" />
+							<TextBlock TextWrapping="Wrap">
+								<Hyperlink Style="{StaticResource LinkText}" Click="OpenUrl_Click"><Run x:Name="UrlText" /></Hyperlink>
+							</TextBlock>
+						</DockPanel>
+						<ItemsControl x:Name="DetailsList" Focusable="False">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate>
+									<DockPanel Margin="0,3">
+										<TextBlock DockPanel.Dock="Left" Width="110" Foreground="{DynamicResource MutedForeground}" Text="{Binding Label}" />
+										<TextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+									</DockPanel>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+					</StackPanel>
+				</StackPanel>
+			</ScrollViewer>
+
+			<GridSplitter
+				Grid.Row="1"
+				Height="5"
+				HorizontalAlignment="Stretch"
+				VerticalAlignment="Center"
+				ResizeBehavior="PreviousAndNext"
+				Background="{DynamicResource ToolWindowBackground}" />
+
+			<DockPanel Grid.Row="2" Margin="12,8,12,12">
+				<DockPanel DockPanel.Dock="Top" Margin="8,2,8,8">
+					<TextBlock x:Name="CodonCount" DockPanel.Dock="Right" Margin="12,0,0,0" Foreground="{DynamicResource MutedForeground}" />
+					<TextBlock x:Name="PathText" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+				</DockPanel>
+				<Grid>
+					<TextBlock
+						x:Name="EmptyText"
+						HorizontalAlignment="Center"
+						VerticalAlignment="Center"
+						Foreground="{DynamicResource MutedForeground}"
+						Text="Nothing is registered directly at this path." />
+					<ListView x:Name="CodonList" SelectionMode="Single" SelectionChanged="CodonList_SelectionChanged">
+						<ListView.View>
+							<GridView>
+								<!-- The margin of the first cell gives every row its height. -->
+								<GridViewColumn Width="110" Header="Codon">
+									<GridViewColumn.CellTemplate>
+										<DataTemplate>
+											<TextBlock Margin="0,3" Text="{Binding Type}" ToolTip="{Binding Type}" TextTrimming="CharacterEllipsis" />
+										</DataTemplate>
+									</GridViewColumn.CellTemplate>
+								</GridViewColumn>
+								<GridViewColumn Width="170" Header="ID">
+									<GridViewColumn.CellTemplate>
+										<DataTemplate>
+											<TextBlock Text="{Binding Id}" ToolTip="{Binding Id}" TextTrimming="CharacterEllipsis" />
+										</DataTemplate>
+									</GridViewColumn.CellTemplate>
+								</GridViewColumn>
+								<GridViewColumn Width="170" Header="Label">
+									<GridViewColumn.CellTemplate>
+										<DataTemplate>
+											<TextBlock Text="{Binding Label}" ToolTip="{Binding LabelSource}" TextTrimming="CharacterEllipsis" />
+										</DataTemplate>
+									</GridViewColumn.CellTemplate>
+								</GridViewColumn>
+								<GridViewColumn Width="320" Header="Class">
+									<GridViewColumn.CellTemplate>
+										<DataTemplate>
+											<TextBlock Text="{Binding Class}" ToolTip="{Binding Class}" TextTrimming="CharacterEllipsis" />
+										</DataTemplate>
+									</GridViewColumn.CellTemplate>
+								</GridViewColumn>
+								<GridViewColumn Width="150" Header="Add-in">
+									<GridViewColumn.CellTemplate>
+										<DataTemplate>
+											<TextBlock Text="{Binding AddInName}" ToolTip="{Binding AddInName}" TextTrimming="CharacterEllipsis" />
+										</DataTemplate>
+									</GridViewColumn.CellTemplate>
+								</GridViewColumn>
+								<GridViewColumn Width="260" Header="Conditions (if not met)">
+									<GridViewColumn.CellTemplate>
+										<DataTemplate>
+											<TextBlock Text="{Binding Conditions}" ToolTip="{Binding Conditions}" TextTrimming="CharacterEllipsis" />
+										</DataTemplate>
+									</GridViewColumn.CellTemplate>
+								</GridViewColumn>
+							</GridView>
+						</ListView.View>
+					</ListView>
+				</Grid>
+			</DockPanel>
+		</Grid>
+	</Grid>
+</UserControl>
