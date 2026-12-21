@@ -8,7 +8,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <!-- The WPF the add-in compiles against is the host's own (LibreWPF), not the Windows Desktop targeting pack. -->
+    <!-- The WPF the add-in compiles against is the host's own (OpenAvalon), not the Windows Desktop targeting pack. -->
     <UseWPF>false</UseWPF>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>

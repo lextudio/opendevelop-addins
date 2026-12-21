@@ -1,4 +1,4 @@
-<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <!-- The Data add-in (Database Explorer): an in-process OpenDevelop.Extensibility extension built against the installed
        OpenDevelop. The Addin SDK generates ICSharpCode.Data.Addin.addin from the [Contribution] classes; the object
        model, shared controls and the SQL Server and SQLite drivers ship inside the package beside it. -->

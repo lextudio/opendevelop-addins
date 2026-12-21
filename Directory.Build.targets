@@ -16,7 +16,7 @@
     <Error Condition="!Exists('$(OpenDevelopHostBin)ICSharpCode.SharpDevelop.dll')"
            Text="No installed OpenDevelop found at '$(OpenDevelopHostBin)'. Install OpenDevelop, or pass -p:OpenDevelopHostBin=&lt;its application folder&gt;/ or set OPENDEVELOP_APP_PATH." />
   </Target>
-  <!-- LibreWPF.Sdk drags the host's own WPF payload (localized framework resources, runtimes, the
+  <!-- OpenAvalon.Sdk drags the host's own WPF payload (its LibreWPF/Fonts folder, localized framework resources, runtimes, the
        PresentationFramework shim, symbols) into an add-in's output. The host provides all of it and a
        .odaddin is managed AnyCPU code only, so a distribution build drops it before PackOdAddin zips
        the folder (same pruning as the CoreWF Workflow Designer add-in). An out-of-process design host is left alone: it

@@ -1,4 +1,4 @@
-<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <PropertyGroup>
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <OpenDevelopAddInAttributes>copyright=prj:///doc/copyright.txt</OpenDevelopAddInAttributes>
@@ -7,7 +7,9 @@
     <EnableDefaultItems>false</EnableDefaultItems>
     <RootNamespace>ICSharpCode.FiletypeRegisterer</RootNamespace>
     <AssemblyName>ICSharpCode.FiletypeRegisterer</AssemblyName>
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- Options pages are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is deliberate, and a change to them
+         is caught when this add-in is built against a new release. -->
+    <NoWarn>$(NoWarn);CA1416;ODEXT003</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Configuration\AssemblyInfo.cs" />

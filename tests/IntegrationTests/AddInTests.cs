@@ -74,7 +74,8 @@ public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "Res
         {
             var view = await OpenAsync(file);
             Assert.Equal(file, view.GetProperty("fileName").GetString());
-            Assert.Contains("Resource", view.ToString(), StringComparison.OrdinalIgnoreCase);
+            // The IDE's view around an extension's document editor; a text editor would be another type.
+            Assert.EndsWith(".ExtensionEditorView", view.GetProperty("typeName").GetString());
         }
         finally { File.Delete(file); }
     }

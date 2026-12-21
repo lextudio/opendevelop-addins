@@ -1,4 +1,4 @@
-<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <!-- An in-process OpenDevelop.Extensibility extension built against the installed OpenDevelop: the Addin SDK generates
        OpenDevelop.HttpClient.addin from the [Contribution] classes, and the host provides the contracts and the IDE
        assemblies. Parsing/ holds the sources of Microsoft.DotNet.Interactive.Http.Parsing (MIT). -->
@@ -10,7 +10,9 @@
     <OpenDevelopAddinPackageName>HttpClient</OpenDevelopAddinPackageName>
     <Nullable>annotations</Nullable>
     <UseWPF>true</UseWPF>
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- Completion and quick info sources are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is deliberate, and a change to them
+         is caught when this add-in is built against a new release. -->
+    <NoWarn>$(NoWarn);CA1416;ODEXT003</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <!-- The parser's text and diagnostic types; the IDE ships Roslyn. -->

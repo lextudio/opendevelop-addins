@@ -1,4 +1,4 @@
-<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <!-- An in-process OpenDevelop.Extensibility extension built against the installed OpenDevelop: the Addin SDK generates
        CodeCoverage.addin from the [Contribution] classes, and the host provides the contracts and the IDE assemblies. -->
   <PropertyGroup>
@@ -9,7 +9,9 @@
     <AssemblyName>CodeCoverage</AssemblyName>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <NoWarn>$(NoWarn);CA1416;WFO1000</NoWarn>
+    <!-- Options pages and dynamic menus are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is deliberate, and a change to them
+         is caught when this add-in is built against a new release. -->
+    <NoWarn>$(NoWarn);CA1416;WFO1000;ODEXT003</NoWarn>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>

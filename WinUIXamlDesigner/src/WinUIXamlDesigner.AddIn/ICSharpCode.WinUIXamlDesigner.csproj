@@ -1,4 +1,4 @@
-﻿<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+﻿<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <!-- An in-process OpenDevelop.Extensibility extension built against the installed OpenDevelop: the Addin SDK generates
        ICSharpCode.WinUIXamlDesigner.addin from the [Contribution] classes, and the host provides the contracts, the IDE
        assemblies and the designer protocol. Its separate processes and payloads are built after it and deployed into
@@ -13,7 +13,9 @@
   <PropertyGroup>
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <!-- The designer API, which is outside the API's compatibility promise (OpenDevelop.Extensibility.Designers). -->
-    <NoWarn>$(NoWarn);ODEXT001</NoWarn>
+    <!-- The SDK snapshot, language servers and options pages are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is deliberate, and a change to them
+         is caught when this add-in is built against a new release. -->
+    <NoWarn>$(NoWarn);ODEXT001;ODEXT003</NoWarn>
     <!-- The sources annotate nullability with '?' throughout; the annotation context must be
          enabled for those annotations to be legal, without turning the warning context on for
          legacy files that were never audited. -->

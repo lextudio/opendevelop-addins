@@ -1,4 +1,4 @@
-﻿<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+﻿<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <!-- An in-process OpenDevelop.Extensibility extension (RequiresInProcessHosting) built against the installed OpenDevelop:
        the Addin SDK generates ICSharpCode.IconEditor.addin from the [Contribution] classes, and the host provides the
        contracts and the IDE assemblies. -->
@@ -10,6 +10,8 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <UseWPF>true</UseWPF>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <NoWarn>$(NoWarn);CA1416;WFO1000</NoWarn>
+    <!-- Document editors are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is deliberate, and a change to them
+         is caught when this add-in is built against a new release. -->
+    <NoWarn>$(NoWarn);CA1416;WFO1000;ODEXT003</NoWarn>
   </PropertyGroup>
 </Project>

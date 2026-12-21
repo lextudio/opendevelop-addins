@@ -1,4 +1,4 @@
-﻿<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+﻿<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <!-- An in-process OpenDevelop.Extensibility extension built against the installed OpenDevelop: the Addin SDK generates
        CodeQuality.addin from the [Contribution] classes, and the host provides the contracts and the IDE assemblies. -->
   <PropertyGroup>

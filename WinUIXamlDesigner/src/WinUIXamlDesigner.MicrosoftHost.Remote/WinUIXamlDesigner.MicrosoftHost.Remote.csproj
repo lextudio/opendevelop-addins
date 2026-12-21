@@ -19,5 +19,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\WinUIXamlDesigner.UnoDesignHost\UnoDesignClient.cs" Link="UnoDesignClient.cs" />
+    <Compile Include="..\WinUIXamlDesigner.UnoHost\LinuxHostSelection.cs" Link="LinuxHostSelection.cs" />
   </ItemGroup>
 </Project>

@@ -8,7 +8,7 @@ public static class UserCode
     static readonly string[] FrameworkPrefixes =
     [
         "System", "Microsoft", "mscorlib", "netstandard", "WindowsBase", "PresentationCore",
-        "PresentationFramework", "UIAutomation", "ProGPU", "LibreWPF", "coreclr", "clrjit", "libcoreclr",
+        "PresentationFramework", "UIAutomation", "OpenAvalon", "ProGPU", "LibreWPF", "coreclr", "clrjit", "libcoreclr",
         "libclrjit", "libSystem", "ntdll", "kernel", "kernelbase", "user32", "gdi32", "combase", "ole32",
         "UNKNOWN", "libc", "libpthread",
     ];

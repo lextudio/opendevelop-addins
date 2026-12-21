@@ -1,4 +1,4 @@
-<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <!-- The in-process runtime-host bootstraps of the WinUI/Uno designer (Uno, Microsoft WinUI and Surface), loaded by
        ICSharpCode.WinUIXamlDesigner from its own folder. It compiles against that add-in's assembly, which
        BuildWinUIXamlDesignerChildren passes in as WinUIXamlDesignerAddInAssembly after building it; built on its own it

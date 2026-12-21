@@ -12,11 +12,10 @@
     <!-- The SDK resolver folder of the same installation, needed to resolve Sdk="OpenDevelop.Addin.Sdk". -->
   </PropertyGroup>
   <PropertyGroup>
-    <!-- The published LibreWPF closure ships lib/net10.0 only (same pin as OpenDevelop's Directory.Build.props). -->
-    <_ProGpuWpfManagedTransportRuntimeTfm>net10.0</_ProGpuWpfManagedTransportRuntimeTfm>
-    <_ProGpuWpfCanonicalWinFormsRuntimeTfm>net10.0</_ProGpuWpfCanonicalWinFormsRuntimeTfm>
-    <_ProGpuWpfPortableWinFormsCompatRuntimeTfm>net10.0</_ProGpuWpfPortableWinFormsCompatRuntimeTfm>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- An add-in ships its own NuGet dependencies, and a library does not copy them to its output by default (LibreWPF.Sdk
+         used to turn this on; OpenAvalon.Sdk does not). Without it the package builds and then fails to load them. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <!-- Ported 2013-era code: the WinForms designer-serialization analyzer is noise here. -->
     <NoWarn>$(NoWarn);WFO1000</NoWarn>

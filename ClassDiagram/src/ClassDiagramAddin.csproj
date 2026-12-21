@@ -1,4 +1,4 @@
-﻿<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+﻿<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <!-- An in-process OpenDevelop.Extensibility extension built against the installed OpenDevelop: the Addin SDK generates
        ClassDiagramAddin.addin from the [Contribution] classes, and the host provides the contracts and the IDE assemblies.
        The Roslyn model and the MSAGL layout (ClassDiagramDocument, MsaglClassDiagramLayoutEngine) used to be a separate
@@ -12,7 +12,9 @@
     <UseWPF>true</UseWPF>
     <Nullable>disable</Nullable>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- Document editors are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is deliberate, and a change to them
+         is caught when this add-in is built against a new release. -->
+    <NoWarn>$(NoWarn);CA1416;ODEXT003</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <!-- Roslyn parses the diagram's sources; the IDE already ships it. -->

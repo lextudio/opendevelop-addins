@@ -1,4 +1,4 @@
-<Project Sdk="LibreWPF.Sdk">
+<Project Sdk="OpenAvalon.Sdk">
   <!-- In-process unit tests of the WinUI/Uno designer add-in (formerly part of OpenDevelop.Base.Tests): source edits,
        runtime selection, property-pad depth, the Hot Reload adapter and, on Windows, the WinUI Hot Reload end-to-end
        run. They compile against the add-in and the installed OpenDevelop's assemblies, and resolve those at run time

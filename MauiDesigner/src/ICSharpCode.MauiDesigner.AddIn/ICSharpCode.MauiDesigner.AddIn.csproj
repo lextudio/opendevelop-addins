@@ -1,4 +1,4 @@
-﻿<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+﻿<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
 
   <PropertyGroup>
     <!-- An in-process OpenDevelop.Extensibility extension: the Addin SDK generates ICSharpCode.MauiDesigner.addin from the

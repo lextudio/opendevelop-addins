@@ -1,4 +1,4 @@
-<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <!-- The IDE side of the Profiler: commands, the capture window, and the WPF report views over
        OpenDevelop.Profiler.Core. An in-process OpenDevelop.Extensibility extension (RequiresInProcessHosting) built
        against the installed OpenDevelop: the Addin SDK generates its manifest from the [Contribution] classes and

@@ -1,4 +1,4 @@
-<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <!-- OpenDevelop's Stride Game Studio addin. Lives in the Stride repo (not OpenDevelop's) so
        everyday OpenDevelop development does not need a built Stride checkout - see
        OpenDevelop's doc/technotes/stride-game-studio.md. Mirrors the placement of
@@ -20,10 +20,6 @@
     <TargetFramework>net11.0-windows</TargetFramework>
     <!-- The OpenDevelop host this add-in loads into is net11 (since 5.9), and its assemblies reference System.Runtime 11: the add-in has to
          target net11 to compile against them. The Stride projects it references stay net10; a net11 project can use those. -->
-    <!-- The published LibreWPF closure ships lib/net10.0 only; LibreWPF.Sdk derives these folders from the TargetFramework, so pin them back (same block as OpenDevelop's Directory.Build.props). -->
-    <_ProGpuWpfManagedTransportRuntimeTfm>net10.0</_ProGpuWpfManagedTransportRuntimeTfm>
-    <_ProGpuWpfCanonicalWinFormsRuntimeTfm>net10.0</_ProGpuWpfCanonicalWinFormsRuntimeTfm>
-    <_ProGpuWpfPortableWinFormsCompatRuntimeTfm>net10.0</_ProGpuWpfPortableWinFormsCompatRuntimeTfm>
     <RootNamespace>ICSharpCode.StrideGameStudio</RootNamespace>
     <AssemblyName>ICSharpCode.StrideGameStudio</AssemblyName>
     <UseWPF>true</UseWPF>
@@ -89,7 +85,7 @@
          output/logging APIs). It came in for free while this project referenced
          ICSharpCode.SharpDevelop.csproj; against binaries it has to be named.
          A PackageReference, not a HintPath: once the engine-closure ProjectReferences below pull
-         in real NuGet resolution (LibreWPF.ProGPU etc.), a transitive AvalonEdit dependency from
+         in real NuGet resolution (OpenAvalon.Wpf etc.), a transitive AvalonEdit dependency from
          THAT graph competes with a bare HintPath and NuGet's own resolved (older) version wins -
          CS1705 "uses a higher version than referenced assembly". An explicit PackageReference,
          pinned to the exact build OpenDevelop's host ships (packed to the local feed from
@@ -165,7 +161,7 @@
   <!-- Windowed viewport (supersedes the headless+readback route, see
        doc/technotes/stride-game-studio.md "G4 viewport stability/perf investigation" and
        "Composition-bridge probes"): GameContextSDL needs Silk.NET.SDL for SDL_GetWindowWMInfo,
-       and the LibreWPF-side Cocoa NSWindow is obtained via LibreWPF.ProGPU's public diagnostics
+       and the WPF-side Cocoa NSWindow is obtained via OpenAvalon.Wpf's public diagnostics
        entry point (ProGpuWpfDiagnostics.TryGetWindowHost) + Silk.NET.Windowing's own
        INativeWindow.Cocoa. -->
   <ItemGroup>
@@ -174,8 +170,6 @@
          the assembly/type name used throughout this project's own code. -->
     <PackageReference Include="Silk.NET.SDL" />
     <PackageReference Include="Silk.NET.Windowing.Common" VersionOverride="2.23.0" />
-    <!-- The version of the LibreWPF.Sdk that global.json pins. -->
-    <PackageReference Include="LibreWPF.ProGPU" VersionOverride="$(ProGpuWpfSdkVersion)" />
   </ItemGroup>
   <!-- Real-content integration (doc/technotes/stride-game-studio.md "Real-content integration
        plan"): SessionViewModel/EditorViewModel/AssetsPlugin/PluginService/StrideEditorPlugin, all
@@ -326,7 +320,7 @@
   <!-- A distribution build (-p:OpenDevelopDistributionBuild=true, the .odaddin release package) keeps what an add-in needs on a
        desktop machine and drops the rest. The Stride runtime trees carry every platform Stride supports (about 1.3 GB, copied
        once more under each graphics API folder): only the five desktop RIDs OpenDevelop ships for are kept. Also dropped are
-       link-time files nothing loads (.lib, .a, .pdb) and the LibreWPF/ProGPU natives, which the host itself provides. -->
+       link-time files nothing loads (.lib, .a, .pdb) and the OpenAvalon graphics natives, which the host itself provides. -->
   <Target Name="StrideAddInPruneDistributionPayload" AfterTargets="Build" Condition="'$(OpenDevelopDistributionBuild)' == 'true'">
     <ItemGroup>
       <_StrideDropRid Include="android-arm64;android-x64;ios;ios-arm64;iossimulator;iossimulator-arm64;maccatalyst-arm64;maccatalyst-x64;tvos;tvossimulator;linux-arm;osx-x64;win-x86;browser-wasm" />

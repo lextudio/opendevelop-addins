@@ -1,4 +1,4 @@
-<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <!-- An in-process OpenDevelop.Extensibility extension built against the installed OpenDevelop: the Addin SDK generates
        ICSharpCode.GtkDesigner.addin from the [Contribution] classes, and the host provides the contracts, the IDE
        assemblies and the designer protocol. The out-of-process GTK design host is deployed under Host/. -->

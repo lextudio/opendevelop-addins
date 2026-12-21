@@ -1,4 +1,4 @@
-<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <PropertyGroup>
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
     <OpenDevelopAddInAttributes>copyright=prj:///doc/copyright.txt</OpenDevelopAddInAttributes>
@@ -6,7 +6,9 @@
     <RootNamespace>ResourceEditor</RootNamespace>
     <AssemblyName>ResourceEditor</AssemblyName>
     <UseWPF>true</UseWPF>
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- Document editors are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is deliberate, and a change to them
+         is caught when this add-in is built against a new release. -->
+    <NoWarn>$(NoWarn);CA1416;ODEXT003</NoWarn>
     <!-- Migrated from legacy binary-typed (System.Drawing.Bitmap/Icon, System.Windows.Forms.Cursor)
          resource previews to a text/value grid model (name/type/value/comment) - OpenDevelop is
          WPF-only (no WinForms/LibreWinForms), so there is no cross-platform way to keep rendering

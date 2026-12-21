@@ -1,4 +1,4 @@
-<Project Sdk="LibreWPF.Sdk;OpenDevelop.Addin.Sdk">
+<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
   <!-- An in-process OpenDevelop.Extensibility extension: the Addin SDK generates ICSharpCode.Reporting.Addin.addin from the
        [Contribution] classes. -->
   <PropertyGroup>
@@ -9,6 +9,9 @@
     <EnableDefaultItems>false</EnableDefaultItems>
     <RootNamespace>ICSharpCode.Reporting.Addin</RootNamespace>
     <AssemblyName>ICSharpCode.Reporting.Addin</AssemblyName>
+    <!-- Document editors are evaluation APIs of OpenDevelop 6.0 (ODEXT003): opting in is deliberate, and a change to them
+         is caught when this add-in is built against a new release. -->
+    <NoWarn>$(NoWarn);ODEXT003</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Configuration\AssemblyInfo.cs" />
