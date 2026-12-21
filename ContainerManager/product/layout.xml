@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LayoutRoot OpenDevelopLayoutSchemaVersion="1">
+  <RootPanel Orientation="Horizontal">
+    <LayoutDocumentPane>
+      <LayoutAnchorable Title="Containers" ContentId="ICSharpCode.ContainerManager.ContainersToolWindow" IsSelected="true" CanClose="false" />
+    </LayoutDocumentPane>
+  </RootPanel>
+  <TopSide />
+  <RightSide />
+  <BottomSide />
+  <LeftSide />
+  <FloatingWindows />
+  <Hidden />
+</LayoutRoot>

@@ -102,19 +102,19 @@ namespace ICSharpCode.ContainerManager
 			Refresh = Command(() => Service.RefreshAsync(), () => true);
 			NewContainer = Command(RunDialogAsync, () => ServiceRunning);
 			NewFromPreset = Command(PresetDialogAsync, () => ServiceRunning);
-			Start = Command(() => OnContainer((r, id) => r.StartAsync(id)),
+			Start = Command(() => OnContainer("Starting", (r, id) => r.StartAsync(id)),
 				() => selectedContainer is { StateValue: ContainerState.Stopped or ContainerState.Created or ContainerState.Unknown });
-			Stop = Command(() => OnContainer((r, id) => r.StopAsync(id)), () => selectedContainer is { StateValue: ContainerState.Running });
-			Kill = Command(() => OnContainer((r, id) => r.KillAsync(id)), () => selectedContainer is { StateValue: ContainerState.Running });
-			Delete = Command(() => OnContainer((r, id) => r.DeleteAsync(id)), () => selectedContainer != null);
+			Stop = Command(() => OnContainer("Stopping", (r, id) => r.StopAsync(id)), () => selectedContainer is { StateValue: ContainerState.Running });
+			Kill = Command(() => OnContainer("Killing", (r, id) => r.KillAsync(id)), () => selectedContainer is { StateValue: ContainerState.Running });
+			Delete = Command(() => OnContainer("Deleting", (r, id) => r.DeleteAsync(id)), () => selectedContainer != null);
 			Shell = Command(() => OpenTerminalAsync(logs: false), () => selectedContainer is { StateValue: ContainerState.Running });
 			Logs = Command(() => OpenTerminalAsync(logs: true), () => selectedContainer != null);
 			Inspect = Command(InspectAsync, () => selectedContainer != null);
 			PullImage = Command(PullAsync, () => ServiceRunning);
 			BuildImage = Command(BuildAsync, () => ServiceRunning);
 			DeleteImage = Command(DeleteImageAsync, () => selectedImage != null);
-			StartService = Command(() => Service.ExecuteAsync(r => r.StartSystemAsync()), () => Service.Status.Available && !Service.Status.ServiceRunning);
-			StopService = Command(() => Service.ExecuteAsync(r => r.StopSystemAsync()), () => ServiceRunning);
+			StartService = Command(() => ExecuteAsync("Starting the container service...", r => r.StartSystemAsync()), () => Service.Status.Available && !Service.Status.ServiceRunning);
+			StopService = Command(() => ExecuteAsync("Stopping the container service...", r => r.StopSystemAsync()), () => ServiceRunning);
 			Service.Changed += OnServiceChanged;
 			Render();
 		}
@@ -250,10 +250,10 @@ namespace ICSharpCode.ContainerManager
 
 		string RequireContainer() => selectedContainer?.Id ?? throw new ContainerOperationException("Select a container first.");
 
-		Task OnContainer(Func<IContainerRuntime, string, Task> operation)
+		Task OnContainer(string verb, Func<IContainerRuntime, string, Task> operation)
 		{
 			var id = RequireContainer();
-			return Service.ExecuteAsync(r => operation(r, id));
+			return ExecuteAsync($"{verb} {id}...", r => operation(r, id));
 		}
 
 		Task OpenTerminalAsync(bool logs)
@@ -284,7 +284,7 @@ namespace ICSharpCode.ContainerManager
 				return;
 			var options = ToRunOptions(form.Values);
 			presetNote = "";
-			await Service.ExecuteAsync(r => r.RunAsync(options)).ConfigureAwait(false);
+			await ExecuteAsync($"Creating a container from {options.Image}...", r => r.RunAsync(options)).ConfigureAwait(false);
 		}
 
 		/// <summary>
@@ -306,7 +306,7 @@ namespace ICSharpCode.ContainerManager
 			var options = ToRunOptions(values[1..]);
 			var note = ContainerPresets.Find(values[0])?.Notes ?? "";
 			// A failed run (a port in use, an image that cannot be pulled) keeps its error in the footer and advertises nothing.
-			if (!await Service.ExecuteAsync(r => r.RunAsync(options)).ConfigureAwait(false))
+			if (!await ExecuteAsync($"Creating a container from {options.Image}...", r => r.RunAsync(options)).ConfigureAwait(false))
 				return;
 			presetNote = note;
 			Footer = (Footer.Length > 0 ? Footer + "   |   " : "") + note;
@@ -338,7 +338,7 @@ namespace ICSharpCode.ContainerManager
 			if (!await ShowFormAsync(form, "Pull Image").ConfigureAwait(false))
 				return;
 			var reference = form.Values[0];
-			await Service.ExecuteAsync(r => r.PullImageAsync(reference)).ConfigureAwait(false);
+			await ExecuteAsync($"Pulling {reference}...", r => r.PullImageAsync(reference)).ConfigureAwait(false);
 		}
 
 		async Task BuildAsync()
@@ -350,7 +350,7 @@ namespace ICSharpCode.ContainerManager
 				return;
 			var v = form.Values;
 			var options = new BuildOptions(v[0], v[1], v[2].Length > 0 ? v[2] : null);
-			await Service.ExecuteAsync(r => r.BuildAsync(options)).ConfigureAwait(false);
+			await ExecuteAsync($"Building {options.Tag}...", r => r.BuildAsync(options)).ConfigureAwait(false);
 		}
 
 		async Task DeleteImageAsync()
@@ -358,7 +358,7 @@ namespace ICSharpCode.ContainerManager
 			var reference = selectedImage?.Reference ?? throw new ContainerOperationException("Select an image first.");
 			if (!await extensibility.Shell().ShowPromptAsync($"Delete image {reference}?", PromptOptions.OKCancel, CancellationToken.None).ConfigureAwait(false))
 				return;
-			await Service.ExecuteAsync(r => r.DeleteImageAsync(reference)).ConfigureAwait(false);
+			await ExecuteAsync($"Deleting {reference}...", r => r.DeleteImageAsync(reference)).ConfigureAwait(false);
 		}
 
 		async Task<bool> ShowFormAsync(FormData form, string title)
@@ -366,6 +366,14 @@ namespace ICSharpCode.ContainerManager
 			var result = await extensibility.Shell().ShowDialogAsync(
 				new RemoteUserControl(form, ContainerXaml.Load("FormView.xaml")), title, DialogOption.OKCancel, CancellationToken.None).ConfigureAwait(false);
 			return result == DialogResult.OK;
+		}
+
+		/// <summary>Runs one operation and says so in the footer until the refresh after it: a pull or a build can take minutes.</summary>
+		Task<bool> ExecuteAsync(string progress, Func<IContainerRuntime, Task> operation)
+		{
+			Footer = progress;
+			FooterIsError = false;
+			return Service.ExecuteAsync(operation);
 		}
 
 		public void Dispose() => Service.Changed -= OnServiceChanged;
