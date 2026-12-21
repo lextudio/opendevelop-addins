@@ -77,6 +77,42 @@ namespace ICSharpCode.ContainerManager
 			return result;
 		}
 
+		public static IReadOnlyList<ContainerStats> ParseStats(string json)
+		{
+			var result = new List<ContainerStats>();
+			foreach (var item in ContainerJson.Items(json)) {
+				// Listed by name, like the containers themselves.
+				var id = ContainerJson.Str(item, "Name")?.TrimStart('/') ?? ContainerJson.Str(item, "ID");
+				if (string.IsNullOrEmpty(id))
+					continue;
+				var cpuText = (ContainerJson.Str(item, "CPUPerc") ?? "").TrimEnd('%');
+				var (memory, limit) = Pair(ContainerJson.Str(item, "MemUsage"));
+				var (received, sent) = Pair(ContainerJson.Str(item, "NetIO"));
+				result.Add(new ContainerStats(id!,
+					double.TryParse(cpuText, NumberStyles.Float, CultureInfo.InvariantCulture, out var cpu) ? cpu : null,
+					memory, limit, received, sent, (int?)ContainerJson.Long(item, "PIDs")));
+			}
+			return result;
+		}
+
+		/// <summary>"18.2MiB / 1GiB" to its two sizes.</summary>
+		static (long?, long?) Pair(string? text)
+		{
+			var parts = (text ?? "").Split('/');
+			return parts.Length == 2 ? (ParseHumanSize(parts[0]), ParseHumanSize(parts[1])) : (null, null);
+		}
+
+		public static IReadOnlyList<VolumeInfo> ParseVolumes(string json) => ContainerJson.Items(json)
+			.Where(i => !string.IsNullOrEmpty(ContainerJson.Str(i, "Name")))
+			.Select(i => new VolumeInfo(ContainerJson.Str(i, "Name")!, ContainerJson.Str(i, "Driver"), ParseHumanSize(ContainerJson.Str(i, "Size")), ContainerJson.Str(i, "Mountpoint")))
+			.ToList();
+
+		/// <summary>The listing says only whether a network has IPv4, not its subnet.</summary>
+		public static IReadOnlyList<NetworkInfo> ParseNetworks(string json) => ContainerJson.Items(json)
+			.Where(i => !string.IsNullOrEmpty(ContainerJson.Str(i, "Name")))
+			.Select(i => new NetworkInfo(ContainerJson.Str(i, "Name")!, ContainerJson.Str(i, "Driver"), null, null, ContainerJson.Str(i, "Name") is "bridge" or "host" or "none"))
+			.ToList();
+
 		static bool IsNone(string? value) => string.IsNullOrWhiteSpace(value) || value == "<none>" || value == "N/A";
 
 		static readonly Regex PortPattern = new Regex(@"^(?:(?<addr>[^:]+):)?(?<host>\d+)->(?<container>\d+)/(?<proto>\w+)$", RegexOptions.Compiled);
@@ -137,6 +173,20 @@ namespace ICSharpCode.ContainerManager
 		protected override IReadOnlyList<ContainerInfo> ParseContainers(string json) => WslcJson.ParseContainers(json);
 		protected override IReadOnlyList<ImageInfo> ParseImages(string json) => WslcJson.ParseImages(json);
 
+		protected override IReadOnlyList<ContainerStats> ParseStats(string json) => WslcJson.ParseStats(json);
+		protected override IReadOnlyList<VolumeInfo> ParseVolumes(string json) => WslcJson.ParseVolumes(json);
+		protected override IReadOnlyList<NetworkInfo> ParseNetworks(string json) => WslcJson.ParseNetworks(json);
+
+		protected override string DeleteVolumeVerb => "remove";
+		protected override string DeleteNetworkVerb => "remove";
+		// --force skips the question, which nobody could answer here; --all also takes tagged images and named volumes, as on macOS.
+		protected override string[] PruneOptions(PruneTarget target) =>
+			target is PruneTarget.Images or PruneTarget.Volumes ? new[] { "--all", "--force" } : new[] { "--force" };
+
+		public override Task CreateVolumeAsync(string name, string? size = null, CancellationToken ct = default) =>
+			string.IsNullOrWhiteSpace(size) ? base.CreateVolumeAsync(name, null, ct)
+				: throw new ContainerOperationException("WSL containers do not take a volume size; leave Size empty.");
+
 		public override async Task<RuntimeStatus> GetStatusAsync(CancellationToken ct = default)
 		{
 			if (sdk != null) {
@@ -185,6 +235,9 @@ namespace ICSharpCode.ContainerManager
 				return await base.RunAsync(options, ct);
 			if (options.Cpus != null || !string.IsNullOrWhiteSpace(options.Memory))
 				throw new ContainerOperationException("WSL containers take CPU and memory limits per session, not per container; leave CPUs and Memory empty.");
+			// The SDK only offers its own bridged network; the CLI creates the container in the same session.
+			if (!string.IsNullOrWhiteSpace(options.Network))
+				return await base.RunAsync(options, ct);
 			return await Sdk(sdk.RunAsync(options, ct));
 		}
 

@@ -11,4 +11,12 @@
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <ProjectReference Include="..\src\ContainerManager.csproj" />
   </ItemGroup>
+  <!-- The add-in compiles against the host's OpenDevelop.Extensibility without copying it; the tests construct its types. -->
+  <PropertyGroup>
+    <_ContainerTestsHostBin Condition="'$(OPENDEVELOP_APP_PATH)' != ''">$([System.IO.Path]::GetDirectoryName($(OPENDEVELOP_APP_PATH)))</_ContainerTestsHostBin>
+    <_ContainerTestsHostBin Condition="'$(_ContainerTestsHostBin)' == ''">/Applications/OpenDevelop.app/Contents/MacOS</_ContainerTestsHostBin>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="OpenDevelop.Extensibility" HintPath="$(_ContainerTestsHostBin)/OpenDevelop.Extensibility.dll" />
+  </ItemGroup>
 </Project>

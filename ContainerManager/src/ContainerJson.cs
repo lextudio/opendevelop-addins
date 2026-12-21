@@ -55,6 +55,59 @@ namespace ICSharpCode.ContainerManager
 			return result;
 		}
 
+		public static IReadOnlyList<ContainerStats> ParseStats(string json)
+		{
+			var result = new List<ContainerStats>();
+			foreach (var item in Items(json)) {
+				var id = Str(item, "id");
+				if (string.IsNullOrEmpty(id))
+					continue;
+				// cpuUtilization is a fraction of one core: 1 is one core fully used.
+				var cpu = Find(item, "cpuUtilization") is { ValueKind: JsonValueKind.Number } c ? c.GetDouble() * 100 : (double?)null;
+				result.Add(new ContainerStats(id!, cpu, Long(item, "memoryUsageBytes"), Long(item, "memoryLimitBytes"),
+					Long(item, "networkRxBytes"), Long(item, "networkTxBytes"), Int(item, "numProcesses")));
+			}
+			return result;
+		}
+
+		public static IReadOnlyList<VolumeInfo> ParseVolumes(string json)
+		{
+			var result = new List<VolumeInfo>();
+			foreach (var item in Items(json)) {
+				var cfg = Find(item, "configuration") ?? item;
+				var name = Str(cfg, "name") ?? Str(item, "id");
+				if (!string.IsNullOrEmpty(name))
+					result.Add(new VolumeInfo(name!, Str(cfg, "driver"), Long(cfg, "sizeInBytes"), Str(cfg, "source")));
+			}
+			return result;
+		}
+
+		public static IReadOnlyList<NetworkInfo> ParseNetworks(string json)
+		{
+			var result = new List<NetworkInfo>();
+			foreach (var item in Items(json)) {
+				var cfg = Find(item, "configuration") ?? item;
+				var name = Str(cfg, "name") ?? Str(cfg, "id") ?? Str(item, "id");
+				if (string.IsNullOrEmpty(name))
+					continue;
+				var status = Find(item, "status") ?? item;
+				var role = Find(cfg, "labels") is { } labels ? Str(labels, "com.apple.container.resource.role") : null;
+				result.Add(new NetworkInfo(name!, Str(cfg, "mode"), Str(status, "ipv4Subnet"), Str(status, "ipv4Gateway"), role == "builtin" || name == "default"));
+			}
+			return result;
+		}
+
+		/// <summary><c>system df</c>: one object with a member per kind.</summary>
+		public static IReadOnlyList<DiskUsage> ParseDiskUsage(string json)
+		{
+			var result = new List<DiskUsage>();
+			foreach (var item in Items(json))
+				foreach (var kind in new[] { PruneTarget.Containers, PruneTarget.Images, PruneTarget.Volumes })
+					if (Find(item, kind.ToString()) is { ValueKind: JsonValueKind.Object } e)
+						result.Add(new DiskUsage(kind, Int(e, "total") ?? 0, Int(e, "active") ?? 0, Long(e, "sizeInBytes") ?? 0, Long(e, "reclaimable") ?? 0));
+			return result;
+		}
+
 		public static ContainerState ParseState(string? value) => value?.Trim().ToLowerInvariant() switch {
 			"running" => ContainerState.Running,
 			"stopped" or "exited" => ContainerState.Stopped,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -21,7 +22,15 @@ namespace ICSharpCode.ContainerManager
 		public RuntimeStatus Status { get; private set; } = new RuntimeStatus(false, false, null, "Not loaded yet.");
 		public IReadOnlyList<ContainerInfo> Containers { get; private set; } = Array.Empty<ContainerInfo>();
 		public IReadOnlyList<ImageInfo> Images { get; private set; } = Array.Empty<ImageInfo>();
+		public IReadOnlyList<VolumeInfo> Volumes { get; private set; } = Array.Empty<VolumeInfo>();
+		public IReadOnlyList<NetworkInfo> Networks { get; private set; } = Array.Empty<NetworkInfo>();
+		public IReadOnlyList<DiskUsage> DiskUsage { get; private set; } = Array.Empty<DiskUsage>();
 		public string? LastError { get; private set; }
+		/// <summary>Why volumes, networks or the disk report could not be read, when containers and images could: an older tool lacks them.</summary>
+		public string? ResourceError { get; private set; }
+
+		/// <summary>Whether refreshes also read the disk usage, which takes the tool longer than its lists.</summary>
+		public bool IncludeDiskUsage { get; set; }
 
 		/// <summary>Raised after every refresh or operation, on whichever thread finished it.</summary>
 		public event EventHandler? Changed;
@@ -58,6 +67,21 @@ namespace ICSharpCode.ContainerManager
 			return ok;
 		}
 
+		/// <summary>
+		/// One sample of every running container's CPU and memory. It does not wait for a running operation: a pull may take
+		/// minutes. Empty when nothing runs or the tool cannot measure.
+		/// </summary>
+		public async Task<IReadOnlyList<ContainerStats>> SampleStatsAsync(CancellationToken ct = default)
+		{
+			if (!Containers.Any(c => c.State == ContainerState.Running))
+				return Array.Empty<ContainerStats>();
+			try {
+				return await Runtime.GetStatsAsync(ct).ConfigureAwait(false);
+			} catch (ContainerOperationException) {
+				return Array.Empty<ContainerStats>();
+			}
+		}
+
 		async Task RefreshCoreAsync(CancellationToken ct)
 		{
 			try {
@@ -65,12 +89,31 @@ namespace ICSharpCode.ContainerManager
 				if (Status.Available && Status.ServiceRunning) {
 					Containers = await Runtime.ListContainersAsync(ct).ConfigureAwait(false);
 					Images = await Runtime.ListImagesAsync(ct).ConfigureAwait(false);
+					ResourceError = null;
+					Volumes = await ResourceAsync(Runtime.ListVolumesAsync, ct).ConfigureAwait(false);
+					Networks = await ResourceAsync(Runtime.ListNetworksAsync, ct).ConfigureAwait(false);
+					if (IncludeDiskUsage)
+						DiskUsage = await ResourceAsync(Runtime.GetDiskUsageAsync, ct).ConfigureAwait(false);
 				} else {
 					Containers = Array.Empty<ContainerInfo>();
 					Images = Array.Empty<ImageInfo>();
+					ResourceError = null;
+					Volumes = Array.Empty<VolumeInfo>();
+					Networks = Array.Empty<NetworkInfo>();
+					DiskUsage = Array.Empty<DiskUsage>();
 				}
 			} catch (ContainerOperationException ex) {
 				LastError = ex.Message;
+			}
+		}
+
+		async Task<IReadOnlyList<T>> ResourceAsync<T>(Func<CancellationToken, Task<IReadOnlyList<T>>> list, CancellationToken ct)
+		{
+			try {
+				return await list(ct).ConfigureAwait(false);
+			} catch (ContainerOperationException ex) {
+				ResourceError ??= ex.Message;
+				return Array.Empty<T>();
 			}
 		}
 	}

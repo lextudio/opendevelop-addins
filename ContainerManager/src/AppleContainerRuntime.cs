@@ -20,6 +20,19 @@ namespace ICSharpCode.ContainerManager
 		protected override IReadOnlyList<ContainerInfo> ParseContainers(string json) => ContainerJson.ParseContainers(json);
 		protected override IReadOnlyList<ImageInfo> ParseImages(string json) => ContainerJson.ParseImages(json);
 
+		protected override IReadOnlyList<ContainerStats> ParseStats(string json) => ContainerJson.ParseStats(json);
+		protected override IReadOnlyList<VolumeInfo> ParseVolumes(string json) => ContainerJson.ParseVolumes(json);
+		protected override IReadOnlyList<NetworkInfo> ParseNetworks(string json) => ContainerJson.ParseNetworks(json);
+
+		protected override string[] StatsOptions => new[] { "--no-stream" };
+		// Without --all the tool removes only untagged images.
+		protected override string[] PruneOptions(PruneTarget target) => target == PruneTarget.Images ? new[] { "--all" } : Array.Empty<string>();
+
+		public override bool SupportsDiskUsage => true;
+
+		public override async Task<IReadOnlyList<DiskUsage>> GetDiskUsageAsync(CancellationToken ct = default) =>
+			ContainerJson.ParseDiskUsage(await RunCheckedAsync(new[] { "system", "df", "--format", "json" }, ct));
+
 		public override async Task<RuntimeStatus> GetStatusAsync(CancellationToken ct = default)
 		{
 			var exe = LocatedExecutable;

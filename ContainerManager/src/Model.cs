@@ -31,6 +31,35 @@ namespace ICSharpCode.ContainerManager
 
 	public sealed record ImageInfo(string Reference, string? Digest, long? SizeBytes);
 
+	/// <summary>One sample of a running container's use of the machine.</summary>
+	/// <param name="CpuPercent">100 is one core fully used, as the CLIs print it.</param>
+	public sealed record ContainerStats(
+		string Id,
+		double? CpuPercent,
+		long? MemoryBytes,
+		long? MemoryLimitBytes,
+		long? NetworkReceivedBytes,
+		long? NetworkSentBytes,
+		int? Processes);
+
+	/// <param name="SizeBytes">The volume's capacity where the tool reports one; it is not the space in use.</param>
+	public sealed record VolumeInfo(string Name, string? Driver, long? SizeBytes, string? Source);
+
+	/// <param name="BuiltIn">The runtime's own network, which cannot be deleted.</param>
+	public sealed record NetworkInfo(string Name, string? Mode, string? Subnet, string? Gateway, bool BuiltIn);
+
+	/// <summary>One line of the runtime's disk usage report, such as "Images".</summary>
+	public sealed record DiskUsage(PruneTarget Kind, int Total, int Active, long SizeBytes, long ReclaimableBytes);
+
+	/// <summary>What a clean-up removes: always only what no container uses, and stopped containers.</summary>
+	public enum PruneTarget
+	{
+		Containers,
+		Images,
+		Volumes,
+		Networks,
+	}
+
 	public sealed record RuntimeStatus(bool Available, bool ServiceRunning, string? Version, string Detail);
 
 	/// <summary>A failed <c>container</c> invocation; <see cref="Message"/> carries its stderr.</summary>
@@ -69,12 +98,28 @@ namespace ICSharpCode.ContainerManager
 		Task<string> RunAsync(RunOptions options, CancellationToken ct = default);
 		Task<string> BuildAsync(BuildOptions options, CancellationToken ct = default);
 
-		/// <summary>The executable plus arguments for an interactive command (shell, follow logs), for the Terminal pad.</summary>
+		/// <summary>One sample per running container. The tool measures over a second or two before it answers.</summary>
+		Task<IReadOnlyList<ContainerStats>> GetStatsAsync(CancellationToken ct = default);
+		Task<IReadOnlyList<VolumeInfo>> ListVolumesAsync(CancellationToken ct = default);
+		/// <param name="size">The capacity as the CLI accepts it, for example "10G"; null for the default.</param>
+		Task CreateVolumeAsync(string name, string? size = null, CancellationToken ct = default);
+		Task DeleteVolumeAsync(string name, CancellationToken ct = default);
+		Task<IReadOnlyList<NetworkInfo>> ListNetworksAsync(CancellationToken ct = default);
+		/// <param name="subnet">For example "192.168.100.0/24"; null lets the runtime choose.</param>
+		Task CreateNetworkAsync(string name, string? subnet = null, CancellationToken ct = default);
+		Task DeleteNetworkAsync(string name, CancellationToken ct = default);
+		/// <summary>Whether <see cref="GetDiskUsageAsync"/> works; a tool without such a report returns an empty list.</summary>
+		bool SupportsDiskUsage { get; }
+		Task<IReadOnlyList<DiskUsage>> GetDiskUsageAsync(CancellationToken ct = default);
+		/// <summary>Deletes everything unused of one kind: stopped containers, or images, volumes and networks no container uses.</summary>
+		Task PruneAsync(PruneTarget target, CancellationToken ct = default);
+
 		/// <summary>The CLI's name as the user types it ("container", "wslc"), for showing command lines.</summary>
 		string CliName { get; }
 		/// <summary>The exact arguments <see cref="RunAsync"/> will pass, for the New Container preview.</summary>
 		IReadOnlyList<string> RunArguments(RunOptions options);
 
+		/// <summary>The executable plus arguments for an interactive command (shell, follow logs), for the Terminal pad.</summary>
 		TerminalCommand ShellCommand(string id, string shell = "sh");
 		TerminalCommand LogsCommand(string id);
 	}
@@ -108,6 +153,8 @@ namespace ICSharpCode.ContainerManager
 		public int? Cpus { get; init; }
 		/// <summary>Memory with unit suffix as the CLI accepts it, for example "1G" or "512M".</summary>
 		public string? Memory { get; init; }
+		/// <summary>The network to attach to; null for the runtime's default.</summary>
+		public string? Network { get; init; }
 		public IReadOnlyList<string> Command { get; init; } = Array.Empty<string>();
 
 		/// <summary>The one place the Run form becomes arguments; the pad shows this exact list before running it.</summary>
@@ -123,6 +170,7 @@ namespace ICSharpCode.ContainerManager
 			foreach (var v in Volumes) { args.Add("-v"); args.Add(v); }
 			if (Cpus is > 0) { args.Add(cpusFlag); args.Add(Cpus.Value.ToString()); }
 			if (!string.IsNullOrWhiteSpace(Memory)) { args.Add("-m"); args.Add(Memory!); }
+			if (!string.IsNullOrWhiteSpace(Network)) { args.Add("--network"); args.Add(Network!); }
 			args.Add(Image);
 			args.AddRange(Command);
 			return args;

@@ -1,6 +1,7 @@
 <!--
 	Remote UI for the Containers window (ContainersData): an icon tool bar, an info bar when the container service needs
-	attention, Containers and Images lists in icon tabs on the left with context menus, a details panel, and a footer.
+	attention, icon tabs on the left (containers, images, volumes, networks, disk usage) with context menus, a details panel,
+	and a footer. The tool bar shows the buttons of the current tab.
 -->
 <DockPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -21,6 +22,17 @@
 			<Setter Property="Width" Value="16" />
 			<Setter Property="Height" Value="16" />
 		</Style>
+		<!-- Each row knows whether it is selected, so a command can act on several. -->
+		<Style x:Key="SelectableItem" TargetType="{x:Type ListViewItem}" BasedOn="{StaticResource {x:Type ListViewItem}}">
+			<Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+		</Style>
+		<!-- Not virtualized: Select All must reach the rows out of view too, and these lists are short. -->
+		<Style x:Key="MultiSelectList" TargetType="{x:Type ListView}" BasedOn="{StaticResource {x:Type ListView}}">
+			<Setter Property="SelectionMode" Value="Extended" />
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="ItemContainerStyle" Value="{StaticResource SelectableItem}" />
+			<Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="False" />
+		</Style>
 	</DockPanel.Resources>
 
 	<ToolBarTray DockPanel.Dock="Top" IsLocked="True">
@@ -29,42 +41,59 @@
 				<Image Source="{core:GetBitmap Icons.16x16.Refresh}" Style="{StaticResource Icon}" />
 			</Button>
 			<Separator />
-			<Button x:Name="NewButton" Style="{StaticResource IconButton}" Command="{Binding NewContainer}" ToolTip="New Container...">
+			<Button x:Name="NewButton" Style="{StaticResource IconButton}" Command="{Binding NewContainer}" ToolTip="New Container..." Visibility="{Binding ShowsNewContainer, Converter={StaticResource BoolToVisibility}}">
 				<Image Source="{core:GetBitmap Icons.16x16.NewItem}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="PresetButton" Style="{StaticResource IconButton}" Command="{Binding NewFromPreset}" ToolTip="New Container from Preset (Azurite, Cosmos DB emulator)...">
+			<Button x:Name="PresetButton" Style="{StaticResource IconButton}" Command="{Binding NewFromPreset}" ToolTip="New Container from Preset (Azurite, Cosmos DB emulator)..." Visibility="{Binding ShowsContainers, Converter={StaticResource BoolToVisibility}}">
 				<Image Source="{core:GetBitmap Icons.16x16.Panel}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="StartButton" Style="{StaticResource IconButton}" Command="{Binding Start}" ToolTip="Start">
+			<Button x:Name="StartButton" Style="{StaticResource IconButton}" Command="{Binding Start}" ToolTip="Start" Visibility="{Binding ShowsContainers, Converter={StaticResource BoolToVisibility}}">
 				<Image Source="{core:GetBitmap Icons.16x16.Run}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="StopButton" Style="{StaticResource IconButton}" Command="{Binding Stop}" ToolTip="Stop">
+			<Button x:Name="StopButton" Style="{StaticResource IconButton}" Command="{Binding Stop}" ToolTip="Stop" Visibility="{Binding ShowsContainers, Converter={StaticResource BoolToVisibility}}">
 				<Image Source="{core:GetBitmap Icons.16x16.StopProcess}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="DeleteButton" Style="{StaticResource IconButton}" Command="{Binding Delete}" ToolTip="Delete">
+			<Button x:Name="DeleteButton" Style="{StaticResource IconButton}" Command="{Binding Delete}" ToolTip="Delete" Visibility="{Binding ShowsContainers, Converter={StaticResource BoolToVisibility}}">
 				<Image Source="{core:GetBitmap Icons.16x16.Delete}" Style="{StaticResource Icon}" />
 			</Button>
-			<Separator />
-			<Button x:Name="ShellButton" Style="{StaticResource IconButton}" Command="{Binding Shell}" ToolTip="Open Shell in Terminal">
+			<Separator Visibility="{Binding ShowsContainers, Converter={StaticResource BoolToVisibility}}" />
+			<Button x:Name="BrowserButton" Style="{StaticResource IconButton}" Command="{Binding OpenInBrowser}" ToolTip="Open Published Port in Browser" Visibility="{Binding ShowsContainers, Converter={StaticResource BoolToVisibility}}">
+				<Image Source="{core:GetBitmap Icons.16x16.Web}" Style="{StaticResource Icon}" />
+			</Button>
+			<Button x:Name="ShellButton" Style="{StaticResource IconButton}" Command="{Binding Shell}" ToolTip="Open Shell in Terminal" Visibility="{Binding ShowsContainers, Converter={StaticResource BoolToVisibility}}">
 				<Image Source="{core:GetBitmap Icons.16x16.Console}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="LogsButton" Style="{StaticResource IconButton}" Command="{Binding Logs}" ToolTip="Follow Logs in Terminal">
+			<Button x:Name="LogsButton" Style="{StaticResource IconButton}" Command="{Binding Logs}" ToolTip="Follow Logs in Terminal" Visibility="{Binding ShowsContainers, Converter={StaticResource BoolToVisibility}}">
 				<Image Source="{core:GetBitmap Icons.16x16.Log}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="InspectButton" Style="{StaticResource IconButton}" Command="{Binding Inspect}" ToolTip="Inspect">
+			<Button x:Name="InspectButton" Style="{StaticResource IconButton}" Command="{Binding Inspect}" ToolTip="Inspect" Visibility="{Binding ShowsContainers, Converter={StaticResource BoolToVisibility}}">
 				<Image Source="{core:GetBitmap Icons.16x16.Output}" Style="{StaticResource Icon}" />
 			</Button>
-			<Separator />
-			<Button x:Name="PullButton" Style="{StaticResource IconButton}" Command="{Binding PullImage}" ToolTip="Pull Image...">
+			<Button x:Name="PullButton" Style="{StaticResource IconButton}" Command="{Binding PullImage}" ToolTip="Pull Image..." Visibility="{Binding ShowsImages, Converter={StaticResource BoolToVisibility}}">
 				<Image Source="{core:GetBitmap Icons.16x16.Download}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="BuildButton" Style="{StaticResource IconButton}" Command="{Binding BuildImage}" ToolTip="Build Image...">
+			<Button x:Name="BuildButton" Style="{StaticResource IconButton}" Command="{Binding BuildImage}" ToolTip="Build Image..." Visibility="{Binding ShowsImages, Converter={StaticResource BoolToVisibility}}">
 				<Image Source="{core:GetBitmap Icons.16x16.BuildSolution}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="DeleteImageButton" Style="{StaticResource IconButton}" Command="{Binding DeleteImage}" ToolTip="Delete Image">
+			<Button x:Name="DeleteImageButton" Style="{StaticResource IconButton}" Command="{Binding DeleteImage}" ToolTip="Delete Image" Visibility="{Binding ShowsImages, Converter={StaticResource BoolToVisibility}}">
+				<Image Source="{core:GetBitmap Icons.16x16.Delete}" Style="{StaticResource Icon}" />
+			</Button>
+			<Button x:Name="NewVolumeButton" Style="{StaticResource IconButton}" Command="{Binding NewVolume}" ToolTip="New Volume..." Visibility="{Binding ShowsVolumes, Converter={StaticResource BoolToVisibility}}">
+				<Image Source="{core:GetBitmap Icons.16x16.NewItem}" Style="{StaticResource Icon}" />
+			</Button>
+			<Button x:Name="DeleteVolumeButton" Style="{StaticResource IconButton}" Command="{Binding DeleteVolume}" ToolTip="Delete Volume" Visibility="{Binding ShowsVolumes, Converter={StaticResource BoolToVisibility}}">
+				<Image Source="{core:GetBitmap Icons.16x16.Delete}" Style="{StaticResource Icon}" />
+			</Button>
+			<Button x:Name="NewNetworkButton" Style="{StaticResource IconButton}" Command="{Binding NewNetwork}" ToolTip="New Network..." Visibility="{Binding ShowsNetworks, Converter={StaticResource BoolToVisibility}}">
+				<Image Source="{core:GetBitmap Icons.16x16.NewItem}" Style="{StaticResource Icon}" />
+			</Button>
+			<Button x:Name="DeleteNetworkButton" Style="{StaticResource IconButton}" Command="{Binding DeleteNetwork}" ToolTip="Delete Network" Visibility="{Binding ShowsNetworks, Converter={StaticResource BoolToVisibility}}">
 				<Image Source="{core:GetBitmap Icons.16x16.Delete}" Style="{StaticResource Icon}" />
 			</Button>
 			<Separator />
+			<Button x:Name="CleanUpButton" Style="{StaticResource IconButton}" Command="{Binding CleanUp}" ToolTip="Clean Up: Delete What Is Unused...">
+				<Image Source="{core:GetBitmap Icons.16x16.CleanData}" Style="{StaticResource Icon}" />
+			</Button>
 			<ToggleButton x:Name="DetailsButton" Style="{StaticResource IconButton}" IsChecked="{Binding ShowDetails}" ToolTip="Show or Hide Details">
 				<Image Source="{core:GetBitmap Icons.16x16.Panel}" Style="{StaticResource Icon}" />
 			</ToggleButton>
@@ -113,7 +142,7 @@
 				<TabItem.Header>
 					<Image Source="{core:GetBitmap Icons.16x16.Container}" Style="{StaticResource Icon}" />
 				</TabItem.Header>
-				<ListView x:Name="ContainerList" ItemsSource="{Binding Containers}" SelectedItem="{Binding SelectedContainer, Mode=TwoWay}" BorderThickness="0">
+				<ListView x:Name="ContainerList" Style="{StaticResource MultiSelectList}" ItemsSource="{Binding Containers}" SelectedItem="{Binding SelectedContainer, Mode=TwoWay}">
 					<ListView.ContextMenu>
 						<ContextMenu>
 							<MenuItem Header="Start" Command="{Binding Start}" />
@@ -121,6 +150,7 @@
 							<MenuItem Header="Kill" Command="{Binding Kill}" />
 							<MenuItem Header="Delete" Command="{Binding Delete}" />
 							<Separator />
+							<MenuItem Header="Open in Browser" Command="{Binding OpenInBrowser}" />
 							<MenuItem Header="Open Shell in Terminal" Command="{Binding Shell}" />
 							<MenuItem Header="Follow Logs in Terminal" Command="{Binding Logs}" />
 							<MenuItem Header="Inspect" Command="{Binding Inspect}" />
@@ -145,6 +175,8 @@
 							</GridViewColumn>
 							<GridViewColumn Header="Image" Width="230" DisplayMemberBinding="{Binding Image}" />
 							<GridViewColumn Header="State" Width="80" DisplayMemberBinding="{Binding State}" />
+							<GridViewColumn Header="CPU" Width="60" DisplayMemberBinding="{Binding CpuUse}" />
+							<GridViewColumn Header="Memory" Width="120" DisplayMemberBinding="{Binding MemoryUse}" />
 							<GridViewColumn Header="Address" Width="120" DisplayMemberBinding="{Binding Address}" />
 							<GridViewColumn Header="Ports" Width="180" DisplayMemberBinding="{Binding PortsText}" />
 						</GridView>
@@ -155,9 +187,10 @@
 				<TabItem.Header>
 					<Image Source="{core:GetBitmap Icons.16x16.Image}" Style="{StaticResource Icon}" />
 				</TabItem.Header>
-				<ListView x:Name="ImageList" ItemsSource="{Binding Images}" SelectedItem="{Binding SelectedImage, Mode=TwoWay}" BorderThickness="0">
+				<ListView x:Name="ImageList" Style="{StaticResource MultiSelectList}" ItemsSource="{Binding Images}" SelectedItem="{Binding SelectedImage, Mode=TwoWay}">
 					<ListView.ContextMenu>
 						<ContextMenu>
+							<MenuItem Header="New Container..." Command="{Binding NewContainer}" />
 							<MenuItem Header="Delete Image" Command="{Binding DeleteImage}" />
 						</ContextMenu>
 					</ListView.ContextMenu>
@@ -166,6 +199,69 @@
 							<GridViewColumn Header="Image" Width="380" DisplayMemberBinding="{Binding Reference}" />
 							<GridViewColumn Header="Digest" Width="300" DisplayMemberBinding="{Binding Digest}" />
 							<GridViewColumn Header="Size" Width="80" DisplayMemberBinding="{Binding SizeText}" />
+						</GridView>
+					</ListView.View>
+				</ListView>
+			</TabItem>
+			<TabItem ToolTip="Volumes">
+				<TabItem.Header>
+					<Image Source="{core:GetBitmap Icons.16x16.Database}" Style="{StaticResource Icon}" />
+				</TabItem.Header>
+				<ListView x:Name="VolumeList" Style="{StaticResource MultiSelectList}" ItemsSource="{Binding Volumes}" SelectedItem="{Binding SelectedVolume, Mode=TwoWay}">
+					<ListView.ContextMenu>
+						<ContextMenu>
+							<MenuItem Header="New Volume..." Command="{Binding NewVolume}" />
+							<MenuItem Header="Delete Volume" Command="{Binding DeleteVolume}" />
+						</ContextMenu>
+					</ListView.ContextMenu>
+					<ListView.View>
+						<GridView>
+							<GridViewColumn Header="Volume" Width="220" DisplayMemberBinding="{Binding Name}" />
+							<GridViewColumn Header="Driver" Width="80" DisplayMemberBinding="{Binding Driver}" />
+							<GridViewColumn Header="Capacity" Width="80" DisplayMemberBinding="{Binding SizeText}" />
+							<GridViewColumn Header="Stored in" Width="420" DisplayMemberBinding="{Binding Source}" />
+						</GridView>
+					</ListView.View>
+				</ListView>
+			</TabItem>
+			<TabItem ToolTip="Networks">
+				<TabItem.Header>
+					<Image Source="{core:GetBitmap Icons.16x16.NETWORK}" Style="{StaticResource Icon}" />
+				</TabItem.Header>
+				<ListView x:Name="NetworkList" Style="{StaticResource MultiSelectList}" ItemsSource="{Binding Networks}" SelectedItem="{Binding SelectedNetwork, Mode=TwoWay}">
+					<ListView.ContextMenu>
+						<ContextMenu>
+							<MenuItem Header="New Network..." Command="{Binding NewNetwork}" />
+							<MenuItem Header="Delete Network" Command="{Binding DeleteNetwork}" />
+						</ContextMenu>
+					</ListView.ContextMenu>
+					<ListView.View>
+						<GridView>
+							<GridViewColumn Header="Network" Width="220" DisplayMemberBinding="{Binding Name}" />
+							<GridViewColumn Header="Mode" Width="80" DisplayMemberBinding="{Binding Mode}" />
+							<GridViewColumn Header="Subnet" Width="160" DisplayMemberBinding="{Binding Subnet}" />
+							<GridViewColumn Header="Gateway" Width="140" DisplayMemberBinding="{Binding Gateway}" />
+						</GridView>
+					</ListView.View>
+				</ListView>
+			</TabItem>
+			<TabItem ToolTip="Disk Usage" Visibility="{Binding SupportsDiskUsage, Converter={StaticResource BoolToVisibility}}">
+				<TabItem.Header>
+					<Image Source="{core:GetBitmap Icons.16x16.HardDrive}" Style="{StaticResource Icon}" />
+				</TabItem.Header>
+				<ListView x:Name="DiskList" SelectionMode="Single" BorderThickness="0" ItemsSource="{Binding DiskUsage}" SelectedItem="{Binding SelectedDisk, Mode=TwoWay}">
+					<ListView.ContextMenu>
+						<ContextMenu>
+							<MenuItem Header="Clean Up..." Command="{Binding CleanUp}" />
+						</ContextMenu>
+					</ListView.ContextMenu>
+					<ListView.View>
+						<GridView>
+							<GridViewColumn Header="Kind" Width="140" DisplayMemberBinding="{Binding Name}" />
+							<GridViewColumn Header="Total" Width="60" DisplayMemberBinding="{Binding Total}" />
+							<GridViewColumn Header="In use" Width="60" DisplayMemberBinding="{Binding Active}" />
+							<GridViewColumn Header="Size" Width="100" DisplayMemberBinding="{Binding SizeText}" />
+							<GridViewColumn Header="Can be freed" Width="100" DisplayMemberBinding="{Binding ReclaimableText}" />
 						</GridView>
 					</ListView.View>
 				</ListView>

@@ -36,14 +36,15 @@ namespace ICSharpCode.ContainerManager
 	}
 
 	/// <summary>
-	/// The Containers window: an icon tool bar, an info bar when the container service needs attention, Containers and
-	/// Images lists with a state icon and a context menu, and a details panel for the selection. It runs the container
-	/// CLI (or the WSL SDK) here, in the add-in host.
+	/// The Containers window: an icon tool bar for the shown tab, an info bar when the container service needs attention,
+	/// lists of containers (with their CPU and memory use), images, volumes, networks and the disk usage, each with a context
+	/// menu, and a details panel for the selection. It runs the container CLI (or the WSL SDK) here, in the add-in host.
 	/// </summary>
 	[Contribution]
 	public sealed class ContainersToolWindow : ToolWindow
 	{
 		ContainersData? data;
+		bool shown;
 
 		public override ToolWindowConfiguration ToolWindowConfiguration => new("Containers") {
 			Placement = ToolWindowPlacement.Bottom,
@@ -53,8 +54,24 @@ namespace ICSharpCode.ContainerManager
 		{
 			data?.Dispose();
 			data = new ContainersData(Extensibility, ContainerService.Default);
+			data.SetSampling(shown);
 			_ = data.Service.RefreshAsync();
 			return Task.FromResult(new RemoteUserControl(data, ContainerXaml.Load("ContainersView.xaml")));
+		}
+
+		// CPU and memory are only measured while somebody can see them.
+		public override Task OnShowAsync(CancellationToken cancellationToken)
+		{
+			shown = true;
+			data?.SetSampling(true);
+			return Task.CompletedTask;
+		}
+
+		public override Task OnHideAsync(CancellationToken cancellationToken)
+		{
+			shown = false;
+			data?.SetSampling(false);
+			return Task.CompletedTask;
 		}
 
 		public override void Dispose()
@@ -83,6 +100,11 @@ namespace ICSharpCode.ContainerManager
 		readonly OpenDevelopExtensibility extensibility;
 		readonly List<(AsyncCommand Command, Func<bool> CanExecute)> commands = new();
 		readonly object renderLock = new();
+		static readonly TimeSpan SampleInterval = TimeSpan.FromSeconds(3);
+		CancellationTokenSource? sampling;
+		VolumeRow? selectedVolume;
+		NetworkRow? selectedNetwork;
+		DiskRow? selectedDisk;
 		ContainerRow? selectedContainer;
 		ImageRow? selectedImage;
 		int selectedTab;
@@ -102,17 +124,23 @@ namespace ICSharpCode.ContainerManager
 			Refresh = Command(() => Service.RefreshAsync(), () => true);
 			NewContainer = Command(RunDialogAsync, () => ServiceRunning);
 			NewFromPreset = Command(PresetDialogAsync, () => ServiceRunning);
-			Start = Command(() => OnContainer("Starting", (r, id) => r.StartAsync(id)),
-				() => selectedContainer is { StateValue: ContainerState.Stopped or ContainerState.Created or ContainerState.Unknown });
-			Stop = Command(() => OnContainer("Stopping", (r, id) => r.StopAsync(id)), () => selectedContainer is { StateValue: ContainerState.Running });
-			Kill = Command(() => OnContainer("Killing", (r, id) => r.KillAsync(id)), () => selectedContainer is { StateValue: ContainerState.Running });
-			Delete = Command(() => OnContainer("Deleting", (r, id) => r.DeleteAsync(id)), () => selectedContainer != null);
+			// With several containers selected, each command takes those it applies to.
+			Start = Command(() => OnContainers("Starting", CanStart, (r, id) => r.StartAsync(id)), () => SelectedContainers().Any(CanStart));
+			Stop = Command(() => OnContainers("Stopping", IsRunning, (r, id) => r.StopAsync(id)), () => SelectedContainers().Any(IsRunning));
+			Kill = Command(() => OnContainers("Killing", IsRunning, (r, id) => r.KillAsync(id)), () => SelectedContainers().Any(IsRunning));
+			Delete = Command(DeleteContainersAsync, () => SelectedContainers().Count > 0);
+			OpenInBrowser = Command(OpenInBrowserAsync, () => selectedContainer is { StateValue: ContainerState.Running } c && WebPorts(c).Count > 0);
 			Shell = Command(() => OpenTerminalAsync(logs: false), () => selectedContainer is { StateValue: ContainerState.Running });
 			Logs = Command(() => OpenTerminalAsync(logs: true), () => selectedContainer != null);
 			Inspect = Command(InspectAsync, () => selectedContainer != null);
 			PullImage = Command(PullAsync, () => ServiceRunning);
 			BuildImage = Command(BuildAsync, () => ServiceRunning);
-			DeleteImage = Command(DeleteImageAsync, () => selectedImage != null);
+			DeleteImage = Command(DeleteImagesAsync, () => SelectedImages().Count > 0);
+			NewVolume = Command(NewVolumeAsync, () => ServiceRunning);
+			DeleteVolume = Command(DeleteVolumesAsync, () => SelectedVolumes().Count > 0);
+			NewNetwork = Command(NewNetworkAsync, () => ServiceRunning);
+			DeleteNetwork = Command(DeleteNetworksAsync, () => SelectedNetworks().Any(n => !n.BuiltIn));
+			CleanUp = Command(CleanUpAsync, () => ServiceRunning && CleanUpTarget != null);
 			StartService = Command(() => ExecuteAsync("Starting the container service...", r => r.StartSystemAsync()), () => Service.Status.Available && !Service.Status.ServiceRunning);
 			StopService = Command(() => ExecuteAsync("Stopping the container service...", r => r.StopSystemAsync()), () => ServiceRunning);
 			Service.Changed += OnServiceChanged;
@@ -125,6 +153,9 @@ namespace ICSharpCode.ContainerManager
 
 		public ObservableCollection<ContainerRow> Containers { get; } = new();
 		public ObservableCollection<ImageRow> Images { get; } = new();
+		public ObservableCollection<VolumeRow> Volumes { get; } = new();
+		public ObservableCollection<NetworkRow> Networks { get; } = new();
+		public ObservableCollection<DiskRow> DiskUsage { get; } = new();
 
 		public ContainerRow? SelectedContainer {
 			get => selectedContainer;
@@ -136,11 +167,48 @@ namespace ICSharpCode.ContainerManager
 			set { if (SetProperty(ref selectedImage, value)) SelectionChanged(); }
 		}
 
-		/// <summary>0: Containers, 1: Images.</summary>
+		public VolumeRow? SelectedVolume {
+			get => selectedVolume;
+			set { if (SetProperty(ref selectedVolume, value)) SelectionChanged(); }
+		}
+
+		public NetworkRow? SelectedNetwork {
+			get => selectedNetwork;
+			set { if (SetProperty(ref selectedNetwork, value)) SelectionChanged(); }
+		}
+
+		public DiskRow? SelectedDisk {
+			get => selectedDisk;
+			set { if (SetProperty(ref selectedDisk, value)) SelectionChanged(); }
+		}
+
+		const int ContainersTab = 0, ImagesTab = 1, VolumesTab = 2, NetworksTab = 3, DiskTab = 4;
+
+		/// <summary>0: Containers, 1: Images, 2: Volumes, 3: Networks, 4: Disk usage.</summary>
 		public int SelectedTab {
 			get => selectedTab;
-			set { if (SetProperty(ref selectedTab, value)) SelectionChanged(); }
+			set {
+				if (!SetProperty(ref selectedTab, value))
+					return;
+				foreach (var name in new[] { nameof(ShowsContainers), nameof(ShowsImages), nameof(ShowsNewContainer), nameof(ShowsVolumes), nameof(ShowsNetworks) })
+					RaiseNotifyPropertyChangedEvent(name);
+				// Render, not only the selection: the footer carries the volume and network errors on their own tabs.
+				Render();
+				// The report takes longer than the lists, so refreshes include it only while it is shown.
+				Service.IncludeDiskUsage = value == DiskTab;
+				if (value == DiskTab)
+					_ = Refresh.ExecuteAsync(null, CancellationToken.None);
+			}
 		}
+
+		// The tool bar shows the buttons of the current tab.
+		public bool ShowsContainers => selectedTab == ContainersTab;
+		public bool ShowsImages => selectedTab == ImagesTab;
+		/// <summary>New Container starts from the image selected on the Images tab.</summary>
+		public bool ShowsNewContainer => selectedTab is ContainersTab or ImagesTab;
+		public bool ShowsVolumes => selectedTab == VolumesTab;
+		public bool ShowsNetworks => selectedTab == NetworksTab;
+		public bool SupportsDiskUsage => Service.Runtime.SupportsDiskUsage;
 
 		/// <summary>Whether the details panel is shown (the tool bar's toggle).</summary>
 		public bool ShowDetails { get => showDetails; set => SetProperty(ref showDetails, value); }
@@ -158,12 +226,18 @@ namespace ICSharpCode.ContainerManager
 		public AsyncCommand Stop { get; }
 		public AsyncCommand Kill { get; }
 		public AsyncCommand Delete { get; }
+		public AsyncCommand OpenInBrowser { get; }
 		public AsyncCommand Shell { get; }
 		public AsyncCommand Logs { get; }
 		public AsyncCommand Inspect { get; }
 		public AsyncCommand PullImage { get; }
 		public AsyncCommand BuildImage { get; }
 		public AsyncCommand DeleteImage { get; }
+		public AsyncCommand NewVolume { get; }
+		public AsyncCommand DeleteVolume { get; }
+		public AsyncCommand NewNetwork { get; }
+		public AsyncCommand DeleteNetwork { get; }
+		public AsyncCommand CleanUp { get; }
 		public AsyncCommand StartService { get; }
 		public AsyncCommand StopService { get; }
 
@@ -192,14 +266,60 @@ namespace ICSharpCode.ContainerManager
 		void SelectionChanged()
 		{
 			UpdateCommands();
-			Details = selectedTab == 0 ? DescribeContainer(selectedContainer) : DescribeImage(selectedImage);
+			Details = selectedTab switch {
+				ImagesTab => DescribeMany("images", SelectedImages(), i => i.Reference) ?? DescribeImage(selectedImage),
+				VolumesTab => DescribeMany("volumes", SelectedVolumes(), v => v.Name) ?? DescribeVolume(selectedVolume),
+				NetworksTab => DescribeMany("networks", SelectedNetworks(), n => n.Name) ?? DescribeNetwork(selectedNetwork),
+				DiskTab => DescribeDisk(selectedDisk),
+				_ => DescribeMany("containers", SelectedContainers(), c => c.Id) ?? DescribeContainer(selectedContainer),
+			};
 		}
 
+		/// <summary>
+		/// The selected rows of a list. The rows carry the selection of a multi-select list; the list's selected item is the
+		/// fallback for the moment before the rows hear of it.
+		/// </summary>
+		IReadOnlyList<T> Selected<T>(ObservableCollection<T> rows, T? current) where T : SelectableRow
+		{
+			lock (renderLock) {
+				var selected = rows.Where(r => r.IsSelected).ToList();
+				return selected.Count > 0 ? selected : current != null && rows.Contains(current) ? new[] { current } : Array.Empty<T>();
+			}
+		}
+
+		IReadOnlyList<ContainerRow> SelectedContainers() => Selected(Containers, selectedContainer);
+		IReadOnlyList<ImageRow> SelectedImages() => Selected(Images, selectedImage);
+		IReadOnlyList<VolumeRow> SelectedVolumes() => Selected(Volumes, selectedVolume);
+		IReadOnlyList<NetworkRow> SelectedNetworks() => Selected(Networks, selectedNetwork);
+
+		static bool IsRunning(ContainerRow c) => c.StateValue == ContainerState.Running;
+		static bool CanStart(ContainerRow c) => c.StateValue is ContainerState.Stopped or ContainerState.Created or ContainerState.Unknown;
+
+		static string? DescribeMany<T>(string kind, IReadOnlyList<T> rows, Func<T, string> name) =>
+			rows.Count > 1 ? $"{rows.Count} {kind} selected\n\n" + string.Join('\n', rows.Select(name)) : null;
+
 		internal static string DescribeContainer(ContainerRow? c) => c == null ? "Select a container to see its details." :
-			$"{c.Id}\n\nState: {c.State}\nImage: {c.Image}\nAddress: {Or(c.Address)}\nPorts: {Or(c.PortsText)}\nCPUs: {Or(c.Cpus)}\nMemory: {Or(c.Memory)}";
+			$"{c.Id}\n\nState: {c.State}\nImage: {c.Image}\nAddress: {Or(c.Address)}\nPorts: {Or(c.PortsText)}\nCPUs: {Or(c.Cpus)}\nMemory: {Or(c.Memory)}"
+			+ (c.CpuUse.Length > 0 ? $"\n\nCPU use: {c.CpuUse}\nMemory use: {c.MemoryUse}\nNetwork: {Or(c.NetworkUse)}\nProcesses: {Or(c.Processes)}" : "");
 
 		internal static string DescribeImage(ImageRow? i) => i == null ? "Select an image to see its details." :
 			$"{i.Reference}\n\nDigest: {Or(i.Digest)}\nSize: {Or(i.SizeText)}";
+
+		internal static string DescribeVolume(VolumeRow? v) => v == null ? "Select a volume to see its details." :
+			$"{v.Name}\n\nDriver: {Or(v.Driver)}\nCapacity: {Or(v.SizeText)}\nStored in: {Or(v.Source)}";
+
+		internal static string DescribeNetwork(NetworkRow? n) => n == null ? "Select a network to see its details." :
+			$"{n.Name}\n\nMode: {Or(n.Mode)}\nSubnet: {Or(n.Subnet)}\nGateway: {Or(n.Gateway)}" + (n.BuiltIn ? "\n\nBuilt in: it cannot be deleted." : "");
+
+		internal static string DescribeDisk(DiskRow? d) => d == null ? "Select a line to see what a clean-up can free." :
+			$"{d.Name}\n\nTotal: {d.Total}\nIn use: {d.Active}\nSize: {d.SizeText}\nCan be freed: {d.ReclaimableText}";
+
+		/// <summary>"512 KB", "18 MB", "1.2 GB".</summary>
+		internal static string FormatSize(long bytes) => bytes switch {
+			>= 1L << 30 => (bytes / (double)(1L << 30)).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " GB",
+			>= 1L << 20 => (bytes / (double)(1L << 20)).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " MB",
+			_ => (bytes / 1024.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " KB",
+		};
 
 		static string Or(string? value) => string.IsNullOrEmpty(value) ? "-" : value!;
 
@@ -228,16 +348,26 @@ namespace ICSharpCode.ContainerManager
 					if (current == null) Containers.Remove(row); else row.Update(current);
 				}
 				foreach (var c in Service.Containers)
-					if (!Containers.Any(row => row.Id == c.Id)) Containers.Add(new ContainerRow(c));
+					if (!Containers.Any(row => row.Id == c.Id)) Containers.Add(new ContainerRow(c) { SelectionChanged = SelectionChanged });
 				foreach (var row in Images.ToArray()) {
 					var current = Service.Images.FirstOrDefault(i => i.Reference == row.Reference);
 					if (current == null) Images.Remove(row); else row.Update(current);
 				}
 				foreach (var i in Service.Images)
-					if (!Images.Any(row => row.Reference == i.Reference)) Images.Add(new ImageRow(i));
+					if (!Images.Any(row => row.Reference == i.Reference)) Images.Add(new ImageRow(i) { SelectionChanged = SelectionChanged });
+				Replace(Volumes, Service.Volumes, (row, v) => row.Info == v, v => new VolumeRow(v) { SelectionChanged = SelectionChanged });
+				Replace(Networks, Service.Networks, (row, n) => row.Info == n, n => new NetworkRow(n) { SelectionChanged = SelectionChanged });
+				foreach (var row in DiskUsage.ToArray()) {
+					var current = Service.DiskUsage.FirstOrDefault(d => d.Kind == row.Kind);
+					if (current == null) DiskUsage.Remove(row); else row.Update(current);
+				}
+				foreach (var d in Service.DiskUsage)
+					if (!DiskUsage.Any(row => row.Kind == d.Kind)) DiskUsage.Add(new DiskRow(d));
 
-				if (Service.LastError != null) {
-					ShowError(Service.LastError);
+				// A tool without volumes or networks only matters on those tabs.
+				var error = Service.LastError ?? (selectedTab is VolumesTab or NetworksTab or DiskTab ? Service.ResourceError : null);
+				if (error != null) {
+					ShowError(error);
 				} else {
 					int running = Service.Containers.Count(c => c.State == ContainerState.Running);
 					Footer = s.Available ? $"{s.Version}   |   {Service.Containers.Count} containers ({running} running), {Service.Images.Count} images"
@@ -248,12 +378,193 @@ namespace ICSharpCode.ContainerManager
 			}
 		}
 
+		/// <summary>Drops the rows that are gone or changed and adds the new ones, so an unchanged row keeps its selection.</summary>
+		static void Replace<TRow, TInfo>(ObservableCollection<TRow> rows, IReadOnlyList<TInfo> infos, Func<TRow, TInfo, bool> same, Func<TInfo, TRow> create)
+		{
+			foreach (var row in rows.ToArray())
+				if (!infos.Any(i => same(row, i))) rows.Remove(row);
+			foreach (var info in infos)
+				if (!rows.Any(row => same(row, info))) rows.Add(create(info));
+		}
+
+		/// <summary>Starts or stops measuring the running containers every few seconds.</summary>
+		internal void SetSampling(bool on)
+		{
+			lock (commands) {
+				sampling?.Cancel();
+				sampling = on ? new CancellationTokenSource() : null;
+				if (sampling != null)
+					_ = SampleAsync(sampling.Token);
+			}
+		}
+
+		async Task SampleAsync(CancellationToken ct)
+		{
+			try {
+				while (true) {
+					if (selectedTab == ContainersTab) {
+						try {
+							ApplyStats(await Service.SampleStatsAsync(ct).ConfigureAwait(false));
+						} catch (Exception ex) when (ex is not OperationCanceledException) {
+							// The next sample may succeed; the lists report a tool that is really broken.
+							ApplyStats(Array.Empty<ContainerStats>());
+						}
+					}
+					await Task.Delay(SampleInterval, ct).ConfigureAwait(false);
+				}
+			} catch (OperationCanceledException) { }
+		}
+
+		internal void ApplyStats(IReadOnlyList<ContainerStats> stats)
+		{
+			lock (renderLock) {
+				foreach (var row in Containers)
+					row.Update(row.StateValue == ContainerState.Running ? stats.FirstOrDefault(s => s.Id == row.Id) : null);
+				if (selectedTab == ContainersTab)
+					SelectionChanged();
+			}
+		}
+
 		string RequireContainer() => selectedContainer?.Id ?? throw new ContainerOperationException("Select a container first.");
 
-		Task OnContainer(string verb, Func<IContainerRuntime, string, Task> operation)
+		Task OnContainers(string verb, Func<ContainerRow, bool> applies, Func<IContainerRuntime, string, Task> operation) =>
+			OnEachAsync(verb, "containers", SelectedContainers().Where(applies).Select(c => c.Id).ToArray(), operation);
+
+		/// <summary>
+		/// Runs an operation on each name in turn, as one step for the service. A failure does not stop the others; the footer
+		/// then says how many failed and why.
+		/// </summary>
+		Task<bool> OnEachAsync(string verb, string kind, IReadOnlyList<string> names, Func<IContainerRuntime, string, Task> operation)
 		{
-			var id = RequireContainer();
-			return ExecuteAsync($"{verb} {id}...", r => operation(r, id));
+			if (names.Count == 0)
+				return Task.FromResult(false);
+			return ExecuteAsync(names.Count == 1 ? $"{verb} {names[0]}..." : $"{verb} {names.Count} {kind}...", async r => {
+				var errors = new List<string>();
+				foreach (var name in names) {
+					try {
+						await operation(r, name).ConfigureAwait(false);
+					} catch (ContainerOperationException ex) {
+						errors.Add(ex.Message);
+					}
+				}
+				if (errors.Count > 0)
+					throw new ContainerOperationException(names.Count == 1 ? errors[0] : $"{errors.Count} of {names.Count} {kind} failed: {string.Join("; ", errors)}");
+			});
+		}
+
+		Task<bool> ConfirmAsync(string question) =>
+			extensibility.Shell().ShowPromptAsync(question, PromptOptions.OKCancel, CancellationToken.None);
+
+		/// <summary>"web" or "3 containers (web, db, cache)", for a question.</summary>
+		internal static string NameThem(string kind, IReadOnlyList<string> names)
+		{
+			const int shown = 10;
+			return names.Count == 1 ? names[0]
+				: $"{names.Count} {kind} ({string.Join(", ", names.Take(shown))}{(names.Count > shown ? ", ..." : "")})";
+		}
+
+		async Task DeleteContainersAsync()
+		{
+			var ids = SelectedContainers().Select(c => c.Id).ToArray();
+			if (ids.Length > 1 && !await ConfirmAsync($"Delete {NameThem("containers", ids)}?").ConfigureAwait(false))
+				return;
+			await OnEachAsync("Deleting", "containers", ids, (r, id) => r.DeleteAsync(id)).ConfigureAwait(false);
+		}
+
+		/// <summary>The published ports a browser can open.</summary>
+		internal static IReadOnlyList<PublishedPort> WebPorts(ContainerRow c) =>
+			c.Ports.Where(p => string.Equals(p.Protocol, "tcp", StringComparison.OrdinalIgnoreCase)).ToList();
+
+		internal static string WebAddress(PublishedPort port)
+		{
+			// A port published on every address is reached through this computer's own name.
+			var host = port.HostAddress is "" or "0.0.0.0" or "::" or "[::]" or "127.0.0.1" ? "localhost"
+				: port.HostAddress.Contains(':') && !port.HostAddress.StartsWith('[') ? "[" + port.HostAddress + "]" : port.HostAddress;
+			return $"{(port.ContainerPort is 443 or 8443 ? "https" : "http")}://{host}:{port.HostPort}/";
+		}
+
+		async Task OpenInBrowserAsync()
+		{
+			var container = selectedContainer ?? throw new ContainerOperationException("Select a container first.");
+			var ports = WebPorts(container);
+			if (ports.Count == 0)
+				throw new ContainerOperationException(container.Id + " publishes no port.");
+			var port = ports[0];
+			if (ports.Count > 1) {
+				var form = new FormData(new[] { ("Port (" + string.Join(", ", ports.Select(p => p.HostPort)) + ")", port.HostPort.ToString()) });
+				if (!await ShowFormAsync(form, "Open in Browser").ConfigureAwait(false))
+					return;
+				port = ports.FirstOrDefault(p => p.HostPort.ToString() == form.Values[0])
+					?? throw new ContainerOperationException($"{container.Id} does not publish port {form.Values[0]}.");
+			}
+			using var browser = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(WebAddress(port)) { UseShellExecute = true });
+		}
+
+		async Task NewVolumeAsync()
+		{
+			var form = new FormData(new[] { ("Name", ""), ("Size (10G, optional)", "") });
+			if (!await ShowFormAsync(form, "New Volume").ConfigureAwait(false))
+				return;
+			var v = form.Values;
+			await ExecuteAsync($"Creating volume {v[0]}...", r => r.CreateVolumeAsync(v[0], v[1])).ConfigureAwait(false);
+		}
+
+		async Task DeleteVolumesAsync()
+		{
+			var names = SelectedVolumes().Select(v => v.Name).ToArray();
+			if (names.Length == 0 || !await ConfirmAsync($"Delete {NameThem("volumes", names)}? The data in {(names.Length == 1 ? "it" : "them")} is lost.").ConfigureAwait(false))
+				return;
+			await OnEachAsync("Deleting", "volumes", names, (r, name) => r.DeleteVolumeAsync(name)).ConfigureAwait(false);
+		}
+
+		async Task NewNetworkAsync()
+		{
+			var form = new FormData(new[] { ("Name", ""), ("Subnet (optional)", "") });
+			if (!await ShowFormAsync(form, "New Network").ConfigureAwait(false))
+				return;
+			var v = form.Values;
+			await ExecuteAsync($"Creating network {v[0]}...", r => r.CreateNetworkAsync(v[0], v[1])).ConfigureAwait(false);
+		}
+
+		async Task DeleteNetworksAsync()
+		{
+			var names = SelectedNetworks().Where(n => !n.BuiltIn).Select(n => n.Name).ToArray();
+			if (names.Length == 0 || !await ConfirmAsync($"Delete {NameThem("networks", names)}?").ConfigureAwait(false))
+				return;
+			await OnEachAsync("Deleting", "networks", names, (r, name) => r.DeleteNetworkAsync(name)).ConfigureAwait(false);
+		}
+
+		/// <summary>What Clean Up removes on the shown tab; on the disk usage tab, the selected line's kind.</summary>
+		internal PruneTarget? CleanUpTarget => selectedTab switch {
+			ContainersTab => PruneTarget.Containers,
+			ImagesTab => PruneTarget.Images,
+			VolumesTab => PruneTarget.Volumes,
+			NetworksTab => PruneTarget.Networks,
+			_ => selectedDisk?.Kind,
+		};
+
+		internal string CleanUpQuestion(PruneTarget target)
+		{
+			switch (target) {
+				case PruneTarget.Containers:
+					// A Docker-style prune also takes containers that were created but never started.
+					var idle = Service.Containers.Where(c => c.State is ContainerState.Stopped or ContainerState.Created).Select(c => c.Id).ToArray();
+					return idle.Length == 0 ? "Delete all containers that are not running? There are none now."
+						: $"Delete all containers that are not running: {NameThem("containers", idle)}? Their files are lost.";
+				case PruneTarget.Images:
+					return "Delete every image that no container uses? Images you still need have to be pulled or built again.";
+				case PruneTarget.Volumes:
+					return "Delete every volume that no container uses? The data in them is lost.";
+				default:
+					return "Delete every network that no container uses?";
+			}
+		}
+
+		async Task CleanUpAsync()
+		{
+			if (CleanUpTarget is not { } target || !await ConfirmAsync(CleanUpQuestion(target)).ConfigureAwait(false))
+				return;
+			await ExecuteAsync($"Cleaning up {target.ToString().ToLowerInvariant()}...", r => r.PruneAsync(target)).ConfigureAwait(false);
 		}
 
 		Task OpenTerminalAsync(bool logs)
@@ -278,7 +589,7 @@ namespace ICSharpCode.ContainerManager
 		{
 			var form = new FormData(new[] {
 				("Image", selectedImage?.Reference ?? ""), ("Name", ""), ("Ports (8080:80, ...)", ""), ("Environment (K=V, ...)", ""),
-				("Volumes (host:container, ...)", ""), ("CPUs", ""), ("Memory (1G)", ""), ("Command", ""),
+				("Volumes (host:container, ...)", ""), ("CPUs", ""), ("Memory (1G)", ""), ("Command", ""), ("Network", ""),
 			}, v => Service.Runtime.CliName + " " + string.Join(' ', Service.Runtime.RunArguments(ToRunOptions(v))));
 			if (!await ShowFormAsync(form, "New Container").ConfigureAwait(false))
 				return;
@@ -297,7 +608,7 @@ namespace ICSharpCode.ContainerManager
 			var form = new FormData(new[] {
 				("Preset (" + ContainerPresets.Names + ")", first.Name),
 				("Image", first.Image), ("Name", first.ContainerName), ("Ports (8080:80, ...)", string.Join(", ", first.Ports)),
-				("Environment (K=V, ...)", ""), ("Volumes (host:container, ...)", ""), ("CPUs", ""), ("Memory (1G)", ""), ("Command", ""),
+				("Environment (K=V, ...)", ""), ("Volumes (host:container, ...)", ""), ("CPUs", ""), ("Memory (1G)", ""), ("Command", ""), ("Network", ""),
 			}, v => Service.Runtime.CliName + " " + string.Join(' ', Service.Runtime.RunArguments(ToRunOptions(v[1..]))),
 			(f, index) => FillFromPreset(f, index));
 			if (!await ShowFormAsync(form, "New Container from Preset").ConfigureAwait(false))
@@ -312,7 +623,7 @@ namespace ICSharpCode.ContainerManager
 			Footer = (Footer.Length > 0 ? Footer + "   |   " : "") + note;
 		}
 
-		/// <summary>When the Preset field names a preset, copies its values into the other fields (field 0 is the preset, 1..8 the form).</summary>
+		/// <summary>When the Preset field names a preset, copies its values into the other fields (field 0 is the preset, 1..9 the form; a preset sets no network).</summary>
 		internal static void FillFromPreset(FormData form, int changedIndex)
 		{
 			if (ContainerPresets.Refill(form.Fields.Select(f => f.Value).ToArray(), changedIndex) is not { } values)
@@ -330,6 +641,7 @@ namespace ICSharpCode.ContainerManager
 			Cpus = int.TryParse(v[5], out var cpus) ? cpus : null,
 			Memory = v[6].Length > 0 ? v[6] : null,
 			Command = v[7].Length > 0 ? v[7].Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>(),
+			Network = v.Length > 8 && v[8].Length > 0 ? v[8] : null,
 		};
 
 		async Task PullAsync()
@@ -353,12 +665,12 @@ namespace ICSharpCode.ContainerManager
 			await ExecuteAsync($"Building {options.Tag}...", r => r.BuildAsync(options)).ConfigureAwait(false);
 		}
 
-		async Task DeleteImageAsync()
+		async Task DeleteImagesAsync()
 		{
-			var reference = selectedImage?.Reference ?? throw new ContainerOperationException("Select an image first.");
-			if (!await extensibility.Shell().ShowPromptAsync($"Delete image {reference}?", PromptOptions.OKCancel, CancellationToken.None).ConfigureAwait(false))
+			var references = SelectedImages().Select(i => i.Reference).ToArray();
+			if (references.Length == 0 || !await ConfirmAsync($"Delete {(references.Length == 1 ? "image " : "")}{NameThem("images", references)}?").ConfigureAwait(false))
 				return;
-			await ExecuteAsync($"Deleting {reference}...", r => r.DeleteImageAsync(reference)).ConfigureAwait(false);
+			await OnEachAsync("Deleting", "images", references, (r, reference) => r.DeleteImageAsync(reference)).ConfigureAwait(false);
 		}
 
 		async Task<bool> ShowFormAsync(FormData form, string title)
@@ -376,11 +688,68 @@ namespace ICSharpCode.ContainerManager
 			return Service.ExecuteAsync(operation);
 		}
 
-		public void Dispose() => Service.Changed -= OnServiceChanged;
+		public void Dispose()
+		{
+			SetSampling(false);
+			Service.Changed -= OnServiceChanged;
+		}
 	}
 
-	public sealed class ContainerRow : NotifyPropertyChangedObject
+	/// <summary>A row of a list that takes several selected rows: the view binds each list item's selection to it.</summary>
+	public abstract class SelectableRow : NotifyPropertyChangedObject
 	{
+		bool isSelected;
+		internal Action? SelectionChanged { get; init; }
+		public bool IsSelected {
+			get => isSelected;
+			set { if (SetProperty(ref isSelected, value)) SelectionChanged?.Invoke(); }
+		}
+	}
+
+	public sealed class VolumeRow : SelectableRow
+	{
+		internal VolumeRow(VolumeInfo v) => Info = v;
+		internal VolumeInfo Info { get; }
+		public string Name => Info.Name;
+		public string Driver => Info.Driver ?? "";
+		public string SizeText => Info.SizeBytes is { } b ? ContainersData.FormatSize(b) : "";
+		public string Source => Info.Source ?? "";
+	}
+
+	public sealed class NetworkRow : SelectableRow
+	{
+		internal NetworkRow(NetworkInfo n) => Info = n;
+		internal NetworkInfo Info { get; }
+		public string Name => Info.Name;
+		public string Mode => Info.Mode ?? "";
+		public string Subnet => Info.Subnet ?? "";
+		public string Gateway => Info.Gateway ?? "";
+		public bool BuiltIn => Info.BuiltIn;
+	}
+
+	public sealed class DiskRow : NotifyPropertyChangedObject
+	{
+		int total, active;
+		string sizeText = "", reclaimableText = "";
+		internal DiskRow(DiskUsage d) { Kind = d.Kind; Update(d); }
+		internal void Update(DiskUsage d)
+		{
+			SetProperty(ref total, d.Total, nameof(Total));
+			SetProperty(ref active, d.Active, nameof(Active));
+			SetProperty(ref sizeText, ContainersData.FormatSize(d.SizeBytes), nameof(SizeText));
+			SetProperty(ref reclaimableText, ContainersData.FormatSize(d.ReclaimableBytes), nameof(ReclaimableText));
+		}
+		internal PruneTarget Kind { get; }
+		public string Name => Kind.ToString();
+		public int Total => total;
+		public int Active => active;
+		public string SizeText => sizeText;
+		public string ReclaimableText => reclaimableText;
+	}
+
+	public sealed class ContainerRow : SelectableRow
+	{
+		string cpuUse = "", memoryUse = "", networkUse = "", processes = "";
 		string image = "", state = "", address = "", portsText = "", cpus = "", memory = "";
 		internal ContainerRow(ContainerInfo c) { Id = c.Id; Update(c); }
 		internal void Update(ContainerInfo c)
@@ -392,7 +761,25 @@ namespace ICSharpCode.ContainerManager
 			SetProperty(ref portsText, string.Join(", ", c.Ports), nameof(PortsText));
 			SetProperty(ref cpus, c.Cpus?.ToString() ?? "", nameof(Cpus));
 			SetProperty(ref memory, c.MemoryBytes is { } m ? $"{m / 1048576} MB" : "", nameof(Memory));
+			Ports = c.Ports;
+			if (c.State != ContainerState.Running)
+				Update((ContainerStats?)null);
 		}
+		internal void Update(ContainerStats? s)
+		{
+			SetProperty(ref cpuUse, s?.CpuPercent is { } p ? p.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%" : "", nameof(CpuUse));
+			SetProperty(ref memoryUse, s?.MemoryBytes is { } used
+				? ContainersData.FormatSize(used) + (s.MemoryLimitBytes is { } limit ? " / " + ContainersData.FormatSize(limit) : "") : "", nameof(MemoryUse));
+			networkUse = s is { NetworkReceivedBytes: { } received, NetworkSentBytes: { } sent }
+				? $"{ContainersData.FormatSize(received)} received, {ContainersData.FormatSize(sent)} sent" : "";
+			processes = s?.Processes?.ToString() ?? "";
+		}
+		internal IReadOnlyList<PublishedPort> Ports { get; private set; } = Array.Empty<PublishedPort>();
+		/// <summary>The CPU in use now; empty while the container does not run. <see cref="Cpus"/> is its limit.</summary>
+		public string CpuUse => cpuUse;
+		public string MemoryUse => memoryUse;
+		internal string NetworkUse => networkUse;
+		internal string Processes => processes;
 		public string Id { get; }
 		public string Image => image;
 		public string State => state;
@@ -403,7 +790,7 @@ namespace ICSharpCode.ContainerManager
 		public string Memory => memory;
 	}
 
-	public sealed class ImageRow : NotifyPropertyChangedObject
+	public sealed class ImageRow : SelectableRow
 	{
 		string digest = "", sizeText = "";
 		internal ImageRow(ImageInfo i) { Reference = i.Reference; Update(i); }
