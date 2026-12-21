@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "publisher": "LeXtudio Inc.",
   "icon": "product.png",
-  "workspace": "none",
-  "parts": [ "terminal", "options", "themes" ],
+  "workspace": "folder",
+  "parts": [ "editor", "folders", "terminal", "options", "themes" ],
   "extensions": [ "ICSharpCode.ContainerManager" ]
 }

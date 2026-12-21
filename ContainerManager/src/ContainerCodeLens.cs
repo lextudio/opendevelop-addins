@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
+using OpenDevelop.Extensibility.Editor;
+using OpenDevelop.Extensibility.Shell;
+using OpenDevelop.Extensibility.ToolWindows;
+
+namespace ICSharpCode.ContainerManager
+{
+	/// <summary>Tells the editor where Dockerfiles and Compose files name images and services, for <see cref="ContainerCodeLensProvider"/>.</summary>
+	[Contribution]
+	public sealed class ContainerReferenceTaggerProvider : TextViewTaggerProvider
+	{
+		// OpenDevelop hands CodeLens providers a kind it does not know as Other, so the properties say what an element is.
+		internal const string KindProperty = "containerElement", Image = "image", Service = "service";
+
+		/// <summary>Files these patterns take but <see cref="ContainerFiles"/> does not know get no tags.</summary>
+		internal static IReadOnlyList<DocumentFilter> Files => new[] {
+			"Dockerfile", "Dockerfile.*", "*.dockerfile", "Containerfile", "Containerfile.*", "*.containerfile",
+			"compose*.yml", "compose*.yaml", "docker-compose*.yml", "docker-compose*.yaml",
+		}.Select(DocumentFilter.FromGlobPattern).ToArray();
+
+		public override TextViewTaggerProviderConfiguration TextViewTaggerProviderConfiguration => new() { AppliesTo = Files };
+
+		public override Task<IReadOnlyList<TextMarkerTag>> GetTagsAsync(TextViewTaggerTarget textView, CancellationToken cancellationToken)
+		{
+			var environment = ContainerFiles.IsCompose(textView.FilePath) ? ContainerFiles.DotEnv(Path.GetDirectoryName(textView.FilePath) ?? "") : null;
+			return Task.FromResult<IReadOnlyList<TextMarkerTag>>(ContainerFiles.Find(textView.FilePath, textView.Text, environment)
+				.Select(r => new TextMarkerTag(new TextRange(r.Start, r.Length), new CodeLensTag(CodeElementKind.KnownValues.Other) {
+					Description = r.IsService ? r.Service! : r.Image!,
+					UniqueIdentifier = (r.IsService ? "service:" : "image:") + r.Service + ":" + r.Image + "@" + r.Start.ToString(CultureInfo.InvariantCulture),
+					Properties = Pack(r),
+				})).ToArray());
+		}
+
+		internal static Dictionary<string, string> Pack(ContainerReference r) => new() {
+			[KindProperty] = r.IsService ? Service : Image,
+			["image"] = r.Image ?? "", ["name"] = r.ContainerName ?? "", ["names"] = r.ContainerNames ?? "",
+			["ports"] = FormData.Join(r.Ports), ["environment"] = FormData.Join(r.Environment), ["volumes"] = FormData.Join(r.Volumes),
+		};
+	}
+
+	/// <summary>
+	/// On an image: whether it is pulled, its size and the containers that use it. On a Compose service: the state of its
+	/// containers. A click opens a menu to pull, run, start, stop, and open a shell or the logs.
+	/// </summary>
+	[Contribution]
+	public sealed class ContainerCodeLensProvider : ExtensionPart, ICodeLensProvider, ITextViewExtensionConfigurationProvider
+	{
+		static readonly TimeSpan fresh = TimeSpan.FromSeconds(5);
+		static long refreshed;
+
+		public CodeLensProviderConfiguration CodeLensProviderConfiguration => new("Containers and images") { Priority = 1 };
+
+		public TextViewExtensionConfiguration TextViewExtensionConfiguration => new() { AppliesTo = ContainerReferenceTaggerProvider.Files };
+
+		public Task<CodeLens?> TryCreateCodeLensAsync(CodeElement codeElement, CodeElementContext codeElementContext, CancellationToken cancellationToken)
+		{
+			if (!codeElementContext.Properties.TryGetValue(ContainerReferenceTaggerProvider.KindProperty, out string? kind))
+				return Task.FromResult<CodeLens?>(null);
+			bool isService = kind == ContainerReferenceTaggerProvider.Service;
+			// The lists may be old, or never read when the Containers window is closed. The lens follows the refresh.
+			long now = Environment.TickCount64, last = Interlocked.Read(ref refreshed);
+			if ((last == 0 || now - last > fresh.TotalMilliseconds) && Interlocked.CompareExchange(ref refreshed, now, last) == last)
+				_ = ContainerService.Default.RefreshAsync();
+			return Task.FromResult<CodeLens?>(new ContainerCodeLens(new ContainerActions(Extensibility, ContainerService.Default), isService, codeElementContext.Properties));
+		}
+	}
+
+	sealed class ContainerCodeLens : MenuCodeLens
+	{
+		readonly ContainerActions actions;
+		readonly bool isService;
+		readonly IReadOnlyDictionary<string, string> properties;
+		string shown = "";
+
+		public ContainerCodeLens(ContainerActions actions, bool isService, IReadOnlyDictionary<string, string> properties)
+		{
+			this.actions = actions;
+			this.isService = isService;
+			this.properties = properties;
+			actions.Service.Changed += ServiceChanged;
+		}
+
+		ContainerService Service => actions.Service;
+		string Property(string name) => properties.TryGetValue(name, out string? value) ? value : "";
+
+		protected override void Dispose(bool disposing)
+		{
+			Service.Changed -= ServiceChanged;
+			base.Dispose(disposing);
+		}
+
+		// The Containers window refreshes on every operation: only what this lens shows matters here.
+		void ServiceChanged(object? sender, EventArgs e)
+		{
+			if (Snapshot() != shown)
+				Invalidate();
+		}
+
+		string Snapshot() => Label() + "|" + string.Join("|", Containers().Select(c => c.Id + c.State));
+
+		public override Task<CodeLensLabel> GetLabelAsync(CodeElementContext codeElementContext, CancellationToken cancellationToken)
+		{
+			shown = Snapshot();
+			return Task.FromResult(new CodeLensLabel { Text = Label(), Tooltip = isService ? Property("name") : Property("image") });
+		}
+
+		string Label() => isService ? ContainerLensText.ForService(Service, Containers()) : ContainerLensText.ForImage(Service, Property("image"));
+
+		IReadOnlyList<ContainerInfo> Containers() => isService
+			? ContainerLensText.ContainersNamed(Service, Property("names")) : ContainerLensText.ContainersOf(Service, Property("image"));
+
+		public override Task<IReadOnlyList<DynamicMenuItem>> GetMenuItemsAsync(CodeElementContext codeElementContext, CancellationToken cancellationToken)
+		{
+			var items = new List<DynamicMenuItem>();
+			if (!Service.Status.Available) {
+				items.Add(Item("Open Container Manager", () => actions.ShowWindowAsync()));
+				return Task.FromResult<IReadOnlyList<DynamicMenuItem>>(items);
+			}
+			if (!Service.Status.ServiceRunning) {
+				items.Add(Item("Start Container Service", () => actions.ExecuteAsync(r => r.StartSystemAsync())));
+				return Task.FromResult<IReadOnlyList<DynamicMenuItem>>(items);
+			}
+			foreach (var container in Containers()) {
+				bool running = container.State == ContainerState.Running;
+				string id = container.Id;
+				items.Add(running
+					? new DynamicMenuCommand("Stop " + id, (_, _) => actions.ExecuteAsync(r => r.StopAsync(id))) { DetailText = "running" }
+					: new DynamicMenuCommand("Start " + id, (_, _) => actions.ExecuteAsync(r => r.StartAsync(id))) { DetailText = ContainerLensText.StateText(container.State) });
+				if (running)
+					items.Add(Item("Open Shell in " + id, () => actions.OpenTerminalAsync(id, logs: false)));
+				items.Add(Item("Show Logs of " + id, () => actions.OpenTerminalAsync(id, logs: true)));
+				items.Add(DynamicMenuItem.Separator);
+			}
+			string image = Property("image");
+			if (image.Length > 0) {
+				items.Add(Item("New Container...", () => actions.NewContainerAsync(image, Property("name"), Property("ports"), Property("environment"), Property("volumes"))));
+				items.Add(Item(ContainerLensText.FindImage(Service, image) == null ? "Pull Image" : "Pull Image Again", () => actions.ExecuteAsync(r => r.PullImageAsync(ContainerFiles.Normalize(image)))));
+			}
+			string file = codeElementContext.Document.FilePath;
+			if (ContainerFiles.IsDockerfile(file))
+				items.Add(Item("Build Image...", () => actions.BuildImageAsync(Path.GetDirectoryName(file) ?? "", file)));
+			items.Add(Item("Open Container Manager", () => actions.ShowWindowAsync()));
+			return Task.FromResult<IReadOnlyList<DynamicMenuItem>>(items);
+		}
+
+		static DynamicMenuCommand Item(string text, Func<Task> action) => new(text, (_, _) => action());
+	}
+
+	/// <summary>What the lenses say about a snapshot of the container service.</summary>
+	public static class ContainerLensText
+	{
+		public static string ForImage(ContainerService service, string image)
+		{
+			if (Unavailable(service) is { } reason)
+				return reason;
+			var info = FindImage(service, image);
+			var containers = ContainersOf(service, image);
+			string text = info == null ? "not pulled" : info.SizeBytes is { } size ? "pulled, " + ContainersData.FormatSize(size) : "pulled";
+			if (containers.Count > 0)
+				text += $" | {containers.Count} container{(containers.Count == 1 ? "" : "s")}, {containers.Count(c => c.State == ContainerState.Running)} running";
+			return text;
+		}
+
+		public static string ForService(ContainerService service, IReadOnlyList<ContainerInfo> containers)
+		{
+			if (Unavailable(service) is { } reason)
+				return reason;
+			if (containers.Count == 0)
+				return "no container";
+			if (containers.Count > 1)
+				return $"{containers.Count(c => c.State == ContainerState.Running)} of {containers.Count} running";
+			var ports = containers[0].State == ContainerState.Running ? containers[0].Ports : Array.Empty<PublishedPort>();
+			return StateText(containers[0].State) + (ports.Count > 0 ? ", port " + string.Join(", ", ports.Select(p => p.HostPort).Distinct()) : "");
+		}
+
+		static string? Unavailable(ContainerService service) => !service.Status.Available ? "container tool not found"
+			: !service.Status.ServiceRunning ? "container service not running" : null;
+
+		public static string StateText(ContainerState state) => state.ToString().ToLowerInvariant();
+
+		public static ImageInfo? FindImage(ContainerService service, string image)
+		{
+			string name = ContainerFiles.Normalize(image);
+			return service.Images.FirstOrDefault(i => ContainerFiles.Normalize(i.Reference) == name);
+		}
+
+		public static IReadOnlyList<ContainerInfo> ContainersOf(ContainerService service, string image)
+		{
+			string name = ContainerFiles.Normalize(image);
+			return service.Containers.Where(c => ContainerFiles.Normalize(c.Image) == name).ToArray();
+		}
+
+		public static IReadOnlyList<ContainerInfo> ContainersNamed(ContainerService service, string pattern)
+			=> pattern.Length == 0 ? Array.Empty<ContainerInfo>() : service.Containers.Where(c => Regex.IsMatch(c.Id, pattern)).ToArray();
+	}
+
+	/// <summary>Container operations that need no Containers window: a failure is shown in a message box.</summary>
+	sealed class ContainerActions(OpenDevelopExtensibility extensibility, ContainerService service)
+	{
+		public ContainerService Service => service;
+
+		public Task ShowWindowAsync() => extensibility.Shell().ShowToolWindowAsync<ContainersToolWindow>(activate: true, CancellationToken.None);
+
+		public async Task ExecuteAsync(Func<IContainerRuntime, Task> operation)
+		{
+			if (!await service.ExecuteAsync(operation).ConfigureAwait(false))
+				await extensibility.Shell().ShowPromptAsync(service.LastError ?? "The operation failed.", PromptOptions.OK, CancellationToken.None).ConfigureAwait(false);
+		}
+
+		public Task OpenTerminalAsync(string id, bool logs)
+		{
+			var command = logs ? service.Runtime.LogsCommand(id) : service.Runtime.ShellCommand(id);
+			return extensibility.Shell().OpenTerminalAsync(
+				new TerminalRequest(command.Executable, command.Arguments, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+					(logs ? "logs " : "sh ") + id, "container:" + (logs ? "logs:" : "sh:") + id),
+				CancellationToken.None);
+		}
+
+		public async Task<bool> ShowFormAsync(FormData form, string title)
+		{
+			var result = await extensibility.Shell().ShowDialogAsync(
+				new RemoteUserControl(form, ContainerXaml.Load("FormView.xaml")), title, DialogOption.OKCancel, CancellationToken.None).ConfigureAwait(false);
+			return result == DialogResult.OK;
+		}
+
+		/// <summary>The New Container form, filled in with what is known; null when it was cancelled.</summary>
+		public async Task<RunOptions?> AskNewContainerAsync(string image, string name = "", string ports = "", string environment = "", string volumes = "")
+		{
+			var form = new FormData(new[] {
+				("Image", image), ("Name", name), ("Ports (8080:80, ...)", ports), ("Environment (K=V, ...)", environment),
+				("Volumes (host:container, ...)", volumes), ("CPUs", ""), ("Memory (1G)", ""), ("Command", ""), ("Network", ""),
+			}, v => service.Runtime.CliName + " " + string.Join(' ', service.Runtime.RunArguments(ContainersData.ToRunOptions(v))));
+			return await ShowFormAsync(form, "New Container").ConfigureAwait(false) ? ContainersData.ToRunOptions(form.Values) : null;
+		}
+
+		public async Task NewContainerAsync(string image, string name, string ports, string environment, string volumes)
+		{
+			if (await AskNewContainerAsync(image, name, ports, environment, volumes).ConfigureAwait(false) is { } options)
+				await ExecuteAsync(r => r.RunAsync(options)).ConfigureAwait(false);
+		}
+
+		/// <summary>The Build Image form; null when it was cancelled.</summary>
+		public async Task<BuildOptions?> AskBuildAsync(string directory, string tag = "", string file = "")
+		{
+			var form = new FormData(new[] { ("Context directory", directory), ("Tag", tag), ("Containerfile (optional)", file) });
+			if (!await ShowFormAsync(form, "Build Image").ConfigureAwait(false))
+				return null;
+			var v = form.Values;
+			return new BuildOptions(v[0], v[1], v[2].Length > 0 ? v[2] : null);
+		}
+
+		public async Task BuildImageAsync(string directory, string file)
+		{
+			string tag = Regex.Replace(Path.GetFileName(directory).ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+			if (await AskBuildAsync(directory, tag, file).ConfigureAwait(false) is { } options)
+				await ExecuteAsync(r => r.BuildAsync(options)).ConfigureAwait(false);
+		}
+	}
+}

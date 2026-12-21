@@ -98,6 +98,7 @@ namespace ICSharpCode.ContainerManager
 	public sealed class ContainersData : NotifyPropertyChangedObject, IDisposable
 	{
 		readonly OpenDevelopExtensibility extensibility;
+		readonly ContainerActions actions;
 		readonly List<(AsyncCommand Command, Func<bool> CanExecute)> commands = new();
 		readonly object renderLock = new();
 		static readonly TimeSpan SampleInterval = TimeSpan.FromSeconds(3);
@@ -121,6 +122,7 @@ namespace ICSharpCode.ContainerManager
 		{
 			this.extensibility = extensibility;
 			Service = service;
+			actions = new ContainerActions(extensibility, service);
 			Refresh = Command(() => Service.RefreshAsync(), () => true);
 			NewContainer = Command(RunDialogAsync, () => ServiceRunning);
 			NewFromPreset = Command(PresetDialogAsync, () => ServiceRunning);
@@ -569,12 +571,7 @@ namespace ICSharpCode.ContainerManager
 
 		Task OpenTerminalAsync(bool logs)
 		{
-			var id = RequireContainer();
-			var command = logs ? Service.Runtime.LogsCommand(id) : Service.Runtime.ShellCommand(id);
-			return extensibility.Shell().OpenTerminalAsync(
-				new TerminalRequest(command.Executable, command.Arguments, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-					(logs ? "logs " : "sh ") + id, "container:" + (logs ? "logs:" : "sh:") + id),
-				CancellationToken.None);
+			return actions.OpenTerminalAsync(RequireContainer(), logs);
 		}
 
 		async Task InspectAsync()
@@ -587,13 +584,8 @@ namespace ICSharpCode.ContainerManager
 
 		async Task RunDialogAsync()
 		{
-			var form = new FormData(new[] {
-				("Image", selectedImage?.Reference ?? ""), ("Name", ""), ("Ports (8080:80, ...)", ""), ("Environment (K=V, ...)", ""),
-				("Volumes (host:container, ...)", ""), ("CPUs", ""), ("Memory (1G)", ""), ("Command", ""), ("Network", ""),
-			}, v => Service.Runtime.CliName + " " + string.Join(' ', Service.Runtime.RunArguments(ToRunOptions(v))));
-			if (!await ShowFormAsync(form, "New Container").ConfigureAwait(false))
+			if (await actions.AskNewContainerAsync(selectedImage?.Reference ?? "").ConfigureAwait(false) is not { } options)
 				return;
-			var options = ToRunOptions(form.Values);
 			presetNote = "";
 			await ExecuteAsync($"Creating a container from {options.Image}...", r => r.RunAsync(options)).ConfigureAwait(false);
 		}
@@ -657,11 +649,8 @@ namespace ICSharpCode.ContainerManager
 		{
 			var solution = await extensibility.Workspaces().GetSolutionAsync(CancellationToken.None).ConfigureAwait(false);
 			var contextDirectory = solution == null ? "" : Path.GetDirectoryName(solution.Path) ?? "";
-			var form = new FormData(new[] { ("Context directory", contextDirectory), ("Tag", ""), ("Containerfile (optional)", "") });
-			if (!await ShowFormAsync(form, "Build Image").ConfigureAwait(false))
+			if (await actions.AskBuildAsync(contextDirectory).ConfigureAwait(false) is not { } options)
 				return;
-			var v = form.Values;
-			var options = new BuildOptions(v[0], v[1], v[2].Length > 0 ? v[2] : null);
 			await ExecuteAsync($"Building {options.Tag}...", r => r.BuildAsync(options)).ConfigureAwait(false);
 		}
 
@@ -673,12 +662,7 @@ namespace ICSharpCode.ContainerManager
 			await OnEachAsync("Deleting", "images", references, (r, reference) => r.DeleteImageAsync(reference)).ConfigureAwait(false);
 		}
 
-		async Task<bool> ShowFormAsync(FormData form, string title)
-		{
-			var result = await extensibility.Shell().ShowDialogAsync(
-				new RemoteUserControl(form, ContainerXaml.Load("FormView.xaml")), title, DialogOption.OKCancel, CancellationToken.None).ConfigureAwait(false);
-			return result == DialogResult.OK;
-		}
+		Task<bool> ShowFormAsync(FormData form, string title) => actions.ShowFormAsync(form, title);
 
 		/// <summary>Runs one operation and says so in the footer until the refresh after it: a pull or a build can take minutes.</summary>
 		Task<bool> ExecuteAsync(string progress, Func<IContainerRuntime, Task> operation)
@@ -885,9 +869,12 @@ namespace ICSharpCode.ContainerManager
 			try { Preview = preview(Values); } catch (ContainerOperationException ex) { Preview = ex.Message; }
 		}
 
-		/// <summary>Splits a comma-separated field into trimmed, non-empty entries.</summary>
+		/// <summary>Splits a comma-separated field into trimmed, non-empty entries. "\," is a comma inside an entry.</summary>
 		public static string[] Split(string value) =>
-			value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+			System.Text.RegularExpressions.Regex.Split(value, @"(?<!\\),").Select(e => e.Replace("\\,", ",").Trim()).Where(e => e.Length > 0).ToArray();
+
+		/// <summary>The field that <see cref="Split"/> takes apart into these entries.</summary>
+		public static string Join(IEnumerable<string> entries) => string.Join(", ", entries.Select(e => e.Replace(",", "\\,") + (e.EndsWith('\\') ? " " : "")));
 	}
 
 	public sealed class FormField : NotifyPropertyChangedObject

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LayoutRoot OpenDevelopLayoutSchemaVersion="1">
   <RootPanel Orientation="Horizontal">
+    <LayoutAnchorablePane DockWidth="240">
+      <LayoutAnchorable Title="Folder View" ContentId="ProjectBrowser" IsSelected="true" />
+    </LayoutAnchorablePane>
     <LayoutDocumentPane>
       <LayoutAnchorable Title="Containers" ContentId="ICSharpCode.ContainerManager.ContainersToolWindow" IsSelected="true" CanClose="false" />
     </LayoutDocumentPane>
