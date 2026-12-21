@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "id": "com.lextudio.containermanager",
-  "name": "Container Manager",
+  "id": "com.lextudio.openwharf",
+  "name": "OpenWharf",
   "version": "1.0.0",
   "publisher": "LeXtudio Inc.",
   "icon": "product.png",
