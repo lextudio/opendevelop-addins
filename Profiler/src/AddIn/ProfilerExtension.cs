@@ -23,6 +23,16 @@ public sealed class ProfilerExtension : Extension
 	internal static CommandPlacement ProfilerMenu { get; } =
 		CommandPlacement.Submenu(CommandPlacement.KnownPlacements.AnalysisMenu, "Profiler", "${res:Profiler.Menu.Title}");
 
+	// Where the host has solutions and the debugger: always in OpenDevelop; in a standalone product (OpenProbe) only when it
+	// lists the part. Spelled out rather than ActivationConstraint.ShellPart so that this builds against released hosts, which
+	// know no absent parts and so show the commands.
+	internal static ActivationConstraint HasProjects { get; } = HasPart("projects");
+
+	internal static ActivationConstraint HasDebugger { get; } = HasPart("debugger");
+
+	static ActivationConstraint HasPart(string part)
+		=> ActivationConstraint.Not(ActivationConstraint.ClientContext("Shell.AbsentParts", "(^| )" + part + "( |$)"));
+
 	/// <summary>.nettrace captures in the file dialogs.</summary>
 	[Contribution]
 	public static FileType Captures { get; } = new("Profiler.Captures", "${res:AddIns.Profiler.FileFilter.Capture}", ".nettrace");

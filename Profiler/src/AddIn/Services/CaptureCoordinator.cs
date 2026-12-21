@@ -27,6 +27,8 @@ internal static class CaptureCoordinator
 
 	public static void ProfileCurrentProjectAllocations() => Run(() => ProfileProjectAsync(duration: null, CaptureMode.Allocation));
 
+	public static void LaunchProgram() => Run(LaunchProgramAsync);
+
 	public static void AttachCpu() => Run(AttachCpuAsync);
 
 	public static void AttachAllocation() => Run(AttachAllocationAsync);
@@ -126,6 +128,8 @@ internal static class CaptureCoordinator
 		return await LaunchAndCaptureCpuAsync(() => RunnableHost(project.CreateTestHostStartInfo(tests)), project.Project.Name);
 	}
 
+	static string Dotnet => Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } dotnet ? dotnet : "dotnet";
+
 	// The test host comes back as the built assembly (the debugger hands that to its adapter, which starts it
 	// with dotnet). A process of our own has to be started the way dotnet would: "dotnet exec <dll> <args>".
 	static ProcessStartInfo RunnableHost(ProcessStartInfo host)
@@ -133,7 +137,7 @@ internal static class CaptureCoordinator
 		if (!host.FileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
 			return host;
 
-		var info = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } dotnet ? dotnet : "dotnet")
+		var info = new ProcessStartInfo(Dotnet)
 		{
 			WorkingDirectory = host.WorkingDirectory,
 			UseShellExecute = false,
@@ -143,6 +147,33 @@ internal static class CaptureCoordinator
 		foreach (var argument in host.ArgumentList)
 			info.ArgumentList.Add(argument);
 		return info;
+	}
+
+	/// <summary>Starts the program the user names and records it from its first instruction, as Profile Current Project does.</summary>
+	static async Task LaunchProgramAsync()
+	{
+		var request = LaunchProgramWindow.Ask(SD.Workbench.MainWindow);
+		if (request is null)
+			return;
+		await LaunchProgramAsync(request);
+	}
+
+	internal static Task<string> LaunchProgramAsync(LaunchProgramRequest request, TimeSpan? duration = null)
+	{
+		string program = Path.GetFullPath(request.Program);
+		if (!File.Exists(program))
+			throw new ProfilingException(StringParser.Format("${res:AddIns.Profiler.Messages.ProgramNotFound}", program));
+		string directory = request.WorkingDirectory.Length > 0 ? request.WorkingDirectory : Path.GetDirectoryName(program)!;
+		if (!Directory.Exists(directory))
+			throw new ProfilingException(StringParser.Format("${res:AddIns.Profiler.Messages.ProgramNotFound}", directory));
+		// A .dll is started the way dotnet starts it; the arguments stay one string, as the user typed them.
+		bool assembly = program.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
+		return LaunchAndCaptureCpuAsync(() => new ProcessStartInfo(
+			assembly ? Dotnet : program,
+			assembly ? ("exec \"" + program + "\" " + request.Arguments).TrimEnd() : request.Arguments) {
+			WorkingDirectory = directory,
+			UseShellExecute = false,
+		}, Path.GetFileNameWithoutExtension(program), duration, request.Mode);
 	}
 
 	static readonly TimeSpan PortWaitTimeout = TimeSpan.FromMinutes(10);

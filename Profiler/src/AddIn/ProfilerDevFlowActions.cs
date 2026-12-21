@@ -21,6 +21,22 @@ public static class ProfilerDevFlowActions
 {
 	static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
 
+	[DevFlowAction("od.profiler.launch-program", Description = "Start any program (an executable, an app host or a .NET .dll) as Analysis > Profiler > Profile Program does, held at startup, record it for a number of seconds (mode Cpu or Allocation), then open the report")]
+	public static async Task<string> LaunchProgramAsync(string program, string arguments, string workingDirectory, int seconds, string mode)
+	{
+		try
+		{
+			var request = new Dialogs.LaunchProgramRequest(program, arguments ?? string.Empty, workingDirectory ?? string.Empty,
+				Enum.Parse<Collection.CaptureMode>(mode, ignoreCase: true));
+			var path = await CaptureCoordinator.LaunchProgramAsync(request, TimeSpan.FromSeconds(seconds));
+			return Serialize(new { success = true, path });
+		}
+		catch (Exception exception) when (exception is ProfilingException or ArgumentException)
+		{
+			return Serialize(new { success = false, error = exception.Message });
+		}
+	}
+
 	[DevFlowAction("od.profiler.capture-cpu", Description = "Sample a running .NET process for a number of seconds through the Profiler's capture coordinator, then open the report")]
 	public static async Task<string> CaptureCpuAsync(int processId, int seconds)
 	{

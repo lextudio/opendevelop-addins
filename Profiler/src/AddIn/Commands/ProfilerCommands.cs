@@ -16,6 +16,7 @@ public sealed class ProfileProjectCommand : Command
 		Placements = [ProfilerExtension.ProfilerMenu],
 		Order = 1,
 		EnabledWhen = ActivationConstraint.SolutionState(SolutionState.Exists),
+		VisibleWhen = ProfilerExtension.HasProjects,
 	};
 
 	public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
@@ -30,10 +31,24 @@ public sealed class ProfileProjectAllocationsCommand : Command
 		Placements = [ProfilerExtension.ProfilerMenu],
 		Order = 2,
 		EnabledWhen = ActivationConstraint.SolutionState(SolutionState.Exists),
+		VisibleWhen = ProfilerExtension.HasProjects,
 	};
 
 	public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
 		=> SD.MainThread.InvokeAsync(() => CaptureCoordinator.ProfileCurrentProjectAllocations());
+}
+
+/// <summary>Analysis &gt; Profiler &gt; Profile Program: starts any program, with no project, and records it.</summary>
+[Contribution]
+public sealed class ProfileProgramCommand : Command
+{
+	public override CommandConfiguration CommandConfiguration => new("${res:AddIns.Profiler.Menu.ProfileProgram}") {
+		Placements = [ProfilerExtension.ProfilerMenu],
+		Order = 3,
+	};
+
+	public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
+		=> SD.MainThread.InvokeAsync(() => CaptureCoordinator.LaunchProgram());
 }
 
 /// <summary>Analysis &gt; Profiler &gt; Attach CPU Profiler to Process.</summary>
@@ -42,7 +57,7 @@ public sealed class AttachCpuProfilerCommand : Command
 {
 	public override CommandConfiguration CommandConfiguration => new("${res:AddIns.Profiler.Menu.AttachCpu}") {
 		Placements = [ProfilerExtension.ProfilerMenu],
-		Order = 3,
+		Order = 4,
 	};
 
 	public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
@@ -55,7 +70,8 @@ public sealed class ProfileDebuggedProcessCommand : Command
 {
 	public override CommandConfiguration CommandConfiguration => new("${res:AddIns.Profiler.Menu.ProfileDebugged}") {
 		Placements = [ProfilerExtension.ProfilerMenu],
-		Order = 4,
+		Order = 5,
+		VisibleWhen = ProfilerExtension.HasDebugger,
 	};
 
 	public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
@@ -68,7 +84,7 @@ public sealed class AttachAllocationProfilerCommand : Command
 {
 	public override CommandConfiguration CommandConfiguration => new("${res:AddIns.Profiler.Menu.AttachAllocation}") {
 		Placements = [ProfilerExtension.ProfilerMenu],
-		Order = 5,
+		Order = 6,
 	};
 
 	public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
@@ -81,7 +97,7 @@ public sealed class AttachDiagnosticPortCommand : Command
 {
 	public override CommandConfiguration CommandConfiguration => new("${res:AddIns.Profiler.Menu.AttachPort}") {
 		Placements = [ProfilerExtension.ProfilerMenu],
-		Order = 6,
+		Order = 7,
 	};
 
 	public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
@@ -94,7 +110,7 @@ public sealed class CaptureMemoryDumpCommand : Command
 {
 	public override CommandConfiguration CommandConfiguration => new("${res:AddIns.Profiler.Menu.CaptureDump}") {
 		Placements = [ProfilerExtension.ProfilerMenu],
-		Order = 8,
+		Order = 9,
 	};
 
 	public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
@@ -107,7 +123,7 @@ public sealed class CaptureHeapSnapshotCommand : Command
 {
 	public override CommandConfiguration CommandConfiguration => new("${res:AddIns.Profiler.Menu.CaptureHeap}") {
 		Placements = [ProfilerExtension.ProfilerMenu],
-		Order = 7,
+		Order = 8,
 		SeparatorBefore = true,
 	};
 
@@ -122,6 +138,7 @@ public sealed class ProfileSelectedTestsCommand : Command
 	public override CommandConfiguration CommandConfiguration => new("${res:AddIns.Profiler.UnitTests.RunWithProfiler}") {
 		Placements = [CommandPlacement.KnownPlacements.UnitTestsContextMenu],
 		EnabledWhen = ActivationConstraint.SolutionState(SolutionState.Exists),
+		VisibleWhen = ProfilerExtension.HasProjects,
 	};
 
 	public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
@@ -144,7 +161,7 @@ public sealed class ProfilerSettingsCommand : Command
 {
 	public override CommandConfiguration CommandConfiguration => new("${res:AddIns.Profiler.Menu.Settings}") {
 		Placements = [ProfilerExtension.ProfilerMenu],
-		Order = 11,
+		Order = 12,
 		SeparatorBefore = true,
 	};
 
@@ -158,7 +175,7 @@ public sealed class ShowProfilingSessionsCommand : Command
 {
 	public override CommandConfiguration CommandConfiguration => new("${res:AddIns.Profiler.Menu.Sessions}") {
 		Placements = [ProfilerExtension.ProfilerMenu],
-		Order = 9,
+		Order = 10,
 		SeparatorBefore = true,
 	};
 
@@ -172,7 +189,7 @@ public sealed class OpenProfilingReportCommand : Command
 {
 	public override CommandConfiguration CommandConfiguration => new("${res:AddIns.Profiler.Menu.OpenReport}") {
 		Placements = [ProfilerExtension.ProfilerMenu],
-		Order = 10,
+		Order = 11,
 	};
 
 	public override Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
