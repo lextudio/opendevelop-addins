@@ -60,6 +60,9 @@ namespace ICSharpCode.ContainerManager
 		Networks,
 	}
 
+	/// <summary>One line of what the runtime says about itself, such as "Architecture: arm64".</summary>
+	public sealed record EngineFact(string Name, string Value);
+
 	public sealed record RuntimeStatus(bool Available, bool ServiceRunning, string? Version, string Detail);
 
 	/// <summary>A failed <c>container</c> invocation; <see cref="Message"/> carries its stderr.</summary>
@@ -111,6 +114,8 @@ namespace ICSharpCode.ContainerManager
 		/// <summary>Whether <see cref="GetDiskUsageAsync"/> works; a tool without such a report returns an empty list.</summary>
 		bool SupportsDiskUsage { get; }
 		Task<IReadOnlyList<DiskUsage>> GetDiskUsageAsync(CancellationToken ct = default);
+		/// <summary>The computer and the engine as the tool describes them; empty for a tool that does not.</summary>
+		Task<IReadOnlyList<EngineFact>> GetEngineFactsAsync(CancellationToken ct = default);
 		/// <summary>Deletes everything unused of one kind: stopped containers, or images, volumes and networks no container uses.</summary>
 		Task PruneAsync(PruneTarget target, CancellationToken ct = default);
 

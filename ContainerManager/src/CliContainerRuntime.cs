@@ -128,6 +128,8 @@ namespace ICSharpCode.ContainerManager
 
 		public virtual bool SupportsDiskUsage => false;
 
+		public virtual Task<IReadOnlyList<EngineFact>> GetEngineFactsAsync(CancellationToken ct = default) =>
+			Task.FromResult<IReadOnlyList<EngineFact>>(Array.Empty<EngineFact>());
 		public virtual Task<IReadOnlyList<DiskUsage>> GetDiskUsageAsync(CancellationToken ct = default) =>
 			Task.FromResult<IReadOnlyList<DiskUsage>>(Array.Empty<DiskUsage>());
 

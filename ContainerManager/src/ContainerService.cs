@@ -29,8 +29,11 @@ namespace ICSharpCode.ContainerManager
 		/// <summary>Why volumes, networks or the disk report could not be read, when containers and images could: an older tool lacks them.</summary>
 		public string? ResourceError { get; private set; }
 
-		/// <summary>Whether refreshes also read the disk usage, which takes the tool longer than its lists.</summary>
-		public bool IncludeDiskUsage { get; set; }
+		/// <summary>What the runtime reports about itself and the computer; empty when it does not.</summary>
+		public IReadOnlyList<EngineFact> EngineFacts { get; private set; } = Array.Empty<EngineFact>();
+
+		/// <summary>Whether refreshes also read the engine's facts and disk usage, which takes the tool longer than its lists.</summary>
+		public bool IncludeEngine { get; set; }
 
 		/// <summary>Raised after every refresh or operation, on whichever thread finished it.</summary>
 		public event EventHandler? Changed;
@@ -92,8 +95,10 @@ namespace ICSharpCode.ContainerManager
 					ResourceError = null;
 					Volumes = await ResourceAsync(Runtime.ListVolumesAsync, ct).ConfigureAwait(false);
 					Networks = await ResourceAsync(Runtime.ListNetworksAsync, ct).ConfigureAwait(false);
-					if (IncludeDiskUsage)
+					if (IncludeEngine) {
+						EngineFacts = await Runtime.GetEngineFactsAsync(ct).ConfigureAwait(false);
 						DiskUsage = await ResourceAsync(Runtime.GetDiskUsageAsync, ct).ConfigureAwait(false);
+					}
 				} else {
 					Containers = Array.Empty<ContainerInfo>();
 					Images = Array.Empty<ImageInfo>();
@@ -101,6 +106,7 @@ namespace ICSharpCode.ContainerManager
 					Volumes = Array.Empty<VolumeInfo>();
 					Networks = Array.Empty<NetworkInfo>();
 					DiskUsage = Array.Empty<DiskUsage>();
+					EngineFacts = Array.Empty<EngineFact>();
 				}
 			} catch (ContainerOperationException ex) {
 				LastError = ex.Message;

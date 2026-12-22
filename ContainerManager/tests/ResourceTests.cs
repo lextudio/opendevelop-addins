@@ -194,22 +194,56 @@ public class ContainersDataTests
 		Assert.Equal(expected, ContainersData.WebAddress(new PublishedPort(host, hostPort, containerPort, "tcp")));
 
 	[Fact]
-	public async Task CleanUpFollowsTheTabAndNamesWhatItDeletes()
+	public async Task TheEngineIsOnlyReadWhileItsWindowShows()
 	{
-		var (data, runner) = await CreateAsync(a => a is ["system", "df", ..] ? new CommandResult(0, """{"images":{"total":1,"active":0,"sizeInBytes":2147483648,"reclaimable":1073741824}}""", "") : null);
-		Assert.Equal(PruneTarget.Containers, data.CleanUpTarget);
-		Assert.Contains("old", data.CleanUpQuestion(PruneTarget.Containers));
-		Assert.DoesNotContain("web", data.CleanUpQuestion(PruneTarget.Containers));
-		data.SelectedTab = 3;
-		Assert.Equal(PruneTarget.Networks, data.CleanUpTarget);
+		var (data, runner) = await CreateAsync(a => a switch {
+			["system", "df", ..] => new CommandResult(0, """{"images":{"total":1,"active":0,"sizeInBytes":2147483648,"reclaimable":1073741824}}""", ""),
+			["system", "status", "--format", "json"] => new CommandResult(0, """{"host":{"architecture":"arm64","cpus":10,"operatingSystem":"Version 27.3"},"paths":{"appRoot":"/data/"},"server":{"version":"1.7.1"}}""", ""),
+			_ => null,
+		});
+		await data.Refresh.ExecuteAsync(null, default);
 		Assert.DoesNotContain(runner.Calls, c => c is ["system", "df", ..]);
-		data.SelectedTab = 4;
-		Assert.False(data.CleanUp.CanExecute);
-		for (int i = 0; i < 100 && data.DiskUsage.Count == 0; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+		Assert.Equal(new[] { "Engine", "Service", "Containers", "Images", "Volumes", "Networks" }, data.EngineFacts.Select(f => f.Name));
+		Assert.False(data.CleanUpDisk.CanExecute);
+		data.SetVisible(ContainerWindow.Engine, true);
+		for (int i = 0; i < 100 && (data.DiskUsage.Count == 0 || data.EngineFacts.Count < 11); i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+		Assert.Contains(("Processors", "10"), data.EngineFacts.Select(f => (f.Name, f.Value)));
+		Assert.Contains(("Containers", "3 (2 running)"), data.EngineFacts.Select(f => (f.Name, f.Value)));
 		data.SelectedDisk = data.DiskUsage.Single();
 		Assert.Equal(("2 GB", "1 GB"), (data.SelectedDisk.SizeText, data.SelectedDisk.ReclaimableText));
-		Assert.Equal(PruneTarget.Images, data.CleanUpTarget);
-		Assert.True(data.CleanUp.CanExecute);
+		Assert.True(data.CleanUpDisk.CanExecute);
+		data.SetVisible(ContainerWindow.Engine, false);
+		runner.Calls.Clear();
+		await data.Refresh.ExecuteAsync(null, default);
+		Assert.DoesNotContain(runner.Calls, c => c is ["system", "df", ..]);
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("status running")]
+	[InlineData("[]")]
+	[InlineData("{\"host\":\"none\"}")]
+	public void AnEngineReportWithoutFactsIsEmpty(string text) => Assert.Empty(ContainerJson.ParseEngineFacts(text));
+
+	[Fact]
+	public async Task OneListHasTheSelectionAndDetailsFollowsIt()
+	{
+		var (data, _) = await CreateAsync(a => a is ["image", "list", ..] ? new CommandResult(0, """[{"reference":"alpine:3"}]""", "") : null);
+		Assert.Equal(ContainersData.NothingSelected, data.Details);
+		data.Containers[0].IsSelected = true;
+		data.SelectedContainer = data.Containers[0];
+		Assert.StartsWith("web", data.Details);
+		data.SelectedImage = data.Images.Single();
+		Assert.StartsWith("alpine:3", data.Details);
+		Assert.Null(data.SelectedContainerId);
+		Assert.False(data.Containers[0].IsSelected);
+		Assert.False(data.Stop.CanExecute);
+		Assert.True(data.DeleteImage.CanExecute);
+		data.SelectedContainer = data.Containers[0];
+		Assert.StartsWith("web", data.Details);
+		Assert.False(data.DeleteImage.CanExecute);
+		data.SelectedContainer = null;
+		Assert.Equal(ContainersData.NothingSelected, data.Details);
 	}
 
 	[Fact]
@@ -218,11 +252,8 @@ public class ContainersDataTests
 		var (data, _) = await CreateAsync(a => a[0] == "volume" ? new CommandResult(1, "", "unknown command") : null);
 		Assert.Equal(3, data.Containers.Count);
 		Assert.False(data.FooterIsError);
-		data.SelectedTab = 2;
-		Assert.True(data.FooterIsError);
-		Assert.Contains("unknown command", data.Footer);
-		data.SelectedTab = 0;
-		Assert.False(data.FooterIsError);
+		Assert.True(data.HasResourceError);
+		Assert.Contains("unknown command", data.ResourceErrorText);
 	}
 
 	[Fact]
@@ -238,10 +269,19 @@ public class ContainersDataTests
 		var running = true;
 		var (data, _) = await CreateAsync(a => a[0] == "volume" ? new CommandResult(1, "", "unknown command")
 			: a is ["system", "status"] && !running ? new CommandResult(1, "", "not running") : null);
-		data.SelectedTab = 2;
-		Assert.True(data.FooterIsError);
+		Assert.True(data.HasResourceError);
 		running = false;
 		await data.Refresh.ExecuteAsync(null, default);
-		Assert.False(data.FooterIsError);
+		Assert.False(data.HasResourceError);
+	}
+
+	[Fact]
+	public void EveryWindowHasAView()
+	{
+		foreach (var type in typeof(ContainerToolWindow).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(ContainerToolWindow)))) {
+			var window = (ContainerToolWindow)Activator.CreateInstance(type)!;
+			System.Xml.Linq.XDocument.Parse(ContainerXaml.Load(window.Window + "View.xaml"));
+		}
+		System.Xml.Linq.XDocument.Parse(ContainerXaml.Load("SharedStyles.xaml"));
 	}
 }

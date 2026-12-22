@@ -33,6 +33,13 @@ namespace ICSharpCode.ContainerManager
 		public override async Task<IReadOnlyList<DiskUsage>> GetDiskUsageAsync(CancellationToken ct = default) =>
 			ContainerJson.ParseDiskUsage(await RunCheckedAsync(new[] { "system", "df", "--format", "json" }, ct));
 
+		public override async Task<IReadOnlyList<EngineFact>> GetEngineFactsAsync(CancellationToken ct = default)
+		{
+			var result = await Runner.RunAsync(Executable, new[] { "system", "status", "--format", "json" }, ct);
+			// An older tool prints this report as text only.
+			return result.Succeeded ? ContainerJson.ParseEngineFacts(result.StandardOutput) : Array.Empty<EngineFact>();
+		}
+
 		public override async Task<RuntimeStatus> GetStatusAsync(CancellationToken ct = default)
 		{
 			var exe = LocatedExecutable;

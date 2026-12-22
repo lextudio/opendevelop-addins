@@ -4,9 +4,20 @@
     <LayoutAnchorablePane DockWidth="240">
       <LayoutAnchorable Title="Folder View" ContentId="ProjectBrowser" IsSelected="true" />
     </LayoutAnchorablePane>
-    <LayoutDocumentPane>
-      <LayoutAnchorable Title="Containers" ContentId="ICSharpCode.ContainerManager.ContainersToolWindow" IsSelected="true" CanClose="false" />
-    </LayoutDocumentPane>
+    <LayoutPanel Orientation="Vertical">
+      <LayoutDocumentPane>
+        <LayoutAnchorable Title="Container Engine" ContentId="ICSharpCode.ContainerManager.EngineToolWindow" IsSelected="true" CanClose="false" />
+      </LayoutDocumentPane>
+      <LayoutAnchorablePane DockHeight="280">
+        <LayoutAnchorable Title="Containers" ContentId="ICSharpCode.ContainerManager.ContainersToolWindow" IsSelected="true" />
+        <LayoutAnchorable Title="Container Images" ContentId="ICSharpCode.ContainerManager.ImagesToolWindow" />
+        <LayoutAnchorable Title="Container Volumes" ContentId="ICSharpCode.ContainerManager.VolumesToolWindow" />
+        <LayoutAnchorable Title="Container Networks" ContentId="ICSharpCode.ContainerManager.NetworksToolWindow" />
+      </LayoutAnchorablePane>
+    </LayoutPanel>
+    <LayoutAnchorablePane DockWidth="280">
+      <LayoutAnchorable Title="Container Details" ContentId="ICSharpCode.ContainerManager.ContainerDetailsToolWindow" IsSelected="true" />
+    </LayoutAnchorablePane>
   </RootPanel>
   <TopSide />
   <RightSide />

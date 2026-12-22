@@ -108,6 +108,33 @@ namespace ICSharpCode.ContainerManager
 			return result;
 		}
 
+		/// <summary>The host and paths of <c>container system status --format json</c>; empty when the text is no such report.</summary>
+		public static IReadOnlyList<EngineFact> ParseEngineFacts(string json)
+		{
+			var facts = new List<EngineFact>();
+			JsonElement root;
+			try {
+				using var document = JsonDocument.Parse(json);
+				root = document.RootElement.Clone();
+			} catch (JsonException) {
+				return facts;
+			}
+			if (root.ValueKind != JsonValueKind.Object)
+				return facts;
+			void Add(string name, JsonElement? section, string key)
+			{
+				if (section is { ValueKind: JsonValueKind.Object } s && (Str(s, key) ?? Int(s, key)?.ToString()) is { Length: > 0 } value)
+					facts.Add(new EngineFact(name, value));
+			}
+			Add("API server", Find(root, "server"), "version");
+			Add("Host system", Find(root, "host"), "operatingSystem");
+			Add("Architecture", Find(root, "host"), "architecture");
+			Add("Processors", Find(root, "host"), "cpus");
+			Add("Data folder", Find(root, "paths"), "appRoot");
+			Add("Installed in", Find(root, "paths"), "installRoot");
+			return facts;
+		}
+
 		public static ContainerState ParseState(string? value) => value?.Trim().ToLowerInvariant() switch {
 			"running" => ContainerState.Running,
 			"stopped" or "exited" => ContainerState.Stopped,

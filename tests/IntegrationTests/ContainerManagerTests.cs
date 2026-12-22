@@ -14,6 +14,7 @@ public sealed class ContainerManagerTests() : AddInTestBase("ContainerManager", 
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS() && Environment.GetEnvironmentVariable("OD_CONTAINER_INTEGRATION") == "1", "Set OD_CONTAINER_INTEGRATION=1 on macOS with the Apple container service and ubuntu:24.04 image available.");
         const string window = "ICSharpCode.ContainerManager.ContainersToolWindow";
+        const string detailsWindow = "ICSharpCode.ContainerManager.ContainerDetailsToolWindow";
         string name = "od-integration-" + Guid.NewGuid().ToString("N");
         async Task<(int ExitCode, string Output)> Cli(params string[] args)
         {
@@ -28,7 +29,7 @@ public sealed class ContainerManagerTests() : AddInTestBase("ContainerManager", 
         async Task WaitForState(string state)
         {
             for (int i = 0; i < 150; i++) {
-                var info = await Ide.InvokeAsync("od.extension-tool-window.read", window, "DetailsText");
+                var info = await Ide.InvokeAsync("od.extension-tool-window.read", detailsWindow, "DetailsText");
                 if (info.TryGetProperty("text", out var value) && (value.GetString() ?? "").Contains("State: " + state, StringComparison.Ordinal)) return;
                 await Task.Delay(200, TestContext.Current.CancellationToken);
             }
@@ -51,7 +52,7 @@ public sealed class ContainerManagerTests() : AddInTestBase("ContainerManager", 
                     for (int index = 0; index < count.GetInt32(); index++) {
                         await Ide.InvokeAsync("od.extension-tool-window.select", window, "ContainerList", index);
                         for (int poll = 0; poll < 10; poll++) {
-                            var details = await Ide.InvokeAsync("od.extension-tool-window.read", window, "DetailsText");
+                            var details = await Ide.InvokeAsync("od.extension-tool-window.read", detailsWindow, "DetailsText");
                             if (details.TryGetProperty("text", out var text) && (text.GetString() ?? "").Contains(name, StringComparison.Ordinal)) { selected = true; break; }
                             await Task.Delay(100, TestContext.Current.CancellationToken);
                         }
@@ -96,6 +97,7 @@ public sealed class ContainerManagerTests() : AddInTestBase("ContainerManager", 
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS() && Environment.GetEnvironmentVariable("OD_CONTAINER_INTEGRATION") == "1", "Set OD_CONTAINER_INTEGRATION=1 on macOS with the Apple container service and ubuntu:24.04 image available.");
         const string window = "ICSharpCode.ContainerManager.ContainersToolWindow";
+        const string detailsWindow = "ICSharpCode.ContainerManager.ContainerDetailsToolWindow";
         string name = "od-form-" + Guid.NewGuid().ToString("N");
         async Task<(int ExitCode, string Output)> Cli(params string[] args)
         {
@@ -127,7 +129,7 @@ public sealed class ContainerManagerTests() : AddInTestBase("ContainerManager", 
         async Task WaitForState(string state)
         {
             for (int i = 0; i < 150; i++) {
-                var info = await Ide.InvokeAsync("od.extension-tool-window.read", window, "DetailsText");
+                var info = await Ide.InvokeAsync("od.extension-tool-window.read", detailsWindow, "DetailsText");
                 if (info.TryGetProperty("text", out var value) && (value.GetString() ?? "").Contains("State: " + state, StringComparison.Ordinal)) return;
                 await Task.Delay(200, TestContext.Current.CancellationToken);
             }
@@ -175,7 +177,7 @@ public sealed class ContainerManagerTests() : AddInTestBase("ContainerManager", 
                     for (int index = 0; index < count.GetInt32() && !selected; index++) {
                         await Ide.InvokeAsync("od.extension-tool-window.select", window, "ContainerList", index);
                         for (int poll = 0; poll < 10; poll++) {
-                            var details = await Ide.InvokeAsync("od.extension-tool-window.read", window, "DetailsText");
+                            var details = await Ide.InvokeAsync("od.extension-tool-window.read", detailsWindow, "DetailsText");
                             if (details.TryGetProperty("text", out var text) && (text.GetString() ?? "").Contains(name, StringComparison.Ordinal)) { selected = true; break; }
                             await Task.Delay(100, TestContext.Current.CancellationToken);
                         }
@@ -280,14 +282,13 @@ public sealed class ContainerManagerTests() : AddInTestBase("ContainerManager", 
             Assert.True(fileMenu.GetProperty("success").GetBoolean(), fileMenu.ToString());
             started = await Ide.InvokeAsync("od.project-browser.invoke-context-menu", "File", "ICSharpCode.ContainerManager.OpenContainersFromDockerfileCommand", "Dockerfile");
             Assert.True(started.GetProperty("started").GetBoolean(), started.ToString());
-            JsonElement details = default;
+            JsonElement list = default;
             for (int i = 0; i < 100; i++) {
-                details = await Ide.InvokeAsync("od.extension-tool-window.read", "ICSharpCode.ContainerManager.ContainersToolWindow", "DetailsText");
-                if (details.GetProperty("success").GetBoolean() && details.GetProperty("text").GetString() == "Select a container to see its details.") break;
+                list = await Ide.InvokeAsync("od.extension-tool-window.read", "ICSharpCode.ContainerManager.ContainersToolWindow", "ContainerList");
+                if (list.GetProperty("success").GetBoolean()) break;
                 await Task.Delay(100, TestContext.Current.CancellationToken);
             }
-            Assert.True(details.GetProperty("success").GetBoolean(), details.ToString());
-            Assert.Equal("Select a container to see its details.", details.GetProperty("text").GetString());
+            Assert.True(list.GetProperty("success").GetBoolean(), list.ToString());
         } finally {
             try { Directory.Delete(directory, recursive: true); } catch (IOException) { }
         }
@@ -299,18 +300,19 @@ public sealed class ContainerManagerTests() : AddInTestBase("ContainerManager", 
         // Tools > Container Manager shows the extension's Remote UI window; its footer or info bar reports the
         // container tool's state from the add-in host, whether or not the tool is installed on this machine.
         const string window = "ICSharpCode.ContainerManager.ContainersToolWindow";
+        const string detailsWindow = "ICSharpCode.ContainerManager.ContainerDetailsToolWindow";
         var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Tools", "ICSharpCode.ContainerManager.ShowContainersCommand");
         Assert.True(ran.GetProperty("ran").GetBoolean(), "The Container Manager command did not run: " + ran);
         JsonElement details = default;
         for (int i = 0; i < 100; i++) {
-            details = await Ide.InvokeAsync("od.extension-tool-window.read", window, "DetailsText");
+            details = await Ide.InvokeAsync("od.extension-tool-window.read", detailsWindow, "DetailsText");
             // The window exists before the add-in host's data reaches it, and then the text is still empty.
             if (details.GetProperty("success").GetBoolean() && details.GetProperty("text").GetString() != "")
                 break;
             await Task.Delay(100, TestContext.Current.CancellationToken);
         }
-        Assert.True(details.GetProperty("success").GetBoolean(), "The Containers window did not show: " + details);
-        Assert.Equal("Select a container to see its details.", details.GetProperty("text").GetString());
+        Assert.True(details.GetProperty("success").GetBoolean(), "The Container Details window did not show: " + details);
+        Assert.Equal("Select a container, an image, a volume or a network to see its details.", details.GetProperty("text").GetString());
         string state = "";
         for (int i = 0; i < 100 && state.Length == 0; i++) {
             var footer = await Ide.InvokeAsync("od.extension-tool-window.read", window, "FooterText");
@@ -323,5 +325,16 @@ public sealed class ContainerManagerTests() : AddInTestBase("ContainerManager", 
         // The preset button is in the tool bar (read, never click: with a running container service it opens a dialog).
         var preset = await Ide.InvokeAsync("od.extension-tool-window.read", window, "PresetButton");
         Assert.True(preset.GetProperty("success").GetBoolean(), "The New Container from Preset button is missing: " + preset);
+        // The command opens the other lists and the engine beside it.
+        foreach (var (other, element) in new[] { ("ImagesToolWindow", "ImageList"), ("VolumesToolWindow", "VolumeList"), ("NetworksToolWindow", "NetworkList"), ("EngineToolWindow", "FactList") }) {
+            await Ide.InvokeAsync("od.show-pad", "ICSharpCode.ContainerManager." + other);
+            JsonElement read = default;
+            for (int i = 0; i < 100; i++) {
+                read = await Ide.InvokeAsync("od.extension-tool-window.read", "ICSharpCode.ContainerManager." + other, element);
+                if (read.GetProperty("success").GetBoolean()) break;
+                await Task.Delay(100, TestContext.Current.CancellationToken);
+            }
+            Assert.True(read.GetProperty("success").GetBoolean(), other + " did not show: " + read);
+        }
     }
 }
