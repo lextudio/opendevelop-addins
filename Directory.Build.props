@@ -4,10 +4,16 @@
        OpenDevelop.host-assemblies.txt, ICSharpCode.SharpDevelop.dll and friends:
          1. -p:OpenDevelopHostBin=<dir>/
          2. OPENDEVELOP_APP_PATH (the application executable, as the OpenDevelop integration suites set it)
-         3. the default install location of the running OS. -->
+         3. the default install location of the running OS, probed in the Addin SDK's order (Sdk.targets): on Windows
+            %ProgramFiles%\OpenDevelop, then the setup's per-user default %LOCALAPPDATA%\Programs\OpenDevelop; on Linux
+            /opt/OpenDevelop, then ~/.local/share/OpenDevelop. The first that holds OpenDevelop.host-assemblies.txt wins. -->
   <PropertyGroup>
     <OpenDevelopHostBin Condition="'$(OpenDevelopHostBin)' == '' And '$(OPENDEVELOP_APP_PATH)' != ''">$([System.IO.Path]::GetDirectoryName('$(OPENDEVELOP_APP_PATH)'))/</OpenDevelopHostBin>
     <OpenDevelopHostBin Condition="'$(OpenDevelopHostBin)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">/Applications/OpenDevelop.app/Contents/MacOS/</OpenDevelopHostBin>
+    <OpenDevelopHostBin Condition="'$(OpenDevelopHostBin)' == '' And $([MSBuild]::IsOSPlatform('Windows')) And '$(ProgramFiles)' != '' And Exists('$(ProgramFiles)\OpenDevelop\OpenDevelop.host-assemblies.txt')">$(ProgramFiles)\OpenDevelop\</OpenDevelopHostBin>
+    <OpenDevelopHostBin Condition="'$(OpenDevelopHostBin)' == '' And $([MSBuild]::IsOSPlatform('Windows')) And '$(LOCALAPPDATA)' != '' And Exists('$(LOCALAPPDATA)\Programs\OpenDevelop\OpenDevelop.host-assemblies.txt')">$(LOCALAPPDATA)\Programs\OpenDevelop\</OpenDevelopHostBin>
+    <OpenDevelopHostBin Condition="'$(OpenDevelopHostBin)' == '' And $([MSBuild]::IsOSPlatform('Linux')) And Exists('/opt/OpenDevelop/OpenDevelop.host-assemblies.txt')">/opt/OpenDevelop/</OpenDevelopHostBin>
+    <OpenDevelopHostBin Condition="'$(OpenDevelopHostBin)' == '' And $([MSBuild]::IsOSPlatform('Linux')) And '$(HOME)' != '' And Exists('$(HOME)/.local/share/OpenDevelop/OpenDevelop.host-assemblies.txt')">$(HOME)/.local/share/OpenDevelop/</OpenDevelopHostBin>
     <OpenDevelopHostBin Condition="'$(OpenDevelopHostBin)' != ''">$([MSBuild]::EnsureTrailingSlash('$(OpenDevelopHostBin)'))</OpenDevelopHostBin>
     <!-- The SDK resolver folder of the same installation, needed to resolve Sdk="OpenDevelop.Addin.Sdk". -->
   </PropertyGroup>

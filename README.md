@@ -75,8 +75,20 @@ git submodule update --init externals/MAUI-Designer  # only for the MAUI Designe
 ./build.sh HexEditor/src/HexEditor.csproj   # a plain build
 ```
 
+On Windows, the PowerShell scripts take the same arguments (`pack.ps1` spells the options `-Version`, `-Runner` and
+`-List`):
+
+```powershell
+pwsh ./pack.ps1 HexEditor
+pwsh ./build.ps1 HexEditor/src/HexEditor.csproj -c Release
+```
+
 The host comes from `OPENDEVELOP_APP_PATH` (the application executable), else the default install location of the OS
-(macOS: `/Applications/OpenDevelop.app`). Nothing is written into the OpenDevelop installation or a source checkout.
+(macOS: `/Applications/OpenDevelop.app`; Windows: `%ProgramFiles%\OpenDevelop`, then the setup's default
+`%LOCALAPPDATA%\Programs\OpenDevelop`, and `build.ps1` also finds a folder the setup recorded in the registry; Linux:
+`/opt/OpenDevelop`, then `~/.local/share/OpenDevelop`). The host must be built on the same WPF generation as the
+add-ins (OpenAvalon since `bc0c45e4`): against an older LibreWPF host the build still succeeds, but the packages carry
+their own copy of the OpenAvalon assemblies. Nothing is written into the OpenDevelop installation or a source checkout.
 
 ## Integration tests
 
