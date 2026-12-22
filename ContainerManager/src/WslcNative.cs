@@ -65,19 +65,26 @@ namespace ICSharpCode.ContainerManager
 		internal const int ImageInfoSizeOffset = 288;
 
 		internal const int NetworkingModeBridged = 1;
+		/// <summary>HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS): WslcCreateSession with the name of a live session (the SDK cannot attach to one).</summary>
+		internal const int AlreadyExists = unchecked((int)0x800700B7);
 		internal const int SignalKill = 9, SignalTerm = 15;
 		internal const int ContainerIdBufferSize = 65;
 
-		[LibraryImport(Lib)] internal static partial int WslcInitSessionSettings([MarshalAs(UnmanagedType.LPWStr)] string name, [MarshalAs(UnmanagedType.LPWStr)] string storagePath, out SessionSettings settings);
+		// The SDK does not copy what the Init*/Set* calls give it: the settings structs keep the caller's pointers (strings, arrays
+		// and the init process settings) until WslcCreateSession/WslcCreateContainer reads them (WslcsdkPrivate.h in microsoft/WSL).
+		// So those parameters are IntPtr to unmanaged memory the caller keeps alive across the create call, never marshalled
+		// strings or arrays, which the generated stubs free or unpin as soon as the Set call returns.
+		[LibraryImport(Lib)] internal static partial int WslcInitSessionSettings(IntPtr name, IntPtr storagePath, out SessionSettings settings);
 		[LibraryImport(Lib)] internal static partial int WslcCreateSession(ref SessionSettings settings, out IntPtr session, out IntPtr errorMessage);
+		[LibraryImport(Lib)] internal static partial int WslcTerminateSession(IntPtr session);
 		[LibraryImport(Lib)] internal static partial int WslcReleaseSession(IntPtr session);
 
-		[LibraryImport(Lib)] internal static partial int WslcInitContainerSettings([MarshalAs(UnmanagedType.LPUTF8Str)] string imageName, out ContainerSettings settings);
-		[LibraryImport(Lib)] internal static partial int WslcSetContainerSettingsName(ref ContainerSettings settings, [MarshalAs(UnmanagedType.LPUTF8Str)] string name);
+		[LibraryImport(Lib)] internal static partial int WslcInitContainerSettings(IntPtr imageName, out ContainerSettings settings);
+		[LibraryImport(Lib)] internal static partial int WslcSetContainerSettingsName(ref ContainerSettings settings, IntPtr name);
 		[LibraryImport(Lib)] internal static partial int WslcSetContainerSettingsInitProcess(ref ContainerSettings settings, ref ProcessSettings process);
 		[LibraryImport(Lib)] internal static partial int WslcSetContainerSettingsNetworkingMode(ref ContainerSettings settings, int mode);
-		[LibraryImport(Lib)] internal static partial int WslcSetContainerSettingsPortMappings(ref ContainerSettings settings, PortMapping[]? ports, uint count);
-		[LibraryImport(Lib)] internal static partial int WslcSetContainerSettingsVolumes(ref ContainerSettings settings, Volume[]? volumes, uint count);
+		[LibraryImport(Lib)] internal static partial int WslcSetContainerSettingsPortMappings(ref ContainerSettings settings, IntPtr ports, uint count);
+		[LibraryImport(Lib)] internal static partial int WslcSetContainerSettingsVolumes(ref ContainerSettings settings, IntPtr volumes, uint count);
 		[LibraryImport(Lib)] internal static partial int WslcCreateContainer(IntPtr session, ref ContainerSettings settings, out IntPtr container, out IntPtr errorMessage);
 		[LibraryImport(Lib)] internal static partial int WslcOpenContainer(IntPtr session, [MarshalAs(UnmanagedType.LPUTF8Str)] string nameOrId, out IntPtr container, out IntPtr errorMessage);
 		[LibraryImport(Lib)] internal static partial int WslcStartContainer(IntPtr container, int flags, out IntPtr errorMessage);
@@ -88,8 +95,8 @@ namespace ICSharpCode.ContainerManager
 		[LibraryImport(Lib)] internal static partial int WslcReleaseContainer(IntPtr container);
 
 		[LibraryImport(Lib)] internal static partial int WslcInitProcessSettings(out ProcessSettings settings);
-		[LibraryImport(Lib)] internal static partial int WslcSetProcessSettingsCmdLine(ref ProcessSettings settings, IntPtr[] argv, UIntPtr argc);
-		[LibraryImport(Lib)] internal static partial int WslcSetProcessSettingsEnvVariables(ref ProcessSettings settings, IntPtr[] keyValues, UIntPtr argc);
+		[LibraryImport(Lib)] internal static partial int WslcSetProcessSettingsCmdLine(ref ProcessSettings settings, IntPtr argv, UIntPtr argc);
+		[LibraryImport(Lib)] internal static partial int WslcSetProcessSettingsEnvVariables(ref ProcessSettings settings, IntPtr keyValues, UIntPtr argc);
 
 		[LibraryImport(Lib)] internal static partial int WslcPullSessionImage(IntPtr session, ref PullImageOptions options, out IntPtr errorMessage);
 		[LibraryImport(Lib)] internal static partial int WslcDeleteSessionImage(IntPtr session, [MarshalAs(UnmanagedType.LPUTF8Str)] string nameOrId, out IntPtr errorMessage);

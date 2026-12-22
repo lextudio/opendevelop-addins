@@ -168,7 +168,8 @@ namespace ICSharpCode.ContainerManager
 		protected override string DeleteImageVerb => "remove";
 		protected override string FollowFlag => "--follow";
 		protected override string CpusFlag => "--cpus";
-		protected override string[] SessionOptions => sdk == null ? Array.Empty<string>() : new[] { "--session", sdk.SessionName };
+		// wslc --session finds only a session that exists, so the SDK's session is created before the first CLI command that names it.
+		protected override string[] GlobalOptions => sdk == null ? Array.Empty<string>() : new[] { "--session", sdk.OpenSession() };
 
 		protected override IReadOnlyList<ContainerInfo> ParseContainers(string json) => WslcJson.ParseContainers(json);
 		protected override IReadOnlyList<ImageInfo> ParseImages(string json) => WslcJson.ParseImages(json);
@@ -196,9 +197,18 @@ namespace ICSharpCode.ContainerManager
 				} catch (ContainerOperationException ex) {
 					return new RuntimeStatus(false, false, null, ex.Message);
 				}
-				return missing.Count > 0
-					? new RuntimeStatus(true, false, sdk.Version, "WSL needs more components before containers can run: " + string.Join(", ", missing))
-					: new RuntimeStatus(true, true, sdk.Version, "WSL containers are ready.");
+				if (missing.Count > 0)
+					return new RuntimeStatus(true, false, sdk.Version, "WSL needs more components before containers can run: " + string.Join(", ", missing));
+				// After Stop the session stays down until Start (or an operation that needs it); a refresh must not reopen it.
+				if (sdk.Stopped)
+					return new RuntimeStatus(true, false, sdk.Version, "The WSL container session is stopped.");
+				string session;
+				try {
+					session = await Task.Run(sdk.OpenSession, ct);
+				} catch (ContainerOperationException ex) {
+					return new RuntimeStatus(true, false, sdk.Version, "The WSL container session could not start: " + ex.Message);
+				}
+				return new RuntimeStatus(true, true, sdk.Version, $"WSL containers are ready (session '{session}').");
 			}
 			var exe = LocatedExecutable;
 			if (exe == null)
@@ -217,9 +227,10 @@ namespace ICSharpCode.ContainerManager
 
 		// The session starts on demand and is released with the IDE; there is no separate service to start or stop.
 		public override Task StartSystemAsync(CancellationToken ct = default) =>
-			sdk != null ? Task.CompletedTask : RunCheckedAsync(new[] { "container", "list", "--format", "json" }, ct);
+			sdk != null ? Sdk(Task.Run(sdk.OpenSession, ct)) : RunCheckedAsync(new[] { "container", "list", "--format", "json" }, ct);
+		// Without the SDK this ends wslc's own default session (wslc-cli-<user>).
 		public override Task StopSystemAsync(CancellationToken ct = default) =>
-			RunCheckedAsync(sdk != null ? new[] { "session", "terminate", "--session", sdk.SessionName } : new[] { "session", "terminate" }, ct);
+			sdk != null ? Sdk(sdk.TerminateSessionAsync(ct)) : RunCheckedAsync(new[] { "session", "terminate" }, ct);
 
 		public override Task StartAsync(string id, CancellationToken ct = default) => sdk != null ? Sdk(sdk.StartAsync(Operand(id), ct)) : base.StartAsync(id, ct);
 		public override Task StopAsync(string id, CancellationToken ct = default) => sdk != null ? Sdk(sdk.StopAsync(Operand(id), false, ct)) : base.StopAsync(id, ct);

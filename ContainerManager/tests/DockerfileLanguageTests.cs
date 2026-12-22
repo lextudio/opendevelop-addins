@@ -10,7 +10,8 @@ public sealed class DockerfileLanguageTests : IDisposable
 
     string Write(string path, string content = "")
     {
-        string full = Path.Combine(root, path);
+        // The locator builds paths with Path.Combine, so on Windows they use '\'; spell the fixture paths the same way.
+        string full = Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         File.WriteAllText(full, content);
         return full;

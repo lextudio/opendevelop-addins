@@ -83,7 +83,7 @@ public class WslcResourceTests
 	{
 		var (rt, runner, _) = Create("""{"ID":"abc","Name":"web","CPUPerc":"12.50%","MemUsage":"18.5MiB / 2GiB","MemPerc":"0.90%","NetIO":"1.5kB / 0B","BlockIO":"0B / 0B","PIDs":3}""");
 		var s = (await rt.GetStatsAsync()).Single();
-		Assert.Equal(new[] { "container", "stats", "--session", "opendevelop", "--format", "json" }, runner.Calls.Single());
+		Assert.Equal(new[] { "--session", "opendevelop", "container", "stats", "--format", "json" }, runner.Calls.Single());
 		Assert.Equal(("web", 12.5, 19398656L, 2147483648L, 1536L, 0L, 3), (s.Id, s.CpuPercent!.Value, s.MemoryBytes!.Value, s.MemoryLimitBytes!.Value, s.NetworkReceivedBytes!.Value, s.NetworkSentBytes!.Value, s.Processes!.Value));
 	}
 
@@ -99,10 +99,10 @@ public class WslcResourceTests
 		foreach (var target in Enum.GetValues<PruneTarget>()) await rt.PruneAsync(target);
 		await rt.RunAsync(new RunOptions { Image = "alpine", Network = "mine" });
 		Assert.Equal(new[] {
-			"volume remove --session opendevelop data", "network remove --session opendevelop mine",
-			"container prune --session opendevelop --force", "image prune --session opendevelop --all --force",
-			"volume prune --session opendevelop --all --force", "network prune --session opendevelop --force",
-			"container run --session opendevelop -d --network mine alpine",
+			"--session opendevelop volume remove data", "--session opendevelop network remove mine",
+			"--session opendevelop container prune --force", "--session opendevelop image prune --all --force",
+			"--session opendevelop volume prune --all --force", "--session opendevelop network prune --force",
+			"--session opendevelop container run -d --network mine alpine",
 		}, runner.Calls.Select(c => string.Join(' ', c)));
 		Assert.Empty(sdk.Calls);
 		await Assert.ThrowsAsync<ContainerOperationException>(() => rt.CreateVolumeAsync("data", "10G"));

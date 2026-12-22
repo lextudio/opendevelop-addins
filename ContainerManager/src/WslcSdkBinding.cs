@@ -18,16 +18,48 @@ namespace ICSharpCode.ContainerManager
 		public const string DefaultSessionName = "opendevelop";
 
 		readonly object gate = new object();
-		readonly string storagePath;
+		readonly string preferredName;
+		readonly string storageRoot;
 		IntPtr session;
+		string? sessionName;
+		bool stopped;
 
-		public WslcSdkBinding(string sessionName = DefaultSessionName, string? storagePath = null)
+		/// <param name="storageRoot">Each session keeps its storage in a folder of its own name below this one.</param>
+		public WslcSdkBinding(string sessionName = DefaultSessionName, string? storageRoot = null)
 		{
-			SessionName = sessionName;
-			this.storagePath = storagePath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenDevelop", "wslc");
+			preferredName = sessionName;
+			this.storageRoot = storageRoot ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenDevelop", "wslc");
 		}
 
-		public string SessionName { get; }
+		public string OpenSession() => Native(() => {
+			lock (gate) {
+				EnsureSession();
+				return sessionName!;
+			}
+		});
+
+		public bool Stopped {
+			get {
+				lock (gate)
+					return stopped;
+			}
+		}
+
+		public Task TerminateSessionAsync(CancellationToken ct) => Task.Run(() => Native(() => {
+			lock (gate) {
+				stopped = true;
+				if (session == IntPtr.Zero)
+					return "";
+				try {
+					Check(WslcNative.WslcTerminateSession(session));
+				} finally {
+					WslcNative.WslcReleaseSession(session);
+					session = IntPtr.Zero;
+					sessionName = null;
+				}
+				return "";
+			}
+		}), ct);
 
 		public string? Version {
 			get {
@@ -75,27 +107,30 @@ namespace ICSharpCode.ContainerManager
 			if (string.IsNullOrWhiteSpace(options.Image))
 				throw new ContainerOperationException("An image is required.");
 			var s = EnsureSession();
-			Check(WslcNative.WslcInitContainerSettings(options.Image, out var settings));
+			// Everything below is only pointed to by the settings until WslcCreateContainer returns: `memory` owns the strings and
+			// arrays, and `settings` and `process` are locals of this frame (the SDK keeps &process as the init process).
+			using var memory = new NativeMemory();
+			Check(WslcNative.WslcInitContainerSettings(memory.Utf8(options.Image), out var settings));
 			if (!string.IsNullOrWhiteSpace(options.Name))
-				Check(WslcNative.WslcSetContainerSettingsName(ref settings, options.Name!));
+				Check(WslcNative.WslcSetContainerSettingsName(ref settings, memory.Utf8(options.Name!)));
 			Check(WslcNative.WslcSetContainerSettingsNetworkingMode(ref settings, WslcNative.NetworkingModeBridged));
 
-			using var strings = new NativeStrings();
 			var ports = options.Ports.Select(ParsePort).ToArray();
 			if (ports.Length > 0)
-				Check(WslcNative.WslcSetContainerSettingsPortMappings(ref settings, ports, (uint)ports.Length));
-			var volumes = options.Volumes.Select(v => ToNative(ParseVolume(v), strings)).ToArray();
+				Check(WslcNative.WslcSetContainerSettingsPortMappings(ref settings, memory.Array(ports), (uint)ports.Length));
+			var volumes = options.Volumes.Select(v => ToNative(ParseVolume(v), memory)).ToArray();
 			if (volumes.Length > 0)
-				Check(WslcNative.WslcSetContainerSettingsVolumes(ref settings, volumes, (uint)volumes.Length));
+				Check(WslcNative.WslcSetContainerSettingsVolumes(ref settings, memory.Array(volumes), (uint)volumes.Length));
 
 			var process = default(WslcNative.ProcessSettings);
 			var hasProcess = options.Command.Count > 0 || options.Environment.Count > 0;
 			if (hasProcess) {
 				Check(WslcNative.WslcInitProcessSettings(out process));
 				if (options.Command.Count > 0)
-					Check(WslcNative.WslcSetProcessSettingsCmdLine(ref process, strings.Utf8Array(options.Command), (UIntPtr)options.Command.Count));
+					Check(WslcNative.WslcSetProcessSettingsCmdLine(ref process, memory.Utf8Array(options.Command), (UIntPtr)options.Command.Count));
+				// Docker's Env form: "KEY=VALUE" strings, which is what RunOptions.Environment holds.
 				if (options.Environment.Count > 0)
-					Check(WslcNative.WslcSetProcessSettingsEnvVariables(ref process, strings.Utf8Array(options.Environment), (UIntPtr)options.Environment.Count));
+					Check(WslcNative.WslcSetProcessSettingsEnvVariables(ref process, memory.Utf8Array(options.Environment), (UIntPtr)options.Environment.Count));
 				Check(WslcNative.WslcSetContainerSettingsInitProcess(ref settings, ref process));
 			}
 
@@ -111,8 +146,8 @@ namespace ICSharpCode.ContainerManager
 		}), ct);
 
 		public Task PullImageAsync(string reference, CancellationToken ct) => Task.Run(() => Native(() => {
-			using var strings = new NativeStrings();
-			var options = new WslcNative.PullImageOptions { Uri = strings.Utf8(reference) };
+			using var memory = new NativeMemory();
+			var options = new WslcNative.PullImageOptions { Uri = memory.Utf8(reference) };
 			Check(WslcNative.WslcPullSessionImage(EnsureSession(), ref options, out var err), err);
 			return "";
 		}), ct);
@@ -145,22 +180,54 @@ namespace ICSharpCode.ContainerManager
 				if (session != IntPtr.Zero) {
 					WslcNative.WslcReleaseSession(session);
 					session = IntPtr.Zero;
+					sessionName = null;
 				}
 			}
 		}
 
 		// ---- helpers --------------------------------------------------------------------------------------
 
+		/// <summary>
+		/// The SDK only creates sessions: a name that is already live (another OpenDevelop, or a CLI still attached to one this
+		/// process left) fails with ERROR_ALREADY_EXISTS, so the second choice is a name of this process's own. The CLI reaches
+		/// the session by its exact name, which <see cref="OpenSession"/> reports. The session is not persistent: it ends when
+		/// the last process holding it lets go.
+		/// </summary>
 		IntPtr EnsureSession()
 		{
 			lock (gate) {
 				if (session != IntPtr.Zero)
 					return session;
-				Directory.CreateDirectory(storagePath);
-				Check(WslcNative.WslcInitSessionSettings(SessionName, storagePath, out var settings));
-				Check(WslcNative.WslcCreateSession(ref settings, out var created, out var err), err);
+				var hr = TryCreateSession(preferredName, out var created, out var error);
+				if (hr == WslcNative.AlreadyExists)
+					hr = TryCreateSession(UniqueSessionName(preferredName, Environment.ProcessId), out created, out error);
+				if (hr < 0)
+					throw Failure(hr, error);
+				stopped = false;
 				return session = created;
 			}
+		}
+
+		internal static string UniqueSessionName(string preferred, int processId) => $"{preferred}-{processId}";
+
+		int TryCreateSession(string name, out IntPtr created, out string? error)
+		{
+			var storage = Path.Combine(storageRoot, name);
+			try {
+				Directory.CreateDirectory(storage);
+			} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+				throw new ContainerOperationException($"The storage folder of the WSL container session could not be created ({storage}): {ex.Message}");
+			}
+			using var memory = new NativeMemory(); // WslcInitSessionSettings keeps both pointers until WslcCreateSession returns.
+			var hr = WslcNative.WslcInitSessionSettings(memory.Utf16(name), memory.Utf16(storage), out var settings);
+			created = IntPtr.Zero;
+			var message = IntPtr.Zero;
+			if (hr >= 0)
+				hr = WslcNative.WslcCreateSession(ref settings, out created, out message);
+			error = TakeMessage(message);
+			if (hr >= 0)
+				sessionName = name;
+			return hr;
 		}
 
 		Task<T> OnContainer<T>(string nameOrId, Func<IntPtr, T> action) => Task.Run(() => Native(() => {
@@ -182,14 +249,27 @@ namespace ICSharpCode.ContainerManager
 			}
 		}
 
-		// The error message the SDK allocates is not documented as freeable; it is read and left alone (a small leak on failure paths).
+		/// <summary>Checks an HRESULT; the error message, which the SDK sets only on failure and allocates with CoTaskMemAlloc, is always freed.</summary>
 		static void Check(int hr, IntPtr errorMessage = default)
 		{
-			if (hr >= 0)
-				return;
-			var text = errorMessage != IntPtr.Zero ? Marshal.PtrToStringUni(errorMessage) : null;
-			throw new ContainerOperationException(string.IsNullOrWhiteSpace(text) ? $"WSL containers call failed (HRESULT 0x{hr:X8})." : $"{text.Trim()} (HRESULT 0x{hr:X8})");
+			var text = TakeMessage(errorMessage);
+			if (hr < 0)
+				throw Failure(hr, text);
 		}
+
+		static string? TakeMessage(IntPtr errorMessage)
+		{
+			if (errorMessage == IntPtr.Zero)
+				return null;
+			try {
+				return Marshal.PtrToStringUni(errorMessage);
+			} finally {
+				Marshal.FreeCoTaskMem(errorMessage);
+			}
+		}
+
+		static ContainerOperationException Failure(int hr, string? text) =>
+			new(string.IsNullOrWhiteSpace(text) ? $"WSL containers call failed (HRESULT 0x{hr:X8})." : $"{text.Trim()} (HRESULT 0x{hr:X8})");
 
 		/// <summary>Parsed form of a port spec, for tests and diagnostics: host port, container port, protocol (0 TCP, 1 UDP).</summary>
 		public static (int Host, int Container, int Protocol) ParsePortSpec(string spec)
@@ -236,20 +316,31 @@ namespace ICSharpCode.ContainerManager
 
 		internal sealed record VolumeSpec(string HostPath, string ContainerPath, bool ReadOnly);
 
-		static WslcNative.Volume ToNative(VolumeSpec spec, NativeStrings strings) => new WslcNative.Volume {
-			WindowsPath = strings.Utf16(spec.HostPath),
-			ContainerPath = strings.Utf8(spec.ContainerPath),
+		static WslcNative.Volume ToNative(VolumeSpec spec, NativeMemory memory) => new WslcNative.Volume {
+			WindowsPath = memory.Utf16(spec.HostPath),
+			ContainerPath = memory.Utf8(spec.ContainerPath),
 			ReadOnly = spec.ReadOnly ? 1 : 0
 		};
 
-		/// <summary>Unmanaged strings for one native call; everything is freed on dispose.</summary>
-		sealed class NativeStrings : IDisposable
+		/// <summary>
+		/// Unmanaged strings and arrays that must outlive the Set call that receives them (the SDK keeps the pointers until the
+		/// create call); they do not move, unlike a pinned managed array, and everything is freed on dispose.
+		/// </summary>
+		internal sealed class NativeMemory : IDisposable
 		{
 			readonly List<IntPtr> allocations = new List<IntPtr>();
 
 			public IntPtr Utf8(string text) => Track(Marshal.StringToCoTaskMemUTF8(text));
 			public IntPtr Utf16(string text) => Track(Marshal.StringToCoTaskMemUni(text));
-			public IntPtr[] Utf8Array(IEnumerable<string> items) => items.Select(Utf8).ToArray();
+			/// <summary>A PCSTR array (argv, key=value pairs): the strings and the array of their pointers.</summary>
+			public IntPtr Utf8Array(IEnumerable<string> items) => Array(items.Select(Utf8).ToArray());
+
+			public unsafe IntPtr Array<T>(T[] items) where T : unmanaged
+			{
+				var p = Track(Marshal.AllocCoTaskMem(Math.Max(1, items.Length) * sizeof(T)));
+				items.AsSpan().CopyTo(new Span<T>((void*)p, items.Length));
+				return p;
+			}
 
 			IntPtr Track(IntPtr p) { allocations.Add(p); return p; }
 

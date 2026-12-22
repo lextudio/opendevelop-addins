@@ -6,13 +6,22 @@ namespace ICSharpCode.ContainerManager
 {
 	/// <summary>
 	/// The part of the Microsoft.WSL.Containers SDK the add-in uses, as plain strings and our own records, so the runtime logic
-	/// is testable without Windows. The real binding (a separate Windows-only assembly, <c>ContainerManager.WslcSdk</c>) implements it
-	/// over one WSL session; containers are addressed by name or id, whoever created them.
+	/// is testable without Windows. The real binding (<see cref="WslcSdkBinding"/>, over wslcsdk.dll) implements it over one WSL
+	/// session; containers are addressed by name or id, whoever created them.
 	/// </summary>
 	public interface IWslcSdk
 	{
-		/// <summary>The session containers live in; the CLI is pointed at the same one with <c>--session</c>.</summary>
-		string SessionName { get; }
+		/// <summary>
+		/// Creates the session containers live in, if this process has not yet, and returns its name; the CLI is pointed at the same
+		/// one with <c>wslc --session name</c>, which finds only a session that exists. Throws <see cref="ContainerOperationException"/>
+		/// when it cannot be created.
+		/// </summary>
+		string OpenSession();
+		/// <summary>Terminates the session (every container in it stops); the next <see cref="OpenSession"/> creates a new one.</summary>
+		Task TerminateSessionAsync(CancellationToken ct);
+		/// <summary>True after <see cref="TerminateSessionAsync"/> until the next <see cref="OpenSession"/>: the user stopped the
+		/// service, so a status refresh must report it stopped instead of starting a new session.</summary>
+		bool Stopped { get; }
 		string? Version { get; }
 		/// <summary>Components WSL still needs before containers can run (empty when ready).</summary>
 		IReadOnlyList<string> MissingComponents();

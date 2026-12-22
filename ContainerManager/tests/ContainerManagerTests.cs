@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using ICSharpCode.ContainerManager;
 using Xunit;
 
@@ -399,7 +400,18 @@ public class WslcTests
 sealed class FakeSdk : IWslcSdk
 {
 	public List<string> Calls { get; } = new();
-	public string SessionName => "opendevelop";
+	public int SessionsOpened { get; private set; }
+	public string? SessionFailure { get; set; }
+	public bool Stopped { get; private set; }
+	public string OpenSession()
+	{
+		if (SessionFailure != null)
+			throw new ContainerOperationException(SessionFailure);
+		SessionsOpened++;
+		Stopped = false;
+		return "opendevelop";
+	}
+	public Task TerminateSessionAsync(CancellationToken ct) { Calls.Add("terminate"); Stopped = true; return Task.CompletedTask; }
 	public string? Version => "3.0.5";
 	public IReadOnlyList<string> Missing { get; set; } = Array.Empty<string>();
 	public IReadOnlyList<string> MissingComponents() => Missing;
@@ -443,11 +455,94 @@ public class WslcSdkHybridTests
 		runner.Respond = _ => new CommandResult(0, "", "");
 		await rt.ListContainersAsync();
 		await rt.BuildAsync(new BuildOptions("/src", "app:1"));
-		Assert.Equal(new[] { "container", "list", "--session", "opendevelop", "--all", "--format", "json" }, runner.Calls[0]);
-		Assert.Equal(new[] { "image", "build", "--session", "opendevelop", "-t", "app:1", "/src" }, runner.Calls[1]);
-		Assert.Equal(new[] { "container", "exec", "--session", "opendevelop", "-it", "web", "sh" }, rt.ShellCommand("web").Arguments);
-		Assert.Equal(new[] { "container", "logs", "--session", "opendevelop", "--follow", "web" }, rt.LogsCommand("web").Arguments);
-		Assert.Equal(new[] { "container", "run", "--session", "opendevelop", "-d", "alpine" }, rt.RunArguments(new RunOptions { Image = "alpine" }));
+		// --session is a global option of wslc: it must come before the first command word (microsoft/WSL Invocation.cpp,
+		// ThrowIfMisplacedGlobalOption rejects it after a subcommand).
+		Assert.Equal(new[] { "--session", "opendevelop", "container", "list", "--all", "--format", "json" }, runner.Calls[0]);
+		Assert.Equal(new[] { "--session", "opendevelop", "image", "build", "-t", "app:1", "/src" }, runner.Calls[1]);
+		Assert.Equal(new[] { "--session", "opendevelop", "container", "exec", "-it", "web", "sh" }, rt.ShellCommand("web").Arguments);
+		Assert.Equal(new[] { "--session", "opendevelop", "container", "logs", "--follow", "web" }, rt.LogsCommand("web").Arguments);
+		Assert.Equal(new[] { "--session", "opendevelop", "container", "run", "-d", "alpine" }, rt.RunArguments(new RunOptions { Image = "alpine" }));
+	}
+
+	[Fact]
+	public async Task VolumeNetworkAndPruneCommandsAlsoStartWithTheSession()
+	{
+		var (rt, runner, _) = Create();
+		runner.Respond = _ => new CommandResult(0, "", "");
+		await rt.ListVolumesAsync();
+		await rt.PruneAsync(PruneTarget.Containers);
+		Assert.Equal(new[] { "--session", "opendevelop", "volume", "list", "--format", "json" }, runner.Calls[0]);
+		// container prune takes no --all (only image and volume prune do).
+		Assert.Equal(new[] { "--session", "opendevelop", "container", "prune", "--force" }, runner.Calls[1]);
+	}
+
+	[Fact]
+	public async Task SessionIsOpenedBeforeTheCliNamesIt()
+	{
+		var (rt, runner, sdk) = Create();
+		runner.Respond = _ => new CommandResult(0, "", "");
+		Assert.Equal(0, sdk.SessionsOpened);
+		await rt.ListContainersAsync();
+		Assert.True(sdk.SessionsOpened > 0);
+	}
+
+	[Fact]
+	public async Task StatusReportsASessionThatCannotStart()
+	{
+		var (rt, _, sdk) = Create();
+		sdk.SessionFailure = "boom (HRESULT 0x80040607)";
+		var s = await rt.GetStatusAsync();
+		Assert.True(s.Available);
+		Assert.False(s.ServiceRunning);
+		Assert.Contains("boom", s.Detail);
+	}
+
+	[Fact]
+	public async Task StopSystemTerminatesTheSdkSessionWithoutTheCli()
+	{
+		var (rt, runner, sdk) = Create();
+		await rt.StopSystemAsync();
+		Assert.Equal(new[] { "terminate" }, sdk.Calls);
+		Assert.Empty(runner.Calls);
+	}
+
+	[Fact]
+	public async Task StopStaysStoppedThroughTheServiceRefreshUntilStart()
+	{
+		// The pad's Stop and Start go through ContainerService.ExecuteAsync, which refreshes the status (and, when running,
+		// the listings) right after the operation; that refresh must not open a new session behind the user's back.
+		var (rt, runner, sdk) = Create();
+		var service = new ContainerService(rt);
+		await service.RefreshAsync();
+		Assert.True(service.Status.ServiceRunning);
+		var opened = sdk.SessionsOpened;
+		runner.Calls.Clear();
+
+		Assert.True(await service.ExecuteAsync(r => r.StopSystemAsync()));
+		Assert.False(service.Status.ServiceRunning);
+		Assert.Contains("stopped", service.Status.Detail);
+		Assert.Equal(opened, sdk.SessionsOpened);
+		Assert.Empty(runner.Calls);
+		Assert.Empty(service.Containers);
+
+		Assert.True(await service.ExecuteAsync(r => r.StartSystemAsync()));
+		Assert.True(service.Status.ServiceRunning);
+		Assert.True(sdk.SessionsOpened > opened);
+	}
+
+	[Fact]
+	public void AnUnusableStorageFolderIsAnOperationErrorNotACrash()
+	{
+		// A file where the storage folder should go: Directory.CreateDirectory fails before any native call.
+		var file = Path.GetTempFileName();
+		try {
+			using var binding = new WslcSdkBinding("opendevelop", file);
+			var ex = Assert.Throws<ContainerOperationException>(() => binding.OpenSession());
+			Assert.Contains("storage folder", ex.Message);
+			Assert.False(binding.Stopped);
+		} finally {
+			File.Delete(file);
+		}
 	}
 
 	[Fact]
@@ -476,6 +571,46 @@ public class WslcSdkHybridTests
 		await Assert.ThrowsAsync<ContainerOperationException>(() => rt.StopAsync("--all"));
 		Assert.Empty(sdk.Calls);
 	}
+}
+
+public class WslcNativeLayoutTests
+{
+	// Sizes from wslcsdk.h (Microsoft.WSL.Containers 3.0.5 and 3.1.0) for x64 and ARM64, the only architectures the SDK ships.
+	[Fact]
+	public void StructsMatchTheHeader()
+	{
+		Assert.Equal(8, IntPtr.Size);
+		Assert.Equal(80, Marshal.SizeOf<WslcNative.SessionSettings>());     // WSLC_SESSION_OPTIONS_SIZE
+		Assert.Equal(152, Marshal.SizeOf<WslcNative.ContainerSettings>());  // WSLC_CONTAINER_OPTIONS_SIZE
+		Assert.Equal(72, Marshal.SizeOf<WslcNative.ProcessSettings>());     // WSLC_CONTAINER_PROCESS_OPTIONS_SIZE
+		// WslcContainerPortMapping: uint16 windowsPort, uint16 containerPort, enum protocol, sockaddr_storage* windowsAddress.
+		Assert.Equal(16, Marshal.SizeOf<WslcNative.PortMapping>());
+		Assert.Equal(8, (int)Marshal.OffsetOf<WslcNative.PortMapping>(nameof(WslcNative.PortMapping.WindowsAddress)));
+		// WslcContainerVolume: PCWSTR, PCSTR, BOOL.
+		Assert.Equal(24, Marshal.SizeOf<WslcNative.Volume>());
+		// WslcPullImageOptions: PCSTR uri, callback, PVOID context, PCSTR registryAuth.
+		Assert.Equal(32, Marshal.SizeOf<WslcNative.PullImageOptions>());
+		Assert.Equal(12, Marshal.SizeOf<WslcNative.Version>());
+		// WslcImageInfo: CHAR name[256]; uint8_t sha256[32]; int64_t sizeBytes; uint64_t createdUnixTime.
+		Assert.Equal(256 + 32 + 8 + 8, WslcNative.ImageInfoSize);
+		Assert.Equal(256 + 32, WslcNative.ImageInfoSizeOffset);
+	}
+
+	[Fact]
+	public void NativeMemoryCopiesArraysAndStringsOutOfTheManagedHeap()
+	{
+		using var memory = new WslcSdkBinding.NativeMemory();
+		var ports = new[] { new WslcNative.PortMapping { WindowsPort = 8080, ContainerPort = 80 }, new WslcNative.PortMapping { WindowsPort = 53, ContainerPort = 53, Protocol = 1 } };
+		var p = memory.Array(ports);
+		Assert.Equal(ports[1].WindowsPort, Marshal.PtrToStructure<WslcNative.PortMapping>(p + Marshal.SizeOf<WslcNative.PortMapping>()).WindowsPort);
+		Assert.Equal(1, Marshal.PtrToStructure<WslcNative.PortMapping>(p + Marshal.SizeOf<WslcNative.PortMapping>()).Protocol);
+		var argv = memory.Utf8Array(new[] { "sh", "-c", "echo ü" });
+		Assert.Equal("echo ü", Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(argv, 2 * IntPtr.Size)));
+	}
+
+	[Fact]
+	public void ASecondSessionGetsANameOfItsOwnProcess() =>
+		Assert.Equal("opendevelop-4242", WslcSdkBinding.UniqueSessionName(WslcSdkBinding.DefaultSessionName, 4242));
 }
 
 public class WslcSdkParsingTests

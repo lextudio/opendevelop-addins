@@ -64,20 +64,23 @@ namespace ICSharpCode.ContainerManager
 			return value;
 		}
 
-		/// <summary>Options every command takes right after its verb, such as <c>--session name</c> for wslc.</summary>
-		protected virtual string[] SessionOptions => Array.Empty<string>();
+		/// <summary>
+		/// Options of the tool itself, which go before the first command word, such as <c>--session name</c> for wslc (it rejects a
+		/// global option placed after a subcommand).
+		/// </summary>
+		protected virtual string[] GlobalOptions => Array.Empty<string>();
 
-		/// <summary>A container command: prefix, verb, <see cref="SessionOptions"/>, then the operands.</summary>
+		/// <summary>A container command: <see cref="GlobalOptions"/>, prefix, verb, then the operands.</summary>
 		protected string[] Container(string verb, params string[] operands) =>
-			ContainerPrefix.Append(verb).Concat(SessionOptions).Concat(operands).ToArray();
+			GlobalOptions.Concat(ContainerPrefix).Append(verb).Concat(operands).ToArray();
 
-		/// <summary>An <c>image</c> command, with the same session options.</summary>
+		/// <summary>An <c>image</c> command.</summary>
 		protected string[] Image(string verb, params string[] operands) =>
-			new[] { "image", verb }.Concat(SessionOptions).Concat(operands).ToArray();
+			GlobalOptions.Concat(new[] { "image", verb }).Concat(operands).ToArray();
 
-		/// <summary>A <c>volume</c> or <c>network</c> command, with the same session options.</summary>
+		/// <summary>A <c>volume</c>, <c>network</c> or other noun-verb command.</summary>
 		protected string[] Resource(string noun, string verb, params string[] operands) =>
-			new[] { noun, verb }.Concat(SessionOptions).Concat(operands).ToArray();
+			GlobalOptions.Concat(new[] { noun, verb }).Concat(operands).ToArray();
 
 		protected async Task<string> RunCheckedAsync(IReadOnlyList<string> args, CancellationToken ct)
 		{
@@ -141,12 +144,8 @@ namespace ICSharpCode.ContainerManager
 			_ => throw new ArgumentOutOfRangeException(nameof(target)),
 		}, ct);
 
-		public IReadOnlyList<string> RunArguments(RunOptions options)
-		{
-			var args = options.ToArguments(CpusFlag).ToList();
-			args.InsertRange(1, SessionOptions); // after "run", before its operands
-			return ContainerPrefix.Concat(args).ToArray();
-		}
+		public IReadOnlyList<string> RunArguments(RunOptions options) =>
+			GlobalOptions.Concat(ContainerPrefix).Concat(options.ToArguments(CpusFlag)).ToArray();
 
 		public virtual async Task<string> RunAsync(RunOptions options, CancellationToken ct = default) =>
 			(await RunCheckedAsync(RunArguments(options), ct)).Trim();
@@ -154,12 +153,8 @@ namespace ICSharpCode.ContainerManager
 		public Task<string> BuildAsync(BuildOptions options, CancellationToken ct = default) =>
 			RunCheckedAsync(BuildArguments(options), ct);
 
-		string[] BuildArguments(BuildOptions options)
-		{
-			var args = options.ToArguments().ToList();
-			args.InsertRange(1, SessionOptions);
-			return BuildPrefix.Concat(args).ToArray();
-		}
+		string[] BuildArguments(BuildOptions options) =>
+			GlobalOptions.Concat(BuildPrefix).Concat(options.ToArguments()).ToArray();
 
 		public TerminalCommand ShellCommand(string id, string shell = "sh") =>
 			new(Executable, Container("exec", "-it", Operand(id), Operand(shell)));
