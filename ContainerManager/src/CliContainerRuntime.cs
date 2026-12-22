@@ -164,6 +164,17 @@ namespace ICSharpCode.ContainerManager
 		public TerminalCommand ShellCommand(string id, string shell = "sh") =>
 			new(Executable, Container("exec", "-it", Operand(id), Operand(shell)));
 
+		public TerminalCommand ExecCommand(string id, string user) =>
+			new(Executable, Container("exec", "-i", "-u", Operand(user), Operand(id)));
+
+		public Task<string> RunScriptAsync(string id, string script, IReadOnlyList<string> arguments, CancellationToken ct = default) =>
+			RunCheckedAsync(Container("exec", new[] { Operand(id), "sh", "-c", script, "sh" }.Concat(arguments).ToArray()), ct);
+
+		public virtual bool SupportsCopy => false;
+
+		public virtual Task CopyToAsync(string id, string folder, string target, CancellationToken ct = default) =>
+			throw new ContainerOperationException($"Copying into a container is not available with {CliName}.");
+
 		public TerminalCommand LogsCommand(string id) =>
 			new(Executable, Container("logs", FollowFlag, Operand(id)));
 

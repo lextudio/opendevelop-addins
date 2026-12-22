@@ -132,6 +132,15 @@ namespace ICSharpCode.ContainerManager
 		/// a program to talk to it.
 		/// </summary>
 		TerminalCommand ForegroundRunCommand(RunOptions options, bool terminal);
+
+		/// <summary>The start of a command in a running container as one of its users, input and output passed on unchanged; the command itself follows.</summary>
+		TerminalCommand ExecCommand(string id, string user);
+		/// <summary>Runs a script with the container's <c>sh</c> and returns what it printed.</summary>
+		Task<string> RunScriptAsync(string id, string script, IReadOnlyList<string> arguments, CancellationToken ct = default);
+		/// <summary>Whether <see cref="CopyToAsync"/> works.</summary>
+		bool SupportsCopy { get; }
+		/// <summary>Copies a folder of this computer into a running container, as <paramref name="target"/>, which must not be there yet.</summary>
+		Task CopyToAsync(string id, string folder, string target, CancellationToken ct = default);
 	}
 
 	public sealed record TerminalCommand(string Executable, IReadOnlyList<string> Arguments);

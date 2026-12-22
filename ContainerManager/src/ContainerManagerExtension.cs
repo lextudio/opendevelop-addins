@@ -136,6 +136,7 @@ namespace ICSharpCode.ContainerManager
 			Delete = Command(DeleteContainersAsync, () => SelectedContainers().Count > 0);
 			OpenInBrowser = Command(OpenInBrowserAsync, () => selectedContainer is { StateValue: ContainerState.Running } c && WebPorts(c).Count > 0);
 			Shell = Command(() => OpenTerminalAsync(logs: false), () => selectedContainer is { StateValue: ContainerState.Running });
+			AttachDebugger = Command(AttachDebuggerAsync, () => selectedContainer is { StateValue: ContainerState.Running });
 			Logs = Command(() => OpenTerminalAsync(logs: true), () => selectedContainer != null);
 			Inspect = Command(InspectAsync, () => selectedContainer != null);
 			PullImage = Command(PullAsync, () => ServiceRunning);
@@ -233,6 +234,7 @@ namespace ICSharpCode.ContainerManager
 		public AsyncCommand Delete { get; }
 		public AsyncCommand OpenInBrowser { get; }
 		public AsyncCommand Shell { get; }
+		public AsyncCommand AttachDebugger { get; }
 		public AsyncCommand Logs { get; }
 		public AsyncCommand Inspect { get; }
 		public AsyncCommand PullImage { get; }
@@ -623,6 +625,18 @@ namespace ICSharpCode.ContainerManager
 			if (!await ConfirmAsync(CleanUpQuestion(target)).ConfigureAwait(false))
 				return;
 			await ExecuteAsync($"Cleaning up {target.ToString().ToLowerInvariant()}...", r => r.PruneAsync(target)).ConfigureAwait(false);
+		}
+
+		async Task AttachDebuggerAsync()
+		{
+			string id = RequireContainer();
+			void Say(string text)
+			{
+				Footer = text;
+				FooterIsError = false;
+			}
+			bool attached = await new ContainerDebugging(new DebuggerShell(extensibility), Service.Runtime).AttachAsync(id, Say, CancellationToken.None).ConfigureAwait(false);
+			Say(attached ? $"The debugger is attached to {id}. Stop Debugging leaves it running." : "");
 		}
 
 		Task OpenTerminalAsync(bool logs)

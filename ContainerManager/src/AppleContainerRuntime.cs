@@ -30,6 +30,11 @@ namespace ICSharpCode.ContainerManager
 		// Without --all the tool removes only untagged images.
 		protected override string[] PruneOptions(PruneTarget target) => target == PruneTarget.Images ? new[] { "--all" } : Array.Empty<string>();
 
+		public override bool SupportsCopy => true;
+
+		public override Task CopyToAsync(string id, string folder, string target, CancellationToken ct = default) =>
+			RunCheckedAsync(Container("copy", folder, Operand(id) + ":" + target), ct);
+
 		public override bool SupportsDiskUsage => true;
 
 		public override async Task<IReadOnlyList<DiskUsage>> GetDiskUsageAsync(CancellationToken ct = default) =>
