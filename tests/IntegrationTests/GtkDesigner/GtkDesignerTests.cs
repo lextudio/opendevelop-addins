@@ -2142,6 +2142,55 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 	}
 
 	[Fact]
+	public async Task GtkDesigner_ContextCommands_CutPasteWrapAndUnwrap()
+	{
+		var openedProject = await app.ReopenSolutionAsync(projectPath); Assert.True(openedProject.GetProperty("success").GetBoolean(), openedProject.ToString());
+		var opened = await app.InvokeAsync("od.open-file", uiPath); Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
+		var status = await WaitAsync();
+		Assert.True(status.GetProperty("nativeFrame").GetBoolean(), status.ToString());
+
+		async Task<string[]> Run(string ids, string command)
+		{
+			var selected = await app.InvokeAsync("od.gtk-designer.multi-select", ids); Assert.True(selected.GetProperty("success").GetBoolean(), ids + ": " + selected);
+			var result = await app.InvokeAsync("od.gtk-designer.clipboard", command); Assert.True(result.GetProperty("success").GetBoolean(), command + ": " + result);
+			return result.GetProperty("selectedIds").EnumerateArray().Select(id => id.GetString()!).ToArray();
+		}
+		// The ids of the objects placed in <paramref name="id"/>, from the saved file.
+		async Task<string[]> Placed(string id)
+		{
+			Assert.True((await app.InvokeAsync("od.file.save", uiPath)).GetProperty("success").GetBoolean());
+			var container = System.Xml.Linq.XDocument.Load(uiPath).Descendants("object").Single(e => (string?)e.Attribute("id") == id);
+			return container.Elements("child").Select(c => (string)c.Element("object")!.Attribute("id")!).ToArray();
+		}
+		Assert.Equal(new[] { "heading", "runButton" }, await Placed("contentBox"));
+
+		// The delete of a cut completes on the dispatcher after the command has returned.
+		var count = status.GetProperty("elementCount").GetInt32();
+		await Run("heading", "cut");
+		Assert.True(await GtkDesignerIde.PollUntilAsync(async () => (await app.InvokeAsync("od.gtk-designer.status")).GetProperty("elementCount").GetInt32() == count - 1,
+			TimeSpan.FromSeconds(10)), "the cut element was not removed");
+		Assert.Equal(new[] { "runButton" }, await Placed("contentBox"));
+		// Its id is free again, so the paste brings back the same element, after the existing children.
+		await Run("contentBox", "paste");
+		Assert.Equal(new[] { "runButton", "heading" }, await Placed("contentBox"));
+
+		// Siblings are wrapped together, in document order; Unwrap puts them back in place.
+		var box = Assert.Single(await Run("heading,runButton", "wrap-GtkBox"));
+		Assert.Equal(new[] { box }, await Placed("contentBox"));
+		Assert.Equal(new[] { "runButton", "heading" }, await Placed(box));
+		await Run(box, "unwrap");
+		Assert.Equal(new[] { "runButton", "heading" }, await Placed("contentBox"));
+
+		var frame = Assert.Single(await Run("runButton", "wrap-GtkFrame"));
+		Assert.Equal(new[] { frame, "heading" }, await Placed("contentBox"));
+		Assert.Equal(new[] { "runButton" }, await Placed(frame));
+		await app.InvokeAsync("od.gtk-designer.undo");
+		Assert.Equal(new[] { "runButton", "heading" }, await Placed("contentBox"));
+		status = await app.InvokeAsync("od.gtk-designer.status");
+		Assert.True(status.GetProperty("nativeFrame").GetBoolean(), status.ToString());
+	}
+
+	[Fact]
 	public async Task GtkDesigner_DragToolboxItemOntoNativeDesignSurface_InsertsAndPersistsControl()
 	{
 		// Companion to WPF's DragToolboxItem_OntoDesignSurface_InsertsAndPersistsControl and
