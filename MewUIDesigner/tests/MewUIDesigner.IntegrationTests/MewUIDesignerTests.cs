@@ -632,7 +632,7 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		async Task PressAsync(params string[] keys)
 		{
 			foreach (var key in keys) {
-				var pressed = await app.InvokeAsync("od.designer.press-key", key);
+				var pressed = await app.InvokeAsync("od.design-canvas.press-key", key);
 				Assert.True(pressed.GetProperty("accepted").GetBoolean(), key + ": " + pressed);
 			}
 		}
@@ -665,6 +665,40 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 			await PressAsync("Tab");
 			Assert.Equal(new[] { next }, await SelectedIdsAsync());
 		}
+	}
+
+	/// <summary>A rubber band over a container that fills the window selects what it touches, not the container.</summary>
+	[Fact]
+	public async Task MewUIDesigner_RubberBand_SelectsTheElementsInAFullWindowContainer()
+	{
+		await OpenWindowAsync("""
+			<?xml version="1.0" encoding="utf-8"?>
+			<Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="MewUIFixture.MainWindow" Name="mainWindow" Width="480" Height="240">
+			    <Canvas Name="surface">
+			        <Button Name="first" Content="First" Width="80" Height="28" Canvas.Left="20" Canvas.Top="20" />
+			        <Button Name="second" Content="Second" Width="80" Height="28" Canvas.Left="140" Canvas.Top="20" />
+			        <Button Name="third" Content="Third" Width="80" Height="28" Canvas.Left="20" Canvas.Top="120" />
+			    </Canvas>
+			</Window>
+			""");
+		var root = (await app.InvokeAsync("od.designer.tree")).GetProperty("root");
+		static IEnumerable<JsonElement> Flatten(JsonElement node) => node.GetProperty("children").EnumerateArray().SelectMany(Flatten).Prepend(node);
+		(double X, double Y) TopLeft(string id)
+		{
+			var node = Flatten(root).Single(n => n.GetProperty("Id").GetString() == id);
+			return (node.GetProperty("X").GetDouble(), node.GetProperty("Y").GetDouble());
+		}
+		var (x, y) = TopLeft("first");
+
+		var band = await app.InvokeAsync("od.design-canvas.rubber-band", x - 5, y - 5, x + 260, y + 40);
+		Assert.True(band.GetProperty("accepted").GetBoolean(), band.ToString());
+		Assert.Equal(new[] { "first", "second" }, await SelectedIdsAsync());
+		band = await app.InvokeAsync("od.design-canvas.rubber-band", x + 160, y + 80, x + 260, y + 160);
+		Assert.True(band.GetProperty("accepted").GetBoolean(), band.ToString());
+		Assert.Empty(await SelectedIdsAsync());
+		Assert.Equal(JsonValueKind.Null, (await app.InvokeAsync("od.designer.status")).GetProperty("outlineSelectedId").ValueKind);
+		band = await app.InvokeAsync("od.design-canvas.rubber-band", x + 5, y + 5, x + 260, y + 40);
+		Assert.Equal("first", band.GetProperty("drags").GetString());
 	}
 
 	static string WithDockPanel(string source)

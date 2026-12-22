@@ -2209,8 +2209,17 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 
 	void OnSelectionChangedOnSurface(object sender, IReadOnlyList<string> names)
 	{
-		if (names == null || names.Count == 0)
+		if (names == null)
 			return;
+		if (names.Count == 0) {
+			// An empty rubber band: the pads must not go on editing an element the surface shows unselected.
+			SelectedElementName = null;
+			selectedNames = Array.Empty<string>();
+			propertyContainer.SelectedObject = null;
+			outline.ClearSelection();
+			RefreshGridGuides(null);
+			return;
+		}
 		// The runtime keeps the primary selection first; sync it to the pad/outline and
 		// remember the full set for multi-element actions.
 		SelectElement(names[0]);

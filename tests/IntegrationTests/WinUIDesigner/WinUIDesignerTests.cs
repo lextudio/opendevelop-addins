@@ -792,6 +792,53 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
         Assert.Contains("Grid1", names);
     }
 
+    /// <summary>A rubber band drawn over a page whose layout root fills it selects what it touches, not the container it is
+    /// drawn in; an empty one deselects; Tab and the arrow keys then act on that selection.</summary>
+    [Fact]
+    [Trait(RuntimeCell.TraitName, RuntimeCell.Uno)]
+    public async Task WinUIDesigner_RubberBandAndKeys_ActOnTheElementsInAFullPageContainer()
+    {
+        await File.WriteAllTextAsync(_unoPagePath, """
+            <Page x:Class="UnoXamlSample.MainPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <Canvas x:Name="Host">
+                    <Button x:Name="First" Content="First" Width="100" Height="32" Canvas.Left="20" Canvas.Top="20" />
+                    <Button x:Name="Second" Content="Second" Width="100" Height="32" Canvas.Left="160" Canvas.Top="20" />
+                    <Button x:Name="Third" Content="Third" Width="100" Height="32" Canvas.Left="20" Canvas.Top="120" />
+                </Canvas>
+            </Page>
+            """);
+        await OpenUnoDesignerAsync();
+
+        async Task<string[]> SelectionAsync()
+        {
+            var status = await _app.InvokeAsync("od.winui-designer.status");
+            return status.GetProperty("selectedNames").EnumerateArray().Select(name => name.GetString()!).ToArray();
+        }
+
+        var band = await _app.InvokeAsync("od.design-canvas.rubber-band", 5, 5, 280, 60);
+        Assert.True(band.GetProperty("accepted").GetBoolean(), band.ToString());
+        Assert.Equal(new[] { "First", "Second" }, await SelectionAsync());
+
+        Assert.True((await _app.InvokeAsync("od.design-canvas.press-key", "Tab")).GetProperty("accepted").GetBoolean());
+        Assert.Equal(new[] { "Second" }, await SelectionAsync());
+        Assert.True((await _app.InvokeAsync("od.design-canvas.press-key", "Right")).GetProperty("accepted").GetBoolean());
+        var nudged = NamedElement(await SaveRenderedPageAsync("nudge"), "Second");
+        Assert.Equal("161", (string)nudged.Attribute("Canvas.Left"));
+        Assert.Equal("20", (string)nudged.Attribute("Canvas.Top"));
+
+        band = await _app.InvokeAsync("od.design-canvas.rubber-band", 180, 100, 280, 180);
+        Assert.True(band.GetProperty("accepted").GetBoolean(), band.ToString());
+        Assert.Empty(await SelectionAsync());
+        Assert.Equal(JsonValueKind.Null, (await _app.InvokeAsync("od.winui-designer.status")).GetProperty("outlineSelectedId").ValueKind);
+
+        // A press on an element drags it, and so does one on the full-page container once it is selected.
+        band = await _app.InvokeAsync("od.design-canvas.rubber-band", 30, 30, 280, 180);
+        Assert.Equal("First", band.GetProperty("drags").GetString());
+        Assert.True((await _app.InvokeAsync("od.winui-designer.select", "Host")).GetProperty("success").GetBoolean());
+        band = await _app.InvokeAsync("od.design-canvas.rubber-band", 180, 100, 280, 180);
+        Assert.Equal("Host", band.GetProperty("drags").GetString());
+    }
+
     const string ContextCommandPage = """
         <Page x:Class="UnoXamlSample.MainPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
             <StackPanel x:Name="Host" Width="300">

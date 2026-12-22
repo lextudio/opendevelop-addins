@@ -61,6 +61,8 @@ public static class WinUIXamlDesignerDevFlowActions
 			bindingTelemetry = view.BindingTelemetry().Select(binding => new { elementName = binding.ElementName, property = binding.Property, status = binding.Status }).ToArray(),
 			componentTrayItems = view.ComponentTrayItems.Select(item => new { id = item.Id, name = item.Name, type = item.Type }).ToArray(),
 			selectedName = view.SelectedElementName,
+			selectedNames = view.MultiSelectedNames,
+			outlineSelectedId = outlineSnapshot?.SelectedId,
 			resolvedNameCount = view.ResolvedNameCount,
 			lastPick = view.LastPickDiagnostic,
 			canUndo = view.CanUndo,
