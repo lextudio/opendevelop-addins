@@ -2093,6 +2093,55 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 	const int GtkToolCount = 22;
 
 	[Fact]
+	public async Task GtkDesigner_PasteHere_InsertsAtThePointInABox()
+	{
+		var openedProject = await app.ReopenSolutionAsync(projectPath); Assert.True(openedProject.GetProperty("success").GetBoolean(), openedProject.ToString());
+		var opened = await app.InvokeAsync("od.open-file", uiPath); Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
+		var status = await WaitAsync();
+		Assert.True(status.GetProperty("nativeFrame").GetBoolean(), status.ToString());
+
+		static JsonElement? Find(JsonElement node, string id)
+		{
+			if (node.GetProperty("Id").GetString() == id) return node;
+			foreach (var child in node.GetProperty("children").EnumerateArray())
+				if (Find(child, id) is { } found) return found;
+			return null;
+		}
+		async Task<JsonElement> Element(string id)
+		{
+			var root = (await app.InvokeAsync("od.designer.tree")).GetProperty("root");
+			return Find(root, id) ?? throw new InvalidOperationException(id + " is not in the designer tree: " + root);
+		}
+		async Task<string[]> BoxChildren()
+			=> (await Element("contentBox")).GetProperty("children").EnumerateArray().Select(c => c.GetProperty("Id").GetString()!).ToArray();
+		// Pastes a quarter of the way into an element, which is before its middle: the plan is "before it".
+		async Task<string> PasteBefore(string id)
+		{
+			var e = await Element(id);
+			var result = await app.InvokeAsync("od.designer.paste-here",
+				e.GetProperty("X").GetDouble() + e.GetProperty("Width").GetDouble() / 4, e.GetProperty("Y").GetDouble() + e.GetProperty("Height").GetDouble() / 4);
+			Assert.True(result.GetProperty("accepted").GetBoolean(), "paste-here before " + id + ": " + result);
+			return Assert.Single(result.GetProperty("selectedIds").EnumerateArray()).GetString()!;
+		}
+
+		Assert.Equal(new[] { "heading", "runButton" }, await BoxChildren());
+		var selected = await app.InvokeAsync("od.designer.select", "runButton"); Assert.True(selected.GetProperty("accepted").GetBoolean(), selected.ToString());
+		var copied = await app.InvokeAsync("od.gtk-designer.clipboard", "copy"); Assert.True(copied.GetProperty("success").GetBoolean(), copied.ToString());
+		var middle = await PasteBefore("runButton");
+		Assert.Equal(new[] { "heading", middle, "runButton" }, await BoxChildren());
+		var first = await PasteBefore("heading");
+		Assert.Equal(new[] { first, "heading", middle, "runButton" }, await BoxChildren());
+
+		// The saved source has the same order, and one undo takes back one paste.
+		Assert.True((await app.InvokeAsync("od.file.save", uiPath)).GetProperty("success").GetBoolean());
+		var saved = System.Xml.Linq.XDocument.Load(uiPath);
+		var box = saved.Descendants("object").Single(e => (string?)e.Attribute("id") == "contentBox");
+		Assert.Equal(new[] { first, "heading", middle, "runButton" }, box.Elements("child").Select(c => (string?)c.Element("object")!.Attribute("id")));
+		await app.InvokeAsync("od.gtk-designer.undo");
+		Assert.Equal(new[] { "heading", middle, "runButton" }, await BoxChildren());
+	}
+
+	[Fact]
 	public async Task GtkDesigner_DragToolboxItemOntoNativeDesignSurface_InsertsAndPersistsControl()
 	{
 		// Companion to WPF's DragToolboxItem_OntoDesignSurface_InsertsAndPersistsControl and

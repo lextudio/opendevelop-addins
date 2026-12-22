@@ -416,6 +416,70 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.True(status.GetProperty("hasNativeFrame").GetBoolean(), status.ToString());
 	}
 
+	[Fact]
+	public async Task MewUIDesigner_DropAndPasteHere_InsertAtThePointInAStackPanel()
+	{
+		Assert.SkipUnless(OperatingSystem.IsMacOS() || OperatingSystem.IsWindows(), "The MewUI host only wires up the macOS and Windows render backends so far.");
+		var openedProject = await app.ReopenSolutionAsync(projectPath);
+		Assert.True(openedProject.GetProperty("success").GetBoolean(), openedProject.ToString());
+		var opened = await app.InvokeAsync("od.open-file", designerPath);
+		Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
+		var status = await WaitForDesignerAsync();
+		Assert.True(status.GetProperty("hasNativeFrame").GetBoolean(), "No MewUI frame: " + status);
+
+		static JsonElement? Find(JsonElement node, string id)
+		{
+			if (node.GetProperty("Id").GetString() == id) return node;
+			foreach (var child in node.GetProperty("children").EnumerateArray())
+				if (Find(child, id) is { } found) return found;
+			return null;
+		}
+		async Task<JsonElement> Element(string id)
+		{
+			var root = (await app.InvokeAsync("od.designer.tree")).GetProperty("root");
+			return Find(root, id) ?? throw new InvalidOperationException(id + " is not in the designer tree: " + root);
+		}
+		async Task<string[]> Children(string id)
+			=> (await Element(id)).GetProperty("children").EnumerateArray().Select(c => c.GetProperty("Id").GetString()!).ToArray();
+		// A point a quarter of the way into an element: before its middle on either stack axis, so the plan is "before it".
+		// Read afresh for every gesture, because each insertion moves the later siblings.
+		async Task<(double X, double Y)> QuarterOf(string id)
+		{
+			var e = await Element(id);
+			return (e.GetProperty("X").GetDouble() + e.GetProperty("Width").GetDouble() / 4, e.GetProperty("Y").GetDouble() + e.GetProperty("Height").GetDouble() / 4);
+		}
+		async Task<string> Edit(string action, params object[] args)
+		{
+			var result = await app.InvokeAsync(action, args);
+			Assert.True(result.GetProperty("accepted").GetBoolean(), action + ": " + result);
+			return Assert.Single(result.GetProperty("selectedIds").EnumerateArray()).GetString()!;
+		}
+
+		// Horizontal, over a captioned Button: the Button already has its content, so its panel takes the drop.
+		var point = await QuarterOf("preferencesButton");
+		var dropped = await Edit("od.designer.drop-at", "Button", point.X, point.Y);
+		Assert.Equal(new[] { "newButton", dropped, "preferencesButton", "saveButton" }, await Children("toolRow"));
+
+		// Paste Here before the first child, then in the middle of the vertical panel.
+		await Edit("od.designer.select", "saveButton");
+		var copied = await app.InvokeAsync("od.mewui-designer.clipboard", "copy");
+		Assert.True(copied.GetProperty("success").GetBoolean(), copied.ToString());
+		point = await QuarterOf("newButton");
+		var first = await Edit("od.designer.paste-here", point.X, point.Y);
+		Assert.Equal(new[] { first, "newButton", dropped, "preferencesButton", "saveButton" }, await Children("toolRow"));
+		point = await QuarterOf("nameBox");
+		var middle = await Edit("od.designer.paste-here", point.X, point.Y);
+		Assert.Equal(new[] { "heading", "toolRow", middle, "nameBox" }, (await Children("rootPanel")).Take(4));
+
+		// The saved source has the same order, and one undo takes back one paste.
+		Assert.True((await app.InvokeAsync("od.file.save", designerPath)).GetProperty("success").GetBoolean());
+		var saved = System.Xml.Linq.XDocument.Parse(await File.ReadAllTextAsync(designerPath, TestContext.Current.CancellationToken));
+		var toolRow = saved.Descendants().Single(e => (string?)e.Attribute("Name") == "toolRow");
+		Assert.Equal(new[] { first, "newButton", dropped, "preferencesButton", "saveButton" }, toolRow.Elements().Select(e => (string?)e.Attribute("Name")));
+		await app.InvokeAsync("od.mewui-designer.undo");
+		Assert.Equal(new[] { "heading", "toolRow", "nameBox" }, (await Children("rootPanel")).Take(3));
+	}
+
 	static string WithDockPanel(string source)
 	{
 		const string original = "<StackPanel Name=\"statusBar\">\n      <Label Name=\"statusText\" Text=\"Ready\"/>\n    </StackPanel>";
