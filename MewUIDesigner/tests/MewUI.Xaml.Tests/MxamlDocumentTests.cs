@@ -124,6 +124,29 @@ public sealed class MxamlDocumentTests
 	}
 
 	[Fact]
+	public void SetCanvasBounds_SeveralChildren_IsOneUndoStepAndAllOrNothing()
+	{
+		var doc = MxamlDocument.Parse("""
+			<Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="App.MainWindow" Name="mainWindow"><Canvas Name="surface"><Button Name="a"/><Button Name="b"/><StackPanel Name="stack"><Button Name="c"/></StackPanel></Canvas></Window>
+			""");
+		var before = doc.ToXaml();
+		Assert.False(doc.SetCanvasBounds([("a", 1, 2, -1, -1), ("c", 3, 4, -1, -1)]));
+		Assert.False(doc.SetCanvasBounds([("a", 1, 2, -1, -1), ("missing", 3, 4, -1, -1)]));
+		Assert.False(doc.SetCanvasBounds([("a", 1, 2, -1, -1), ("a", 3, 4, -1, -1)]));
+		Assert.False(doc.SetCanvasBounds([("a", 1, 2, -1, -1), ("b", double.NaN, 4, -1, -1)]));
+		Assert.False(doc.SetCanvasBounds([]));
+		Assert.Equal(before, doc.ToXaml());
+
+		Assert.True(doc.SetCanvasBounds([("a", 1, 2, -1, -1), ("b", 3, 4, 50, 20)]));
+		Assert.Equal("1", doc.Find("a")!.FindAttribute("Canvas.Left")!.Value);
+		Assert.Null(doc.Find("a")!.FindAttribute("Width"));
+		Assert.Equal("4", doc.Find("b")!.FindAttribute("Canvas.Top")!.Value);
+		Assert.Equal("50", doc.Find("b")!.FindAttribute("Width")!.Value);
+		Assert.True(doc.Undo());
+		Assert.Equal(before, doc.ToXaml());
+	}
+
+	[Fact]
 	public void Orientation_UsesFiniteCatalogueValues_AndRejectsUnknownTokens()
 	{
 		Assert.Equal(new[] { "Horizontal", "Vertical" }, MewUIControlCatalog.EnumValuesOf("StackPanel", "Orientation"));

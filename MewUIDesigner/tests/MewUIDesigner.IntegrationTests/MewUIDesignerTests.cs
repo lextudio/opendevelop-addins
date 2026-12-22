@@ -650,9 +650,9 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		await app.InvokeAsync("od.mewui-designer.undo");
 		Assert.Equal(("22", "30"), await PositionAsync("first"));
 
-		// A StackPanel places its children itself, and several elements cannot be moved as one edit: nothing changes.
+		// A StackPanel places its children itself: nothing changes, also when only one of several elements is in one.
 		var before = await File.ReadAllTextAsync(designerPath, TestContext.Current.CancellationToken);
-		foreach (var names in new[] { "title", "first,second" }) {
+		foreach (var names in new[] { "title", "title,first" }) {
 			await SelectAsync(names);
 			await PressAsync("Right", "Down");
 			await SaveWindowAsync();
@@ -699,6 +699,55 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.Equal(JsonValueKind.Null, (await app.InvokeAsync("od.designer.status")).GetProperty("outlineSelectedId").ValueKind);
 		band = await app.InvokeAsync("od.design-canvas.rubber-band", x + 5, y + 5, x + 260, y + 40);
 		Assert.Equal("first", band.GetProperty("drags").GetString());
+	}
+
+	/// <summary>Arrow keys and a drag move every selected Canvas child by the same distance, as one undo step.</summary>
+	[Fact]
+	public async Task MewUIDesigner_SeveralCanvasChildren_MoveTogetherWithKeysAndDrag()
+	{
+		await OpenWindowAsync("""
+			<?xml version="1.0" encoding="utf-8"?>
+			<Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="MewUIFixture.MainWindow" Name="mainWindow" Width="480" Height="300">
+			    <Canvas Name="surface">
+			        <Button Name="first" Content="First" Width="80" Height="28" Canvas.Left="20" Canvas.Top="20" />
+			        <Canvas Name="inner" Width="160" Height="80" Canvas.Left="140" Canvas.Top="20">
+			            <Button Name="nested" Content="Nested" Width="80" Height="28" Canvas.Left="10" Canvas.Top="10" />
+			        </Canvas>
+			        <Button Name="third" Content="Third" Width="80" Height="28" Canvas.Left="20" Canvas.Top="160" />
+			    </Canvas>
+			</Window>
+			""");
+		async Task<(double X, double Y)[]> PositionsAsync()
+		{
+			var window = await SaveWindowAsync();
+			return new[] { "first", "inner", "nested", "third" }.Select(name => Named(window, name))
+				.Select(e => ((double)e.Attribute("Canvas.Left")!, (double)e.Attribute("Canvas.Top")!)).ToArray();
+		}
+
+		// The nested button moves with its container, so its own position stays.
+		await SelectAsync("first,inner,nested");
+		var pressed = await app.InvokeAsync("od.design-canvas.press-key", "Right");
+		Assert.True(pressed.GetProperty("accepted").GetBoolean(), pressed.ToString());
+		Assert.Equal(new[] { (21d, 20d), (141d, 20d), (10d, 10d), (20d, 160d) }, await PositionsAsync());
+		Assert.Equal(new[] { "first", "inner", "nested" }, await SelectedIdsAsync());
+		await app.InvokeAsync("od.mewui-designer.undo");
+		Assert.Equal(new[] { (20d, 20d), (140d, 20d), (10d, 10d), (20d, 160d) }, await PositionsAsync());
+
+		// A drag of one selected element takes the other along. Snapping may change the distance, not make it differ.
+		await SelectAsync("first,third");
+		var root = (await app.InvokeAsync("od.designer.tree")).GetProperty("root");
+		static IEnumerable<JsonElement> Flatten(JsonElement node) => node.GetProperty("children").EnumerateArray().SelectMany(Flatten).Prepend(node);
+		var node = Flatten(root).Single(n => n.GetProperty("Id").GetString() == "first");
+		var drag = await app.InvokeAsync("od.design-canvas.drag", node.GetProperty("X").GetDouble() + 10, node.GetProperty("Y").GetDouble() + 10, 33, 47);
+		Assert.Equal("first", drag.GetProperty("dragged").GetString());
+		var moved = await PositionsAsync();
+		var (dx, dy) = (moved[0].X - 20, moved[0].Y - 20);
+		Assert.InRange(dx, 20, 46);
+		Assert.InRange(dy, 34, 60);
+		Assert.Equal(new[] { (20 + dx, 20 + dy), (140d, 20d), (10d, 10d), (20 + dx, 160 + dy) }, moved);
+		Assert.Equal(new[] { "first", "third" }, await SelectedIdsAsync());
+		await app.InvokeAsync("od.mewui-designer.undo");
+		Assert.Equal(new[] { (20d, 20d), (140d, 20d), (10d, 10d), (20d, 160d) }, await PositionsAsync());
 	}
 
 	static string WithDockPanel(string source)

@@ -555,19 +555,33 @@ public sealed class MxamlDocument
 	/// explicit size. A negative dimension is the bounds-RPC sentinel for a move-only gesture;
 	/// zero is never authored because it cannot be reached through the resize handles.</summary>
 	public bool SetCanvasBounds(string name, double left, double top, double width, double height)
+		=> SetCanvasBounds(new[] { (name, left, top, width, height) });
+
+	/// <summary>The same for several Canvas children as one undo step; when one of them cannot be placed, none changes.</summary>
+	public bool SetCanvasBounds(IReadOnlyList<(string Name, double Left, double Top, double Width, double Height)> edits)
 	{
-		var moveOnly = width == -1 && height == -1;
-		if (!double.IsFinite(left) || !double.IsFinite(top) || !double.IsFinite(width) || !double.IsFinite(height) || !moveOnly && (width <= 0 || height <= 0)) return false;
-		var parent = FindParent(name);
-		if (parent?.Type != "Canvas") return false;
+		if (edits.Count == 0 || edits.Select(edit => edit.Name).Distinct(StringComparer.Ordinal).Count() != edits.Count) return false;
+		var targets = new List<MxamlObject>(edits.Count);
+		foreach (var (name, left, top, width, height) in edits) {
+			if (!double.IsFinite(left) || !double.IsFinite(top) || !double.IsFinite(width) || !double.IsFinite(height)) return false;
+			if (!IsMoveOnly(width, height) && (width <= 0 || height <= 0)) return false;
+			var parent = FindParent(name);
+			if (parent?.Type != "Canvas") return false;
+			targets.Add(parent.Children.First(child => child.Name == name));
+		}
 		return Commit(() => {
-			var child = parent.Children.FirstOrDefault(c => c.Name == name);
-			if (child == null) return false;
-			SetAttribute(child, "Canvas.Left", Coordinate(left));
-			SetAttribute(child, "Canvas.Top", Coordinate(top));
-			if (!moveOnly) { SetAttribute(child, "Width", Coordinate(width)); SetAttribute(child, "Height", Coordinate(height)); }
+			for (var i = 0; i < targets.Count; i++) {
+				var (_, left, top, width, height) = edits[i];
+				SetAttribute(targets[i], "Canvas.Left", Coordinate(left));
+				SetAttribute(targets[i], "Canvas.Top", Coordinate(top));
+				if (IsMoveOnly(width, height)) continue;
+				SetAttribute(targets[i], "Width", Coordinate(width));
+				SetAttribute(targets[i], "Height", Coordinate(height));
+			}
 			return true;
 		});
+
+		static bool IsMoveOnly(double width, double height) => width == -1 && height == -1;
 	}
 
 	/// <summary>Renames an element. Event handler values are user-method references and are
