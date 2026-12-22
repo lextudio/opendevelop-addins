@@ -270,7 +270,13 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		// The menu's own enablement (the shared rules, evaluated as opening it would): first child -> only the later moves.
 		var atFirst = await ContextEnabledAsync();
 		Assert.False(atFirst["move-first"]); Assert.False(atFirst["move-earlier"]); Assert.True(atFirst["move-later"]); Assert.True(atFirst["move-last"]);
-		Assert.True(atFirst["wrap-StackPanel"]); Assert.True(atFirst["wrap-Border"]); Assert.True(atFirst["delete"]); Assert.False(atFirst["paste-here"]);
+		// Wrapping is a verb of the host, listed shortly after the selection changes.
+		string?[] verbs = Array.Empty<string?>();
+		for (var attempt = 0; attempt < 50 && !verbs.Contains("Wrap/StackPanel"); attempt++) {
+			if (attempt > 0) await Task.Delay(100, TestContext.Current.CancellationToken);
+			verbs = (await app.InvokeAsync("od.mewui-designer.status")).GetProperty("verbs").EnumerateArray().Select(verb => verb.GetString()).ToArray();
+		}
+		Assert.Contains("Wrap/StackPanel", verbs); Assert.Contains("Wrap/Border", verbs); Assert.True(atFirst["delete"]); Assert.False(atFirst["paste-here"]);
 		Assert.False((await app.InvokeAsync("od.mewui-designer.clipboard", "move-earlier")).GetProperty("success").GetBoolean());
 		var movedLast = await app.InvokeAsync("od.mewui-designer.clipboard", "move-last"); Assert.True(movedLast.GetProperty("success").GetBoolean(), movedLast.ToString());
 		var atLast = await ContextEnabledAsync();
@@ -701,6 +707,36 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.Equal("first", band.GetProperty("drags").GetString());
 	}
 
+	/// <summary>The Properties pad offers properties the source does not set, with the runtime's default or nothing, and reset
+	/// removes them again.</summary>
+	[Fact]
+	public async Task MewUIDesigner_PropertiesPad_OffersUnsetPropertiesAndResetsThem()
+	{
+		await OpenWindowAsync("""
+			<?xml version="1.0" encoding="utf-8"?>
+			<Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="MewUIFixture.MainWindow" Name="mainWindow" Width="480" Height="240">
+			    <Grid Name="surface" Rows="*,*"><Button Name="first" Content="First" /></Grid>
+			</Window>
+			""");
+		await SelectAsync("first");
+		foreach (var (property, before, value) in new[] { ("Width", null, "120"), ("HorizontalAlignment", "Stretch", "Left"), ("Opacity", "1", "0.5"), ("Grid.Row", "0", "1"), ("IsEnabled", "True", "False") }) {
+			var edit = await app.InvokeAsync("od.mewui-designer.properties.edit", property, value);
+			Assert.True(edit.GetProperty("success").GetBoolean(), property + ": " + edit);
+			Assert.Equal(before, edit.GetProperty("before").GetString());
+		}
+		var saved = Named(await SaveWindowAsync(), "first");
+		Assert.Equal(new[] { "120", "Left", "0.5", "1", "False" }, new[] { "Width", "HorizontalAlignment", "Opacity", "Grid.Row", "IsEnabled" }.Select(name => (string?)saved.Attribute(name)));
+
+		foreach (var property in new[] { "Width", "Opacity" }) {
+			var reset = await app.InvokeAsync("od.designer.reset-property", "first", property);
+			Assert.True(reset.GetProperty("accepted").GetBoolean(), reset.ToString());
+		}
+		saved = Named(await SaveWindowAsync(), "first");
+		Assert.Null(saved.Attribute("Width"));
+		Assert.Null(saved.Attribute("Opacity"));
+		Assert.Equal("Left", (string?)saved.Attribute("HorizontalAlignment"));
+	}
+
 	/// <summary>An edit on the canvas is saved when the source pane was the active one, and never overwrites what was typed there.</summary>
 	[Fact]
 	public async Task MewUIDesigner_EditWhileTheSourcePaneIsActive_IsSavedAndKeepsTypedSource()
@@ -1021,7 +1057,7 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 	async Task<JsonElement> WaitForHostChangeAsync(int previousPid, string windowClassName)
 	{
 		var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30); JsonElement last = default;
-		while (DateTime.UtcNow < deadline) { last = await app.InvokeAsync("od.mewui-designer.status"); if (last.TryGetProperty("active", out var active) && active.GetBoolean() && last.GetProperty("hostProcessId").GetInt32() != previousPid && last.GetProperty("windowClassName").GetString() == windowClassName) return last; await Task.Delay(100, TestContext.Current.CancellationToken); }
+		while (DateTime.UtcNow < deadline) { last = await app.InvokeAsync("od.mewui-designer.status"); if (last.TryGetProperty("active", out var active) && active.GetBoolean() && last.GetProperty("hostProcessId").GetInt32() is var pid && pid != 0 && pid != previousPid && last.GetProperty("hostRecoveryCount").GetInt32() > 0 && last.GetProperty("windowClassName").GetString() == windowClassName) return last; await Task.Delay(100, TestContext.Current.CancellationToken); }
 		return last;
 	}
 

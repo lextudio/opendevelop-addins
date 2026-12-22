@@ -271,6 +271,53 @@ public sealed class MxamlItemsTests
 	}
 
 	[Fact]
+	public void EveryOfferedPropertyTakesItsDefaultAndCanBeResetAgain()
+	{
+		const string source = """
+<Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="App.MainWindow" Name="mainWindow">
+  <Canvas Name="parent"><Label Name="child"/></Canvas>
+</Window>
+""";
+		foreach (var type in MewUIControlCatalog.Types.Where(type => type is not ("Window" or "TabItem")))
+			foreach (var parent in new[] { "Canvas", "Grid", "DockPanel", "StackPanel" }) {
+				var doc = new MxamlDocument();
+				Assert.True(doc.Reset(source.Replace("Label", type).Replace("Canvas", parent)), doc.Error);
+				var before = doc.ToXaml();
+				var offered = MewUIControlCatalog.PropertiesOf(type, parent);
+				Assert.Equal(parent == "Grid", offered.Contains("Grid.Row"));
+				Assert.Equal(parent == "Canvas", offered.Contains("Canvas.Left"));
+				foreach (var property in offered) {
+					Assert.False(doc.ResetProperty("child", property), property + " is not set");
+					if (MewUIControlCatalog.DefaultOf(type, property) is not { } value) continue;
+					Assert.True(doc.SetProperty("child", property, value), type + "." + property + "=" + value + ": " + doc.Error);
+					Assert.True(doc.ResetProperty("child", property), type + "." + property);
+					Assert.Equal(before, doc.ToXaml());
+				}
+			}
+		Assert.Contains("Title", MewUIControlCatalog.PropertiesOf("Window", null));
+		Assert.DoesNotContain("Grid.Row", MewUIControlCatalog.PropertiesOf("Window", null));
+		// MewUI 0.23 has no ItemHeight on these: it generated code that did not compile.
+		Assert.False(MewUIControlCatalog.IsSupported("ComboBox", "ItemHeight") || MewUIControlCatalog.IsSupported("ListBox", "ItemHeight"));
+	}
+
+	[Fact]
+	public void ResetPropertyIsOneUndoStepAndLeavesEventsAlone()
+	{
+		var doc = new MxamlDocument();
+		Assert.True(doc.Reset("""
+<Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="App.MainWindow" Name="mainWindow">
+  <Button Name="ok" Width="120" Click="OnOk"/>
+</Window>
+"""), doc.Error);
+		Assert.False(doc.ResetProperty("ok", "Click"));
+		Assert.False(doc.ResetProperty("missing", "Width"));
+		Assert.True(doc.ResetProperty("ok", "Width"));
+		Assert.DoesNotContain("Width", doc.ToXaml());
+		Assert.True(doc.Undo());
+		Assert.Contains("Width=\"120\"", doc.ToXaml());
+	}
+
+	[Fact]
 	public void GeneratesDockCanvasEdgesAndWrapPanel()
 	{
 		const string source = """

@@ -71,15 +71,13 @@ public static class MewUIControlCatalog
 			["Placeholder"] = MxamlPropertyKind.String,
 			["ZebraStriping"] = MxamlPropertyKind.Boolean,
 			["ChangeOnWheel"] = MxamlPropertyKind.Boolean,
-			["ItemHeight"] = MxamlPropertyKind.Double,
 		},
-		// Writable public properties of Aprillz.MewUI 0.22.0 (the version the designer host and the
+		// Writable public properties of Aprillz.MewUI 0.23.0 (the version the designer host and the
 		// fixture use), checked by reflection.
 		["ListBox"] = new(StringComparer.Ordinal)
 		{
 			["SelectedIndex"] = MxamlPropertyKind.Int32,
 			["ZebraStriping"] = MxamlPropertyKind.Boolean,
-			["ItemHeight"] = MxamlPropertyKind.Double,
 		},
 		// Not a FrameworkElement (a plain MewObject): its own properties only.
 		["TabItem"] = new(StringComparer.Ordinal) { ["IsEnabled"] = MxamlPropertyKind.Boolean, ["HeaderText"] = MxamlPropertyKind.String },
@@ -267,6 +265,38 @@ public static class MewUIControlCatalog
 
 	public static bool IsSupported(string type, string property)
 		=> KindOf(type, property) != MxamlPropertyKind.Unsupported;
+
+	static readonly string[] visualProperties = { "Margin", "Padding", "Background", "Foreground", "BorderBrush", "BorderThickness", "CornerRadius" };
+	static readonly Dictionary<string, string[]> attachedProperties = new(StringComparer.Ordinal)
+	{
+		["Grid"] = new[] { "Grid.Row", "Grid.Column", "Grid.RowSpan", "Grid.ColumnSpan" },
+		["DockPanel"] = new[] { "DockPanel.Dock" },
+		["Canvas"] = new[] { "Canvas.Left", "Canvas.Top", "Canvas.Right", "Canvas.Bottom" },
+	};
+
+	/// <summary>Every property an element of <paramref name="type"/> can be given: its own, the inherited ones, and the
+	/// placement its parent's layout reads.</summary>
+	public static IReadOnlyList<string> PropertiesOf(string type, string? parentType)
+		=> (propertiesByType.TryGetValue(type, out var own) ? own.Keys : Enumerable.Empty<string>())
+			.Concat(new[] { "Width", "Height" }).Concat(commonProperties.Keys).Concat(visualProperties)
+			.Concat(parentType != null && attachedProperties.TryGetValue(parentType, out var attached) ? attached : Array.Empty<string>())
+			.Distinct(StringComparer.Ordinal).Where(name => IsSupported(type, name)).ToArray();
+
+	/// <summary>The value a property has while the source does not set it (0.23.0, by reflection on new controls), or null
+	/// when that is no fixed value: an automatic size or position, or a visual the theme decides.</summary>
+	public static string? DefaultOf(string type, string property) => property switch {
+		"Orientation" => type == "WrapPanel" ? "Horizontal" : "Vertical",
+		"HorizontalAlignment" or "VerticalAlignment" => "Stretch",
+		"DockPanel.Dock" => "Left",
+		"IsEnabled" or "IsVisible" or "IsHitTestVisible" or "AutoIndexing" or "LastChildFill" or "ChangeOnWheel" or "ZebraStriping" => "true",
+		"IsChecked" or "ShareStarSize" or "ShowGridLine" or "IsIndeterminate" => "false",
+		"Opacity" or "SmallChange" or "Grid.RowSpan" or "Grid.ColumnSpan" => "1",
+		"LargeChange" => "10",
+		"Maximum" => "100",
+		"SelectedIndex" => "-1",
+		"MinWidth" or "MinHeight" or "Minimum" or "Value" or "Spacing" or "Grid.Row" or "Grid.Column" => "0",
+		_ => null
+	};
 
 	/// <summary>Finite source tokens for a catalogued enum. This is deliberately source-facing:
 	/// MXAML emits <c>Property.Value</c>, so the designer must not expose CLR display names or

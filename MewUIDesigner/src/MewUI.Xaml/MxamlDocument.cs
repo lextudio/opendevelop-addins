@@ -485,6 +485,13 @@ public sealed class MxamlDocument
 		});
 	}
 
+	/// <summary>Removes a property, so the runtime's own default applies. False when the source does not set it.</summary>
+	public bool ResetProperty(string name, string property)
+	{
+		if (Find(name) is not { } obj || obj.FindAttribute(property) is not { IsEvent: false } existing) return false;
+		return Commit(() => obj.Attributes.Remove(existing));
+	}
+
 	/// <summary>Sets one track of a Grid's <c>Rows</c> or <c>Columns</c> to Auto, Star ("*") or Pixel (keeps an existing pixel
 	/// size, else 100), padding missing tracks with "*" (a Grid without the attribute has one star track). One undo step.</summary>
 	public bool SetGridTrackUnit(string gridName, bool row, int index, string unit)

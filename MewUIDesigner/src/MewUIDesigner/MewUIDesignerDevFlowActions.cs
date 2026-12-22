@@ -116,12 +116,13 @@ public static class MewUIDesignerDevFlowActions
 		if (view == null || grid?.SelectedObject == null) return DesignerDevFlowResults.Failure("MewUI selection is not bound to the Properties pad");
 		var item = FindPropertyItem(grid, propertyName);
 		if (item == null) return JsonSerializer.Serialize(new { success = false, error = "Property not found", propertyNames = grid.Properties?.OfType<PropertyItem>().Select(property => property.PropertyName).ToArray() });
+		var before = item.PropertyDescriptor?.GetValue(grid.SelectedObject)?.ToString();
 		item.Value = value;
 		// A descriptor can reject a source mutation. Read through the descriptor again rather than trusting PropertyItem's
 		// optimistic assignment, so DevFlow reports the same outcome the user sees in the Properties pad.
 		var after = item.PropertyDescriptor?.GetValue(grid.SelectedObject)?.ToString();
 		var accepted = string.Equals(after, value, StringComparison.Ordinal);
-		return JsonSerializer.Serialize(new { success = accepted, selectedIds = view.SelectedIds, propertyName, after, error = accepted ? null : "The designer rejected the property value." });
+		return JsonSerializer.Serialize(new { success = accepted, selectedIds = view.SelectedIds, propertyName, before, after, error = accepted ? null : "The designer rejected the property value." });
 	}
 
 	[DevFlowAction("od.mewui-designer.properties.edit-items", Description = "Click a ComboBox/ListBox Items row's real \"…\" button and apply an edit script to the collection dialog's model: ';'-separated add:<afterIndex>:<text>, remove:<i>, up:<i>, down:<i>, rename:<i>:<text>, or 'cancel'")]

@@ -179,7 +179,7 @@ public static class GtkDesignerDevFlowActions
 		var items = TypeDescriptor.GetProperties(selected).Cast<PropertyDescriptor>().Select(p => {
 			var converter = p.Converter; var context = new DescriptorContext(selected, p);
 			var choices = converter != null && converter.GetStandardValuesSupported(context) ? converter.GetStandardValues(context)?.Cast<object>().Select(v => v.ToString()).ToArray() : null;
-			return new { name = p.Name, displayName = p.DisplayName, category = p.Category, description = p.Description, type = p.PropertyType.Name, readOnly = p.IsReadOnly,
+			return new { name = p.Name, displayName = p.DisplayName, category = p.Category, description = p.Description, type = (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType).Name, readOnly = p.IsReadOnly,
 				choices, exclusive = choices != null && converter!.GetStandardValuesExclusive(context), canReset = p.CanResetValue(selected), value = p.GetValue(selected)?.ToString() };
 		}).ToArray();
 		return JsonSerializer.Serialize(new { success = true, selectedId = view.SelectedId, count = items.Length, items });

@@ -15,6 +15,8 @@ sealed partial class MewUIDesignerHostService : IDesignerChildService
 	[JsonRpcMethod("session/open")] public DesignerSessionState Open(DesignerDocumentRequest request) => Load(request.Snapshot, create: true); [JsonRpcMethod("session/update")] public DesignerSessionState Update(DesignerDocumentRequest request) => Load(request.Snapshot, create: false);
 	DesignerSessionState Load(DesignerDocumentSnapshot snapshot, bool create) { EnsureSession(snapshot.SessionId); var session = create ? GetOrCreate(snapshot.DocumentId) : Get(snapshot.DocumentId); session.Version = snapshot.Version; var file = snapshot.Files.FirstOrDefault(f => f.Kind == "Designer") ?? snapshot.Files.FirstOrDefault(); session.FileName = file?.FileName ?? snapshot.DesignerFileName; session.Document.Reset(file?.Text ?? ""); session.UndoDepth = session.RedoDepth = 0; return State(session); }
 	[JsonRpcMethod("design/set-property")] public DesignerSessionState SetProperty(string sessionId, string documentId, long baseVersion, string elementId, string propertyName, string value) => documents.Edit(sessionId, documentId, baseVersion, session => IsIdentity(propertyName) ? session.Document.Rename(elementId, value) : session.Document.SetProperty(elementId, propertyName, value), "MewUI property mutation was rejected.", State, edited: Mutated);
+	/// <summary>Removes a property from the source, so the runtime's own default applies.</summary>
+	[JsonRpcMethod("design/reset-property")] public DesignerSessionState ResetProperty(string sessionId, string documentId, long baseVersion, string elementId, string propertyName) => documents.Edit(sessionId, documentId, baseVersion, session => session.Document.ResetProperty(elementId, propertyName), "MewUI property reset was rejected.", State, edited: Mutated);
 	/// <summary>Sets one property on several elements as one undo step (all-or-nothing).</summary>
 	[JsonRpcMethod("design/set-property-many")]
 	public DesignerSessionState SetPropertyMany(string sessionId, string documentId, long baseVersion, string[] elementIds, string propertyName, string value)
@@ -117,35 +119,40 @@ sealed partial class MewUIDesignerHostService : IDesignerChildService
 		Id = string.IsNullOrEmpty(n.Name) ? "#" + path : n.Name, Name = n.Name, Type = n.Type, IsDesignable = true,
 		HasContentCollection = MewUIControlCatalog.IsContainer(n.Type) || n.Type == "Window",
 		LayoutMode = parentType == null ? DesignerLayoutMode.Unknown : parentType == "Canvas" ? DesignerLayoutMode.Absolute : DesignerLayoutMode.Flow,
-		Properties = n.Attributes.Where(a => !a.IsEvent).Select(a => Property(n.Type, a))
+		Properties = n.Attributes.Where(a => !a.IsEvent).Select(a => Property(n.Type, a.Name, a.Value))
 			.Prepend(new DesignerPropertyInfo { Name = "$id", DisplayName = "Name", Value = n.Name, Category = "Identity", ShouldSerialize = true })
-			.Concat(ItemsRow(n)).Concat(FallbackProperties(n)).ToList(),
+			.Concat(ItemsRow(n)).Concat(UnsetProperties(n, parentType)).ToList(),
 		Events = MewUIControlCatalog.Events.Select(name => new DesignerEventInfo { Name = name, Category = "MewUI Events", Handler = n.Attributes.FirstOrDefault(a => a.IsEvent && string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase))?.Value ?? "" }).ToList(),
 		Children = n.Children.Select((c, i) => Node(c, path + "," + i, n.Type)).ToList() };
 
-	/// <summary>The fundamental properties the source does not set yet, so the Properties pad can add them; every
-	/// attribute the source does set is already a row of its own.</summary>
-	static IEnumerable<DesignerPropertyInfo> FallbackProperties(MxamlObject n)
+	/// <summary>The catalogued properties the source does not set, so the Properties pad can add them; every attribute the
+	/// source does set is already a row of its own.</summary>
+	static IEnumerable<DesignerPropertyInfo> UnsetProperties(MxamlObject n, string? parentType)
 	{
-		var fallbacks = new List<DesignerPropertyInfo> {
-			new() { Name = "Text", Category = "Common" }, new() { Name = "Content", Category = "Common" },
-			new() { Name = "Margin", Category = "Layout" }, new() { Name = "Padding", Category = "Layout" },
-			new() { Name = "Spacing", Category = "Layout", Kind = "Number", Value = "0" },
-			new() { Name = "Background", Category = "Appearance" }, new() { Name = "Foreground", Category = "Appearance" },
-			new() { Name = "IsEnabled", Category = "Behavior", Kind = "Boolean", Value = "true" },
-		};
-		if (n.Type == "StackPanel")
-			fallbacks.Add(new DesignerPropertyInfo { Name = "Orientation", Category = "Layout", Kind = "Enum", Value = "Vertical", AllowedValues = { "Horizontal", "Vertical" } });
-		return fallbacks.Where(info => n.FindAttribute(info.Name) == null && MewUIControlCatalog.IsSupported(n.Type, info.Name))
-			.Select(info => { info.DisplayName = info.Name; info.ShouldSerialize = false; return info; });
+		// The caption has two names on a CheckBox or RadioButton, and none once an element is the content.
+		var captioned = n.Children.Count > 0 || n.Attributes.Any(a => !a.IsEvent && MewUIControlCatalog.KindOf(n.Type, a.Name) == MxamlPropertyKind.ContentText);
+		foreach (var name in MewUIControlCatalog.PropertiesOf(n.Type, parentType)) {
+			if (n.FindAttribute(name) != null) continue;
+			if (MewUIControlCatalog.KindOf(n.Type, name) == MxamlPropertyKind.ContentText && (captioned || name != "Content")) continue;
+			yield return Property(n.Type, name, null);
+		}
 	}
-	static DesignerPropertyInfo Property(string type, MxamlAttribute attribute)
+	static DesignerPropertyInfo Property(string type, string name, string? value)
 	{
-		var kind = MewUIControlCatalog.KindOf(type, attribute.Name);
-		var info = new DesignerPropertyInfo { Name = attribute.Name, DisplayName = attribute.Name, Value = attribute.Value, Category = "MewUI", Kind = kind switch { MxamlPropertyKind.Boolean => "Boolean", MxamlPropertyKind.Double or MxamlPropertyKind.Int32 => "Number", MxamlPropertyKind.Enum => "Enum", _ => "String" }, ShouldSerialize = true };
-		if (kind == MxamlPropertyKind.Enum) info.AllowedValues.AddRange(MewUIControlCatalog.EnumValuesOf(type, attribute.Name));
+		var kind = MewUIControlCatalog.KindOf(type, name);
+		var shown = value ?? MewUIControlCatalog.DefaultOf(type, name);
+		var info = new DesignerPropertyInfo { Name = name, DisplayName = name, Value = shown ?? "", Category = CategoryOf(name), ShouldSerialize = value != null,
+			Kind = kind switch { MxamlPropertyKind.Boolean => "Boolean", MxamlPropertyKind.Double or MxamlPropertyKind.Int32 => "Number", MxamlPropertyKind.Enum => "Enum", _ => "String" },
+			TypeName = kind == MxamlPropertyKind.Int32 ? "Int32" : "", IsNull = shown == null && kind == MxamlPropertyKind.Double };
+		if (kind == MxamlPropertyKind.Enum) info.AllowedValues.AddRange(MewUIControlCatalog.EnumValuesOf(type, name));
 		return info;
 	}
+	static string CategoryOf(string property) => property switch {
+		"Text" or "Content" or "Title" or "HeaderText" or "Placeholder" or "IsChecked" or "SelectedIndex" or "Minimum" or "Maximum" or "Value" => "Common",
+		"Background" or "Foreground" or "BorderBrush" or "BorderThickness" or "CornerRadius" or "Opacity" or "ZebraStriping" or "ShowGridLine" => "Appearance",
+		"IsEnabled" or "IsVisible" or "IsHitTestVisible" or "ChangeOnWheel" or "SmallChange" or "LargeChange" or "IsIndeterminate" => "Behavior",
+		_ => "Layout"
+	};
 	static int Count(MxamlObject n) => 1 + n.Children.Sum(Count);
 	void EnsureSession(string candidate) => documents.ValidateSession(candidate);
 	DocumentSession GetOrCreate(string documentId) => documents.GetOrAdd(sessionId, documentId, () => new DocumentSession(documentId));
