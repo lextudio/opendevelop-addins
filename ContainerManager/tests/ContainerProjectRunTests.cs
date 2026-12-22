@@ -123,7 +123,9 @@ public sealed class ContainerProjectRunTests : IDisposable
 	public void AnImageOfTheProfile_IsUsed_WithItsEntryPointReplaced()
 	{
 		Build(Console11.Replace("11.0.0", "10.0.0"));
-		Assert.Contains(".NET 11", Assert.Throws<ContainerOperationException>(() => Create().ThrowIfNotDebuggable()).Message);
+		Create().ThrowIfNotDebuggable();
+		Build(Console11.Replace("11.0.0", "9.0.0"));
+		Assert.Contains(".NET 10", Assert.Throws<ContainerOperationException>(() => Create().ThrowIfNotDebuggable()).Message);
 		var run = Create(Profile(("image", "my-tools:1")));
 		run.ThrowIfNotDebuggable();
 		Assert.Equal("my-tools:1", run.Image);

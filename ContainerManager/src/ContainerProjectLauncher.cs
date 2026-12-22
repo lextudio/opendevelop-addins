@@ -148,7 +148,7 @@ namespace ICSharpCode.ContainerManager
 		/// <summary>Where the container sees the IDE's debug adapter.</summary>
 		public const string AdapterFolder = "/opt/opendevelop/debugger";
 		/// <summary>The .NET version the debug adapter needs.</summary>
-		const int AdapterRuntime = 11;
+		const int AdapterRuntime = 10;
 		const string Repository = "mcr.microsoft.com/dotnet/";
 
 		public string Image { get; private init; } = "";
