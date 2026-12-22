@@ -701,6 +701,37 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.Equal("first", band.GetProperty("drags").GetString());
 	}
 
+	/// <summary>An edit on the canvas is saved when the source pane was the active one, and never overwrites what was typed there.</summary>
+	[Fact]
+	public async Task MewUIDesigner_EditWhileTheSourcePaneIsActive_IsSavedAndKeepsTypedSource()
+	{
+		await OpenWindowAsync("""
+			<?xml version="1.0" encoding="utf-8"?>
+			<Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="MewUIFixture.MainWindow" Name="mainWindow" Width="480" Height="240">
+			    <Canvas Name="surface"><Button Name="first" Content="First" Canvas.Left="20" Canvas.Top="30" /></Canvas>
+			</Window>
+			""");
+		await SelectAsync("first");
+		async Task ShowSourceAsync(params object[] change)
+		{
+			var shown = await app.InvokeAsync("od.design-canvas.show-source", change);
+			Assert.DoesNotContain("Designer", shown.GetProperty("activeView").GetString()!);
+		}
+		Task PressRightAsync() => app.InvokeAsync("od.design-canvas.press-key", "Right");
+
+		await ShowSourceAsync();
+		await PressRightAsync();
+		Assert.Equal("21", (string?)Named(await SaveWindowAsync(), "first").Attribute("Canvas.Left"));
+
+		// Typed source the designer has not seen: the first key only takes it over and says so, the next one edits it.
+		await ShowSourceAsync("Canvas.Left=\"21\"", "Canvas.Left=\"60\"");
+		await PressRightAsync();
+		Assert.Contains("repeat the edit", (await app.InvokeAsync("od.designer.status")).GetProperty("diagnostic").GetString());
+		Assert.Equal("60", (string?)Named(await SaveWindowAsync(), "first").Attribute("Canvas.Left"));
+		await PressRightAsync();
+		Assert.Equal("61", (string?)Named(await SaveWindowAsync(), "first").Attribute("Canvas.Left"));
+	}
+
 	/// <summary>Arrow keys and a drag move every selected Canvas child by the same distance, as one undo step.</summary>
 	[Fact]
 	public async Task MewUIDesigner_SeveralCanvasChildren_MoveTogetherWithKeysAndDrag()

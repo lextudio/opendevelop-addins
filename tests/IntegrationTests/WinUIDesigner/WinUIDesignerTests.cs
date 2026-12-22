@@ -839,6 +839,42 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
         Assert.Equal("Host", band.GetProperty("drags").GetString());
     }
 
+    /// <summary>An edit on the canvas is saved when the source pane was the active one, and never overwrites what was typed there.</summary>
+    [Fact]
+    public async Task WinUIDesigner_EditWhileTheSourcePaneIsActive_IsSavedAndKeepsTypedSource()
+    {
+        await File.WriteAllTextAsync(_unoPagePath, """
+            <Page x:Class="UnoXamlSample.MainPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <Canvas x:Name="Host">
+                    <Button x:Name="First" Content="First" Width="100" Height="32" Canvas.Left="20" Canvas.Top="20" />
+                </Canvas>
+            </Page>
+            """);
+        await OpenUnoDesignerAsync();
+        Assert.True((await _app.InvokeAsync("od.winui-designer.select", "First")).GetProperty("success").GetBoolean());
+        async Task ShowSourceAsync(params object[] change)
+        {
+            var shown = await _app.InvokeAsync("od.design-canvas.show-source", change);
+            Assert.DoesNotContain("Designer", shown.GetProperty("activeView").GetString()!);
+        }
+        async Task<string> LeftAfterRightAsync()
+        {
+            Assert.True((await _app.InvokeAsync("od.design-canvas.press-key", "Right")).GetProperty("accepted").GetBoolean());
+            Assert.True((await _app.InvokeAsync("od.file.save", _unoPagePath)).GetProperty("success").GetBoolean());
+            var page = System.Xml.Linq.XDocument.Parse(await File.ReadAllTextAsync(_unoPagePath));
+            return (string)NamedElement(page, "First").Attribute("Canvas.Left");
+        }
+
+        await ShowSourceAsync();
+        Assert.Equal("21", await LeftAfterRightAsync());
+
+        // Typed source the designer has not seen: the first key only takes it over, the next one edits it.
+        await ShowSourceAsync("Canvas.Left=\"21\"", "Canvas.Left=\"60\"");
+        Assert.Equal("60", await LeftAfterRightAsync());
+        Assert.True((await _app.InvokeAsync("od.winui-designer.select", "First")).GetProperty("success").GetBoolean());
+        Assert.Equal("61", await LeftAfterRightAsync());
+    }
+
     const string ContextCommandPage = """
         <Page x:Class="UnoXamlSample.MainPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
             <StackPanel x:Name="Host" Width="300">

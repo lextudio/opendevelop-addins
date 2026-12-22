@@ -925,6 +925,8 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	/// its own if the incremental edit is rejected, so callers never need to know which path ran.</summary>
 	void ApplyDocumentChange(Action<string> incrementalRender)
 	{
+		if (!TakeOverFile())
+			return;
 		wasChangedInDesigner = true;
 		PrimaryFile?.MakeDirty();
 		RebuildOutline();
@@ -934,6 +936,35 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		else
 			previewHost.LoadXaml(editor.Text);
 		status.Text = previewHost.StatusText;
+	}
+
+	bool takingOverFile;
+	bool sourceWasNewer;
+
+	/// <summary>Makes this the view that saves the file, for the edit <c>editor</c> already holds. In a split document the
+	/// source pane may have been activated last; it would then save its own text and drop the edit without a word. False when
+	/// the edit was given up: the source had changes, which replace it, or the window cannot activate this view.</summary>
+	bool TakeOverFile()
+	{
+		if (PrimaryFile?.CurrentView is not { } current || current == this)
+			return true;
+		sourceWasNewer = false;
+		takingOverFile = true;
+		try {
+			if (WorkbenchWindow is { } window)
+				window.SwitchView(window.ViewContents.IndexOf(this));
+		} finally {
+			takingOverFile = false;
+		}
+		if (PrimaryFile.CurrentView == this) {
+			if (!sourceWasNewer)
+				return true;
+			SD.StatusBar.SetMessage("The designer has taken over changes from the source. Please repeat the edit.");
+			return false;
+		}
+		ShowDocument(loadedText);
+		SD.StatusBar.SetMessage("The source view is the active one. Activate the designer before editing in it.");
+		return false;
 	}
 
 	#endregion
@@ -2307,6 +2338,12 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	{
 		using var reader = new StreamReader(stream, leaveOpen: true);
 		var text = reader.ReadToEnd();
+		if (takingOverFile) {
+			// The source is what this view last handed over: the edit in progress goes on.
+			if (String.Equals(text, loadedText, StringComparison.Ordinal))
+				return;
+			sourceWasNewer = true;
+		}
 		// HasRenderedPreview: a runtime whose render failed (it keeps no frame) must still be re-asked on
 		// the next activation, which is the only retry it gets.
 		var alreadyDesigned = designedOnce && documentError == null && previewHost.HasRenderedPreview
@@ -2323,6 +2360,11 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		// still in flight is the runtime's own (versioned) business.
 		if (alreadyDesigned)
 			return;
+		ShowDocument(text);
+	}
+
+	void ShowDocument(string text)
+	{
 		if (!editor.Reset(text, out documentError)) {
 			outline.SetRoot(null);
 			previewHost.LoadXaml(text);
@@ -2348,7 +2390,9 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false), leaveOpen: true);
 		// Pass the loaded text straight back through when this view made no edit, so activating the
 		// Design tab can never rewrite or reformat the document on its own.
-		writer.Write(wasChangedInDesigner ? editor.Text : loadedText);
+		if (wasChangedInDesigner)
+			loadedText = editor.Text;
+		writer.Write(loadedText);
 		writer.Flush();
 	}
 
