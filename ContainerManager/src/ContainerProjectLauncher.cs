@@ -46,7 +46,7 @@ namespace ICSharpCode.ContainerManager
 			if (context.Debug) {
 				var command = service.Runtime.ForegroundRunCommand(run.DebugOptions(), terminal: false);
 				await shell.StartDotNetDebuggingAsync(new DotNetDebugLaunch(run.DisplayName, command.Executable, command.Arguments, ContainerProjectRun.AdapterFolder, run.Program) {
-					ProgramArguments = run.Arguments, WorkingDirectory = run.WorkingDirectory, Environment = run.Environment,
+					ProgramArguments = run.Arguments, WorkingDirectory = run.WorkingDirectory, Environment = run.Environment, ProjectPath = context.ProjectPath,
 				}, cancellationToken);
 			} else {
 				var command = service.Runtime.ForegroundRunCommand(run.RunOptions(), terminal: true);
