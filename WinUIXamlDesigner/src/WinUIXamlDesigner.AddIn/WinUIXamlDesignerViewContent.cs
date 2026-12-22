@@ -2542,29 +2542,56 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		var element = ResolveOutlineSourceElement(node);
 		if (element == null)
 			return new ContextMenu { IsEnabled = false };
+		return BuildOutlineContextMenu(command => ExecuteSourceOutlineCommand(element, command));
+	}
+
+	/// <summary>The shared Outline menu; a "Group/Item" header goes into a submenu, as on the design surface.</summary>
+	static ContextMenu BuildOutlineContextMenu(Action<string> execute)
+	{
 		var menu = new ContextMenu();
-		void Add(string header, string command)
+		var groups = new Dictionary<string, MenuItem>(StringComparer.Ordinal);
+		foreach (var (header, command) in WinUIXamlContextCommands.OutlineMenu)
 		{
-			var entry = new MenuItem { Header = header };
-			entry.Click += (_, _) => ExecuteSourceOutlineCommand(element, command);
-			menu.Items.Add(entry);
+			if (header == "-")
+			{
+				menu.Items.Add(new Separator());
+				continue;
+			}
+			var items = menu.Items;
+			var slash = header.IndexOf('/');
+			if (slash > 0)
+			{
+				var group = header.Substring(0, slash);
+				if (!groups.TryGetValue(group, out var submenu))
+					menu.Items.Add(groups[group] = submenu = new MenuItem { Header = group });
+				items = submenu.Items;
+			}
+			var entry = new MenuItem { Header = header.Substring(slash + 1), Tag = command };
+			entry.Click += (_, _) => execute(command);
+			items.Add(entry);
 		}
-		Add("Cut", "cut");
-		Add("Copy", "copy");
-		Add("Paste Into", "paste");
-		Add("Duplicate", "duplicate");
-		menu.Items.Add(new Separator());
-		Add("Delete", "delete");
-		Add("Bring to Front", "bring-to-front");
-		Add("Bring Forward", "bring-forward");
-		Add("Send Backward", "send-backward");
-		Add("Send to Back", "send-to-back");
-		menu.Items.Add(new Separator());
-		Add("Wrap in Grid", "wrap-grid");
-		Add("Wrap in StackPanel", "wrap-stackpanel");
-		Add("Unwrap", "unwrap");
-		Add("Create Empty Style", "create-empty-style");
 		return menu;
+	}
+
+	/// <summary>Automation: clicks an entry of the menu an Outline row shows. The row is given by id, name, or type for an
+	/// unnamed element. Returns the row's commands, or null when there is no such row or entry; an empty command only lists.</summary>
+	public IReadOnlyList<string> InvokeOutlineCommand(string row, string command)
+	{
+		var node = shellSelection.Flatten().FirstOrDefault(n => n.Id == row || n.Name == row)
+			?? shellSelection.Flatten().FirstOrDefault(n => string.IsNullOrEmpty(n.Name) && n.Type == row);
+		if (node == null)
+			return null;
+		static IEnumerable<MenuItem> Entries(ItemCollection items)
+			=> items.OfType<MenuItem>().SelectMany(item => item.HasItems ? Entries(item.Items) : new[] { item });
+		var entries = Entries(BuildOutlineContextMenu(node).Items).ToArray();
+		if (!string.IsNullOrEmpty(command))
+		{
+			var entry = entries.FirstOrDefault(item => (string)item.Tag == command);
+			if (entry == null)
+				return null;
+			entry.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, entry));
+		}
+		return entries.Select(item => (string)item.Tag).ToArray();
 	}
 
 	/// <summary>Runs an Outline verb against an unnamed source element. The element was captured
@@ -2638,11 +2665,8 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 					SelectSourceElement(element, path: null);
 				}
 				break;
-			case "wrap-grid":
-				WrapElement(element, "Grid");
-				break;
-			case "wrap-stackpanel":
-				WrapElement(element, "StackPanel");
+			case var wrap when WinUIXamlContextCommands.WrapContainer(wrap) is { } container:
+				WrapElement(element, container);
 				break;
 			case "unwrap":
 				UnwrapElement(element);
@@ -2650,35 +2674,19 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 			case "create-empty-style":
 				CreateEmptyStyle(element);
 				break;
+			case "create-based-on-style":
+				CreateBasedOnStyle(element);
+				break;
+			case var set when WinUIXamlContextCommands.Alignment(set) is { } alignment:
+				editor.SetAttribute(element, alignment.Property, alignment.Value);
+				ApplyDocumentChange();
+				SelectSourceElement(element, path: null);
+				break;
 		}
 	}
 
 	ContextMenu BuildOutlineContextMenu(string name)
-	{
-		var menu = new ContextMenu();
-		void Add(string header, string command)
-		{
-			var entry = new MenuItem { Header = header };
-			entry.Click += (_, _) => OnContextCommandOnSurface(this, (command, name));
-			menu.Items.Add(entry);
-		}
-		Add("Cut", "cut");
-		Add("Copy", "copy");
-		Add("Paste Into", "paste");
-		Add("Duplicate", "duplicate");
-		menu.Items.Add(new Separator());
-		Add("Delete", "delete");
-		Add("Bring to Front", "bring-to-front");
-		Add("Bring Forward", "bring-forward");
-		Add("Send Backward", "send-backward");
-		Add("Send to Back", "send-to-back");
-		menu.Items.Add(new Separator());
-		Add("Wrap in Grid", "wrap-grid");
-		Add("Wrap in StackPanel", "wrap-stackpanel");
-		Add("Unwrap", "unwrap");
-		Add("Create Empty Style", "create-empty-style");
-		return menu;
-	}
+		=> BuildOutlineContextMenu(command => OnContextCommandOnSurface(this, (command, name)));
 
 	#endregion
 

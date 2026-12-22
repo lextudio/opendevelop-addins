@@ -982,6 +982,18 @@ public static class WinUIXamlDesignerDevFlowActions
 		return JsonSerializer.Serialize(new { success = true, command, name });
 	}
 
+	[DevFlowAction("od.winui-designer.outline-command",
+		Description = "Click an entry of the context menu of a Document Outline row, given by id, name, or type for an unnamed element; an empty command only lists the row's commands")]
+	public static string OutlineCommand(string row, string command = "")
+	{
+		var view = ActivateDesigner();
+		if (view == null)
+			return Failure("No WinUI/Uno designer is active");
+		return view.InvokeOutlineCommand(row, command) is { } commands
+			? JsonSerializer.Serialize(new { success = true, commands })
+			: Failure("No Outline row '" + row + "' with command '" + command + "'");
+	}
+
 	[DevFlowAction("od.winui-designer.context-menu-point",
 		Description = "Record the context menu as opened at (x, y) relative to the selected element's design bounds, as a right-click there does, for pointer-dependent commands such as Grid Row/Column units")]
 	public static string ContextMenuPoint(double x, double y)

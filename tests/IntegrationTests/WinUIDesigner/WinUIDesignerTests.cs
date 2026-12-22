@@ -904,6 +904,43 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
         Assert.Equal("{StaticResource ButtonStyle1}", (string)Style("ButtonStyle1Based1").Attribute("BasedOn"));
     }
 
+    /// <summary>The Document Outline's own menu offers the surface's commands, for a named row and for an element without
+    /// an x:Name, whose commands take a separate path through the source element.</summary>
+    [Fact]
+    [Trait(RuntimeCell.TraitName, RuntimeCell.Uno)]
+    public async Task WinUIDesigner_OutlineMenu_RunsTheSurfaceCommandsOnNamedAndUnnamedRows()
+    {
+        await File.WriteAllTextAsync(_unoPagePath, ContextCommandPage.Replace("<Button x:Name=\"Third\" Content=\"Third\" />", "<TextBlock Text=\"Unnamed\" />"));
+        await OpenUnoDesignerAsync();
+
+        async Task<XDocument> Run(string row, string command)
+        {
+            var result = await _app.InvokeAsync("od.winui-designer.outline-command", row, command);
+            Assert.True(result.GetProperty("success").GetBoolean(), row + " " + command + ": " + result);
+            return await SaveRenderedPageAsync(row + " " + command);
+        }
+        static XElement Unnamed(XDocument page) => page.Descendants().Single(e => e.Name.LocalName == "TextBlock");
+        static string Value(XElement element, string attribute) => (string)element.Attribute(attribute);
+
+        var listed = await _app.InvokeAsync("od.winui-designer.outline-command", "First");
+        var commands = listed.GetProperty("commands").EnumerateArray().Select(c => c.GetString()).ToArray();
+        Assert.Contains("wrap-canvas", commands);
+        Assert.Contains("set:VerticalAlignment:Stretch", commands);
+        Assert.DoesNotContain(commands, command => command.StartsWith("grid-", StringComparison.Ordinal));
+
+        Assert.Equal("Center", Value(NamedElement(await Run("First", "set:HorizontalAlignment:Center"), "First"), "HorizontalAlignment"));
+        Assert.Equal("Canvas", NamedElement(await Run("First", "wrap-canvas"), "First").Parent!.Name.LocalName);
+        await Run("First", "create-empty-style");
+        Assert.Equal("{StaticResource ButtonStyle1Based1}", Value(NamedElement(await Run("First", "create-based-on-style"), "First"), "Style"));
+
+        Assert.Equal("Right", Value(Unnamed(await Run("TextBlock", "set:HorizontalAlignment:Right")), "HorizontalAlignment"));
+        await Run("TextBlock", "create-empty-style");
+        Assert.Equal("{StaticResource TextBlockStyle1Based1}", Value(Unnamed(await Run("TextBlock", "create-based-on-style")), "Style"));
+        var page = await Run("TextBlock", "wrap-viewbox");
+        Assert.Equal("Viewbox", Unnamed(page).Parent!.Name.LocalName);
+        Assert.Null(NameOf(Unnamed(page)));
+    }
+
     /// <summary>
     /// Drives the full Phase 5 editing loop through the shell's own pads and asserts after every
     /// step that the change reached the XAML *source* - not just the runtime visual tree - and that

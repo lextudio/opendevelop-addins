@@ -17,6 +17,14 @@ public sealed class WinUIXamlContextCommandTests
 	}
 
 	[Fact]
+	public void TheOutlineMenuIsTheSurfaceMenuWithoutThePointerCommands()
+	{
+		var surface = WinUIXamlContextCommands.Menu.Select(entry => entry.Command).Where(command => command.Length > 0 && !command.StartsWith("grid-"));
+		Assert.Equal(surface, WinUIXamlContextCommands.OutlineMenu.Select(entry => entry.Command).Where(command => command.Length > 0));
+		Assert.NotEqual("-", WinUIXamlContextCommands.OutlineMenu.Last().Header);
+	}
+
+	[Fact]
 	public void WrapCommandsMapToContainersAndAlignmentsAreValidated()
 	{
 		Assert.Equal("Viewbox", WinUIXamlContextCommands.WrapContainer("wrap-viewbox"));

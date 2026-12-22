@@ -23,6 +23,13 @@ public static class WinUIXamlContextCommands
 		.Concat(DesignerStandardCommands.AlignmentMenu).Append(("-", ""))
 		.Concat(DesignerStandardCommands.GridUnitMenu).ToArray();
 
+	/// <summary>The Document Outline's menu: the surface menu without the grid units, which act on the track under the
+	/// pointer. Paste is spelled out as the target is the row, not the selection.</summary>
+	public static readonly (string Header, string Command)[] OutlineMenu = Menu
+		.Where(entry => DesignerStandardCommands.GridUnit(entry.Command) == null)
+		.Select(entry => entry.Command == "paste" ? ("Paste Into", "paste") : entry)
+		.Reverse().SkipWhile(entry => entry.Item1 == "-").Reverse().ToArray();
+
 	static readonly string[] WrapContainers = { "Grid", "StackPanel", "Canvas", "Viewbox" };
 
 	/// <summary>The container type a "wrap-*" command wraps in, or null.</summary>
