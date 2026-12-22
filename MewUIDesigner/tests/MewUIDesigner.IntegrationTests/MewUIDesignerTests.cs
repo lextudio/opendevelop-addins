@@ -480,6 +480,138 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.Equal(new[] { "heading", "toolRow", "nameBox" }, (await Children("rootPanel")).Take(3));
 	}
 
+	const string ContextCommandWindow = """
+		<?xml version="1.0" encoding="utf-8"?>
+		<Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="MewUIFixture.MainWindow" Name="mainWindow" Width="480" Height="240">
+		    <StackPanel Name="host">
+		        <Button Name="first" Content="First" />
+		        <Button Name="second" Content="Second" />
+		        <Button Name="third" Content="Third" />
+		        <Grid Name="cells" Rows="40,*" Columns="100,*"><Label Name="cell" Text="Cell" Grid.Row="1" Grid.Column="1" /></Grid>
+		    </StackPanel>
+		</Window>
+		""";
+
+	async Task OpenContextCommandWindowAsync()
+	{
+		Assert.SkipUnless(OperatingSystem.IsMacOS() || OperatingSystem.IsWindows(), "The MewUI host only wires up the macOS and Windows render backends so far.");
+		await File.WriteAllTextAsync(designerPath, ContextCommandWindow);
+		var openedProject = await app.ReopenSolutionAsync(projectPath);
+		Assert.True(openedProject.GetProperty("success").GetBoolean(), openedProject.ToString());
+		var opened = await app.InvokeAsync("od.open-file", designerPath);
+		Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
+		var status = await WaitForDesignerAsync();
+		Assert.True(status.GetProperty("hasNativeFrame").GetBoolean(), "No MewUI frame: " + status);
+	}
+
+	/// <summary>Selects the elements, runs a context command the menu currently enables, and returns the saved document.</summary>
+	async Task<System.Xml.Linq.XDocument> RunContextCommandAsync(string names, string command)
+	{
+		await SelectAsync(names);
+		var result = command.Contains('/')
+			? (await app.InvokeAsync("od.designer.invoke-verb", command)).GetProperty("accepted")
+			: (await app.InvokeAsync("od.mewui-designer.clipboard", command)).GetProperty("success");
+		var status = await app.InvokeAsync("od.mewui-designer.status");
+		Assert.True(result.GetBoolean(), names + " " + command + ": " + status);
+		Assert.True(status.GetProperty("hasNativeFrame").GetBoolean(), names + " " + command + ": " + status);
+		return await SaveWindowAsync();
+	}
+
+	async Task SelectAsync(string names)
+	{
+		var selected = await app.InvokeAsync("od.mewui-designer.multi-select", names);
+		Assert.True(selected.GetProperty("success").GetBoolean(), names + ": " + selected);
+	}
+
+	async Task<System.Xml.Linq.XDocument> SaveWindowAsync()
+	{
+		var saved = await app.InvokeAsync("od.file.save", designerPath);
+		Assert.True(saved.GetProperty("success").GetBoolean(), saved.ToString());
+		return System.Xml.Linq.XDocument.Parse(await File.ReadAllTextAsync(designerPath, TestContext.Current.CancellationToken));
+	}
+
+	async Task<string[]> SelectedIdsAsync()
+		=> (await app.InvokeAsync("od.mewui-designer.status")).GetProperty("selectedIds").EnumerateArray().Select(id => id.GetString()!).ToArray();
+
+	static System.Xml.Linq.XElement Named(System.Xml.Linq.XDocument window, string name) => window.Descendants().Single(e => (string?)e.Attribute("Name") == name);
+
+	static string?[] ChildNames(System.Xml.Linq.XDocument window, string name) => Named(window, name).Elements().Select(e => (string?)e.Attribute("Name")).ToArray();
+
+	[Fact]
+	public async Task MewUIDesigner_ContextCommands_MoveDuplicateCutWrapAndUnwrap()
+	{
+		await OpenContextCommandWindowAsync();
+
+		Assert.Equal(new[] { "second", "first", "third", "cells" }, ChildNames(await RunContextCommandAsync("first", "move-later"), "host"));
+		Assert.Equal(new[] { "first", "second", "third", "cells" }, ChildNames(await RunContextCommandAsync("first", "move-earlier"), "host"));
+		Assert.Equal(new[] { "second", "third", "cells", "first" }, ChildNames(await RunContextCommandAsync("first", "move-last"), "host"));
+		Assert.Equal(new[] { "first", "second", "third", "cells" }, ChildNames(await RunContextCommandAsync("first", "move-first"), "host"));
+		await SelectAsync("first");
+		var menu = (await app.InvokeAsync("od.mewui-designer.context-commands")).GetProperty("commands").EnumerateArray()
+			.ToDictionary(item => item.GetProperty("command").GetString()!, item => item.GetProperty("enabled").GetBoolean());
+		Assert.False(menu["move-earlier"], "The first child cannot move earlier");
+		Assert.True(menu["move-later"]);
+
+		// A duplicate follows its original under a name of its own and becomes the selection; cutting it takes it out again.
+		var window = await RunContextCommandAsync("second", "duplicate");
+		var copy = Assert.Single(await SelectedIdsAsync());
+		Assert.Equal(new[] { "first", "second", copy, "third", "cells" }, ChildNames(window, "host"));
+		var count = (await app.InvokeAsync("od.mewui-designer.status")).GetProperty("elementCount").GetInt32();
+		await RunContextCommandAsync(copy, "cut");
+		// The delete of a cut completes on the dispatcher after the command has returned.
+		var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+		while ((await app.InvokeAsync("od.mewui-designer.status")).GetProperty("elementCount").GetInt32() == count && DateTime.UtcNow < deadline)
+			await Task.Delay(50, TestContext.Current.CancellationToken);
+		Assert.Equal(new[] { "first", "second", "third", "cells" }, ChildNames(await SaveWindowAsync(), "host"));
+
+		// Siblings are wrapped together, in document order, where the first one was; Unwrap selects what it frees.
+		window = await RunContextCommandAsync("second,first", "wrap-StackPanel");
+		var wrapper = Assert.Single(await SelectedIdsAsync());
+		Assert.Equal(new[] { wrapper, "third", "cells" }, ChildNames(window, "host"));
+		Assert.Equal(new[] { "first", "second" }, ChildNames(window, wrapper));
+		Assert.Equal(new[] { "first", "second", "third", "cells" }, ChildNames(await RunContextCommandAsync(wrapper, "unwrap"), "host"));
+		Assert.Equal(new[] { "first", "second" }, await SelectedIdsAsync());
+		foreach (var container in new[] { "Grid", "Border" })
+		{
+			var parent = Named(await RunContextCommandAsync("third", "wrap-" + container), "third").Parent!;
+			Assert.Equal(container, parent.Name.LocalName);
+			await app.InvokeAsync("od.mewui-designer.undo");
+			Assert.Equal(new[] { "first", "second", "third", "cells" }, ChildNames(await SaveWindowAsync(), "host"));
+		}
+	}
+
+	[Fact]
+	public async Task MewUIDesigner_ContextCommands_AlignTheSelectionAndSetGridTracks()
+	{
+		await OpenContextCommandWindowAsync();
+
+		// Aligned after an earlier edit, both elements change and stay selected; one undo takes both back.
+		await RunContextCommandAsync("first", "Horizontal Alignment/Right");
+		var window = await RunContextCommandAsync("second,third", "Horizontal Alignment/Center");
+		Assert.Equal(new[] { "Right", "Center", "Center" }, new[] { "first", "second", "third" }.Select(name => (string?)Named(window, name).Attribute("HorizontalAlignment")));
+		Assert.Equal(new[] { "second", "third" }, await SelectedIdsAsync());
+		await app.InvokeAsync("od.mewui-designer.undo");
+		window = await SaveWindowAsync();
+		Assert.Equal(new[] { "Right", null, null }, new[] { "first", "second", "third" }.Select(name => (string?)Named(window, name).Attribute("HorizontalAlignment")));
+
+		// The laid-out position follows: "first" ends at the right edge of its panel.
+		var root = (await app.InvokeAsync("od.designer.tree")).GetProperty("root");
+		static IEnumerable<JsonElement> Flatten(JsonElement node) => node.GetProperty("children").EnumerateArray().SelectMany(Flatten).Prepend(node);
+		double Right(string id)
+		{
+			var node = Flatten(root).Single(n => n.GetProperty("Id").GetString() == id);
+			return node.GetProperty("X").GetDouble() + node.GetProperty("Width").GetDouble();
+		}
+		Assert.Equal(Right("host"), Right("first"), 1.0);
+
+		// The unit commands change the track the selected cell is in and leave the other one alone.
+		window = await RunContextCommandAsync("cell", "Grid Row/Auto");
+		Assert.Equal("40,Auto", ((string?)Named(window, "cells").Attribute("Rows"))!.Replace(" ", ""));
+		window = await RunContextCommandAsync("cell", "Grid Column/Fixed");
+		Assert.Matches("^100,[0-9.]+$", ((string?)Named(window, "cells").Attribute("Columns"))!.Replace(" ", ""));
+		Assert.Equal(new[] { "cell" }, await SelectedIdsAsync());
+	}
+
 	static string WithDockPanel(string source)
 	{
 		const string original = "<StackPanel Name=\"statusBar\">\n      <Label Name=\"statusText\" Text=\"Ready\"/>\n    </StackPanel>";
