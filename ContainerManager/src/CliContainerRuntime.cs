@@ -166,5 +166,18 @@ namespace ICSharpCode.ContainerManager
 
 		public TerminalCommand LogsCommand(string id) =>
 			new(Executable, Container("logs", FollowFlag, Operand(id)));
+
+		/// <summary>What keeps the runtime's own progress out of a program's output.</summary>
+		protected virtual string[] QuietRunOptions => Array.Empty<string>();
+
+		public TerminalCommand ForegroundRunCommand(RunOptions options, bool terminal)
+		{
+			Operand(options.Image);
+			var args = RunArguments(options).ToList();
+			int detach = args.IndexOf("-d");
+			args.RemoveAt(detach);
+			args.InsertRange(detach, terminal ? new[] { "-it", "--rm" } : new[] { "-i", "--rm" }.Concat(QuietRunOptions));
+			return new(Executable, args);
+		}
 	}
 }

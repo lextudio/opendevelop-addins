@@ -24,6 +24,8 @@ namespace ICSharpCode.ContainerManager
 		protected override IReadOnlyList<VolumeInfo> ParseVolumes(string json) => ContainerJson.ParseVolumes(json);
 		protected override IReadOnlyList<NetworkInfo> ParseNetworks(string json) => ContainerJson.ParseNetworks(json);
 
+		protected override string[] QuietRunOptions => new[] { "--progress", "none" };
+
 		protected override string[] StatsOptions => new[] { "--no-stream" };
 		// Without --all the tool removes only untagged images.
 		protected override string[] PruneOptions(PruneTarget target) => target == PruneTarget.Images ? new[] { "--all" } : Array.Empty<string>();

@@ -127,6 +127,11 @@ namespace ICSharpCode.ContainerManager
 		/// <summary>The executable plus arguments for an interactive command (shell, follow logs), for the Terminal pad.</summary>
 		TerminalCommand ShellCommand(string id, string shell = "sh");
 		TerminalCommand LogsCommand(string id);
+		/// <summary>
+		/// Runs a container in front, removed when it ends: with a terminal, or with its input and output passed on unchanged for
+		/// a program to talk to it.
+		/// </summary>
+		TerminalCommand ForegroundRunCommand(RunOptions options, bool terminal);
 	}
 
 	public sealed record TerminalCommand(string Executable, IReadOnlyList<string> Arguments);
@@ -158,6 +163,10 @@ namespace ICSharpCode.ContainerManager
 		public int? Cpus { get; init; }
 		/// <summary>Memory with unit suffix as the CLI accepts it, for example "1G" or "512M".</summary>
 		public string? Memory { get; init; }
+		/// <summary>What runs instead of the image's own entry point; null for that one.</summary>
+		public string? Entrypoint { get; init; }
+		/// <summary>The directory the command starts in; null for the image's.</summary>
+		public string? WorkingDirectory { get; init; }
 		/// <summary>The network to attach to; null for the runtime's default.</summary>
 		public string? Network { get; init; }
 		public IReadOnlyList<string> Command { get; init; } = Array.Empty<string>();
@@ -176,6 +185,8 @@ namespace ICSharpCode.ContainerManager
 			if (Cpus is > 0) { args.Add(cpusFlag); args.Add(Cpus.Value.ToString()); }
 			if (!string.IsNullOrWhiteSpace(Memory)) { args.Add("-m"); args.Add(Memory!); }
 			if (!string.IsNullOrWhiteSpace(Network)) { args.Add("--network"); args.Add(Network!); }
+			if (!string.IsNullOrWhiteSpace(WorkingDirectory)) { args.Add("-w"); args.Add(WorkingDirectory!); }
+			if (!string.IsNullOrWhiteSpace(Entrypoint)) { args.Add("--entrypoint"); args.Add(Entrypoint!); }
 			args.Add(Image);
 			args.AddRange(Command);
 			return args;
