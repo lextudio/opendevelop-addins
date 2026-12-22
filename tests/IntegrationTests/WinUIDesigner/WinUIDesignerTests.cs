@@ -792,6 +792,118 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
         Assert.Contains("Grid1", names);
     }
 
+    const string ContextCommandPage = """
+        <Page x:Class="UnoXamlSample.MainPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+            <StackPanel x:Name="Host" Width="300">
+                <Button x:Name="First" Content="First" />
+                <Button x:Name="Second" Content="Second" />
+                <Button x:Name="Third" Content="Third" />
+            </StackPanel>
+        </Page>
+        """;
+
+    /// <summary>Runs a context command on an element, waits for the render, and returns the saved document.</summary>
+    async Task<XDocument> RunContextCommandAsync(string command, string name)
+    {
+        var result = await _app.InvokeAsync("od.winui-designer.context", command, name);
+        Assert.True(result.GetProperty("success").GetBoolean(), command + ": " + result);
+        return await SaveRenderedPageAsync(command);
+    }
+
+    async Task<XDocument> SaveRenderedPageAsync(string step)
+    {
+        var status = await WaitForRenderedAsync();
+        Assert.True(string.IsNullOrEmpty(status.GetProperty("documentError").GetString()), step + ": " + status);
+        var saved = await _app.InvokeAsync("od.file.save", _unoPagePath);
+        Assert.True(saved.GetProperty("success").GetBoolean(), step + ": " + saved);
+        return XDocument.Parse(await File.ReadAllTextAsync(_unoPagePath));
+    }
+
+    static XElement NamedElement(XDocument page, string name) => page.Descendants().Single(e => NameOf(e) == name);
+
+    static string NameOf(XElement element) => (string)element.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml"));
+
+    static string[] ChildNames(XDocument page, string name) => NamedElement(page, name).Elements().Select(NameOf).ToArray();
+
+    /// <summary>The z-order and container commands of the context menu: each lands in the saved source, the runtime
+    /// lays the new order out, and Unwrap takes back a wrap.</summary>
+    [Fact]
+    [Trait(RuntimeCell.TraitName, RuntimeCell.Uno)]
+    public async Task WinUIDesigner_ContextCommands_OrderWrapAndUnwrapLandAsSourceEdits()
+    {
+        await File.WriteAllTextAsync(_unoPagePath, ContextCommandPage);
+        await OpenUnoDesignerAsync();
+
+        Assert.Equal(new[] { "Second", "First", "Third" }, ChildNames(await RunContextCommandAsync("bring-forward", "First"), "Host"));
+        Assert.Equal(new[] { "First", "Second", "Third" }, ChildNames(await RunContextCommandAsync("send-backward", "First"), "Host"));
+        Assert.Equal(new[] { "Third", "First", "Second" }, ChildNames(await RunContextCommandAsync("send-to-back", "Third"), "Host"));
+        Assert.Equal(new[] { "Third", "Second", "First" }, ChildNames(await RunContextCommandAsync("bring-to-front", "First"), "Host"));
+
+        // The runtime follows the source: in the vertical StackPanel the order is the position.
+        async Task<double> Top(string name)
+        {
+            var bounds = await _app.InvokeAsync("od.winui-designer.query-element-bounds", name);
+            return bounds.GetProperty("success").GetBoolean() ? bounds.GetProperty("y").GetDouble() : double.NaN;
+        }
+        Assert.True(await WinUIDesignerIde.PollUntilAsync(async () => await Top("Third") < await Top("Second") && await Top("Second") < await Top("First"),
+            TimeSpan.FromSeconds(30), initialDelayMs: 100, maxDelayMs: 500), "The rendered order does not follow the source order");
+
+        foreach (var (command, container) in new[] { ("wrap-stackpanel", "StackPanel"), ("wrap-canvas", "Canvas"), ("wrap-viewbox", "Viewbox") })
+        {
+            var wrapper = NamedElement(await RunContextCommandAsync(command, "Second"), "Second").Parent!;
+            Assert.Equal(container, wrapper.Name.LocalName);
+            Assert.Equal("Host", NameOf(wrapper.Parent!));
+            Assert.Equal(new[] { "Third", "Second", "First" }, ChildNames(await RunContextCommandAsync("unwrap", NameOf(wrapper)), "Host"));
+        }
+
+        // One undo takes back one command: the last Unwrap.
+        var undone = await _app.InvokeAsync("od.winui-designer.undo");
+        Assert.True(undone.GetProperty("success").GetBoolean(), undone.ToString());
+        Assert.Equal("Viewbox", NamedElement(await SaveRenderedPageAsync("undo"), "Second").Parent!.Name.LocalName);
+    }
+
+    /// <summary>The alignment and Edit Style commands: an alignment covers the whole multi-selection in one undo step, and
+    /// the two style commands create a keyed Style and then one based on it.</summary>
+    [Fact]
+    [Trait(RuntimeCell.TraitName, RuntimeCell.Uno)]
+    public async Task WinUIDesigner_ContextCommands_AlignmentAndStylesLandAsSourceEdits()
+    {
+        await File.WriteAllTextAsync(_unoPagePath, ContextCommandPage);
+        await OpenUnoDesignerAsync();
+
+        var page = await RunContextCommandAsync("set:HorizontalAlignment:Right", "First");
+        Assert.Equal("Right", (string)NamedElement(page, "First").Attribute("HorizontalAlignment"));
+        Assert.Null(NamedElement(page, "Second").Attribute("HorizontalAlignment"));
+        async Task<(double Left, double Right)> Edges(string name)
+        {
+            var bounds = await _app.InvokeAsync("od.winui-designer.query-element-bounds", name);
+            if (!bounds.GetProperty("success").GetBoolean()) return (double.NaN, double.NaN);
+            var x = bounds.GetProperty("x").GetDouble();
+            return (x, x + bounds.GetProperty("width").GetDouble());
+        }
+        Assert.True(await WinUIDesignerIde.PollUntilAsync(async () => Math.Abs((await Edges("First")).Right - (await Edges("Host")).Right) < 1,
+            TimeSpan.FromSeconds(30), initialDelayMs: 100, maxDelayMs: 500), "First is not laid out at the right edge of Host");
+
+        await _app.InvokeAsync("od.winui-designer.multi-select", "Second,Third");
+        page = await RunContextCommandAsync("set:HorizontalAlignment:Center", "Second");
+        Assert.Equal("Center", (string)NamedElement(page, "Second").Attribute("HorizontalAlignment"));
+        Assert.Equal("Center", (string)NamedElement(page, "Third").Attribute("HorizontalAlignment"));
+        Assert.Equal("Right", (string)NamedElement(page, "First").Attribute("HorizontalAlignment"));
+        Assert.True((await _app.InvokeAsync("od.winui-designer.undo")).GetProperty("success").GetBoolean());
+        page = await SaveRenderedPageAsync("undo");
+        Assert.Null(NamedElement(page, "Second").Attribute("HorizontalAlignment"));
+        Assert.Null(NamedElement(page, "Third").Attribute("HorizontalAlignment"));
+
+        XElement Style(string key) => page.Descendants().Single(e => e.Name.LocalName == "Style"
+            && (string)e.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml")) == key);
+        page = await RunContextCommandAsync("create-empty-style", "Second");
+        Assert.Equal("{StaticResource ButtonStyle1}", (string)NamedElement(page, "Second").Attribute("Style"));
+        Assert.Equal("Button", (string)Style("ButtonStyle1").Attribute("TargetType"));
+        page = await RunContextCommandAsync("create-based-on-style", "Second");
+        Assert.Equal("{StaticResource ButtonStyle1Based1}", (string)NamedElement(page, "Second").Attribute("Style"));
+        Assert.Equal("{StaticResource ButtonStyle1}", (string)Style("ButtonStyle1Based1").Attribute("BasedOn"));
+    }
+
     /// <summary>
     /// Drives the full Phase 5 editing loop through the shell's own pads and asserts after every
     /// step that the change reached the XAML *source* - not just the runtime visual tree - and that

@@ -44,6 +44,9 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	};
 	readonly DocumentOutlineControl outline = new();
 	readonly DesignerSelectionController shellSelection = new();
+	// The selection by x:Name, primary first. Not kept in shellSelection: that one finds nodes by id, and the runtime
+	// tree's ids are paths, which differ from the names and change with every structural edit.
+	IReadOnlyList<string> selectedNames = Array.Empty<string>();
 	readonly DesignerCommandController commands = new();
 	readonly PropertyContainer propertyContainer = new();
 	readonly WinUIXamlDocumentEditor editor = new();
@@ -495,7 +498,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		try {
 			componentTraySelection = false;
 			SelectedElementName = name;
-			shellSelection.Select(name);
+			selectedNames = new[] { name };
 			propertyContainer.SelectedObject = new WinUIXamlElementPropertyAdapter(element, editor.Document?.Root, SetAttributeThroughEditor, SetEventThroughEditor, EditRichTextBlock, value => editor.TryGetRichTextRuns(value, out _), RuntimeProperties);
 			SelectOutlineNode(name);
 			// The runtime's selection set is managed by surface picks and MultiSelect -
@@ -2211,7 +2214,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		// The runtime keeps the primary selection first; sync it to the pad/outline and
 		// remember the full set for multi-element actions.
 		SelectElement(names[0]);
-		shellSelection.Select(names);
+		selectedNames = names.ToArray();
 		BindPropertySelection(names);
 	}
 
@@ -2222,11 +2225,13 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		propertyContainer.SelectedObject = adapters.Length > 1 ? new DesignerMultiPropertyAdapter(adapters) : adapters.FirstOrDefault();
 	}
 
-	/// <summary>The current multi-selection (primary first), or a single-element list.</summary>
+	/// <summary>The current multi-selection (primary first), or a single-element list. The remembered set counts only while
+	/// its primary is still the selected element: a delete, rename or cleared selection ends it.</summary>
 	public IReadOnlyList<string> MultiSelectedNames
-		=> shellSelection.SelectedIds.Count > 0
-			? shellSelection.SelectedIds
-			: SelectedElementName == null ? Array.Empty<string>() : new[] { SelectedElementName };
+		=> SelectedElementName == null ? Array.Empty<string>()
+			: selectedNames.Count > 1 && selectedNames[0] == SelectedElementName
+				? selectedNames.Where(name => editor.FindElement(name) != null).ToArray()
+				: new[] { SelectedElementName };
 
 	/// <summary>Sets the design-surface multi-selection programmatically (primary = first).</summary>
 	public void MultiSelect(IReadOnlyList<string> names)
@@ -2234,10 +2239,10 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		previewHost.SelectElements(names);
 		if (names.Count > 0) {
 			SelectElement(names[0]);
-			shellSelection.Select(names);
+			selectedNames = names.ToArray();
 			BindPropertySelection(names);
 		} else {
-			shellSelection.Select(Array.Empty<string>());
+			selectedNames = Array.Empty<string>();
 		}
 	}
 
