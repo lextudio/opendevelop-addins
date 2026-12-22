@@ -50,7 +50,9 @@ sealed partial class MewUIDesignerHostService
 	#region Drops
 
 	/// <summary>The smallest named container under the point that takes another child: a panel takes any number, a
-	/// content host only its first. Elements are appended, so the indicator outlines the container.</summary>
+	/// content host only its first. A StackPanel is index-addressed: the element goes before the first laid-out child
+	/// whose middle is past the point along the stack, and the indicator is a line at that gap. Any other container
+	/// appends, so the indicator outlines it.</summary>
 	[JsonRpcMethod("design/plan-drop")]
 	public DesignerDropTarget? PlanDrop(string sessionId, string documentId, long baseVersion, string typeName, double x, double y)
 	{
@@ -64,12 +66,32 @@ sealed partial class MewUIDesignerHostService
 			.FirstOrDefault();
 		if (target == null) return null;
 		var bounds = session.Bounds[target.Name];
+		if (target.Type == "StackPanel")
+			return PlanStackDrop(session, target, bounds.X, bounds.Y, bounds.Width, bounds.Height, x, y);
 		return new DesignerDropTarget { ContainerId = target.Name, Arrangement = MewUIControlCatalog.IsPanel(target.Type) ? "Stack" : "Content",
 			Indicator = new[] { bounds.X, bounds.Y, bounds.Width, bounds.Height } };
 	}
 
-	static bool AcceptsChild(MxamlObject container)
-		=> MewUIControlCatalog.IsPanel(container.Type) || MewUIControlCatalog.IsContainer(container.Type) && container.Children.Count == 0;
+	/// <summary>The insertion index in a StackPanel and a 2-unit line across the panel at that gap. Children without a
+	/// laid-out size (collapsed, or not rendered yet) keep their place in the count but do not decide it.</summary>
+	static DesignerDropTarget PlanStackDrop(DocumentSession session, MxamlObject panel, double px, double py, double pw, double ph, double x, double y)
+	{
+		var horizontal = string.Equals(panel.FindAttribute("Orientation")?.Value, "Horizontal", StringComparison.Ordinal);
+		var index = panel.Children.Count;
+		double? edge = null;
+		for (var i = 0; i < panel.Children.Count; i++) {
+			if (!session.Bounds.TryGetValue(panel.Children[i].Name, out var b) || b.Width <= 0 || b.Height <= 0) continue;
+			var start = horizontal ? b.X : b.Y;
+			var size = horizontal ? b.Width : b.Height;
+			if ((horizontal ? x : y) < start + size / 2) { index = i; edge = start; break; }
+			edge = start + size;
+		}
+		var at = edge ?? (horizontal ? px : py);
+		var line = horizontal ? new[] { at - 1, py, 2, ph } : new[] { px, at - 1, pw, 2 };
+		return new DesignerDropTarget { ContainerId = panel.Name, Index = index, Arrangement = "Stack", Indicator = line };
+	}
+
+	static bool AcceptsChild(MxamlObject container) => MxamlDocument.AcceptsChild(container);
 
 	static readonly HashSet<string> SourcePanelTypes = new(StringComparer.Ordinal) { "StackPanel", "Grid", "DockPanel", "WrapPanel", "Canvas", "TabControl" };
 	static readonly HashSet<string> SourceContentTypes = new(StringComparer.Ordinal) { "Window", "Border", "ScrollViewer", "GroupBox", "TabItem", "ContentControl" };

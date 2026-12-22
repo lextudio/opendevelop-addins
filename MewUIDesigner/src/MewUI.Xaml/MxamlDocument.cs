@@ -280,19 +280,33 @@ public sealed class MxamlDocument
 		}
 	}
 
-	/// <summary>Inserts a new control of <paramref name="type"/> under the named container.
-	/// The new element's Name is auto-generated (camelCase + counter).</summary>
-	public bool Add(string containerName, string type)
+	/// <summary>Inserts a new control of <paramref name="type"/> under the named container, at
+	/// <paramref name="index"/> among its children when given (clamped to the child count) and
+	/// otherwise at the end. The new element's Name is auto-generated (camelCase + counter).</summary>
+	public bool Add(string containerName, string type, int? index = null)
 	{
 		var parent = Find(containerName);
 		if (parent == null || !MewUIControlCatalog.IsContainer(parent.Type) || !MewUIControlCatalog.IsKnownType(type))
 			return false;
 		return Commit(() => {
 			var name = UniqueName(type);
-			parent.Children.Add(new MxamlObject { Type = type, Name = name });
+			var at = index is { } i ? Math.Clamp(i, 0, parent.Children.Count) : parent.Children.Count;
+			parent.Children.Insert(at, new MxamlObject { Type = type, Name = name });
 			return true;
 		});
 	}
+
+	/// <summary>Pass as <c>afterName</c> to <see cref="Paste"/> to insert before the container's first
+	/// child (the same token the GTK designer takes).</summary>
+	public const string PasteFirst = "$first";
+
+	/// <summary>Whether <paramref name="obj"/> can take one more child: a panel always, a single-child host
+	/// only while it is empty and has no caption attribute (a Button with <c>Content="Save"</c> already has
+	/// its content, so a child would set it twice).</summary>
+	public static bool AcceptsChild(MxamlObject obj)
+		=> MewUIControlCatalog.IsPanel(obj.Type)
+			|| MewUIControlCatalog.IsContainer(obj.Type) && obj.Children.Count == 0
+				&& !obj.Attributes.Any(a => !a.IsEvent && MewUIControlCatalog.KindOf(obj.Type, a.Name) == MxamlPropertyKind.ContentText);
 
 	/// <summary>The named elements as MXAML snippets (each with its subtree), for the clipboard. An
 	/// element inside another named element travels with it; the root is not copyable. Null when
@@ -310,9 +324,9 @@ public sealed class MxamlDocument
 			.ToArray();
 	}
 
-	/// <summary>Pastes MXAML snippets into <paramref name="targetName"/> or its nearest container
-	/// ancestor, after <paramref name="afterName"/> when it is a child there (Duplicate) and
-	/// otherwise at the end. Every pasted Name the document (or an earlier pasted element) already
+	/// <summary>Pastes MXAML snippets into <paramref name="targetName"/> or its nearest ancestor that
+	/// can take them (a captioned Button is passed over, see <see cref="AcceptsChild"/>), after <paramref name="afterName"/> when it is a child there (Duplicate), before the
+	/// first child when it is <see cref="PasteFirst"/>, and otherwise at the end. Every pasted Name the document (or an earlier pasted element) already
 	/// uses is made unique (<c>button1</c> becomes <c>button2</c>); a Canvas position is dropped
 	/// unless the target is a Canvas. One transactional, undoable change: snippets that are not
 	/// MXAML, or a paste that would introduce errors, change nothing. <paramref name="created"/>
@@ -321,7 +335,7 @@ public sealed class MxamlDocument
 	{
 		created = new List<string>();
 		var target = Find(targetName);
-		while (target != null && !MewUIControlCatalog.IsContainer(target.Type))
+		while (target != null && !(MewUIControlCatalog.IsPanel(target.Type) || MewUIControlCatalog.IsContainer(target.Type) && (target.Children.Count > 0 || AcceptsChild(target))))
 			target = FindParent(target.Name);
 		if (target == null || snippets.Count == 0) return false;
 		MxamlDocument parsed;
@@ -344,7 +358,7 @@ public sealed class MxamlDocument
 		var names = pasted.Select(o => o.Name).ToList();
 		if (!Commit(() => {
 			var after = afterName == null ? null : target.Children.FirstOrDefault(c => c.Name == afterName);
-			var index = after == null ? target.Children.Count : target.Children.IndexOf(after) + 1;
+			var index = after != null ? target.Children.IndexOf(after) + 1 : afterName == PasteFirst ? 0 : target.Children.Count;
 			foreach (var obj in pasted)
 				target.Children.Insert(index++, obj);
 			return true;

@@ -48,6 +48,38 @@ public sealed class MxamlClipboardTests
 	}
 
 	[Fact]
+	public void PasteFirstInsertsBeforeTheContainersFirstChild()
+	{
+		var doc = NewDoc();
+		var snippets = doc.CopySnippets(new[] { "board" })!;
+		Assert.True(doc.Paste("rootPanel", snippets, out var created, MxamlDocument.PasteFirst));
+		Assert.Equal(new[] { "board1", "heading", "toolRow", "board" }, doc.Root.Children[0].Children.Select(c => c.Name));
+		Assert.Equal(new[] { "board1" }, created);
+	}
+
+	[Fact]
+	public void ACaptionedButtonTakesNoChildSoAPasteOntoItGoesToItsPanel()
+	{
+		var doc = NewDoc();
+		Assert.False(MxamlDocument.AcceptsChild(doc.Find("newButton")!));
+		Assert.True(MxamlDocument.AcceptsChild(doc.Find("toolRow")!));
+		Assert.True(MxamlDocument.AcceptsChild(new MxamlObject { Type = "Button", Name = "empty" }));
+		var snippets = doc.CopySnippets(new[] { "heading" })!;
+		Assert.True(doc.Paste("newButton", snippets, out var created));
+		Assert.Equal(new[] { "newButton", created[0] }, doc.Find("toolRow")!.Children.Select(c => c.Name));
+	}
+
+	[Fact]
+	public void AddInsertsAtAnIndexAndClampsIt()
+	{
+		var doc = NewDoc();
+		Assert.True(doc.Add("rootPanel", "Button", 1));
+		Assert.True(doc.Add("rootPanel", "Label", 99));
+		Assert.True(doc.Add("rootPanel", "CheckBox", 0));
+		Assert.Equal(new[] { "CheckBox", "Label", "Button", "StackPanel", "Canvas", "Label" }, doc.Root.Children[0].Children.Select(c => c.Type));
+	}
+
+	[Fact]
 	public void PasteKeepsCanvasPositionsOnlyOnACanvas()
 	{
 		var doc = NewDoc();
