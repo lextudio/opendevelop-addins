@@ -492,10 +492,12 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		</Window>
 		""";
 
-	async Task OpenContextCommandWindowAsync()
+	Task OpenContextCommandWindowAsync() => OpenWindowAsync(ContextCommandWindow);
+
+	async Task OpenWindowAsync(string source)
 	{
 		Assert.SkipUnless(OperatingSystem.IsMacOS() || OperatingSystem.IsWindows(), "The MewUI host only wires up the macOS and Windows render backends so far.");
-		await File.WriteAllTextAsync(designerPath, ContextCommandWindow);
+		await File.WriteAllTextAsync(designerPath, source);
 		var openedProject = await app.ReopenSolutionAsync(projectPath);
 		Assert.True(openedProject.GetProperty("success").GetBoolean(), openedProject.ToString());
 		var opened = await app.InvokeAsync("od.open-file", designerPath);
@@ -610,6 +612,59 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		window = await RunContextCommandAsync("cell", "Grid Column/Fixed");
 		Assert.Matches("^100,[0-9.]+$", ((string?)Named(window, "cells").Attribute("Columns"))!.Replace(" ", ""));
 		Assert.Equal(new[] { "cell" }, await SelectedIdsAsync());
+	}
+
+	[Fact]
+	public async Task MewUIDesigner_CanvasKeys_NudgeACanvasChildAndTabThroughTheElements()
+	{
+		await OpenWindowAsync("""
+			<?xml version="1.0" encoding="utf-8"?>
+			<Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="MewUIFixture.MainWindow" Name="mainWindow" Width="480" Height="240">
+			    <StackPanel Name="host">
+			        <Label Name="title" Text="Title" />
+			        <Canvas Name="surface" Height="150">
+			            <Button Name="first" Content="First" Canvas.Left="20" Canvas.Top="30" />
+			            <Button Name="second" Content="Second" Canvas.Left="120" Canvas.Top="30" />
+			        </Canvas>
+			    </StackPanel>
+			</Window>
+			""");
+		async Task PressAsync(params string[] keys)
+		{
+			foreach (var key in keys) {
+				var pressed = await app.InvokeAsync("od.designer.press-key", key);
+				Assert.True(pressed.GetProperty("accepted").GetBoolean(), key + ": " + pressed);
+			}
+		}
+		async Task<(string?, string?)> PositionAsync(string name)
+		{
+			var element = Named(await SaveWindowAsync(), name);
+			return ((string?)element.Attribute("Canvas.Left"), (string?)element.Attribute("Canvas.Top"));
+		}
+
+		// Each arrow key moves the Canvas child by one design unit, keeps it selected and is one undo step.
+		await SelectAsync("first");
+		await PressAsync("Right", "Right", "Right", "Left", "Down", "Up", "Up");
+		Assert.Equal(("22", "29"), await PositionAsync("first"));
+		Assert.Equal(new[] { "first" }, await SelectedIdsAsync());
+		await app.InvokeAsync("od.mewui-designer.undo");
+		Assert.Equal(("22", "30"), await PositionAsync("first"));
+
+		// A StackPanel places its children itself, and several elements cannot be moved as one edit: nothing changes.
+		var before = await File.ReadAllTextAsync(designerPath, TestContext.Current.CancellationToken);
+		foreach (var names in new[] { "title", "first,second" }) {
+			await SelectAsync(names);
+			await PressAsync("Right", "Down");
+			await SaveWindowAsync();
+			Assert.Equal(before, await File.ReadAllTextAsync(designerPath, TestContext.Current.CancellationToken));
+		}
+
+		// Tab walks the elements in document order, however often it is pressed.
+		await SelectAsync("title");
+		foreach (var next in new[] { "surface", "first", "second" }) {
+			await PressAsync("Tab");
+			Assert.Equal(new[] { next }, await SelectedIdsAsync());
+		}
 	}
 
 	static string WithDockPanel(string source)
