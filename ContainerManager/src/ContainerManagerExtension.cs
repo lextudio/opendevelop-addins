@@ -118,8 +118,15 @@ namespace ICSharpCode.ContainerManager
 		string presetNote = "";
 		bool footerIsError;
 
+		/// <summary>The data of the Containers window shown last, for what the coding agents are told is selected.</summary>
+		internal static ContainersData? Shown { get; private set; }
+
+		/// <summary>The container selected in the window, or null.</summary>
+		internal string? SelectedContainerId => selectedContainer?.Id;
+
 		internal ContainersData(OpenDevelopExtensibility extensibility, ContainerService service)
 		{
+			Shown = this;
 			this.extensibility = extensibility;
 			Service = service;
 			actions = new ContainerActions(extensibility, service);
@@ -674,6 +681,8 @@ namespace ICSharpCode.ContainerManager
 
 		public void Dispose()
 		{
+			if (Shown == this)
+				Shown = null;
 			SetSampling(false);
 			Service.Changed -= OnServiceChanged;
 		}

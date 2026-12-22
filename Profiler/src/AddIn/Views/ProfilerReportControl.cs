@@ -50,12 +50,32 @@ public sealed class ProfilerReportControl : ContentControl
 			Dispatcher.InvokeAsync(() => SetPath(model?.FilePath ?? string.Empty));
 	}
 
+	static readonly List<WeakReference<ProfilerReportControl>> reports = new();
+
+	/// <summary>
+	/// The files of the reports in the IDE's windows now, the newest last. A report reads its file itself, so the IDE's own
+	/// list of open documents does not have it. Call on the UI thread.
+	/// </summary>
+	internal static IReadOnlyList<string> ShownReports()
+	{
+		var shown = new List<string>();
+		lock (reports) {
+			reports.RemoveAll(r => !r.TryGetTarget(out _));
+			foreach (var reference in reports)
+				if (reference.TryGetTarget(out var report) && report.IsLoaded && report.path.Length > 0 && !shown.Contains(report.path))
+					shown.Add(report.path);
+		}
+		return shown;
+	}
+
 	// The report is of the first path it is given; it is not reloaded for a rename.
 	void SetPath(string value)
 	{
 		if (path.Length > 0 || string.IsNullOrEmpty(value))
 			return;
 		path = value;
+		lock (reports)
+			reports.Add(new WeakReference<ProfilerReportControl>(this));
 		Content = Message(StringParser.Format("${res:AddIns.Profiler.Report.Loading}", System.IO.Path.GetFileName(path)));
 		if (loaded)
 			Start();
