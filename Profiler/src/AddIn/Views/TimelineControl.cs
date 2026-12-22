@@ -34,6 +34,7 @@ public sealed class TimelineControl : FrameworkElement
 	{
 		Cursor = Cursors.Cross;
 		ClipToBounds = true;
+		this.RedrawWithTheme();
 	}
 
 	/// <summary>Raised when the selection changes; both values are <c>null</c> when it is cleared.</summary>
@@ -78,7 +79,7 @@ public sealed class TimelineControl : FrameworkElement
 	{
 		var width = ActualWidth;
 		var height = ActualHeight;
-		context.DrawRectangle(SystemColors.WindowBrush, null, new Rect(0, 0, width, height));
+		context.DrawRectangle(this.ThemeBrush(SystemColors.WindowBrushKey), null, new Rect(0, 0, width, height));
 		if (bins.Length == 0 || width <= 0)
 			return;
 
@@ -87,7 +88,7 @@ public sealed class TimelineControl : FrameworkElement
 		var plotHeight = height - 14; // leave room for the time labels
 		if (peak > 0)
 		{
-			var barBrush = SystemColors.HighlightBrush;
+			var barBrush = this.ThemeBrush(SystemColors.HighlightBrushKey);
 			for (var i = 0; i < bins.Length; i++)
 			{
 				var barHeight = bins[i] / peak * plotHeight;
@@ -120,9 +121,9 @@ public sealed class TimelineControl : FrameworkElement
 		if (left is null || right is null)
 			return;
 
-		var fill = SystemColors.HighlightBrush.Clone();
+		var fill = this.ThemeBrush(SystemColors.HighlightBrushKey).Clone();
 		fill.Opacity = 0.25;
-		var pen = new Pen(SystemColors.HighlightBrush, 1);
+		var pen = new Pen(this.ThemeBrush(SystemColors.HighlightBrushKey), 1);
 		context.DrawRectangle(fill, pen, new Rect(left.Value, 0, Math.Max(right.Value - left.Value, 1), height - 14));
 	}
 
@@ -130,7 +131,7 @@ public sealed class TimelineControl : FrameworkElement
 	{
 		if (markers.Count == 0 || durationMs <= 0)
 			return;
-		var pen = new Pen(SystemColors.ControlTextBrush, 1);
+		var pen = new Pen(this.ThemeBrush(SystemColors.ControlTextBrushKey), 1);
 		var nextFreeX = 0.0;
 		foreach (var marker in markers)
 		{
@@ -141,7 +142,7 @@ public sealed class TimelineControl : FrameworkElement
 				continue;
 			var text = new FormattedText(
 				marker.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10,
-				SystemColors.ControlTextBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+				this.ThemeBrush(SystemColors.ControlTextBrushKey), VisualTreeHelper.GetDpi(this).PixelsPerDip);
 			context.DrawText(text, new Point(Math.Min(x + 2, Math.Max(width - text.Width, 0)), 0));
 			nextFreeX = x + 2 + text.Width + 4;
 		}
@@ -151,7 +152,7 @@ public sealed class TimelineControl : FrameworkElement
 	{
 		var formatted = new FormattedText(
 			text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10,
-			SystemColors.GrayTextBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+			this.ThemeBrush(SystemColors.GrayTextBrushKey), VisualTreeHelper.GetDpi(this).PixelsPerDip);
 		var left = alignment == TextAlignment.Right ? Math.Max(x - formatted.Width, 0) : x;
 		context.DrawText(formatted, new Point(Math.Min(left, Math.Max(width - formatted.Width, 0)), y));
 	}

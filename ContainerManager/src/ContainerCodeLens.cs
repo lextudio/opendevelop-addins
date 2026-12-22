@@ -110,10 +110,12 @@ namespace ICSharpCode.ContainerManager
 		public override Task<CodeLensLabel> GetLabelAsync(CodeElementContext codeElementContext, CancellationToken cancellationToken)
 		{
 			shown = Snapshot();
-			return Task.FromResult(new CodeLensLabel { Text = Label(), Tooltip = isService ? Property("name") : Property("image") });
+			return Task.FromResult(new CodeLensLabel { Text = Label(), Image = LabelIcon(), Tooltip = isService ? Property("name") : Property("image") });
 		}
 
 		string Label() => isService ? ContainerLensText.ForService(Service, Containers()) : ContainerLensText.ForImage(Service, Property("image"));
+
+		string LabelIcon() => isService ? ContainerLensText.IconForService(Service, Containers()) : ContainerLensText.IconForImage(Service, Property("image"));
 
 		IReadOnlyList<ContainerInfo> Containers() => isService
 			? ContainerLensText.ContainersNamed(Service, Property("names")) : ContainerLensText.ContainersOf(Service, Property("image"));
@@ -122,37 +124,37 @@ namespace ICSharpCode.ContainerManager
 		{
 			var items = new List<DynamicMenuItem>();
 			if (!Service.Status.Available) {
-				items.Add(Item("Open Container Manager", () => actions.ShowWindowAsync()));
+				items.Add(Item("Open Container Manager", "Container", () => actions.ShowWindowAsync()));
 				return Task.FromResult<IReadOnlyList<DynamicMenuItem>>(items);
 			}
 			if (!Service.Status.ServiceRunning) {
-				items.Add(Item("Start Container Service", () => actions.ExecuteAsync(r => r.StartSystemAsync())));
+				items.Add(Item("Start Container Service", "Run", () => actions.ExecuteAsync(r => r.StartSystemAsync())));
 				return Task.FromResult<IReadOnlyList<DynamicMenuItem>>(items);
 			}
 			foreach (var container in Containers()) {
 				bool running = container.State == ContainerState.Running;
 				string id = container.Id;
 				items.Add(running
-					? new DynamicMenuCommand("Stop " + id, (_, _) => actions.ExecuteAsync(r => r.StopAsync(id))) { DetailText = "running" }
-					: new DynamicMenuCommand("Start " + id, (_, _) => actions.ExecuteAsync(r => r.StartAsync(id))) { DetailText = ContainerLensText.StateText(container.State) });
+					? new DynamicMenuCommand("Stop " + id, (_, _) => actions.ExecuteAsync(r => r.StopAsync(id))) { DetailText = "running", Icon = "Icons.16x16.StopProcess" }
+					: new DynamicMenuCommand("Start " + id, (_, _) => actions.ExecuteAsync(r => r.StartAsync(id))) { DetailText = ContainerLensText.StateText(container.State), Icon = "Icons.16x16.Run" });
 				if (running)
-					items.Add(Item("Open Shell in " + id, () => actions.OpenTerminalAsync(id, logs: false)));
-				items.Add(Item("Show Logs of " + id, () => actions.OpenTerminalAsync(id, logs: true)));
+					items.Add(Item("Open Shell in " + id, "Console", () => actions.OpenTerminalAsync(id, logs: false)));
+				items.Add(Item("Show Logs of " + id, "Log", () => actions.OpenTerminalAsync(id, logs: true)));
 				items.Add(DynamicMenuItem.Separator);
 			}
 			string image = Property("image");
 			if (image.Length > 0) {
-				items.Add(Item("New Container...", () => actions.NewContainerAsync(image, Property("name"), Property("ports"), Property("environment"), Property("volumes"))));
-				items.Add(Item(ContainerLensText.FindImage(Service, image) == null ? "Pull Image" : "Pull Image Again", () => actions.ExecuteAsync(r => r.PullImageAsync(ContainerFiles.Normalize(image)))));
+				items.Add(Item("New Container...", "NewItem", () => actions.NewContainerAsync(image, Property("name"), Property("ports"), Property("environment"), Property("volumes"))));
+				items.Add(Item(ContainerLensText.FindImage(Service, image) == null ? "Pull Image" : "Pull Image Again", "Download", () => actions.ExecuteAsync(r => r.PullImageAsync(ContainerFiles.Normalize(image)))));
 			}
 			string file = codeElementContext.Document.FilePath;
 			if (ContainerFiles.IsDockerfile(file))
-				items.Add(Item("Build Image...", () => actions.BuildImageAsync(Path.GetDirectoryName(file) ?? "", file)));
-			items.Add(Item("Open Container Manager", () => actions.ShowWindowAsync()));
+				items.Add(Item("Build Image...", "BuildSolution", () => actions.BuildImageAsync(Path.GetDirectoryName(file) ?? "", file)));
+			items.Add(Item("Open Container Manager", "Container", () => actions.ShowWindowAsync()));
 			return Task.FromResult<IReadOnlyList<DynamicMenuItem>>(items);
 		}
 
-		static DynamicMenuCommand Item(string text, Func<Task> action) => new(text, (_, _) => action());
+		static DynamicMenuCommand Item(string text, string icon, Func<Task> action) => new(text, (_, _) => action()) { Icon = "Icons.16x16." + icon };
 	}
 
 	/// <summary>What the lenses say about a snapshot of the container service.</summary>
@@ -181,6 +183,23 @@ namespace ICSharpCode.ContainerManager
 			var ports = containers[0].State == ContainerState.Running ? containers[0].Ports : Array.Empty<PublishedPort>();
 			return StateText(containers[0].State) + (ports.Count > 0 ? ", port " + string.Join(", ", ports.Select(p => p.HostPort).Distinct()) : "");
 		}
+
+		/// <summary>Green: pulled. Blue: to be downloaded.</summary>
+		public static string IconForImage(ContainerService service, string image) =>
+			UnavailableIcon(service) ?? (FindImage(service, image) == null ? "Icons.16x16.CloudDownload" : "Icons.16x16.StatusOK");
+
+		/// <summary>Green: running. Red: stopped. Yellow: only some of them run. Otherwise there is none, or it has not run yet.</summary>
+		public static string IconForService(ContainerService service, IReadOnlyList<ContainerInfo> containers)
+		{
+			if (UnavailableIcon(service) is { } icon)
+				return icon;
+			int running = containers.Count(c => c.State == ContainerState.Running);
+			return running > 0 ? running == containers.Count ? "Icons.16x16.StatusRunning" : "Icons.16x16.StatusWarning"
+				: containers.Any(c => c.State is ContainerState.Stopped or ContainerState.Stopping) ? "Icons.16x16.StatusStopped" : "Icons.16x16.StatusNotStarted";
+		}
+
+		static string? UnavailableIcon(ContainerService service) => !service.Status.Available ? "Icons.16x16.StatusError"
+			: !service.Status.ServiceRunning ? "Icons.16x16.StatusWarning" : null;
 
 		static string? Unavailable(ContainerService service) => !service.Status.Available ? "container tool not found"
 			: !service.Status.ServiceRunning ? "container service not running" : null;

@@ -23,7 +23,8 @@ internal static class DiffColours
 	{
 		DiffTrend.Grew => Worse,
 		DiffTrend.Shrank => Better,
-		_ => System.Windows.SystemColors.ControlTextBrush,
+		_ => System.Windows.Application.Current?.TryFindResource(System.Windows.SystemColors.ControlTextBrushKey) as Brush
+			?? System.Windows.SystemColors.ControlTextBrush,
 	};
 
 	static Brush Frozen(Color colour)

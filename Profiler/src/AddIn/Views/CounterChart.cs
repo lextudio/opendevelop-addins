@@ -22,6 +22,7 @@ internal sealed class CounterChart : FrameworkElement
 		this.durationMs = Math.Max(durationMs, 1);
 		Height = 64;
 		MinWidth = 120;
+		this.RedrawWithTheme();
 	}
 
 	internal string Name => series.Name;
@@ -103,12 +104,12 @@ internal sealed class CounterChart : FrameworkElement
 	{
 		var width = ActualWidth;
 		var height = ActualHeight;
-		context.DrawRectangle(SystemColors.WindowBrush, new Pen(SystemColors.ControlLightBrush, 1), new Rect(0, 0, width, height));
-		var middle = new Pen(SystemColors.ControlLightBrush, 1) { DashStyle = DashStyles.Dot };
+		context.DrawRectangle(this.ThemeBrush(SystemColors.WindowBrushKey), new Pen(this.ThemeBrush(SystemColors.ControlLightBrushKey), 1), new Rect(0, 0, width, height));
+		var middle = new Pen(this.ThemeBrush(SystemColors.ControlLightBrushKey), 1) { DashStyle = DashStyles.Dot };
 		context.DrawLine(middle, new Point(0, height / 2), new Point(width, height / 2));
 
 		var plot = Plot();
-		var pen = new Pen(SystemColors.HighlightBrush, 1.5);
+		var pen = new Pen(this.ThemeBrush(SystemColors.HighlightBrushKey), 1.5);
 		Point At((double X, double Y) point) => new(
 			Padding + Math.Clamp(point.X, 0, 1) * (width - 2 * Padding),
 			height - Padding - point.Y * (height - 2 * Padding));
@@ -116,19 +117,19 @@ internal sealed class CounterChart : FrameworkElement
 			context.DrawLine(pen, At(plot[i - 1]), At(plot[i]));
 		// A single reading has no line to draw; mark it so the chart is not blank.
 		if (plot.Count == 1)
-			context.DrawEllipse(SystemColors.HighlightBrush, null, At(plot[0]), 2.5, 2.5);
+			context.DrawEllipse(this.ThemeBrush(SystemColors.HighlightBrushKey), null, At(plot[0]), 2.5, 2.5);
 
 		if (hoverIndex >= 0 && hoverIndex < plot.Count)
 		{
 			var marked = At(plot[hoverIndex]);
-			context.DrawLine(new Pen(SystemColors.GrayTextBrush, 1) { DashStyle = DashStyles.Dash },
+			context.DrawLine(new Pen(this.ThemeBrush(SystemColors.GrayTextBrushKey), 1) { DashStyle = DashStyles.Dash },
 				new Point(marked.X, 0), new Point(marked.X, height));
-			context.DrawEllipse(SystemColors.WindowBrush, new Pen(SystemColors.HighlightBrush, 2), marked, 3.5, 3.5);
+			context.DrawEllipse(this.ThemeBrush(SystemColors.WindowBrushKey), new Pen(this.ThemeBrush(SystemColors.HighlightBrushKey), 2), marked, 3.5, 3.5);
 		}
 
 		var label = new FormattedText(
 			ReportFormat.CounterValue(series.Max, series.Units),
-			CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10, SystemColors.GrayTextBrush,
+			CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10, this.ThemeBrush(SystemColors.GrayTextBrushKey),
 			VisualTreeHelper.GetDpi(this).PixelsPerDip);
 		context.DrawText(label, new Point(4, 1));
 	}

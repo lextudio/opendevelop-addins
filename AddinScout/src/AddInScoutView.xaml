@@ -82,6 +82,14 @@
 								<Setter TargetName="Row" Property="Background" Value="{DynamicResource Selection}" />
 								<Setter Property="Foreground" Value="{DynamicResource SelectionForeground}" />
 							</Trigger>
+							<MultiTrigger>
+								<MultiTrigger.Conditions>
+									<Condition Property="IsSelected" Value="True" />
+									<Condition Property="IsSelectionActive" Value="False" />
+								</MultiTrigger.Conditions>
+								<Setter TargetName="Row" Property="Background" Value="{DynamicResource HoverBackground}" />
+								<Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+							</MultiTrigger>
 						</ControlTemplate.Triggers>
 					</ControlTemplate>
 				</Setter.Value>

@@ -161,6 +161,7 @@ public class ContainerFilesTests
 		}, "") };
 		var service = new ContainerService(new AppleContainerRuntime(() => "/c", runner));
 		Assert.Equal("container tool not found", ContainerLensText.ForImage(service, "nginx"));
+		Assert.Equal("Icons.16x16.StatusError", ContainerLensText.IconForImage(service, "nginx"));
 		await service.RefreshAsync();
 
 		Assert.Equal("not pulled | 2 containers, 1 running", ContainerLensText.ForImage(service, "nginx:1.27"));
@@ -169,6 +170,14 @@ public class ContainerFilesTests
 		Assert.Equal("running, port 8080", ContainerLensText.ForService(service, ContainerLensText.ContainersNamed(service, web.ContainerNames!)));
 		Assert.Empty(ContainerLensText.ContainersNamed(service, "^shop[-_]we([-_][0-9]+)?$"));
 		Assert.Equal("no container", ContainerLensText.ForService(service, []));
+
+		// The icon says the same at a glance.
+		var all = ContainerLensText.ContainersOf(service, "nginx:1.27");
+		Assert.Equal("Icons.16x16.CloudDownload", ContainerLensText.IconForImage(service, "redis"));
+		Assert.Equal("Icons.16x16.StatusWarning", ContainerLensText.IconForService(service, all));
+		Assert.Equal("Icons.16x16.StatusRunning", ContainerLensText.IconForService(service, all.Where(c => c.State == ContainerState.Running).ToArray()));
+		Assert.Equal("Icons.16x16.StatusStopped", ContainerLensText.IconForService(service, all.Where(c => c.State == ContainerState.Stopped).ToArray()));
+		Assert.Equal("Icons.16x16.StatusNotStarted", ContainerLensText.IconForService(service, []));
 	}
 
 	[Fact]

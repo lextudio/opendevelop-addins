@@ -19,7 +19,7 @@
 			</CollectionViewSource.SortDescriptions>
 		</CollectionViewSource>
 		
-		<Style x:Key="listViewItemStyle" TargetType="{x:Type ListViewItem}">
+		<Style x:Key="listViewItemStyle" TargetType="{x:Type ListViewItem}" BasedOn="{StaticResource {x:Type ListViewItem}}">
 			<Setter Property="HorizontalContentAlignment" Value="Stretch" />
 			<Setter Property="VerticalContentAlignment" Value="Stretch" />
 		</Style>

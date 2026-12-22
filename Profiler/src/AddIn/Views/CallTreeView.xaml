@@ -70,7 +70,7 @@
 				<GridViewColumn Width="80">
 					<GridViewColumn.CellTemplate>
 						<DataTemplate>
-							<local:PercentBar Height="16" Value="{Binding TotalFraction}" />
+							<local:PercentBar Width="66" Height="16" Value="{Binding TotalFraction}" />
 						</DataTemplate>
 					</GridViewColumn.CellTemplate>
 				</GridViewColumn>

@@ -53,6 +53,7 @@ public sealed class RingDiagramControl : FrameworkElement
 	{
 		ClipToBounds = true;
 		Focusable = true;
+		this.RedrawWithTheme();
 	}
 
 	/// <summary>Raised with a frame id when a slice is double-clicked.</summary>
@@ -132,12 +133,12 @@ public sealed class RingDiagramControl : FrameworkElement
 
 	protected override void OnRender(DrawingContext context)
 	{
-		context.DrawRectangle(SystemColors.WindowBrush, null, new Rect(0, 0, ActualWidth, ActualHeight));
+		context.DrawRectangle(this.ThemeBrush(SystemColors.WindowBrushKey), null, new Rect(0, 0, ActualWidth, ActualHeight));
 		if (focus is null)
 			return;
 
 		var (center, centreRadius, thickness) = Layout();
-		var outline = new Pen(SystemColors.WindowBrush, 0.75);
+		var outline = new Pen(this.ThemeBrush(SystemColors.WindowBrushKey), 0.75);
 		foreach (var slice in slices)
 		{
 			var color = ColourOf(slice).ToColor();
@@ -148,10 +149,10 @@ public sealed class RingDiagramControl : FrameworkElement
 		}
 
 		// The centre disc is the focused node; clicking it goes back up.
-		context.DrawEllipse(SystemColors.ControlBrush, new Pen(SystemColors.ActiveBorderBrush, 1), center, centreRadius, centreRadius);
+		context.DrawEllipse(this.ThemeBrush(SystemColors.ControlBrushKey), new Pen(this.ThemeBrush(SystemColors.ActiveBorderBrushKey), 1), center, centreRadius, centreRadius);
 		var label = new FormattedText(
 			focus.Name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11,
-			SystemColors.ControlTextBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
+			this.ThemeBrush(SystemColors.ControlTextBrushKey), VisualTreeHelper.GetDpi(this).PixelsPerDip)
 		{
 			MaxTextWidth = Math.Max(centreRadius * 1.6, 1),
 			MaxTextHeight = centreRadius * 1.4,

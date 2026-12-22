@@ -27,6 +27,7 @@ public sealed class FlameGraphControl : FrameworkElement
 	{
 		Focusable = true;
 		ClipToBounds = true;
+		this.RedrawWithTheme();
 	}
 
 	/// <summary>Raised with a frame id when a box is double-clicked.</summary>
@@ -49,7 +50,7 @@ public sealed class FlameGraphControl : FrameworkElement
 
 	protected override void OnRender(DrawingContext context)
 	{
-		context.DrawRectangle(SystemColors.WindowBrush, null, new Rect(0, 0, ActualWidth, ActualHeight));
+		context.DrawRectangle(this.ThemeBrush(SystemColors.WindowBrushKey), null, new Rect(0, 0, ActualWidth, ActualHeight));
 		if (zoom is not null && zoom.Total > 0)
 			Draw(context, zoom, 0, ActualWidth, 0);
 	}

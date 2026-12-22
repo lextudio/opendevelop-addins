@@ -13,7 +13,7 @@
             <Button Content="{core:Localize Data.AddConnection}" />
         </ToolBar>
         
-        <TreeView Grid.Row="1" Background="White">
+        <TreeView Grid.Row="1" Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}">
             <TreeViewItem Header="{core:Localize Data.TreeView.Local}" />
         </TreeView>
     </Grid>
