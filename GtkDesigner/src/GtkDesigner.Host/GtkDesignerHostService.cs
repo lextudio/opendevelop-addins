@@ -414,6 +414,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 			session.WindowChrome = DescribeWindowChrome(session.NativeRoot);
 			return frame;
 		}) : session.CachedRender;
+		session.References = GtkPropertyMetadata.Catalog is { } catalog ? session.Editor.ReferenceTargets(catalog) : null;
 		var roots = session.Editor.Roots.Select(n => Node(session, n)).ToList();
 		var tree = roots.Count == 1 ? roots[0] : new DesignerElementNode { Id = "$interface", Name = "interface", Type = "GtkInterface", Children = roots };
 		var result = new DesignerSessionState { SessionId = sessionId, DocumentId = session.DocumentId, Version = session.Version, Accepted = string.IsNullOrEmpty(session.Editor.Error), Error = session.Editor.Error, RootType = tree.Type, ComponentCount = Count(tree), Tree = tree, Render = render, WindowChrome = session.WindowChrome, CanUndo = session.Editor.CanUndo, CanRedo = session.Editor.CanRedo };
@@ -717,7 +718,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	DesignerElementNode Node(DocumentSession session, GtkUiNode node, string? parentClass = null) { session.NativeBounds.TryGetValue(node.Id, out var bounds); return new() { Id = node.Id, Name = node.Id, Type = node.ClassName, X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height,
 		// The IDE adds a clicked toolbox item and a paste to the nearest node that says it takes children.
 		HasContentCollection = GtkDropPlanner.Containers.Contains(node.ClassName),
-		Properties = GtkPropertyMetadata.PropertiesFor(node, parentClass).Prepend(new DesignerPropertyInfo { Name = "$id", DisplayName = "ID", Value = node.Id, Category = "Identity" })
+		Properties = GtkPropertyMetadata.PropertiesFor(node, parentClass, session.References).Prepend(new DesignerPropertyInfo { Name = "$id", DisplayName = "ID", Value = node.Id, Category = "Identity" })
 			.Concat(ItemsRow(session, node)).ToList(),
 		Events = GtkPropertyMetadata.SignalsFor(node.ClassName, SignalsFor).Select(name => new DesignerEventInfo { Name = name, Category = "GTK Signals", Handler = session.Editor.GetSignals(node.Id).GetValueOrDefault(name) ?? "" }).ToList(),
 		Children = node.Children.Select(n => Node(session, n, node.ClassName)).ToList() }; }
@@ -838,6 +839,8 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 		public List<string> PreviewDiagnostics = new();
 		public string CachedRenderKey = "";
 		public DesignerRenderFrame? CachedRender;
+		/// <summary>What the document's object-valued properties can name, for the tree being sent.</summary>
+		public GtkReferenceTargets? References;
 		public Gtk.Builder? NativeBuilder;
 		public Gtk.Widget? NativeRoot;
 		public GtkProjectResources? Resources;

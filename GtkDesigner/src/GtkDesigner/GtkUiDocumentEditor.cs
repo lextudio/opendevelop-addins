@@ -1310,9 +1310,14 @@ public sealed class GtkUiDocumentEditor
 	// supported by the designer.
 	static readonly HashSet<string> IdReferenceProperties = new(StringComparer.Ordinal)
 		{ "member-name", "target", "menu-model", "widget", "popover", "action-widget", "mnemonic-widget", "view" };
+	/// <summary>A property that names another object: one of the list, or one whose type in the catalogue is an object
+	/// (adjustment, group, model ...). A property that holds its object inline is none.</summary>
 	static bool IsIdReference(XElement e)
-		=> e.Name.LocalName == "property"
-		   && IdReferenceProperties.Contains((string?)e.Attribute("name") ?? "");
+		=> e.Name.LocalName == "property" && !e.HasElements && ((string?)e.Attribute("name"))?.Replace('_', '-') is { } name
+		   && (IdReferenceProperties.Contains(name) || e.Parent is { } owner && IsObject(owner)
+		       && GtkGirCatalog.Catalog?.FindProperty((string?)owner.Attribute(owner.Name.LocalName == "template" ? "parent" : "class") ?? "", name)?.Kind == GirValueKind.Reference);
+	/// <summary>The objects of the document that object-valued properties can name.</summary>
+	public GtkReferenceTargets ReferenceTargets(GirCatalog catalog) => new(document, catalog);
 	string UniqueId(string prefix) { for (var i = 1; ; i++) if (Find(prefix + i) == null) return prefix + i; }
 
 	/// <summary>The starter model for a list/grid/column view: a <c>GtkSingleSelection</c> around an inline string list

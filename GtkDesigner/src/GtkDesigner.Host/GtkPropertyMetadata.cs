@@ -54,9 +54,9 @@ static class GtkPropertyMetadata
 	/// file is hidden), plus every writable, non-deprecated property the catalogue knows for the
 	/// class. Kinds without an editor stay visible only when the document already sets them.
 	/// A child of a layout-managed container also gets that manager's &lt;layout&gt; properties.</summary>
-	public static List<DesignerPropertyInfo> PropertiesFor(GtkUiNode node, string? parentClass)
+	public static List<DesignerPropertyInfo> PropertiesFor(GtkUiNode node, string? parentClass, GtkReferenceTargets? references = null)
 	{
-		var result = OwnPropertiesFor(node);
+		var result = OwnPropertiesFor(node, references);
 		var layoutClass = LayoutChildClass(parentClass);
 		var layout = node.Layout ?? new Dictionary<string, string>();
 		var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -142,7 +142,7 @@ static class GtkPropertyMetadata
 		return false;
 	}
 
-	static List<DesignerPropertyInfo> OwnPropertiesFor(GtkUiNode node)
+	static List<DesignerPropertyInfo> OwnPropertiesFor(GtkUiNode node, GtkReferenceTargets? references)
 	{
 		var result = new List<DesignerPropertyInfo>();
 		var cat = Catalog;
@@ -156,6 +156,11 @@ static class GtkPropertyMetadata
 			seen.Add(p.Name);
 			var info = Info(p, isWritten ? written.Value : null, cat!, owner);
 			if (IsCommon(cat!, node.ClassName, p.Name)) info.Category = "Common";
+			if (references != null) {
+				info.SuggestedValues.AddRange(references.For(node.Id, p));
+				// Text would replace the object the property holds; that object is edited in the outline.
+				if (references.HoldsObject(node.Id, p)) info.IsReadOnly = true;
+			}
 			result.Add(info);
 		}
 		foreach (var (name, value) in node.Properties) {
@@ -183,7 +188,8 @@ static class GtkPropertyMetadata
 				GirValueKind.Integer or GirValueKind.Unsigned or GirValueKind.Double => "Number",
 				GirValueKind.Enum or GirValueKind.Flags => "Enum",
 				GirValueKind.Color => "Color",
-				GirValueKind.Reference => "Reference",
+				// An object is named by its id, plain text; the shared "Reference" kind is a read-only row.
+				GirValueKind.Reference => "String",
 				GirValueKind.Path => "String",
 				GirValueKind.Unsupported => "Unsupported",
 				_ => "String"

@@ -416,6 +416,48 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 	}
 
 	[Fact]
+	public async Task GtkDesigner_ObjectReferences_AreOfferedFromTheFile_AndFollowARename()
+	{
+		var path = Path.Combine(workDir, "Windows", "ReferenceWindow.ui");
+		await File.WriteAllTextAsync(path, """
+			<?xml version="1.0" encoding="UTF-8"?>
+			<interface>
+			  <requires lib="gtk" version="4.0" />
+			  <object class="GtkWindow" id="referenceWindow">
+			    <child>
+			      <object class="GtkSpinButton" id="spin" />
+			    </child>
+			  </object>
+			  <object class="GtkAdjustment" id="amount">
+			    <property name="upper">50</property>
+			  </object>
+			</interface>
+			""", TestContext.Current.CancellationToken);
+		var project = await app.ReopenSolutionAsync(projectPath); Assert.True(project.GetProperty("success").GetBoolean(), project.ToString());
+		var opened = await app.InvokeAsync("od.open-file", path); Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
+		var status = await WaitAsync("referenceWindow"); Assert.True(status.GetProperty("active").GetBoolean(), status.ToString());
+
+		Assert.True((await app.InvokeAsync("od.gtk-designer.select", "spin")).GetProperty("success").GetBoolean());
+		var described = await app.InvokeAsync("od.gtk-designer.properties.describe");
+		var items = described.GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("name").GetString()!, i => i, StringComparer.OrdinalIgnoreCase);
+		Assert.True(items.TryGetValue("Adjustment", out var adjustment), described.GetProperty("selectedId") + ": " + string.Join(", ", items.Keys));
+		Assert.Equal(new[] { "amount" }, adjustment.GetProperty("choices").EnumerateArray().Select(c => c.GetString()));
+		Assert.False(adjustment.GetProperty("exclusive").GetBoolean(), adjustment.ToString());
+		Assert.False(adjustment.GetProperty("readOnly").GetBoolean(), adjustment.ToString());
+		var edited = await app.InvokeAsync("od.gtk-designer.properties.edit", "adjustment", "amount");
+		Assert.True(edited.GetProperty("success").GetBoolean(), edited.ToString());
+
+		// The reference stays valid when its object gets another id.
+		var renamed = await app.InvokeAsync("od.designer.set-property", "amount", "$id", "quantity");
+		Assert.True(renamed.GetProperty("accepted").GetBoolean(), renamed.ToString());
+		Assert.True((await app.InvokeAsync("od.file.save", path)).GetProperty("success").GetBoolean());
+		var saved = (await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken)).Replace("\r", "");
+		Assert.True(System.Text.RegularExpressions.Regex.IsMatch(saved, @"id=""spin"">\s*<property name=""adjustment"">quantity</property>"), edited + "\n" + renamed + "\n" + saved);
+		Assert.Contains("class=\"GtkAdjustment\" id=\"quantity\"", saved);
+		await ValidateGtkBuilderAsync(path);
+	}
+
+	[Fact]
 	public async Task GtkDesigner_GridChild_LayoutProperties_AreEditable_AndGtkAppliesThem()
 	{
 		// GTK 4 child properties live in <layout> and belong to the PARENT's layout manager. A

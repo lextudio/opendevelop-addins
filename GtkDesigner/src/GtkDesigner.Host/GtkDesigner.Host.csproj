@@ -20,6 +20,7 @@
     <Compile Include="Shared\*.cs" />
     <Compile Include="..\GtkDesigner\GtkUiDocumentEditor.cs" Link="GtkUiDocumentEditor.cs" />
     <Compile Include="..\GtkDesigner\GirCatalog.cs" Link="GirCatalog.cs" />
+    <Compile Include="..\GtkDesigner\GtkReferenceTargets.cs" Link="GtkReferenceTargets.cs" />
     <Compile Include="..\GtkDesigner\GtkGirCatalog.cs" Link="GtkGirCatalog.cs" />
     <Compile Include="..\GtkDesigner\GtkSignalWiring.cs" Link="GtkSignalWiring.cs" />
     <Compile Include="..\GtkDesigner\GtkDropPlanner.cs" Link="GtkDropPlanner.cs" />
