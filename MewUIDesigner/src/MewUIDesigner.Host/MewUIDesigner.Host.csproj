@@ -24,8 +24,8 @@
     <DefineConstants>$(DefineConstants);MEWUI_RENDER</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Aprillz.MewUI.MacOS" Version="0.22.0" />
-    <PackageReference Include="Aprillz.MewUI.Windows" Version="0.22.0" />
+    <PackageReference Include="Aprillz.MewUI.MacOS" Version="0.23.0" />
+    <PackageReference Include="Aprillz.MewUI.Windows" Version="0.23.0" />
   </ItemGroup>
 
   <ItemGroup>

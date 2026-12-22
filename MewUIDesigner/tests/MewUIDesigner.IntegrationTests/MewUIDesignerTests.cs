@@ -48,6 +48,16 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		throw new DirectoryNotFoundException("Could not locate the MewUIDesigner folder from " + AppContext.BaseDirectory);
 	}
 
+	/// <summary>The nearest NuGet.config at or above the add-in folder: the repository root's since every add-in moved into
+	/// a folder of its own (the file name is matched case-insensitively for that move's NuGet.Config).</summary>
+	static string LocateNuGetConfig(string addIn)
+	{
+		for (var dir = addIn; dir is not null; dir = Path.GetDirectoryName(dir))
+			foreach (var file in Directory.EnumerateFiles(dir, "*.config"))
+				if (string.Equals(Path.GetFileName(file), "NuGet.config", StringComparison.OrdinalIgnoreCase)) return file;
+		throw new FileNotFoundException("No NuGet.config at or above " + addIn);
+	}
+
 	public async ValueTask InitializeAsync()
 	{
 		var addIn = LocateAddInFolder();
@@ -60,7 +70,7 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		start.ArgumentList.Add("restore");
 		start.ArgumentList.Add(projectPath);
 		start.ArgumentList.Add("--configfile");
-		start.ArgumentList.Add(Path.Combine(addIn, "NuGet.Config"));
+		start.ArgumentList.Add(LocateNuGetConfig(addIn));
 		start.ArgumentList.Add("--verbosity");
 		start.ArgumentList.Add("quiet");
 		using var process = System.Diagnostics.Process.Start(start)!;
