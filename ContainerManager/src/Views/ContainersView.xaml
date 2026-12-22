@@ -45,7 +45,7 @@
 				<Image Source="{core:GetBitmap Icons.16x16.NewItem}" Style="{StaticResource Icon}" />
 			</Button>
 			<Button x:Name="PresetButton" Style="{StaticResource IconButton}" Command="{Binding NewFromPreset}" ToolTip="New Container from Preset (Azurite, Cosmos DB emulator)..." Visibility="{Binding ShowsContainers, Converter={StaticResource BoolToVisibility}}">
-				<Image Source="{core:GetBitmap Icons.16x16.Panel}" Style="{StaticResource Icon}" />
+				<Image Source="{core:GetBitmap Icons.16x16.Template}" Style="{StaticResource Icon}" />
 			</Button>
 			<Button x:Name="StartButton" Style="{StaticResource IconButton}" Command="{Binding Start}" ToolTip="Start" Visibility="{Binding ShowsContainers, Converter={StaticResource BoolToVisibility}}">
 				<Image Source="{core:GetBitmap Icons.16x16.Run}" Style="{StaticResource Icon}" />
@@ -95,7 +95,7 @@
 				<Image Source="{core:GetBitmap Icons.16x16.CleanData}" Style="{StaticResource Icon}" />
 			</Button>
 			<ToggleButton x:Name="DetailsButton" Style="{StaticResource IconButton}" IsChecked="{Binding ShowDetails}" ToolTip="Show or Hide Details">
-				<Image Source="{core:GetBitmap Icons.16x16.Panel}" Style="{StaticResource Icon}" />
+				<Image Source="{core:GetBitmap Icons.16x16.ShowDetailsPane}" Style="{StaticResource Icon}" />
 			</ToggleButton>
 			<Button x:Name="StopServiceButton" Style="{StaticResource IconButton}" Command="{Binding StopService}" ToolTip="Stop Container Service">
 				<Image Source="{core:GetBitmap Icons.16x16.Pause}" Style="{StaticResource Icon}" />
