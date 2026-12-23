@@ -372,7 +372,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	}
 
 	/// <summary>Commits the shared list editor: a widget's style classes when <paramref name="propertyName"/> names that
-	/// row, else a GtkDropDown's strings (its <c>&lt;items&gt;</c>).</summary>
+	/// row, else the strings of a GtkDropDown or an inline GtkStringList.</summary>
 	[JsonRpcMethod("design/set-items")]
 	public DesignerSessionState SetItems(string sessionId, string documentId, long baseVersion, string elementId, DesignerCollectionItemEdit[] items, string? propertyName = null)
 	{
@@ -381,7 +381,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 			return documents.Edit(sessionId, documentId, baseVersion, session => session.Editor.SetStyleClasses(elementId, entries),
 				"GTK style class edit was rejected.", session => State(session, false), session => session.Editor.Refusal);
 		return documents.Edit(sessionId, documentId, baseVersion, session => propertyName is null or "$items" && session.Editor.SetItems(elementId, entries),
-			"GTK items edit was rejected: a GtkDropDown without a model property, and valid source indexes, are required.", session => State(session, false));
+			"GTK items edit was rejected: an inline GtkStringList or a GtkDropDown without a model, and valid source indexes, are required.", session => State(session, false));
 	}
 
 	[JsonRpcMethod("design/hit-test")]

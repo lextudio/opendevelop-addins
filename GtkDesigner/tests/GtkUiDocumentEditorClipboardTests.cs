@@ -219,14 +219,21 @@ public sealed class GtkUiDocumentEditorItemsTests
 		Assert.Equal(new[] { "Large", "Tiny", "Huge" }, editor.GetItems("size"));
 		Assert.Contains("<item translatable=\"yes\" context=\"size\">Tiny</item>", editor.Text);
 		Assert.Contains("<item translatable=\"yes\">Huge</item>", editor.Text);
+		// GTK refuses <items> in the drop-down itself, so the edit moves the list into a model.
+		Assert.Contains("id=\"size\"><property name=\"model\"><object class=\"GtkStringList\" id=\"listModel1\"><items>", editor.Text);
 		Assert.True(editor.Undo());
 		Assert.Equal(new[] { "Small", "Large" }, editor.GetItems("size"));
 
-		// First items on an empty drop-down; clearing removes <items>.
+		// First items on an empty drop-down create its model; clearing empties the model.
 		Assert.True(editor.SetItems("empty", new[] { (-1, "One") }));
 		Assert.Equal(new[] { "One" }, editor.GetItems("empty"));
+		Assert.Contains("id=\"empty\"><property name=\"model\"><object class=\"GtkStringList\" id=\"listModel1\"><items>", editor.Text);
 		Assert.True(editor.SetItems("empty", Array.Empty<(int, string)>()));
-		Assert.DoesNotContain("<object class=\"GtkDropDown\" id=\"empty\"><items", editor.Text);
+		Assert.Empty(editor.GetItems("empty")!);
+		Assert.Contains("<object class=\"GtkStringList\" id=\"listModel1\"", editor.Text);
+		// Clearing the refused form leaves nothing of it.
+		Assert.True(editor.SetItems("size", Array.Empty<(int, string)>()));
+		Assert.Matches("<object class=\"GtkDropDown\" id=\"size\"\\s*(/>|></object>)", editor.Text);
 	}
 
 	[Fact] public void RefusesModelReferencesAndBadSourceIndexes()

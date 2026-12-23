@@ -867,8 +867,8 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		var inserted = await app.InvokeAsync("od.gtk-designer.toolbox.insert", "GtkDropDown"); Assert.True(inserted.GetProperty("success").GetBoolean(), inserted.ToString());
 		Assert.Equal("dropDown1", inserted.GetProperty("selectedId").GetString());
 
-		// Exercise the actual Properties-pad Items button rather than the RPC directly. GtkBuilder's
-		// shorthand list is source-owned, so the new entry must be serialized below the DropDown.
+		// Exercise the actual Properties-pad Items button rather than the RPC directly. The strings go into an inline
+		// GtkStringList model: GTK refuses <items> in the drop-down itself.
 		var edited = await app.InvokeAsync("od.gtk-designer.properties.edit-items", "$items", "add:-1:First;add:0:Second;up:1");
 		Assert.True(edited.GetProperty("success").GetBoolean(), edited.ToString());
 		Assert.True(edited.GetProperty("committed").GetBoolean(), edited.ToString());
@@ -876,7 +876,8 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 
 		var saved = await app.InvokeAsync("od.file.save", uiPath); Assert.True(saved.GetProperty("success").GetBoolean(), saved.ToString());
 		var ui = await File.ReadAllTextAsync(uiPath, TestContext.Current.CancellationToken);
-		Assert.Matches("<object class=\"GtkDropDown\" id=\"dropDown1\">\\s*<items>\\s*<item translatable=\"yes\">Second</item>\\s*<item translatable=\"yes\">First</item>\\s*</items>\\s*</object>", ui);
+		Assert.Matches("<object class=\"GtkDropDown\" id=\"dropDown1\">\\s*<property name=\"model\">\\s*<object class=\"GtkStringList\" id=\"listModel\\d+\">\\s*<items>\\s*<item translatable=\"yes\">Second</item>\\s*<item translatable=\"yes\">First</item>\\s*</items>\\s*</object>\\s*</property>\\s*</object>", ui);
+		await ValidateGtkBuilderAsync(uiPath);
 		var undone = await app.InvokeAsync("od.gtk-designer.undo"); Assert.True(undone.GetProperty("canRedo").GetBoolean(), undone.ToString());
 		var afterUndo = await app.InvokeAsync("od.gtk-designer.properties.edit-items", "$items", "cancel");
 		Assert.Empty(afterUndo.GetProperty("before").EnumerateArray());

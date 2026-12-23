@@ -465,12 +465,9 @@ public sealed class GtkUiDocumentEditor
 	/// &lt;child&gt; ones (a property-held child has no &lt;child&gt; slot to move), an empty one, or
 	/// several children into a single-child parent. A lone child inherits the container's
 	/// &lt;layout&gt;; children drop the layout that addressed the removed container. One undo step.</summary>
-	/// <summary>A GtkDropDown's strings, held in its own <c>&lt;items&gt;&lt;item&gt;</c> list (the
-	/// GtkBuilder shorthand that creates its GtkStringList model), or null when the object is not a
-	/// GtkDropDown or takes its strings from an explicit <c>model</c> property instead.</summary>
 	/// <summary>The element whose &lt;items&gt; the Items row edits: a GtkStringList itself, an
-	/// inline GtkStringList held by a widget's <c>model</c> property, or a GtkDropDown's own
-	/// GtkBuilder <c>&lt;items&gt;</c> shorthand. A model reference (a property whose value is an
+	/// inline GtkStringList held by a widget's <c>model</c> property, or a GtkDropDown that has no
+	/// model yet (<see cref="SetItems"/> gives it one). A model reference (a property whose value is an
 	/// id) or another model class is not editable from the widget.</summary>
 	static XElement? ItemsHolder(XElement element)
 	{
@@ -986,7 +983,9 @@ public sealed class GtkUiDocumentEditor
 	/// <summary>Replaces the items holder's <c>&lt;items&gt;</c> with <paramref name="items"/>, in
 	/// order, as one undo step. An entry with a SourceIndex keeps that item element's attributes
 	/// (translatable, context, comments) with the new text; a new entry is <c>translatable="yes"</c>
-	/// like other user-visible strings; an empty list removes <c>&lt;items&gt;</c>.</summary>
+	/// like other user-visible strings; an empty list removes <c>&lt;items&gt;</c>. A drop-down without a
+	/// model gets an inline GtkStringList: GTK refuses <c>&lt;items&gt;</c> in the drop-down itself, which
+	/// earlier versions of the designer wrote, so an edit also moves such a list into the model.</summary>
 	public bool SetItems(string id, IReadOnlyList<(int SourceIndex, string Text)> items)
 	{
 		var element = Find(id);
@@ -1005,7 +1004,14 @@ public sealed class GtkUiDocumentEditor
 		}).ToList();
 		if (rebuilt.Select(e => e.ToString()).SequenceEqual(oldItems.Select(e => e.ToString()))) return true;
 		var lists = holder.Elements().Where(e => e.Name.LocalName == "items").ToList();
-		if (rebuilt.Count == 0) lists.ForEach(list => list.Remove());
+		if ((string?)holder.Attribute("class") == "GtkDropDown") {
+			var model = rebuilt.Count == 0 ? null : new XElement("property", new XAttribute("name", "model"),
+				new XElement("object", new XAttribute("class", "GtkStringList"), new XAttribute("id", UniqueId("listModel")), new XElement("items", rebuilt)));
+			if (model != null && lists.Count > 0) { lists[0].ReplaceWith(model); lists.RemoveAt(0); }
+			else if (model != null) holder.Add(model);
+			lists.ForEach(list => list.Remove());
+		}
+		else if (rebuilt.Count == 0) lists.ForEach(list => list.Remove());
 		else if (lists.Count == 0) holder.Add(new XElement("items", rebuilt));
 		else {
 			lists.Skip(1).ToList().ForEach(list => list.Remove());
