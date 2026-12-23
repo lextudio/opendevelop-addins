@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -21,18 +22,19 @@ public sealed class MewUICodeBehindProvider : DesignerCodeBehindProvider
 	/// <summary>Whether the last bound event's handler was created or opened (for the od.mewui-designer.* actions).</summary>
 	public static bool LastHandlerNavigated { get; private set; }
 
-	public override void DocumentChanged(DesignerCodeBehindContext context, DesignerCodeBehindChange change)
+	public override Task DocumentChangedAsync(DesignerCodeBehindContext context, DesignerCodeBehindChange change)
 	{
 		if (change != DesignerCodeBehindChange.EventBound || string.IsNullOrEmpty(context.BoundHandler))
-			return;
+			return Task.CompletedTask;
 		LastHandlerNavigated = false;
 		var handler = context.BoundHandler!;
 		if (FindBinding(context.Text, handler) is not { } binding)
-			return;
+			return Task.CompletedTask;
 		if (LastHandlerNavigated = MewUICodeBehindHandlers.EnsureAndNavigate(context.FileName, context.Text, binding.ControlType, binding.EventName, handler))
-			return;
+			return Task.CompletedTask;
 		if (File.Exists(context.FileName + ".cs") && MewUIEventCatalog.ParameterList(binding.ControlType, binding.EventName) == null)
 			context.Report($"No method was generated for {handler}: the signature of {binding.ControlType}.{binding.EventName} is not known.");
+		return Task.CompletedTask;
 	}
 
 	/// <summary>The element type and event attribute that name <paramref name="handler"/> in the MXAML text.</summary>

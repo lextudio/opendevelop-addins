@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop.Designer.Remote;
 using ICSharpCode.SharpDevelop.Designer.Surface;
@@ -34,7 +35,7 @@ public sealed class GtkCodeBehindProvider : DesignerCodeBehindProvider
 	static string WiringKey(string text)
 		=> string.Join("\n", Regex.Matches(text, @"<signal\b[^>]*>|>(?:win|app)\.[^<]*<|<object\b[^>]*>").Select(m => m.Value));
 
-	public override bool TryBindEvent(DesignerCodeBehindContext context, DesignerElementNode element, string eventName, string handler)
+	public override async Task<bool> TryBindEventAsync(DesignerCodeBehindContext context, DesignerElementNode element, string eventName, string handler)
 	{
 		var text = context.Text;
 		if (!IsCompositeTemplate(text)) return false;
@@ -51,7 +52,7 @@ public sealed class GtkCodeBehindProvider : DesignerCodeBehindProvider
 		}
 		if (className == null)
 			throw new InvalidOperationException("Composite template: select an object in a document with a <template class=\"...\"> root.");
-		var info = context.InvokeHost<GtkSignalHandlerInfo>("gtk/signal-info", new Dictionary<string, object?> {
+		var info = await context.InvokeHostAsync<GtkSignalHandlerInfo>("gtk/signal-info", new Dictionary<string, object?> {
 			["objectId"] = element.Id, ["objectClass"] = element.Type, ["signal"] = eventName, ["handler"] = handler,
 		});
 		if (!info.Supported)
@@ -64,14 +65,14 @@ public sealed class GtkCodeBehindProvider : DesignerCodeBehindProvider
 
 	/// <summary>Keeps X.cs and X.ui.cs in step with the .ui's signals; a newly bound handler is added to X.cs and
 	/// opened there.</summary>
-	public override void DocumentChanged(DesignerCodeBehindContext context, DesignerCodeBehindChange change)
+	public override async Task DocumentChangedAsync(DesignerCodeBehindContext context, DesignerCodeBehindChange change)
 	{
 		var uiPath = context.FileName;
 		if (string.IsNullOrEmpty(uiPath)) return;
 		var text = context.Text;
 		var newHandler = change == DesignerCodeBehindChange.EventBound ? context.BoundHandler : null;
 		// A composite template is instantiated by its own C# class (Gir.Core [Template]); a BuildUi companion would build
-		// a second, detached copy. TryBindEvent keeps new signals out of a template; this covers a hand-edited one.
+		// a second, detached copy. TryBindEventAsync keeps new signals out of a template; this covers a hand-edited one.
 		if (IsCompositeTemplate(text)) {
 			if (newHandler != null) context.Report("Composite template: connect this signal in the template's C# class; the designer only generates BuildUi for object-root .ui files.");
 			return;
@@ -84,7 +85,7 @@ public sealed class GtkCodeBehindProvider : DesignerCodeBehindProvider
 		var force = Regex.IsMatch(text, @">(?:win|app)\.") || text.Contains(GtkUiDocumentEditor.SignalFactory, StringComparison.Ordinal);
 		if (!hasSignals && !force && !companionExists) { lastWiringKey = key; return; }
 		if (GtkCodeBehind.EnsureBehaviorClass(uiPath) is not { } behavior) return;
-		var wiring = context.InvokeHost<GtkSignalWiringResult>("gtk/signal-wiring", new Dictionary<string, object?> {
+		var wiring = await context.InvokeHostAsync<GtkSignalWiringResult>("gtk/signal-wiring", new Dictionary<string, object?> {
 			["uiFileName"] = Path.GetFileName(uiPath), ["namespaceName"] = behavior.Namespace, ["className"] = behavior.ClassName,
 		});
 		// The companion's AddMenuActions is called from application code; losing it (the last window action left the

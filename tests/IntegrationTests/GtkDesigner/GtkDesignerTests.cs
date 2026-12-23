@@ -1262,6 +1262,38 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 	}
 
 	[Fact]
+	public async Task GtkDesigner_UndoSaveAndClose_RightAfterAnEdit_WaitForIt()
+	{
+		var project = await app.ReopenSolutionAsync(projectPath); Assert.True(project.GetProperty("success").GetBoolean(), project.ToString());
+		var opened = await app.InvokeAsync("od.open-file", uiPath); Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
+		await WaitAsync("mainWindow");
+		async Task<JsonElement> LabelThenAsync(string label, string next)
+		{
+			var result = await app.InvokeAsync("od.designer.set-property-then", "runButton", "label", label, next);
+			Assert.True(result.GetProperty("accepted").GetBoolean(), next + ": " + result);
+			Assert.True(result.GetProperty("pending").GetBoolean(), next + " did not come before the host's answer: " + result);
+			return result;
+		}
+
+		// The very first edit: there is nothing to undo yet when Undo is asked for.
+		await LabelThenAsync("Undone", "undo");
+		var status = await app.InvokeAsync("od.gtk-designer.status");
+		Assert.False(status.GetProperty("canUndo").GetBoolean(), status.ToString());
+		Assert.True(status.GetProperty("canRedo").GetBoolean(), status.ToString());
+
+		await LabelThenAsync("Saved", "save");
+		var saved = await File.ReadAllTextAsync(uiPath, TestContext.Current.CancellationToken);
+		Assert.True(saved.Contains(">Saved<", StringComparison.Ordinal), saved);
+		Assert.DoesNotContain(">Undone<", saved);
+
+		await app.InvokeAsync("od.test.queue-dialog-answer", "save-changes", "[\"save\"]");
+		var closed = await LabelThenAsync("Closed", "close");
+		Assert.True(closed.GetProperty("closed").GetBoolean(), closed.ToString());
+		saved = await File.ReadAllTextAsync(uiPath, TestContext.Current.CancellationToken);
+		Assert.True(saved.Contains(">Closed<", StringComparison.Ordinal), saved);
+	}
+
+	[Fact]
 	public async Task GtkDesigner_ExternalChangeOnDisk_ReloadsTheDesign()
 	{
 		// Another tool (Cambalache, git checkout, a text editor) rewrites the .ui while it is open

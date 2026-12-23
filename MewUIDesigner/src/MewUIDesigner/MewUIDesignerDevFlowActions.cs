@@ -28,9 +28,9 @@ namespace ICSharpCode.MewUIDesigner;
 public static class MewUIDesignerDevFlowActions
 {
 	[DevFlowAction("od.mewui-designer.status", Description = "Inspect the active MewUI C# visual designer")]
-	public static string Status()
+	public static async Task<string> Status()
 	{
-		var view = Activate();
+		var view = await ActivateAsync();
 		var grid = PropertyGrid;
 		return view == null ? JsonSerializer.Serialize(new { active = false }) : JsonSerializer.Serialize(new {
 			active = true, status = view.Status, diagnosticText = view.DiagnosticText, windowClassName = WindowClassName(view), elementCount = view.ElementCount,
@@ -50,69 +50,70 @@ public static class MewUIDesignerDevFlowActions
 	}
 
 	[DevFlowAction("od.mewui-designer.select", Description = "Select a MewUI element by generated field name")]
-	public static string Select(string name)
+	public static async Task<string> Select(string name)
 	{
-		var view = Activate();
+		var view = await ActivateAsync();
 		var ok = view?.SelectElement(name) == true;
 		return JsonSerializer.Serialize(new { success = ok, selectedName = view == null ? null : SelectedName(view), propertyPadSelectedType = PropertyGrid?.SelectedObject?.GetType().FullName });
 	}
 
 	[DevFlowAction("od.mewui-designer.context-commands", Description = "List the MewUI design surface context menu's commands (header path, command, enabled) as opening the menu would evaluate them")]
-	public static string GetContextCommands()
+	public static async Task<string> GetContextCommands()
 	{
-		var view = Activate();
+		var view = await ActivateAsync();
 		return view == null ? DesignerDevFlowResults.Failure("MewUI designer is not active")
 			: JsonSerializer.Serialize(new { success = true, commands = view.DescribeContextCommands().Select(entry => new { header = entry.Header, command = entry.Command, enabled = entry.Enabled }) });
 	}
 
 	[DevFlowAction("od.mewui-designer.multi-select", Description = "Replace the MewUI designer selection set; first name is primary")]
-	public static string MultiSelect(string names)
+	public static async Task<string> MultiSelect(string names)
 	{
-		var view = Activate();
+		var view = await ActivateAsync();
 		var list = names.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 		var ok = view?.SelectElements(list) == true;
 		return DesignerDevFlowResults.Selection(ok, view?.SelectedIds);
 	}
 
 	[DevFlowAction("od.mewui-designer.toolbox.insert", Description = "Insert a MewUI control into the selected container")]
-	public static string Insert(string controlName)
+	public static async Task<string> Insert(string controlName)
 	{
-		var view = Activate();
-		return JsonSerializer.Serialize(new { success = view?.AddByType(controlName) == true, elementCount = view?.ElementCount ?? 0 });
+		var view = await ActivateAsync();
+		return JsonSerializer.Serialize(new { success = (view != null && await view.AddByTypeAsync(controlName)), elementCount = view?.ElementCount ?? 0 });
 	}
 
 	[DevFlowAction("od.mewui-designer.toolbox.filter", Description = "Filter the MewUI Toolbox using the common catalogue semantics")]
-	public static string FilterToolbox(string text)
+	public static async Task<string> FilterToolbox(string text)
 	{
-		var view = Activate();
+		var view = await ActivateAsync();
 		view?.FilterToolbox(text);
 		return DesignerDevFlowResults.ToolboxFilter(view != null, view?.ToolboxFilterText, view?.ToolboxItemCount ?? 0, view?.SelectedToolboxType);
 	}
 
 	[DevFlowAction("od.mewui-designer.set-property", Description = "Set a source-backed property on the selected MewUI element")]
-	public static string SetProperty(string name, string value)
+	public static async Task<string> SetProperty(string name, string value)
 	{
-		var view = Activate();
+		var view = await ActivateAsync();
 		// "$name" is the identity row's old name; the generic view's is "$id".
-		var ok = view != null && view.SelectedId.Length > 0 && view.SetElementProperty(view.SelectedId, name == "$name" ? "$id" : name, value);
+		var ok = view != null && view.SelectedId.Length > 0 && await view.SetElementPropertyAsync(view.SelectedId, name == "$name" ? "$id" : name, value);
 		return JsonSerializer.Serialize(new { success = ok });
 	}
 
 	[DevFlowAction("od.mewui-designer.properties.event.bind", Description = "Bind a MewUI event through the selected Properties-pad adapter")]
-	public static string BindEvent(string eventName)
+	public static async Task<string> BindEvent(string eventName)
 	{
-		var view = Activate();
+		var view = await ActivateAsync();
 		var selected = PropertyGrid?.SelectedObject;
 		var exists = selected != null && TypeDescriptor.GetEvents(selected).Find(eventName, false) != null;
 		if (exists && selected is IEventBindingHost host) host.BindEvent(eventName);
+		if (view != null) await view.WhenIdleAsync();
 		return JsonSerializer.Serialize(new { success = exists && selected is IEventBindingHost, eventName, selectedName = view == null ? null : SelectedName(view),
 			handlerNavigated = MewUICodeBehindProvider.LastHandlerNavigated });
 	}
 
 	[DevFlowAction("od.mewui-designer.properties.edit", Description = "Edit a common property through the real shared Properties pad")]
-	public static string EditProperty(string propertyName, string value)
+	public static async Task<string> EditProperty(string propertyName, string value)
 	{
-		var view = Activate(); var grid = PropertyGrid;
+		var view = await ActivateAsync(); var grid = PropertyGrid;
 		if (view == null || grid?.SelectedObject == null) return DesignerDevFlowResults.Failure("MewUI selection is not bound to the Properties pad");
 		var item = FindPropertyItem(grid, propertyName);
 		if (item == null) return JsonSerializer.Serialize(new { success = false, error = "Property not found", propertyNames = grid.Properties?.OfType<PropertyItem>().Select(property => property.PropertyName).ToArray() });
@@ -122,6 +123,7 @@ public static class MewUIDesignerDevFlowActions
 		grid.UpdateLayout();
 		var editor = item.Editor?.GetType().Name;
 		item.Value = value;
+		await view.WhenIdleAsync();
 		// A descriptor can reject a source mutation. Read through the descriptor again rather than trusting PropertyItem's
 		// optimistic assignment, so DevFlow reports the same outcome the user sees in the Properties pad.
 		var after = item.PropertyDescriptor?.GetValue(grid.SelectedObject)?.ToString();
@@ -130,9 +132,9 @@ public static class MewUIDesignerDevFlowActions
 	}
 
 	[DevFlowAction("od.mewui-designer.properties.edit-items", Description = "Click a ComboBox/ListBox Items row's real \"…\" button and apply an edit script to the collection dialog's model: ';'-separated add:<afterIndex>:<text>, remove:<i>, up:<i>, down:<i>, rename:<i>:<text>, or 'cancel'")]
-	public static string EditItemsThroughPropertiesPad(string propertyName, string script)
+	public static async Task<string> EditItemsThroughPropertiesPad(string propertyName, string script)
 	{
-		var view = Activate(); var grid = PropertyGrid;
+		var view = await ActivateAsync(); var grid = PropertyGrid;
 		if (view == null || grid?.SelectedObject is not ContributedDesignerPropertyAdapter)
 			return DesignerDevFlowResults.Failure("Properties pad has no selected MewUI design item");
 		var button = (FindPropertyItem(grid, propertyName)?.Editor as DockPanel)?.Children.OfType<Button>()
@@ -141,6 +143,7 @@ public static class MewUIDesignerDevFlowActions
 			return DesignerDevFlowResults.Failure("Properties pad did not render an enabled items editor button: " + propertyName);
 		try {
 			var result = CollectionItemsEditing.RunScriptedEdit(button, script);
+			await view.WhenIdleAsync();
 			return result.Success
 				? JsonSerializer.Serialize(new { success = true, selectedName = SelectedName(view), before = result.Before, after = result.After, committed = result.Committed })
 				: DesignerDevFlowResults.Failure(result.Error ?? "Items edit failed");
@@ -169,87 +172,87 @@ public static class MewUIDesignerDevFlowActions
 	[DevFlowAction("od.mewui-designer.clipboard", Description = "Run the design surface's cut|copy|paste|paste-here|duplicate|move-first|move-earlier|move-later|move-last|unwrap|wrap-<Container> command on the selection, as its context menu does")]
 	public static async Task<string> Clipboard(string command)
 	{
-		var view = Activate();
-		var ok = view != null && (VerbText(command) is { } verb ? await view.InvokeVerbByTextAsync(verb) : view.RunEditCommand(command));
+		var view = await ActivateAsync();
+		var ok = view != null && (VerbText(command) is { } verb ? await view.InvokeVerbByTextAsync(verb) : await view.RunEditCommandAsync(command));
 		return JsonSerializer.Serialize(new { success = ok, selectedIds = view?.SelectedIds ?? Array.Empty<string>(), elementCount = view?.ElementCount ?? 0 });
 	}
 
 	[DevFlowAction("od.mewui-designer.delete", Description = "Delete the selected MewUI element")]
 	public static async Task<string> Delete()
 	{
-		var view = Activate();
+		var view = await ActivateAsync();
 		var success = view != null && await view.DeleteSelectedAsync();
 		return JsonSerializer.Serialize(new { success, elementCount = view?.ElementCount ?? 0 });
 	}
 
 	[DevFlowAction("od.mewui-designer.reorder", Description = "Move the selected MewUI child within its generated Children relationship")]
-	public static string Reorder(int delta)
+	public static async Task<string> Reorder(int delta)
 	{
-		var view = Activate();
-		return JsonSerializer.Serialize(new { success = view?.ReorderSelection(delta) == true, selectedName = view == null ? null : SelectedName(view) });
+		var view = await ActivateAsync();
+		return JsonSerializer.Serialize(new { success = (view != null && await view.ReorderSelectionAsync(delta)), selectedName = view == null ? null : SelectedName(view) });
 	}
 
 	[DevFlowAction("od.mewui-designer.canvas.move", Description = "Move an immediate MewUI Canvas child by design units through the designer's bounds mutation path")]
-	public static string MoveCanvasChild(string id, double dx, double dy)
+	public static async Task<string> MoveCanvasChild(string id, double dx, double dy)
 	{
-		var view = Activate();
-		return JsonSerializer.Serialize(new { success = view?.MoveElement(id, dx, dy) == true, selectedName = view == null ? null : SelectedName(view) });
+		var view = await ActivateAsync();
+		return JsonSerializer.Serialize(new { success = (view != null && await view.MoveElementAsync(id, dx, dy)), selectedName = view == null ? null : SelectedName(view) });
 	}
 
 	[DevFlowAction("od.mewui-designer.canvas.resize", Description = "Resize an immediate MewUI Canvas child through the designer's bounds mutation path")]
-	public static string ResizeCanvasChild(string id, double width, double height)
+	public static async Task<string> ResizeCanvasChild(string id, double width, double height)
 	{
-		var view = Activate();
-		return JsonSerializer.Serialize(new { success = view?.ResizeElement(id, width, height) == true, selectedName = view == null ? null : SelectedName(view) });
+		var view = await ActivateAsync();
+		return JsonSerializer.Serialize(new { success = (view != null && await view.ResizeElementAsync(id, width, height)), selectedName = view == null ? null : SelectedName(view) });
 	}
 
 	[DevFlowAction("od.mewui-designer.undo", Description = "Undo the last MewUI designer source edit")]
-	public static async Task<string> Undo() { var view = Activate(); if (view != null) await view.UndoAsync(); return Status(); }
+	public static async Task<string> Undo() { var view = await ActivateAsync(); if (view != null) await view.UndoAsync(); return await Status(); }
 
 	[DevFlowAction("od.mewui-designer.redo", Description = "Redo the last MewUI designer source edit")]
-	public static async Task<string> Redo() { var view = Activate(); if (view != null) await view.RedoAsync(); return Status(); }
+	public static async Task<string> Redo() { var view = await ActivateAsync(); if (view != null) await view.RedoAsync(); return await Status(); }
 
 	[DevFlowAction("od.mewui-designer.refresh", Description = "Reload the MewUI design from generated source")]
-	public static string Refresh() { var view = Activate(); view?.RefreshDesign(); return JsonSerializer.Serialize(new { success = view != null, hostProcessId = view?.HostProcessId ?? 0 }); }
+	public static async Task<string> Refresh() { var view = await ActivateAsync(); view?.RefreshDesign(); return JsonSerializer.Serialize(new { success = view != null, hostProcessId = view?.HostProcessId ?? 0 }); }
 
 	[DevFlowAction("od.mewui-designer.restart-host", Description = "Restart the isolated MewUI designer host")]
 	public static async Task<string> RestartHost()
 	{
-		var view = Activate(); var oldPid = view?.HostProcessId ?? 0;
+		var view = await ActivateAsync(); var oldPid = view?.HostProcessId ?? 0;
 		var ok = view != null && await view.RestartHostAsync();
 		return JsonSerializer.Serialize(new { success = ok, oldHostProcessId = oldPid, hostProcessId = view?.HostProcessId ?? 0 });
 	}
 
 	[DevFlowAction("od.mewui-designer.terminate-host", Description = "Terminate the shared MewUI host to verify automatic recovery")]
-	public static string TerminateHost()
+	public static async Task<string> TerminateHost()
 	{
-		var view = Activate(); var oldPid = view?.HostProcessId ?? 0;
+		var view = await ActivateAsync(); var oldPid = view?.HostProcessId ?? 0;
 		view?.TerminateHost();
 		return JsonSerializer.Serialize(new { success = view != null, oldHostProcessId = oldPid });
 	}
 
 	[DevFlowAction("od.mewui-designer.zoom", Description = "Set the common designer toolbar zoom")]
-	public static string Zoom(double value) { var view = Activate(); if (view != null) view.Zoom = value; return JsonSerializer.Serialize(new { success = view != null, zoom = view?.Zoom ?? 0 }); }
+	public static async Task<string> Zoom(double value) { var view = await ActivateAsync(); if (view != null) view.Zoom = value; return JsonSerializer.Serialize(new { success = view != null, zoom = view?.Zoom ?? 0 }); }
 
 	[DevFlowAction("od.mewui-designer.fit", Description = "Fit the MewUI design using the common canvas toolbar behavior")]
-	public static string Fit()
+	public static async Task<string> Fit()
 	{
-		var view = Activate(); view?.FitDesign();
+		var view = await ActivateAsync(); view?.FitDesign();
 		return JsonSerializer.Serialize(new { success = view != null, zoom = view?.Zoom ?? 0, measured = view?.FitMeasured ?? false, frameFitsViewport = view?.FrameFitsViewport ?? false });
 	}
 
 	[DevFlowAction("od.mewui-designer.gridlines", Description = "Toggle MewUI design-space gridlines")]
-	public static string Gridlines(bool enabled) { var view = Activate(); view?.ShowGridlines(enabled); return JsonSerializer.Serialize(new { success = view != null, gridlines = view?.Gridlines ?? false }); }
+	public static async Task<string> Gridlines(bool enabled) { var view = await ActivateAsync(); view?.ShowGridlines(enabled); return JsonSerializer.Serialize(new { success = view != null, gridlines = view?.Gridlines ?? false }); }
 
 	[DevFlowAction("od.mewui-designer.show-names", Description = "Toggle selection name labels through the MewUI designer canvas toolbar")]
-	public static string ShowNames(bool enabled) { var view = Activate(); if (view != null) view.ShowNames = enabled; return JsonSerializer.Serialize(new { success = view != null, showNames = view?.ShowNames ?? false }); }
+	public static async Task<string> ShowNames(bool enabled) { var view = await ActivateAsync(); if (view != null) view.ShowNames = enabled; return JsonSerializer.Serialize(new { success = view != null, showNames = view?.ShowNames ?? false }); }
 
 	// Real screen bounds via plain UIElement.PointToScreen, so a test can drive a real synthetic mouse press, drag-move and
 	// release from the toolbox row to the rendered preview element, exercising DragDrop.DoDragDrop end to end.
 	[DevFlowAction("od.mewui-designer.toolbox.query-item-bounds", Description = "Get the real on-screen bounds of a MewUI Toolbox row for a given control type, for driving a synthetic mouse drag")]
-	public static string QueryToolboxItemBounds(string typeName)
+	public static async Task<string> QueryToolboxItemBounds(string typeName)
 	{
-		var view = Activate();
+		var view = await ActivateAsync();
 		if (view == null) return JsonSerializer.Serialize(new { success = false, error = "MewUI designer is not loaded" });
 		if (!view.IsToolboxType(typeName)) return JsonSerializer.Serialize(new { success = false, error = "Unknown toolbox item: " + typeName });
 		if (view.ToolboxRow(typeName, out var error) is not { } container) return JsonSerializer.Serialize(new { success = false, error });
@@ -257,9 +260,9 @@ public static class MewUIDesignerDevFlowActions
 	}
 
 	[DevFlowAction("od.mewui-designer.query-element-screen-bounds", Description = "Get the real on-screen bounds of a rendered MewUI element in the active designer's preview, for driving a synthetic mouse drag")]
-	public static string QueryElementScreenBounds(string id)
+	public static async Task<string> QueryElementScreenBounds(string id)
 	{
-		var view = Activate();
+		var view = await ActivateAsync();
 		if (view == null) return JsonSerializer.Serialize(new { success = false, error = "MewUI designer is not loaded" });
 		if (view.ScreenBoundsOf(id) is not { } bounds) return JsonSerializer.Serialize(new { success = false, error = "No rendered MewUI target for: " + id });
 		return JsonSerializer.Serialize(DesignerSurfaceGeometryProbe.ScreenBoundsToJson(bounds));
@@ -274,7 +277,15 @@ public static class MewUIDesignerDevFlowActions
 
 	static bool IsMewUI(IViewContent content) => content is ContributedDesignerViewContent view && view.Descriptor.Id == MewUIDesignerExtension.DesignerId;
 
-	static ContributedDesignerViewContent? Activate()
+	/// <summary>The designer, once its document has loaded and earlier edits have ended.</summary>
+	static async Task<ContributedDesignerViewContent?> ActivateAsync()
+	{
+		var view = FindAndActivate();
+		if (view != null) await view.WhenIdleAsync();
+		return view;
+	}
+
+	static ContributedDesignerViewContent? FindAndActivate()
 	{
 		var window = SD.Workbench.ActiveViewContent?.WorkbenchWindow;
 		var designer = window?.ViewContents.FirstOrDefault(IsMewUI) as ContributedDesignerViewContent;
