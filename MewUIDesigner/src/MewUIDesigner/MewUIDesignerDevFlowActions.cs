@@ -117,12 +117,16 @@ public static class MewUIDesignerDevFlowActions
 		var item = FindPropertyItem(grid, propertyName);
 		if (item == null) return JsonSerializer.Serialize(new { success = false, error = "Property not found", propertyNames = grid.Properties?.OfType<PropertyItem>().Select(property => property.PropertyName).ToArray() });
 		var before = item.PropertyDescriptor?.GetValue(grid.SelectedObject)?.ToString();
+		// A row gets its editor when it is laid out in a visible pad, and the edit replaces the rows.
+		item.BringIntoView();
+		grid.UpdateLayout();
+		var editor = item.Editor?.GetType().Name;
 		item.Value = value;
 		// A descriptor can reject a source mutation. Read through the descriptor again rather than trusting PropertyItem's
 		// optimistic assignment, so DevFlow reports the same outcome the user sees in the Properties pad.
 		var after = item.PropertyDescriptor?.GetValue(grid.SelectedObject)?.ToString();
 		var accepted = string.Equals(after, value, StringComparison.Ordinal);
-		return JsonSerializer.Serialize(new { success = accepted, selectedIds = view.SelectedIds, propertyName, before, after, error = accepted ? null : "The designer rejected the property value." });
+		return JsonSerializer.Serialize(new { success = accepted, selectedIds = view.SelectedIds, propertyName, before, after, editor, error = accepted ? null : "The designer rejected the property value." });
 	}
 
 	[DevFlowAction("od.mewui-designer.properties.edit-items", Description = "Click a ComboBox/ListBox Items row's real \"…\" button and apply an edit script to the collection dialog's model: ';'-separated add:<afterIndex>:<text>, remove:<i>, up:<i>, down:<i>, rename:<i>:<text>, or 'cancel'")]

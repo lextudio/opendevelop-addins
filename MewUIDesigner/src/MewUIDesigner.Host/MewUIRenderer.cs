@@ -158,6 +158,11 @@ static class MewUIRenderer
 		catch (Exception e) { diagnostics.Add($"{owner}.{name}=\"{value}\": {e.GetBaseException().Message}"); }
 	}
 
+	/// <summary>The ARGB value of a MewUI colour name, from the runtime itself.</summary>
+	internal static uint? NamedColor(string name)
+		=> MewUIControlCatalog.ColorNames.Contains(name) && typeof(Color).GetProperty(name, BindingFlags.Public | BindingFlags.Static)?.GetValue(null) is Color color
+			? (uint)(color.A << 24 | color.R << 16 | color.G << 8 | color.B) : null;
+
 	static object? Convert(Type target, string value)
 	{
 		var t = Nullable.GetUnderlyingType(target) ?? target;
@@ -175,7 +180,7 @@ static class MewUIRenderer
 		// The same colour forms the generator writes: #RRGGBB/#AARRGGBB or a Color.Name.
 		if (t == typeof(Color)) {
 			if (MewUIControlCatalog.ParseHexColor(value) is { } argb) return Color.FromArgb(argb);
-			if (MewUIControlCatalog.ColorNames.Contains(value) && typeof(Color).GetProperty(value, BindingFlags.Public | BindingFlags.Static) is { } named) return named.GetValue(null);
+			if (NamedColor(value) is { } named) return Color.FromArgb(named);
 			throw new FormatException("Colour");
 		}
 		var parse = t.GetMethod("Parse", BindingFlags.Public | BindingFlags.Static, new[] { typeof(string) });

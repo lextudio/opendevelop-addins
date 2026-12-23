@@ -737,6 +737,37 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.Equal("Left", (string?)saved.Attribute("HorizontalAlignment"));
 	}
 
+	/// <summary>Colours use the shared color picker: MewUI's names and alpha-first hex show as the colour they are, a picked
+	/// colour is written back alpha first, and a colour the source does not set is empty.</summary>
+	[Fact]
+	public async Task MewUIDesigner_PropertiesPad_EditsColoursWithThePicker()
+	{
+		await OpenWindowAsync("""
+			<?xml version="1.0" encoding="utf-8"?>
+			<Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="MewUIFixture.MainWindow" Name="mainWindow" Width="480" Height="240">
+			    <StackPanel Name="surface"><Button Name="first" Content="First" Background="#80336699" Foreground="RebeccaPurple" /></StackPanel>
+			</Window>
+			""");
+		await SelectAsync("first");
+		var shown = await app.InvokeAsync("od.show-pad", "PropertyPad"); // a row has an editor only in a visible pad
+		Assert.True(shown.GetProperty("found").GetBoolean(), shown.ToString());
+		// The pad's own colour text is WPF's: alpha first.
+		foreach (var (property, before, value) in new[] { ("Background", "#80336699", "#40FF8000"), ("Foreground", "#FF663399", "#FF112233"), ("BorderBrush", null, "#FF445566") }) {
+			var edit = await app.InvokeAsync("od.mewui-designer.properties.edit", property, value);
+			Assert.True(edit.GetProperty("success").GetBoolean(), property + ": " + edit);
+			Assert.Equal(before, edit.GetProperty("before").GetString());
+			Assert.Equal("PropertyGridEditorColorPicker", edit.GetProperty("editor").GetString());
+		}
+		var saved = Named(await SaveWindowAsync(), "first");
+		Assert.Equal(new[] { "#40FF8000", "#112233", "#445566" }, new[] { "Background", "Foreground", "BorderBrush" }.Select(name => (string?)saved.Attribute(name)));
+
+		// Read back from the host, not from the row that was just edited.
+		await SelectAsync("surface");
+		await SelectAsync("first");
+		var again = await app.InvokeAsync("od.mewui-designer.properties.edit", "Background", "#40FF8000");
+		Assert.Equal("#40FF8000", again.GetProperty("before").GetString());
+	}
+
 	/// <summary>An edit on the canvas is saved when the source pane was the active one, and never overwrites what was typed there.</summary>
 	[Fact]
 	public async Task MewUIDesigner_EditWhileTheSourcePaneIsActive_IsSavedAndKeepsTypedSource()

@@ -14,14 +14,14 @@ sealed partial class MewUIDesignerHostService : IDesignerChildService
 	[JsonRpcMethod("initialize")] public HostHandshake Initialize(string token, int protocolVersion, string sessionId) { DesignerHostHandshakeValidator.Validate(expectedToken, token, protocolVersion); documents.Initialize(sessionId); this.sessionId = sessionId; return new HostHandshake { ProtocolVersion = DesignerProtocol.Version, Runtime = Runtime, ProcessId = Environment.ProcessId, SessionId = sessionId, Capabilities = Capabilities() }; }
 	[JsonRpcMethod("session/open")] public DesignerSessionState Open(DesignerDocumentRequest request) => Load(request.Snapshot, create: true); [JsonRpcMethod("session/update")] public DesignerSessionState Update(DesignerDocumentRequest request) => Load(request.Snapshot, create: false);
 	DesignerSessionState Load(DesignerDocumentSnapshot snapshot, bool create) { EnsureSession(snapshot.SessionId); var session = create ? GetOrCreate(snapshot.DocumentId) : Get(snapshot.DocumentId); session.Version = snapshot.Version; var file = snapshot.Files.FirstOrDefault(f => f.Kind == "Designer") ?? snapshot.Files.FirstOrDefault(); session.FileName = file?.FileName ?? snapshot.DesignerFileName; session.Document.Reset(file?.Text ?? ""); session.UndoDepth = session.RedoDepth = 0; return State(session); }
-	[JsonRpcMethod("design/set-property")] public DesignerSessionState SetProperty(string sessionId, string documentId, long baseVersion, string elementId, string propertyName, string value) => documents.Edit(sessionId, documentId, baseVersion, session => IsIdentity(propertyName) ? session.Document.Rename(elementId, value) : session.Document.SetProperty(elementId, propertyName, value), "MewUI property mutation was rejected.", State, edited: Mutated);
+	[JsonRpcMethod("design/set-property")] public DesignerSessionState SetProperty(string sessionId, string documentId, long baseVersion, string elementId, string propertyName, string value) => documents.Edit(sessionId, documentId, baseVersion, session => IsIdentity(propertyName) ? session.Document.Rename(elementId, value) : session.Document.SetProperty(elementId, propertyName, SourceText(session, elementId, propertyName, value)), "MewUI property mutation was rejected.", State, edited: Mutated);
 	/// <summary>Removes a property from the source, so the runtime's own default applies.</summary>
 	[JsonRpcMethod("design/reset-property")] public DesignerSessionState ResetProperty(string sessionId, string documentId, long baseVersion, string elementId, string propertyName) => documents.Edit(sessionId, documentId, baseVersion, session => session.Document.ResetProperty(elementId, propertyName), "MewUI property reset was rejected.", State, edited: Mutated);
 	/// <summary>Sets one property on several elements as one undo step (all-or-nothing).</summary>
 	[JsonRpcMethod("design/set-property-many")]
 	public DesignerSessionState SetPropertyMany(string sessionId, string documentId, long baseVersion, string[] elementIds, string propertyName, string value)
 	{
-		return documents.Edit(sessionId, documentId, baseVersion, session => !(elementIds == null || elementIds.Length == 0 || IsIdentity(propertyName) || !session.Document.SetPropertyMany(elementIds, propertyName, value)), "MewUI multi-property mutation was rejected.", State, edited: Mutated);
+		return documents.Edit(sessionId, documentId, baseVersion, session => !(elementIds == null || elementIds.Length == 0 || IsIdentity(propertyName) || !session.Document.SetPropertyMany(elementIds, propertyName, SourceText(session, elementIds[0], propertyName, value))), "MewUI multi-property mutation was rejected.", State, edited: Mutated);
 	}
 	/// <summary>Sets one Grid track (Rows/Columns entry) to Auto, Star or Pixel as one undo step.</summary>
 	[JsonRpcMethod("design/set-grid-track-unit")]
@@ -109,6 +109,9 @@ sealed partial class MewUIDesignerHostService : IDesignerChildService
 	}
 	[JsonRpcMethod("design/hit-test")]
 	public DesignerHitTestResult HitTest(string sessionId, string documentId, long baseVersion, double x, double y) { EnsureSession(sessionId); var session = Get(documentId); EnsureVersion(session, baseVersion); var hit = session.Bounds.Where(p => x >= p.Value.X && y >= p.Value.Y && x <= p.Value.X + p.Value.Width && y <= p.Value.Y + p.Value.Height).OrderBy(p => p.Value.Width * p.Value.Height).FirstOrDefault(); return string.IsNullOrEmpty(hit.Key) ? new DesignerHitTestResult() : new DesignerHitTestResult { Hit = true, ComponentName = hit.Key, Chain = { hit.Key } }; }
+	/// <summary>The MXAML text of a value from the Properties pad: a colour arrives as CSS text.</summary>
+	static string SourceText(DocumentSession session, string elementId, string propertyName, string value)
+		=> session.Document.Find(elementId) is { } element && MewUIControlCatalog.KindOf(element.Type, propertyName) == MxamlPropertyKind.Color ? MxamlColorText.FromCss(value) : value;
 	static bool IsIdentity(string propertyName) => propertyName is "$id" or "$name";
 	static void Mutated(DocumentSession session) { session.UndoDepth++; session.RedoDepth = 0; session.Version++; }
 	// An unnamed element gets a synthetic, path-based id ("#0,2,1") so siblings stay distinct on the
@@ -141,9 +144,11 @@ sealed partial class MewUIDesignerHostService : IDesignerChildService
 	{
 		var kind = MewUIControlCatalog.KindOf(type, name);
 		var shown = value ?? MewUIControlCatalog.DefaultOf(type, name);
+		// The shared color picker takes CSS text; text that is no colour stays as it is and shows as an empty picker.
+		if (kind == MxamlPropertyKind.Color && value != null) shown = MxamlColorText.ToCss(value, MewUIRenderer.NamedColor) ?? value;
 		var info = new DesignerPropertyInfo { Name = name, DisplayName = name, Value = shown ?? "", Category = CategoryOf(name), ShouldSerialize = value != null,
-			Kind = kind switch { MxamlPropertyKind.Boolean => "Boolean", MxamlPropertyKind.Double or MxamlPropertyKind.Int32 => "Number", MxamlPropertyKind.Enum => "Enum", _ => "String" },
-			TypeName = kind == MxamlPropertyKind.Int32 ? "Int32" : "", IsNull = shown == null && kind == MxamlPropertyKind.Double };
+			Kind = kind switch { MxamlPropertyKind.Boolean => "Boolean", MxamlPropertyKind.Double or MxamlPropertyKind.Int32 => "Number", MxamlPropertyKind.Enum => "Enum", MxamlPropertyKind.Color => "Color", _ => "String" },
+			TypeName = kind == MxamlPropertyKind.Int32 ? "Int32" : "", IsNull = shown == null && kind is (MxamlPropertyKind.Double or MxamlPropertyKind.Color) };
 		if (kind == MxamlPropertyKind.Enum) info.AllowedValues.AddRange(MewUIControlCatalog.EnumValuesOf(type, name));
 		return info;
 	}
