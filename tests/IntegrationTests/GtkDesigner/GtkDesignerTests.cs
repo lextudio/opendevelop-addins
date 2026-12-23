@@ -2281,6 +2281,47 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		await app.InvokeAsync("od.close-active-view");
 	}
 
+	[Fact]
+	public async Task GtkDesigner_ObjectsBeforeTheWindow_DoNotHideThePreview()
+	{
+		var path = Path.Combine(workDir, "Windows", "AdjustmentFirst.ui");
+		await File.WriteAllTextAsync(path, """
+			<?xml version="1.0" encoding="UTF-8"?>
+			<interface>
+			  <requires lib="gtk" version="4.0" />
+			  <object class="GtkAdjustment" id="amount" />
+			  <object class="GtkWindow" id="mainWindow">
+			    <child>
+			      <object class="GtkBox" id="content">
+			        <property name="orientation">vertical</property>
+			        <child><object class="GtkSpinButton" id="spin"><property name="adjustment">amount</property></object></child>
+			        <child><object class="GtkButton" id="ok"><property name="label">OK</property></object></child>
+			      </object>
+			    </child>
+			  </object>
+			</interface>
+			""", TestContext.Current.CancellationToken);
+		var project = await app.ReopenSolutionAsync(projectPath); Assert.True(project.GetProperty("success").GetBoolean(), project.ToString());
+		var opened = await app.InvokeAsync("od.open-file", path); Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
+		var status = await WaitForCanvasFrameAsync(await WaitAsync("mainWindow"));
+		Assert.True(status.GetProperty("nativeFrame").GetBoolean() && status.GetProperty("canvasFrameShown").GetBoolean(), status.ToString());
+		var ok = await app.InvokeAsync("od.gtk-designer.bounds", "ok"); Assert.True(ok.GetProperty("success").GetBoolean(), ok.ToString());
+		// The canvas picks by the window's bounds, and a drop is planned in the window.
+		var x = ok.GetProperty("x").GetDouble() + 3; var y = ok.GetProperty("y").GetDouble() + 3;
+		Assert.Equal("ok", (await app.InvokeAsync("od.gtk-designer.hit-test", x, y)).GetProperty("selectedId").GetString());
+		var geometry = await app.InvokeAsync("od.gtk-designer.surface-geometry");
+		Assert.True(geometry.GetProperty("selection").GetProperty("width").GetDouble() > 0, geometry.ToString());
+		var drop = await app.InvokeAsync("od.gtk-designer.toolbox.drop-at", "GtkSwitch", x, y); Assert.True(drop.GetProperty("success").GetBoolean(), drop.ToString());
+		// The object that is not drawn stays selectable and editable.
+		Assert.True((await app.InvokeAsync("od.gtk-designer.select", "amount")).GetProperty("success").GetBoolean());
+		var edited = await app.InvokeAsync("od.designer.set-property", "amount", "upper", "50"); Assert.True(edited.GetProperty("accepted").GetBoolean(), edited.ToString());
+		Assert.True((await app.InvokeAsync("od.file.save", path)).GetProperty("success").GetBoolean());
+		var saved = System.Xml.Linq.XDocument.Load(path);
+		Assert.Equal("content", (string?)saved.Descendants("object").Single(o => (string?)o.Attribute("class") == "GtkSwitch").Parent!.Parent!.Attribute("id"));
+		await ValidateGtkBuilderAsync(path);
+		await app.InvokeAsync("od.close-active-view");
+	}
+
 	/// <summary>The GTK 4 toolbox size (GtkToolbox.ToolNames).</summary>
 	const int GtkToolCount = 22;
 

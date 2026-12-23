@@ -28,6 +28,11 @@ public sealed class GtkUiDocumentEditor
 	/// the session look unaccepted (that would stop every later render).</summary>
 	public string Refusal { get; private set; } = "";
 	public IReadOnlyList<GtkUiNode> Roots { get; private set; } = Array.Empty<GtkUiNode>();
+	/// <summary>The top-level object the designer draws: the first one that can be a widget. Glade and hand-written files
+	/// often put adjustments, models and size groups before the window. A class the catalogue does not know (a custom
+	/// widget) may be one; without any candidate it is the first object.</summary>
+	public GtkUiNode? PreviewRoot(GirCatalog? catalog)
+		=> Roots.FirstOrDefault(root => catalog?.FindByTypeName(root.ClassName) == null || catalog.IsA(root.ClassName, "GtkWidget")) ?? Roots.FirstOrDefault();
 	public bool CanUndo => undo.Count != 0;
 	public bool CanRedo => redo.Count != 0;
 

@@ -1076,4 +1076,18 @@ public sealed class GtkUiDocumentEditorTests
 		Assert.Null(DesignerMenuOutline.Parse("[section] S\n Child = c", Array.Empty<DesignerMenuNode>(), out error));
 		Assert.Contains("odd number of spaces", error);
 	}
+
+	[Theory]
+	[InlineData("<object class='GtkAdjustment' id='a'/><object class='GtkStringList' id='l'/><object class='GtkWindow' id='w'/>", "w")]
+	[InlineData("<object class='GtkSizeGroup' id='g'/><template class='MyRow' parent='GtkBox'/>", "MyRow")]
+	[InlineData("<object class='GtkAdjustment' id='a'/><object class='MyWidget' id='custom'/><object class='GtkWindow' id='w'/>", "custom")]
+	[InlineData("<object class='GtkBox' id='b'/><object class='GtkWindow' id='w'/>", "b")]
+	[InlineData("<object class='GtkAdjustment' id='a'/><object class='GtkStringList' id='l'/>", "a")]
+	public void PreviewRoot_IsTheFirstTopLevelObjectThatCanBeAWidget(string objects, string expected)
+	{
+		var editor = new GtkUiDocumentEditor();
+		Assert.True(editor.Reset("<interface><requires lib='gtk' version='4.0'/>" + objects + "</interface>"), editor.Error);
+		Assert.Equal(expected, editor.PreviewRoot(global::GtkDesigner.Tests.GirCatalogTests.LoadedCatalog())!.Id);
+		Assert.Equal(editor.Roots[0].Id, editor.PreviewRoot(null)!.Id);
+	}
 }

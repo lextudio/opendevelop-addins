@@ -300,7 +300,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 		// A toolbox click has no point and sends none, so the host resolves it itself.
 		int? index = dropTarget?.Index; (int, int)? cell = null;
 		if (dropTarget?.Cell is { } target) cell = (target.Column, target.Row);
-		if (index == null && cell == null && x >= 0 && y >= 0 && session.Editor.Roots.FirstOrDefault() is { } first
+		if (index == null && cell == null && x >= 0 && y >= 0 && PreviewRoot(session) is { } first
 			&& GtkDropPlanner.Plan(DropNode(session, first), x, y) is { } plan && plan.ContainerId == parentId) {
 			index = plan.Index; cell = plan.Cell;
 		}
@@ -439,7 +439,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	{
 		var render = renderNative ? OnGtkThread(() => {
 			MeasureNativeBounds(session);
-			var frame = string.IsNullOrEmpty(session.Editor.Error) ? Render(session, session.Editor.Roots.FirstOrDefault()?.Id) : null;
+			var frame = string.IsNullOrEmpty(session.Editor.Error) ? Render(session, PreviewRoot(session)?.Id) : null;
 			session.WindowChrome = DescribeWindowChrome(session.NativeRoot);
 			return frame;
 		}) : session.CachedRender;
@@ -787,6 +787,8 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 			Layout("column", 0), Layout("row", 0), Layout("column-span", 1), Layout("row-span", 1));
 	}
 
+	static GtkUiNode? PreviewRoot(DocumentSession session) => session.Editor.PreviewRoot(GtkPropertyMetadata.Catalog);
+
 	/// <summary>The node with <paramref name="id"/> and its parent's class (null for a root).</summary>
 	static (GtkUiNode? Node, string? ParentClass) Locate(GtkUiDocumentEditor editor, string id)
 	{
@@ -812,10 +814,10 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	};
 	void MeasureNativeBounds(DocumentSession session)
 	{
-		session.NativeBounds.Clear(); if (!string.IsNullOrEmpty(session.Editor.Error) || session.Editor.Roots.Count == 0) return;
+		session.NativeBounds.Clear(); if (!string.IsNullOrEmpty(session.Editor.Error) || PreviewRoot(session) is not { Id: var rootId }) return;
 		try {
 			var xml = PreviewXml(session);
-			using var builder = BuildFrom(xml); var rootId = session.Editor.Roots[0].Id; if (builder.GetObject(rootId) is not Gtk.Widget root) return;
+			using var builder = BuildFrom(xml); if (builder.GetObject(rootId) is not Gtk.Widget root) return;
 			root.Measure(Gtk.Orientation.Horizontal, -1, out var minWidth, out var naturalWidth, out _, out _); var width = Math.Max(1, naturalWidth);
 			root.Measure(Gtk.Orientation.Vertical, width, out var minHeight, out var naturalHeight, out _, out _); var height = Math.Max(1, naturalHeight);
 			if (root is Gtk.Window window) { window.GetDefaultSize(out var defaultWidth, out var defaultHeight); width = Math.Max(width, defaultWidth); height = Math.Max(height, defaultHeight); }

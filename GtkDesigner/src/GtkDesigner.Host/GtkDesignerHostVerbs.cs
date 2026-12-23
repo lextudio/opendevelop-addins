@@ -74,7 +74,7 @@ sealed partial class GtkDesignerHostService
 		var session = Get(documentId); EnsureVersion(session, baseVersion);
 		if (!GtkToolbox.IsToolName(typeName, GtkToolbox.RequiresAdw(session.Editor.Text))) return null;
 		var tree = State(session, false).Tree;
-		var root = tree?.Id == "$interface" ? tree.Children.FirstOrDefault() : tree;
+		var root = tree?.Id == "$interface" ? tree.Children.FirstOrDefault(child => child.Id == PreviewRoot(session)?.Id) : tree;
 		return root == null ? null : ToDropTarget(GtkDropPlanner.Plan(ToDropNode(root), x, y));
 	}
 
