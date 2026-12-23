@@ -155,7 +155,7 @@ public static class GtkDesignerDevFlowActions
 		item.Value = value; return JsonSerializer.Serialize(new { success = true, selectedIds = view.SelectedIds, primarySelectedId = view.SelectedId, propertyName, after = item.Value?.ToString() });
 	}
 
-	[DevFlowAction("od.gtk-designer.properties.edit-items", Description = "Click a GtkDropDown Items row's real \"…\" button and apply an edit script to the collection dialog's model: ';'-separated add:<afterIndex>:<text>, remove:<i>, up:<i>, down:<i>, rename:<i>:<text>, or 'cancel'")]
+	[DevFlowAction("od.gtk-designer.properties.edit-items", Description = "Click the real \"…\" button of a list row ($items, $styleClasses) and apply an edit script to the collection dialog's model: ';'-separated add:<afterIndex>:<text>, remove:<i>, up:<i>, down:<i>, rename:<i>:<text>, or 'cancel'")]
 	public static string EditItemsThroughPropertiesPad(string propertyName, string script)
 	{
 		var view = Activate(); var grid = PropertyGrid;

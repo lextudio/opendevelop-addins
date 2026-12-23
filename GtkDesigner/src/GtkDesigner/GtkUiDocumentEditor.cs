@@ -1014,6 +1014,60 @@ public sealed class GtkUiDocumentEditor
 		return Commit();
 	}
 
+	/// <summary>The CSS classes the object's <c>&lt;style&gt;</c> gives it, in order.</summary>
+	public IReadOnlyList<string> GetStyleClasses(string id)
+		=> Find(id) is { } element ? StyleClassElements(element).Select(e => (string?)e.Attribute("name") ?? "").ToList() : Array.Empty<string>();
+
+	static List<XElement> StyleClassElements(XElement element)
+		=> element.Elements().Where(e => e.Name.LocalName == "style").SelectMany(s => s.Elements()).Where(e => e.Name.LocalName == "class").ToList();
+
+	/// <summary>Replaces the object's style classes, in order, as one undo step. An entry with a SourceIndex keeps that
+	/// element; the last class takes an otherwise empty <c>&lt;style&gt;</c> with it.</summary>
+	public bool SetStyleClasses(string id, IReadOnlyList<(int SourceIndex, string Text)> classes)
+	{
+		Refusal = "";
+		if (Find(id) is not { } element) return false;
+		var old = StyleClassElements(element);
+		var sources = classes.Where(c => c.SourceIndex >= 0).Select(c => c.SourceIndex).ToList();
+		if (sources.Any(index => index >= old.Count) || sources.Distinct().Count() != sources.Count) return false;
+		var names = classes.Select(c => c.Text.Trim()).ToList();
+		if (names.FirstOrDefault(n => n.Length == 0 || n.Any(c => c == '.' || char.IsWhiteSpace(c))) is { } bad) {
+			Refusal = bad.Length == 0 ? "A style class needs a name." : $"'{bad}' is not a style class: write one name per entry, without a dot or spaces.";
+			return false;
+		}
+		if (names.GroupBy(n => n, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } repeated) {
+			Refusal = $"The style class '{repeated.Key}' is listed twice.";
+			return false;
+		}
+		if (names.SequenceEqual(old.Select(e => (string?)e.Attribute("name") ?? ""), StringComparer.Ordinal)) return true;
+		var rebuilt = classes.Select((c, i) => {
+			var entry = c.SourceIndex >= 0 ? new XElement(old[c.SourceIndex]) : new XElement("class");
+			entry.SetAttributeValue("name", names[i]);
+			return entry;
+		}).ToList();
+		var style = old.FirstOrDefault()?.Parent ?? element.Elements().FirstOrDefault(e => e.Name.LocalName == "style");
+		if (style == null && rebuilt.Count > 0) element.Add(style = new XElement("style"));
+		// Kept in the place of the old entries, so the comments and line breaks around them stay.
+		for (var i = 0; i < Math.Min(old.Count, rebuilt.Count); i++) old[i].ReplaceWith(rebuilt[i]);
+		foreach (var gone in old.Skip(rebuilt.Count)) {
+			if (gone.PreviousNode is XText space && string.IsNullOrWhiteSpace(space.Value)) space.Remove();
+			gone.Remove();
+		}
+		if (rebuilt.Count > old.Count) {
+			if (old.Count > 0) {
+				var last = rebuilt[old.Count - 1];
+				var separator = (last.PreviousNode as XText)?.Value;
+				foreach (var added in rebuilt.Skip(old.Count)) {
+					last.AddAfterSelf(added);
+					if (separator != null && string.IsNullOrWhiteSpace(separator)) added.AddBeforeSelf(new XText(separator));
+					last = added;
+				}
+			} else style!.Add(rebuilt);
+		}
+		foreach (var empty in element.Elements().Where(e => e.Name.LocalName == "style" && !e.Nodes().Any(n => n is not XText)).ToList()) empty.Remove();
+		return Commit();
+	}
+
 	/// <summary>The &lt;bytes&gt; template of the object's GtkBuilderListItemFactory (the cell
 	/// markup a list/grid/column view builds for each item), or null when it has no such factory.</summary>
 	public string? GetFactoryTemplate(string id)

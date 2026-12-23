@@ -885,6 +885,70 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.Equal(new[] { "Second", "First" }, afterRedo.GetProperty("before").EnumerateArray().Select(item => item.GetString()));
 	}
 
+	/// <summary>The Style classes row edits the object's &lt;style&gt;, also on a drop-down, which has an Items row too.</summary>
+	[Fact]
+	public async Task GtkDesigner_StyleClasses_AreEditedAsAListInTheStyleElement()
+	{
+		var path = Path.Combine(workDir, "Windows", "StyleWindow.ui");
+		await File.WriteAllTextAsync(path, """
+			<?xml version="1.0" encoding="UTF-8"?>
+			<interface>
+			  <requires lib="gtk" version="4.0" />
+			  <object class="GtkWindow" id="styleWindow">
+			    <child>
+			      <object class="GtkBox" id="box">
+			        <child>
+			          <object class="GtkButton" id="ok">
+			            <property name="label">OK</property>
+			            <style>
+			              <!-- the look -->
+			              <class name="flat" />
+			            </style>
+			          </object>
+			        </child>
+			        <child>
+			          <object class="GtkDropDown" id="pick">
+			            <property name="model">
+			              <object class="GtkStringList">
+			                <items>
+			                  <item>One</item>
+			                </items>
+			              </object>
+			            </property>
+			          </object>
+			        </child>
+			      </object>
+			    </child>
+			  </object>
+			</interface>
+			""", TestContext.Current.CancellationToken);
+		var project = await app.ReopenSolutionAsync(projectPath); Assert.True(project.GetProperty("success").GetBoolean(), project.ToString());
+		var opened = await app.InvokeAsync("od.open-file", path); Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
+		await WaitAsync("styleWindow");
+		var shown = await app.InvokeAsync("od.show-pad", "PropertyPad"); // a row has an editor only in a visible pad
+		Assert.True(shown.GetProperty("found").GetBoolean(), shown.ToString());
+
+		async Task EditAsync(string id, string script, params string[] after)
+		{
+			Assert.True((await app.InvokeAsync("od.gtk-designer.select", id)).GetProperty("success").GetBoolean());
+			var edited = await app.InvokeAsync("od.gtk-designer.properties.edit-items", "$styleClasses", script);
+			Assert.True(edited.GetProperty("success").GetBoolean(), edited.ToString());
+			Assert.True(edited.GetProperty("committed").GetBoolean(), edited.ToString());
+			Assert.Equal(after, edited.GetProperty("after").EnumerateArray().Select(item => item.GetString()));
+		}
+		await EditAsync("ok", "add:0:suggested-action", "flat", "suggested-action");
+		await EditAsync("pick", "add:-1:card", "card");
+
+		Assert.True((await app.InvokeAsync("od.file.save", path)).GetProperty("success").GetBoolean());
+		var saved = System.Xml.Linq.XDocument.Parse(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
+		string[] Classes(string id) => saved.Descendants("object").Single(o => (string?)o.Attribute("id") == id).Elements("style").SelectMany(style => style.Elements("class")).Select(c => (string)c.Attribute("name")!).ToArray();
+		Assert.Equal(new[] { "flat", "suggested-action" }, Classes("ok"));
+		Assert.Equal(new[] { "card" }, Classes("pick"));
+		Assert.Equal("One", saved.Descendants("item").Single().Value);
+		Assert.Contains("the look", saved.ToString());
+		await ValidateGtkBuilderAsync(path);
+	}
+
 	[Fact]
 	public async Task GtkDesigner_ListViewModel_EditsItsStringItems()
 	{

@@ -371,11 +371,16 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 			"GTK grid insert was rejected: a placed child of a GtkGrid is required.", session => State(session, false));
 	}
 
-	/// <summary>Replaces a GtkDropDown's strings (its <c>&lt;items&gt;</c>) from the shared list editor.</summary>
+	/// <summary>Commits the shared list editor: a widget's style classes when <paramref name="propertyName"/> names that
+	/// row, else a GtkDropDown's strings (its <c>&lt;items&gt;</c>).</summary>
 	[JsonRpcMethod("design/set-items")]
-	public DesignerSessionState SetItems(string sessionId, string documentId, long baseVersion, string elementId, DesignerCollectionItemEdit[] items)
+	public DesignerSessionState SetItems(string sessionId, string documentId, long baseVersion, string elementId, DesignerCollectionItemEdit[] items, string? propertyName = null)
 	{
-		return documents.Edit(sessionId, documentId, baseVersion, session => session.Editor.SetItems(elementId, (items ?? Array.Empty<DesignerCollectionItemEdit>()).Select(item => (item.SourceIndex, item.Text ?? "")).ToList()),
+		var entries = (items ?? Array.Empty<DesignerCollectionItemEdit>()).Select(item => (item.SourceIndex, item.Text ?? "")).ToList();
+		if (propertyName == StyleClassesRowName)
+			return documents.Edit(sessionId, documentId, baseVersion, session => session.Editor.SetStyleClasses(elementId, entries),
+				"GTK style class edit was rejected.", session => State(session, false), session => session.Editor.Refusal);
+		return documents.Edit(sessionId, documentId, baseVersion, session => propertyName is null or "$items" && session.Editor.SetItems(elementId, entries),
 			"GTK items edit was rejected: a GtkDropDown without a model property, and valid source indexes, are required.", session => State(session, false));
 	}
 
@@ -719,7 +724,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 		// The IDE adds a clicked toolbox item and a paste to the nearest node that says it takes children.
 		HasContentCollection = GtkDropPlanner.Containers.Contains(node.ClassName),
 		Properties = GtkPropertyMetadata.PropertiesFor(node, parentClass, session.References).Prepend(new DesignerPropertyInfo { Name = "$id", DisplayName = "ID", Value = node.Id, Category = "Identity" })
-			.Concat(ItemsRow(session, node)).ToList(),
+			.Concat(ItemsRow(session, node)).Concat(StyleClassesRow(session, node)).ToList(),
 		Events = GtkPropertyMetadata.SignalsFor(node.ClassName, SignalsFor).Select(name => new DesignerEventInfo { Name = name, Category = "GTK Signals", Handler = session.Editor.GetSignals(node.Id).GetValueOrDefault(name) ?? "" }).ToList(),
 		Children = node.Children.Select(n => Node(session, n, node.ClassName)).ToList() }; }
 	/// <summary>A GtkDropDown's strings as the shared <c>ItemsCollection</c> row (read-only to generic
@@ -731,6 +736,19 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 			Name = "$items", DisplayName = "Items", Category = session.Editor.ItemsModelClass(node.Id) ?? "GtkDropDown", Kind = "Collection", EditorKind = "ItemsCollection",
 			IsReadOnly = true, Value = "(" + items.Count + (items.Count == 1 ? " item)" : " items)"),
 			CollectionItems = items.ToList(), ShouldSerialize = items.Count > 0
+		};
+	}
+
+	const string StyleClassesRowName = "$styleClasses";
+	/// <summary>A widget's CSS classes (its <c>&lt;style&gt;</c>) as a second <c>ItemsCollection</c> row.</summary>
+	static IEnumerable<DesignerPropertyInfo> StyleClassesRow(DocumentSession session, GtkUiNode node)
+	{
+		var classes = session.Editor.GetStyleClasses(node.Id);
+		if (classes.Count == 0 && GtkPropertyMetadata.Catalog?.IsA(node.ClassName, "GtkWidget") != true) yield break;
+		yield return new DesignerPropertyInfo {
+			Name = StyleClassesRowName, DisplayName = "Style classes", Category = "Common", Kind = "Collection", EditorKind = "ItemsCollection",
+			Description = "The CSS classes in the object's <style>, such as suggested-action.",
+			IsReadOnly = true, Value = string.Join(", ", classes), CollectionItems = classes.ToList(), ShouldSerialize = classes.Count > 0
 		};
 	}
 
