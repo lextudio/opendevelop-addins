@@ -41,7 +41,8 @@ public sealed class MewUIEventCatalogTests
 				var fits = kind switch {
 					MxamlPropertyKind.String => target == typeof(string), MxamlPropertyKind.Double => target == typeof(double),
 					MxamlPropertyKind.Int32 => target == typeof(int), MxamlPropertyKind.Boolean => target == typeof(bool),
-					MxamlPropertyKind.Enum => target.IsEnum && target.Name == name, MxamlPropertyKind.Thickness => target.Name == "Thickness",
+					MxamlPropertyKind.Enum => target.IsEnum && MewUIControlCatalog.EnumTypeOf(name).Split('.')[^1] == target.Name
+						&& MewUIControlCatalog.EnumValuesOf(type, name) is { Count: > 0 } values && values.All(value => Enum.IsDefined(target, value)), MxamlPropertyKind.Thickness => target.Name == "Thickness",
 					MxamlPropertyKind.Color => target.Name == "Color", _ => target.Name == "Element"
 				};
 				if (!fits) problems.Add($"{type}.{name} is a {target.Name}, not a {kind}");
@@ -51,6 +52,16 @@ public sealed class MewUIEventCatalogTests
 			}
 		}
 		Assert.True(problems.Count == 0, string.Join("\n", problems));
+	}
+
+	[Fact]
+	public void AnEnum_IsGeneratedWithItsOwnType()
+	{
+		var code = MewUICSharpGenerator.Generate(Document("<Image Name=\"logo\" StretchMode=\"Fill\"/><Label Name=\"text\" VerticalTextAlignment=\"Top\" FontWeight=\"Bold\"/>", " FontStyle=\"Italic\""));
+		Assert.Contains("logo.StretchMode = Stretch.Fill;", code);
+		Assert.Contains("text.VerticalTextAlignment = TextAlignment.Top;", code);
+		Assert.Contains("text.FontWeight = FontWeight.Bold;", code);
+		Assert.Contains("\n        FontStyle = FontStyle.Italic;", code);
 	}
 
 	[Fact]

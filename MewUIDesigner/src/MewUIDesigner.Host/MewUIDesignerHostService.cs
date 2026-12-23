@@ -153,9 +153,11 @@ sealed partial class MewUIDesignerHostService : IDesignerChildService
 		return info;
 	}
 	static string CategoryOf(string property) => property switch {
-		"Text" or "Content" or "Title" or "HeaderText" or "Placeholder" or "IsChecked" or "SelectedIndex" or "Minimum" or "Maximum" or "Value" => "Common",
-		"Background" or "Foreground" or "BorderBrush" or "BorderThickness" or "CornerRadius" or "Opacity" or "ZebraStriping" or "ShowGridLine" => "Appearance",
-		"IsEnabled" or "IsVisible" or "IsHitTestVisible" or "ChangeOnWheel" or "SmallChange" or "LargeChange" or "IsIndeterminate" => "Behavior",
+		"Text" or "Content" or "Title" or "Header" or "HeaderText" or "Placeholder" or "IsChecked" or "SelectedIndex" or "Minimum" or "Maximum" or "Value" => "Common",
+		"Background" or "Foreground" or "BorderBrush" or "BorderThickness" or "CornerRadius" or "Opacity" or "ZebraStriping" or "ShowGridLine"
+			or "FontFamily" or "FontSize" or "FontWeight" or "FontStyle" or "TextAlignment" or "VerticalTextAlignment" or "TextWrapping" or "TextTrimming" or "StretchMode" => "Appearance",
+		"IsEnabled" or "IsVisible" or "IsHitTestVisible" or "ChangeOnWheel" or "SmallChange" or "LargeChange" or "IsIndeterminate"
+			or "IsThreeState" or "GroupName" or "IsReadOnly" or "MaxLength" or "AcceptTab" or "TabSize" or "Step" or "IsInteger" or "IsExpanded" or "VerticalScroll" or "HorizontalScroll" or "AutoHideScrollBars" => "Behavior",
 		_ => "Layout"
 	};
 	static int Count(MxamlObject n) => 1 + n.Children.Sum(Count);

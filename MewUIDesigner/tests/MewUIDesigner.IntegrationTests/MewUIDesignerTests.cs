@@ -763,6 +763,13 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 			var edit = await app.InvokeAsync("od.mewui-designer.set-property", property, value);
 			Assert.True(edit.GetProperty("success").GetBoolean(), type + "." + property + ": " + edit);
 		}
+		// Font, alignment and the other choices; the preview takes them too, or it would report them.
+		foreach (var (name, property, value) in new[] { ("textBlock1", "FontSize", "20"), ("textBlock1", "FontWeight", "Bold"), ("textBlock1", "TextAlignment", "Center"),
+			("textBlock1", "TextWrapping", "Wrap"), ("group", "FontStyle", "Italic"), ("calendar1", "FirstDayOfWeek", "Monday"), ("mainWindow", "FontFamily", "Arial") }) {
+			await SelectAsync(name);
+			var edit = await app.InvokeAsync("od.mewui-designer.properties.edit", property, value);
+			Assert.True(edit.GetProperty("success").GetBoolean(), name + "." + property + ": " + edit);
+		}
 		// A header leaves the content free for a child.
 		await SelectAsync("expander1");
 		Assert.True((await app.InvokeAsync("od.mewui-designer.toolbox.insert", "TextBox")).GetProperty("success").GetBoolean());

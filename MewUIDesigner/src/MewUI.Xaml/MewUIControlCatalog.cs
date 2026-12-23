@@ -48,21 +48,36 @@ public static class MewUIControlCatalog
 			["LastChildFill"] = MxamlPropertyKind.Boolean,
 			["Spacing"] = MxamlPropertyKind.Double,
 		},
-		["Label"] = new(StringComparer.Ordinal) { ["Text"] = MxamlPropertyKind.String },
+		["Label"] = new(StringComparer.Ordinal)
+		{
+			["Text"] = MxamlPropertyKind.String,
+			["TextAlignment"] = MxamlPropertyKind.Enum,
+			["VerticalTextAlignment"] = MxamlPropertyKind.Enum,
+			["TextWrapping"] = MxamlPropertyKind.Enum,
+			["TextTrimming"] = MxamlPropertyKind.Enum,
+		},
 		["Button"] = new(StringComparer.Ordinal) { ["Content"] = MxamlPropertyKind.ContentText },
-		["TextBox"] = new(StringComparer.Ordinal) { ["Text"] = MxamlPropertyKind.String },
+		["TextBox"] = new(StringComparer.Ordinal)
+		{
+			["Text"] = MxamlPropertyKind.String,
+			["Placeholder"] = MxamlPropertyKind.String,
+			["IsReadOnly"] = MxamlPropertyKind.Boolean,
+			["MaxLength"] = MxamlPropertyKind.Int32,
+		},
 		// 0.22: CheckBox/RadioButton are content controls; "Text" (the attribute existing documents
 		// use) and "Content" both mean the caption.
 		["CheckBox"] = new(StringComparer.Ordinal)
 		{
 			["Text"] = MxamlPropertyKind.ContentText,
 			["Content"] = MxamlPropertyKind.ContentText,
+			["IsThreeState"] = MxamlPropertyKind.Boolean,
 			["IsChecked"] = MxamlPropertyKind.Boolean,
 		},
 		["RadioButton"] = new(StringComparer.Ordinal)
 		{
 			["Text"] = MxamlPropertyKind.ContentText,
 			["Content"] = MxamlPropertyKind.ContentText,
+			["GroupName"] = MxamlPropertyKind.String,
 			["IsChecked"] = MxamlPropertyKind.Boolean,
 		},
 		["ComboBox"] = new(StringComparer.Ordinal)
@@ -83,6 +98,7 @@ public static class MewUIControlCatalog
 		["TabItem"] = new(StringComparer.Ordinal) { ["IsEnabled"] = MxamlPropertyKind.Boolean, ["HeaderText"] = MxamlPropertyKind.String },
 		["Slider"] = new(StringComparer.Ordinal)
 		{
+			["Orientation"] = MxamlPropertyKind.Enum,
 			["Minimum"] = MxamlPropertyKind.Double,
 			["Maximum"] = MxamlPropertyKind.Double,
 			["Value"] = MxamlPropertyKind.Double,
@@ -137,10 +153,11 @@ public static class MewUIControlCatalog
 		["GroupBox"] = new(StringComparer.Ordinal) { ["Header"] = MxamlPropertyKind.HeaderText },
 		["DatePicker"] = new(StringComparer.Ordinal)
 		{
+			["FirstDayOfWeek"] = MxamlPropertyKind.Enum,
 			["Placeholder"] = MxamlPropertyKind.String,
 			["DateFormat"] = MxamlPropertyKind.String,
 		},
-		["Calendar"] = new(StringComparer.Ordinal) { ["IsTodayHighlighted"] = MxamlPropertyKind.Boolean },
+		["Calendar"] = new(StringComparer.Ordinal) { ["FirstDayOfWeek"] = MxamlPropertyKind.Enum, ["IsTodayHighlighted"] = MxamlPropertyKind.Boolean },
 		["ProgressRing"] = new(StringComparer.Ordinal)
 		{
 			["Minimum"] = MxamlPropertyKind.Double,
@@ -148,7 +165,23 @@ public static class MewUIControlCatalog
 			["Value"] = MxamlPropertyKind.Double,
 			["IsIndeterminate"] = MxamlPropertyKind.Boolean,
 		},
-		["TextBlock"] = new(StringComparer.Ordinal) { ["Text"] = MxamlPropertyKind.String },
+		["TextBlock"] = new(StringComparer.Ordinal)
+		{
+			["Text"] = MxamlPropertyKind.String,
+			["TextAlignment"] = MxamlPropertyKind.Enum,
+			["VerticalTextAlignment"] = MxamlPropertyKind.Enum,
+			["TextWrapping"] = MxamlPropertyKind.Enum,
+			["TextTrimming"] = MxamlPropertyKind.Enum,
+		},
+		["Separator"] = new(StringComparer.Ordinal) { ["Orientation"] = MxamlPropertyKind.Enum },
+		["Image"] = new(StringComparer.Ordinal) { ["StretchMode"] = MxamlPropertyKind.Enum },
+		["TabControl"] = new(StringComparer.Ordinal) { ["TabPlacement"] = MxamlPropertyKind.Enum },
+		["ScrollViewer"] = new(StringComparer.Ordinal)
+		{
+			["VerticalScroll"] = MxamlPropertyKind.Enum,
+			["HorizontalScroll"] = MxamlPropertyKind.Enum,
+			["AutoHideScrollBars"] = MxamlPropertyKind.Boolean,
+		},
 	};
 
 	/// <summary>Catalogued types that take none of <see cref="commonProperties"/>: Window keeps its own
@@ -245,16 +278,20 @@ public static class MewUIControlCatalog
 
 	/// <summary>Margin on every FrameworkElement; Padding on everything but Image and Separator; the
 	/// Control-level visuals on every control except the panels, Image and Separator; of these a TextBlock has only the
-	/// Foreground.</summary>
+	/// Foreground. The font on everything that draws text, or holds what does.</summary>
 	static MxamlPropertyKind? VisualKind(string type, string property)
 	{
 		var isControl = type == "Window" || IsKnownType(type) && !excludedFromCommon.Contains(type);
 		if (!isControl) return null;
 		var bare = type is "Image" or "Separator" or "TextBlock";
+		var hasFont = type is not ("Image" or "Separator") && !panelTypes.Contains(type);
 		return property switch {
 			"Margin" when type != "Window" => MxamlPropertyKind.Thickness,
 			"Padding" when !bare => MxamlPropertyKind.Thickness,
 			"Foreground" when type == "TextBlock" => MxamlPropertyKind.Color,
+			"FontFamily" when hasFont => MxamlPropertyKind.String,
+			"FontSize" when hasFont => MxamlPropertyKind.Double,
+			"FontWeight" or "FontStyle" when hasFont => MxamlPropertyKind.Enum,
 			"Background" or "Foreground" or "BorderBrush" when !bare && !panelTypes.Contains(type) => MxamlPropertyKind.Color,
 			"CornerRadius" or "BorderThickness" when !bare && !panelTypes.Contains(type) => MxamlPropertyKind.Double,
 			_ => null
@@ -317,7 +354,7 @@ public static class MewUIControlCatalog
 	public static bool IsSupported(string type, string property)
 		=> KindOf(type, property) != MxamlPropertyKind.Unsupported;
 
-	static readonly string[] visualProperties = { "Margin", "Padding", "Background", "Foreground", "BorderBrush", "BorderThickness", "CornerRadius" };
+	static readonly string[] visualProperties = { "Margin", "Padding", "Background", "Foreground", "BorderBrush", "BorderThickness", "CornerRadius", "FontFamily", "FontSize", "FontWeight", "FontStyle" };
 	static readonly Dictionary<string, string[]> attachedProperties = new(StringComparer.Ordinal)
 	{
 		["Grid"] = new[] { "Grid.Row", "Grid.Column", "Grid.RowSpan", "Grid.ColumnSpan" },
@@ -336,12 +373,22 @@ public static class MewUIControlCatalog
 	/// <summary>The value a property has while the source does not set it (0.23.0, by reflection on new controls), or null
 	/// when that is no fixed value: an automatic size or position, or a visual the theme decides.</summary>
 	public static string? DefaultOf(string type, string property) => property switch {
-		"Orientation" => type == "WrapPanel" ? "Horizontal" : "Vertical",
+		"Orientation" => type == "StackPanel" ? "Vertical" : "Horizontal",
+		"TextAlignment" => "Left",
+		"VerticalTextAlignment" => "Center",
+		"TextWrapping" => "NoWrap",
+		"TextTrimming" => "None",
+		"FontWeight" or "FontStyle" => "Normal",
+		"StretchMode" => "Uniform",
+		"TabPlacement" => "Top",
+		"VerticalScroll" => "Auto",
+		"HorizontalScroll" => "Disabled",
+		"FirstDayOfWeek" => "Sunday",
 		"HorizontalAlignment" when type == "ToggleSwitch" => "Left",
 		"HorizontalAlignment" or "VerticalAlignment" => "Stretch",
 		"DockPanel.Dock" => "Left",
 		"IsEnabled" or "IsVisible" or "IsHitTestVisible" or "AutoIndexing" or "LastChildFill" or "ChangeOnWheel" or "ZebraStriping" or "Wrap" or "IsExpanded" or "IsTodayHighlighted" => "true",
-		"IsChecked" or "ShareStarSize" or "ShowGridLine" or "IsIndeterminate" or "IsInteger" or "IsReadOnly" or "AcceptTab" => "false",
+		"IsChecked" or "IsThreeState" or "ShareStarSize" or "ShowGridLine" or "IsIndeterminate" or "IsInteger" or "IsReadOnly" or "AcceptTab" or "AutoHideScrollBars" => "false",
 		"Format" => "0.##",
 		"DateFormat" => "yyyy-MM-dd",
 		"TabSize" => "4",
@@ -354,7 +401,7 @@ public static class MewUIControlCatalog
 	};
 
 	/// <summary>Finite source tokens for a catalogued enum. This is deliberately source-facing:
-	/// MXAML emits <c>Property.Value</c>, so the designer must not expose CLR display names or
+	/// MXAML emits <c>EnumType.Value</c>, so the designer must not expose CLR display names or
 	/// fabricate a value it cannot round-trip.</summary>
 	public static IReadOnlyList<string> EnumValuesOf(string type, string property)
 		=> KindOf(type, property) != MxamlPropertyKind.Enum ? Array.Empty<string>()
@@ -363,6 +410,25 @@ public static class MewUIControlCatalog
 				"DockPanel.Dock" => new[] { "Left", "Top", "Right", "Bottom" },
 				"HorizontalAlignment" => new[] { "Left", "Center", "Right", "Stretch" },
 				"VerticalAlignment" => new[] { "Top", "Center", "Bottom", "Stretch" },
+				"TextAlignment" => new[] { "Left", "Center", "Right" },
+				"VerticalTextAlignment" => new[] { "Top", "Center", "Bottom" },
+				"TextWrapping" => new[] { "NoWrap", "Wrap", "WrapWithOverflow" },
+				"TextTrimming" => new[] { "None", "CharacterEllipsis" },
+				"FontWeight" => new[] { "Thin", "ExtraLight", "Light", "Normal", "Medium", "SemiBold", "Bold", "ExtraBold", "Black" },
+				"FontStyle" => new[] { "Normal", "Italic" },
+				"StretchMode" => new[] { "None", "Fill", "Uniform", "UniformToFill" },
+				"TabPlacement" => new[] { "Top", "Bottom", "Left", "Right" },
+				"VerticalScroll" or "HorizontalScroll" => new[] { "Disabled", "Auto", "Visible", "Hidden" },
+				"FirstDayOfWeek" => new[] { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" },
 				_ => Array.Empty<string>()
 			};
+
+	/// <summary>The enum type of an Enum property in generated code; most properties are named after theirs.</summary>
+	public static string EnumTypeOf(string property) => property switch {
+		"VerticalTextAlignment" => "TextAlignment",
+		"StretchMode" => "Stretch",
+		"VerticalScroll" or "HorizontalScroll" => "ScrollMode",
+		"FirstDayOfWeek" => "System.DayOfWeek",
+		_ => property
+	};
 }

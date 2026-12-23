@@ -150,7 +150,7 @@ public static class MewUICSharpGenerator
 				break;
 			case MxamlPropertyKind.Enum:
 				sb.Append("        ").Append(target)
-				  .Append(" = ").Append(attribute.Name).Append('.').Append(attribute.Value).Append(";\n");
+				  .Append(" = ").Append(MewUIControlCatalog.EnumTypeOf(attribute.Name)).Append('.').Append(attribute.Value).Append(";\n");
 				break;
 			case MxamlPropertyKind.Thickness:
 				sb.Append("        ").Append(target).Append(" = new Thickness(")

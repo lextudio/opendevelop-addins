@@ -13,7 +13,7 @@ public enum MxamlPropertyKind
 	Int32,
 	/// <summary>Emitted as true/false.</summary>
 	Boolean,
-	/// <summary>Emitted as EnumType.Value (enum type == property name).</summary>
+	/// <summary>Emitted as EnumType.Value (see <c>MewUIControlCatalog.EnumTypeOf</c>).</summary>
 	Enum,
 	/// <summary>"4", "4,8" or "1,2,3,4" (comma or space separated): emitted as
 	/// <c>new Thickness(...)</c> with one, two (horizontal, vertical) or four values.</summary>
