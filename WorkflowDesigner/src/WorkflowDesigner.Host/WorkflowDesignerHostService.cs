@@ -3,6 +3,7 @@ using System.Activities.Expressions;
 using System.Activities.Statements;
 using System.Activities.Tracking;
 using System.Activities.Validation;
+using System.Activities.XamlIntegration;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Threading;
@@ -92,6 +93,16 @@ sealed class WorkflowDesignerHostService : IDesignerChildService
 			("Catch", "Catch (Exception)"), ("PickBranch", "Pick Branch"),
 			("SwitchCase", "Switch Case"), ("SwitchDefault", "Switch Default")
 		}.Select(entry => new DesignerToolboxItemInfo { Name = entry.Item1, DisplayName = entry.Item2, TypeName = entry.Item1, Category = "CoreWF" });
+
+	/// <summary>The project's assemblies that a workflow can use when it runs in this host. Assemblies that
+	/// the host has itself, such as CoreWF, are left out: a second copy would have different types.</summary>
+	static IEnumerable<Assembly> LoadedProjectAssemblies(DesignerDocumentSnapshot snapshot)
+	{
+		if (!string.Equals(snapshot.ProjectCodeMode, "Enabled", StringComparison.OrdinalIgnoreCase)) return Array.Empty<Assembly>();
+		return snapshot.ReferencedAssemblyPaths.Append(snapshot.ProjectAssemblyPath)
+			.Where(path => !string.IsNullOrWhiteSpace(path) && File.Exists(path) && !File.Exists(Path.Combine(AppContext.BaseDirectory, Path.GetFileName(path))))
+			.Select(LoadProjectAssembly).OfType<Assembly>().ToArray();
+	}
 
 	static IEnumerable<DesignerToolboxItemInfo> ProjectActivities(DesignerDocumentSnapshot snapshot)
 	{
@@ -482,7 +493,7 @@ sealed class WorkflowDesignerHostService : IDesignerChildService
 	}
 
 	[JsonRpcMethod("workflow/validate-expression")]
-	public WorkflowExpressionValidation ValidateExpression(string sessionId, string documentId, string expression, string? elementId = null)
+	public WorkflowExpressionValidation ValidateExpression(string sessionId, string documentId, string expression, string? elementId = null, string? propertyName = null)
 	{
 		documents.ValidateSession(sessionId);
 		var session = Get(sessionId, documentId);
@@ -496,9 +507,18 @@ sealed class WorkflowDesignerHostService : IDesignerChildService
 		var usings = isVisualBasic
 			? string.Concat(imports.Select(name => "Imports " + name + "\n"))
 			: string.Concat(imports.Select(name => "using " + name + "; "));
+		// CoreWF compiles an expression into an expression tree of the property's type, with strict
+		// conversions in Visual Basic. Checking it in the same shape reports what CoreWF would refuse,
+		// for example a null-conditional operator or a string where a number is needed.
+		System.Activities.CompilerHelper names = isVisualBasic ? new System.Activities.VBCompilerHelper() : new System.Activities.CSharpCompilerHelper();
+		var resultType = names.GetTypeName(session.Document.GetExpressionType(elementId, propertyName) ?? typeof(object));
+		string TypeName((string Name, string TypeName, string Scope, string ScopeId, string DefaultValue) variable) =>
+			session.Document.GetVariableRuntimeTypeVisibleAt(variable.Name, elementId) is { } type ? names.GetTypeName(type) : ExpressionVariableTypeName(session, variable.TypeName);
 		// Visual Basic requires Option statements to precede any Imports, so the two languages
 		// place the import block differently.
-		var prefix = (isVisualBasic ? "" : usings) + (isVisualBasic ? "Option Strict Off\n" + usings + "Module WorkflowExpression\nFunction Value() As Object\n" + string.Join("\n", variables.Select(variable => "Dim " + variable.Name + " As " + ExpressionVariableTypeName(session, variable.TypeName) + " = Nothing")) + "\nReturn (" : "class WorkflowExpression { object Value() { " + string.Join(" ", variables.Select(variable => ExpressionVariableTypeName(session, variable.TypeName) + " " + variable.Name + " = default;")) + " return (");
+		var prefix = isVisualBasic
+			? "Option Strict On\n" + usings + "Module WorkflowExpression\nFunction Value() As System.Linq.Expressions.Expression(Of System.Func(Of " + resultType + "))\n" + string.Join("\n", variables.Select(variable => "Dim " + variable.Name + " As " + TypeName(variable) + " = Nothing")) + "\nReturn Function() ("
+			: usings + "class WorkflowExpression { System.Linq.Expressions.Expression<System.Func<" + resultType + ">> Value() { " + string.Join(" ", variables.Select(variable => TypeName(variable) + " " + variable.Name + " = default;")) + " return () => (";
 		var suffix = isVisualBasic ? ")\nEnd Function\nEnd Module" : "); } }";
 		var source = prefix + text + suffix;
 		Compilation compilation = isVisualBasic ? VisualBasicCompilation.Create("WorkflowExpression", new[] { VisualBasicSyntaxTree.ParseText(source) }, MetadataReferences(session), new VisualBasicCompilationOptions(OutputKind.DynamicallyLinkedLibrary)) : CSharpCompilation.Create("WorkflowExpression", new[] { CSharpSyntaxTree.ParseText(source) }, MetadataReferences(session), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
@@ -520,19 +540,49 @@ sealed class WorkflowDesignerHostService : IDesignerChildService
 			// Validate the visual root directly. The DynamicActivity wrapper used by Run is
 			// necessary for workflow arguments, but CoreWF reports inner violations against
 			// that synthetic wrapper instead of the design node that the user can select.
+			// Text expressions are left to the second pass, which knows the workflow's arguments.
 			var paths = BuildRuntimeIds(rootActivity);
 			var results = ActivityValidationServices.Validate(rootActivity);
-			var diagnostics = results.Errors.Concat(results.Warnings).Select(error => new WorkflowValidationDiagnostic {
-				Message = error.Message,
-				ElementId = ValidationElementPath(error, paths),
-				PropertyName = error.PropertyName ?? "",
-				IsWarning = error.IsWarning
-			}).ToList();
-			return new WorkflowValidationResult { IsValid = results.Errors.Count == 0, Diagnostics = diagnostics };
+			var diagnostics = results.Errors.Concat(results.Warnings).Where(error => error.Source is not ITextExpression)
+				.Select(error => new WorkflowValidationDiagnostic {
+					Message = error.Message,
+					ElementId = ValidationElementPath(error, paths),
+					PropertyName = error.PropertyName ?? "",
+					IsWarning = error.IsWarning
+				}).ToList();
+			diagnostics.AddRange(ValidateExpressions(session));
+			return new WorkflowValidationResult { IsValid = diagnostics.All(diagnostic => diagnostic.IsWarning), Diagnostics = diagnostics };
 		} catch (Exception exception) {
 			return new WorkflowValidationResult { Diagnostics = { new WorkflowValidationDiagnostic { Message = exception.GetBaseException().Message } } };
 		}
 	}
+
+	/// <summary>Has CoreWF check every text expression of the workflow, with its arguments and imports in
+	/// scope, against the project's references. CoreWF's defaults skip this check.</summary>
+	static List<WorkflowValidationDiagnostic> ValidateExpressions(DocumentSession session)
+	{
+		var workflow = session.Document.CreateRuntimeActivity();
+		if (workflow == null || !TextExpressions(session.Document.Root!).Any()) return new List<WorkflowValidationDiagnostic>();
+		using var references = ProjectReferences.For(session.Snapshot).Use();
+		var results = ActivityValidationServices.Validate(workflow, new ValidationSettings { ForceExpressionCache = false });
+		var paths = BuildRuntimeIds(workflow);
+		var errors = results.Errors.Where(error => error.Source is ITextExpression).Select(error => (error.Source, error.Message, error.IsWarning)).ToList();
+		// CoreWF reports a second expression language against the synthetic wrapper; name the activity.
+		var expressions = TextExpressions(session.Document.Root!).ToArray();
+		var language = ((ITextExpression)expressions[0]).Language;
+		errors.AddRange(expressions.Where(expression => ((ITextExpression)expression).Language != language)
+			.Select(expression => (expression, "A workflow can use one expression language only: this expression is " + ((ITextExpression)expression).Language + ", others are " + language + ".", false)));
+		return errors.Select(error => {
+			var path = paths.GetValueOrDefault(error.Source.Id ?? "", "");
+			// Select the activity that the user edits, not the expression inside its property.
+			var ownerPath = path.Contains('.') ? path[..path.LastIndexOf('.')] : "";
+			var property = path.Length == 0 ? null : session.Document.FindExpressionProperty(ownerPath, error.Source);
+			return new WorkflowValidationDiagnostic { Message = error.Message, ElementId = property == null ? path : ownerPath, PropertyName = property ?? "", IsWarning = error.IsWarning };
+		}).ToList();
+	}
+
+	static IEnumerable<Activity> TextExpressions(Activity activity) =>
+		(activity is ITextExpression ? new[] { activity } : Array.Empty<Activity>()).Concat(InspectChildren(activity).SelectMany(TextExpressions));
 
 	static string ValidationElementPath(ValidationError error, IReadOnlyDictionary<string, string> paths)
 	{
@@ -736,20 +786,7 @@ sealed class WorkflowDesignerHostService : IDesignerChildService
 		}
 	}
 
-	static IEnumerable<MetadataReference> MetadataReferences(DocumentSession session)
-	{
-		var trusted = AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string;
-		var paths = (trusted?.Split(Path.PathSeparator) ?? Array.Empty<string>())
-			.Concat(new[] { session.Snapshot.ProjectAssemblyPath })
-			.Concat(session.Snapshot.ReferencedAssemblyPaths)
-			.Where(path => !string.IsNullOrWhiteSpace(path) && File.Exists(path)).Distinct(StringComparer.OrdinalIgnoreCase);
-		foreach (var path in paths) {
-			MetadataReference? reference = null;
-			try { reference = MetadataReference.CreateFromFile(path); }
-			catch (BadImageFormatException) { }
-			if (reference != null) yield return reference;
-		}
-	}
+	static IEnumerable<MetadataReference> MetadataReferences(DocumentSession session) => ProjectReferences.For(session.Snapshot).Metadata;
 
 	// Keep the service implementation synchronous for direct host tests, but never execute it on
 	// StreamJsonRpc's dispatch path. A breakpoint deliberately waits for a later Continue/Step
@@ -765,16 +802,23 @@ sealed class WorkflowDesignerHostService : IDesignerChildService
 		var session = Get(sessionId, documentId);
 		EnsureVersion(session, baseVersion);
 		if (session.Document.Root == null) return new WorkflowRunResult { Message = "No workflow is loaded." };
-		var expressionLanguages = UnavailableExpressionLanguages(session.Document.Root);
-		if (expressionLanguages.Count != 0)
-			return new WorkflowRunResult { Message = "This workflow contains " + string.Join(" and ", expressionLanguages) + " expressions. Editing and validation are supported, but expression execution is unavailable in the current CoreWF runtime." };
 		var waitingStateMachines = StateMachinesWaitingForExternalEvent(session.Document.Root);
 		if (waitingStateMachines.Count != 0)
 			return new WorkflowRunResult { Message = "StateMachine " + string.Join(", ", waitingStateMachines) + " starts with transitions that have no Trigger. This designer run has no external state-machine event source; add a Trigger such as Delay before running." };
 		if (!session.Document.TryCreateRunInputs(inputs, out var runInputs, out var inputError)) return new WorkflowRunResult { Message = inputError };
 		try {
-			var runtimeActivity = session.Document.CreateRuntimeActivity();
+			// Run a copy: editing or validating the open document while a run is paused prepares its
+			// activities again, which would take the compiled expressions away from the run.
+			var document = new WorkflowDocument();
+			document.Reset(session.Document.ToXaml());
+			var runtimeActivity = document.CreateRuntimeActivity();
 			if (runtimeActivity == null) return new WorkflowRunResult { Message = "No workflow implementation is loaded." };
+			if (TextExpressions(document.Root!).Any()) {
+				// The expressions run in this process, so they compile against the assemblies loaded here.
+				TextExpression.SetReferencesForImplementation(runtimeActivity, TextExpression.GetReferencesForImplementation(runtimeActivity)
+					.Concat(LoadedProjectAssemblies(session.Snapshot).Select(assembly => new AssemblyReference { Assembly = assembly })).ToList());
+				ActivityXamlServices.Compile((DynamicActivity)runtimeActivity, new ActivityXamlServicesSettings { CompileExpressions = true });
+			}
 			var application = new WorkflowApplication(runtimeActivity, runInputs);
 			WorkflowDebugRun debug;
 			lock (session.RunGate) {
@@ -829,24 +873,6 @@ sealed class WorkflowDesignerHostService : IDesignerChildService
 		return result;
 	}
 
-
-	static List<string> UnavailableExpressionLanguages(Activity root)
-	{
-		var languages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-		var pending = new Stack<Activity>();
-		pending.Push(root);
-		while (pending.Count > 0) {
-			var activity = pending.Pop();
-			// CoreWF's current ITextExpression contract does not expose the legacy
-			// RequiresCompilation flag. Every text expression in a dynamically-loaded
-			// workflow still needs generated-expression compilation before execution,
-			// so detect the interface itself rather than binding to the removed member.
-			if (activity is ITextExpression expression)
-				languages.Add(string.Equals(expression.Language, "VB", StringComparison.OrdinalIgnoreCase) || expression.Language.Contains("VisualBasic", StringComparison.OrdinalIgnoreCase) ? "VB" : expression.Language);
-			foreach (var child in InspectChildren(activity)) pending.Push(child);
-		}
-		return languages.OrderBy(language => language, StringComparer.Ordinal).ToList();
-	}
 
 	static Dictionary<string, string> BuildRuntimeIds(Activity runtimeRoot)
 	{
@@ -1413,11 +1439,7 @@ sealed class WorkflowDesignerHostService : IDesignerChildService
 	static PropertyInfo? FindDesignProperty(Activity activity, string name) => activity.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
 		.FirstOrDefault(property => string.Equals(property.Name, name, StringComparison.Ordinal));
 
-	static Activity[] InspectChildren(Activity activity)
-	{
-		try { return WorkflowInspectionServices.GetActivities(activity).ToArray(); }
-		catch (InvalidWorkflowException) { return Array.Empty<Activity>(); }
-	}
+	static Activity[] InspectChildren(Activity activity) => WorkflowDocument.GetChildren(activity);
 
 	static int Count(Activity activity) => 1 + InspectChildren(activity).Sum(Count);
 

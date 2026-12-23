@@ -252,6 +252,8 @@ sealed class WorkflowDocument
 		if (Root == null || string.IsNullOrWhiteSpace(name)) return null;
 		if (elementId != null && TryFindState(elementId, out _, out var scopedState, out _, out _) && scopedState.Variables.FirstOrDefault(variable => string.Equals(variable.Name, name, StringComparison.Ordinal)) is { } stateVariable) return stateVariable.Type;
 		if (elementId != null && TryFindCatch(elementId, out _, out var @catch, out _, out _) && @catch.GetType().GetProperty("Action")?.GetValue(@catch) is ActivityDelegate action && string.Equals((action.GetType().GetProperty("Argument")?.GetValue(action) as DelegateArgument)?.Name, name, StringComparison.Ordinal)) return @catch.ExceptionType;
+		if (elementId != null && TryFindForEachBody(elementId, out var forEach, out _) && string.Equals(forEach.Argument?.Name, name, StringComparison.Ordinal)) return forEach.ItemType;
+		if (elementId != null && TryFindParallelForEachBody(elementId, out var parallelForEach, out _) && string.Equals(parallelForEach.Argument?.Name, name, StringComparison.Ordinal)) return parallelForEach.ItemType;
 		var variable = ActivitiesWithPaths(Root, "")
 			.Where(item => string.IsNullOrEmpty(item.Path) || !string.IsNullOrEmpty(elementId) && (elementId == item.Path || elementId.StartsWith(item.Path + ".", StringComparison.Ordinal)))
 			.OrderByDescending(item => item.Path.Length)
@@ -265,6 +267,26 @@ sealed class WorkflowDocument
 		var (argumentType, direction) = GetArgumentTypeAndDirection(argument.Type);
 		return string.Equals(direction, "Out", StringComparison.OrdinalIgnoreCase) ? null : argumentType;
 	}
+
+	/// <summary>The type that an expression for the property must have, or null when it is not known.</summary>
+	public Type? GetExpressionType(string? elementId, string? propertyName)
+	{
+		if (string.IsNullOrEmpty(propertyName)) return null;
+		var id = elementId ?? "";
+		if (TryFindTransition(id, out _, out _, out _, out var transitionSuffix) && transitionSuffix.Length == 0)
+			return propertyName == nameof(Transition.Condition) ? typeof(bool) : null;
+		object? owner = TryFindFlowDecision(id, out var decision, out _) ? decision : Find(id);
+		var type = owner?.GetType().GetProperty(propertyName)?.PropertyType;
+		return type == null ? null : GetActivityResultType(type) ?? GetArgumentElementType(type);
+	}
+
+	/// <summary>The name of the property of an activity that holds the given expression.</summary>
+	public string? FindExpressionProperty(string activityId, Activity expression) =>
+		Find(activityId) is not { } activity ? null : activity.GetType().GetProperties().FirstOrDefault(property => {
+			if (!property.CanRead || property.GetIndexParameters().Length != 0) return false;
+			if (GetActivityResultType(property.PropertyType) != null) return ReferenceEquals(property.GetValue(activity), expression);
+			return GetArgumentElementType(property.PropertyType) != null && ReferenceEquals((property.GetValue(activity) as Argument)?.Expression, expression);
+		})?.Name;
 
 	/// <summary>Converts the transport-only Run dialog values into declared workflow inputs.
 	/// Values are deliberately parsed in the isolated host, never by the addin.</summary>
@@ -299,15 +321,28 @@ sealed class WorkflowDocument
 			runtime.Properties.Add(copy);
 		}
 		foreach (var constraint in Builder.Constraints) runtime.Constraints.Add(constraint);
+		// What the workflow's text expressions are compiled against.
+		System.Activities.Expressions.TextExpression.SetNamespacesForImplementation(runtime, GetImports().ToList());
+		System.Activities.Expressions.TextExpression.SetReferencesForImplementation(runtime, System.Activities.Expressions.TextExpression.GetReferencesForImplementation(Builder).ToList());
 		return runtime;
+	}
+
+	/// <summary>The child activities, also of a workflow that is not complete yet. CoreWF throws the first
+	/// time it inspects a tree with a missing required expression, but it has read the tree by then;
+	/// asking again returns the children, so the missing expression can be filled in.</summary>
+	internal static Activity[] GetChildren(Activity activity)
+	{
+		for (var attempt = 0; ; attempt++) {
+			try { return WorkflowInspectionServices.GetActivities(activity).ToArray(); }
+			catch (InvalidWorkflowException) when (attempt == 0) { }
+			catch (InvalidWorkflowException) { return Array.Empty<Activity>(); }
+		}
 	}
 
 	static IEnumerable<(Activity Activity, string Path)> ActivitiesWithPaths(Activity root, string path)
 	{
 		yield return (root, path);
-		Activity[] children;
-		try { children = WorkflowInspectionServices.GetActivities(root).ToArray(); }
-		catch (InvalidWorkflowException) { children = Array.Empty<Activity>(); }
+		var children = GetChildren(root);
 		for (var index = 0; index < children.Length; index++)
 			foreach (var item in ActivitiesWithPaths(children[index], path.Length == 0 ? index.ToString() : path + "." + index)) yield return item;
 	}
@@ -492,7 +527,7 @@ sealed class WorkflowDocument
 			var remainingForEachPath = forEachSuffix.Length == 2 ? "" : forEachSuffix[3..];
 			foreach (var part in remainingForEachPath.Split('.', StringSplitOptions.RemoveEmptyEntries)) {
 				if (!int.TryParse(part, out var index)) return null;
-				var children = WorkflowInspectionServices.GetActivities(currentForEachActivity).ToArray();
+				var children = GetChildren(currentForEachActivity);
 				if (index < 0 || index >= children.Length) return null;
 				currentForEachActivity = children[index];
 			}
@@ -504,7 +539,7 @@ sealed class WorkflowDocument
 			var remainingParallelPath = parallelForEachSuffix.Length == 2 ? "" : parallelForEachSuffix[3..];
 			foreach (var part in remainingParallelPath.Split('.', StringSplitOptions.RemoveEmptyEntries)) {
 				if (!int.TryParse(part, out var index)) return null;
-				var children = WorkflowInspectionServices.GetActivities(currentParallelActivity).ToArray();
+				var children = GetChildren(currentParallelActivity);
 				if (index < 0 || index >= children.Length) return null;
 				currentParallelActivity = children[index];
 			}
@@ -517,7 +552,7 @@ sealed class WorkflowDocument
 			var remainingPickPath = pickSuffix.Length == 2 ? "" : pickSuffix[3..];
 			foreach (var part in remainingPickPath.Split('.', StringSplitOptions.RemoveEmptyEntries)) {
 				if (!int.TryParse(part, out var index)) return null;
-				var children = WorkflowInspectionServices.GetActivities(currentPickActivity).ToArray();
+				var children = GetChildren(currentPickActivity);
 				if (index < 0 || index >= children.Length) return null;
 				currentPickActivity = children[index];
 			}
@@ -529,7 +564,7 @@ sealed class WorkflowDocument
 			var remaining = branchSuffix.Length == 2 ? "" : branchSuffix[3..];
 			foreach (var part in remaining.Split('.', StringSplitOptions.RemoveEmptyEntries)) {
 				if (!int.TryParse(part, out var index)) return null;
-				var children = WorkflowInspectionServices.GetActivities(currentBranch).ToArray();
+				var children = GetChildren(currentBranch);
 				if (index < 0 || index >= children.Length) return null;
 				currentBranch = children[index];
 			}
@@ -550,7 +585,7 @@ sealed class WorkflowDocument
 			var remaining = handlerPath.Length == 1 ? "" : handlerPath[1..].TrimStart('.');
 			foreach (var part in remaining.Split('.', StringSplitOptions.RemoveEmptyEntries)) {
 				if (!int.TryParse(part, out var index)) return null;
-				var children = WorkflowInspectionServices.GetActivities(currentHandler).ToArray();
+				var children = GetChildren(currentHandler);
 				if (index < 0 || index >= children.Length) return null;
 				currentHandler = children[index];
 			}
@@ -559,7 +594,7 @@ sealed class WorkflowDocument
 		var current = Root;
 		foreach (var part in id.Split('.')) {
 			if (!int.TryParse(part, out var index)) return null;
-			var children = WorkflowInspectionServices.GetActivities(current).ToArray();
+			var children = GetChildren(current);
 			if (index < 0 || index >= children.Length) return null;
 			current = children[index];
 		}
@@ -788,7 +823,7 @@ sealed class WorkflowDocument
 			slot.SetValue(parent, child);
 			}
 		}
-		var index = WorkflowInspectionServices.GetActivities(parent).ToList().IndexOf(child);
+		var index = Array.IndexOf(GetChildren(parent), child);
 		if (index < 0) return null;
 		return parentId.Length == 0 ? index.ToString() : parentId + "." + index;
 	}
@@ -907,7 +942,7 @@ sealed class WorkflowDocument
 			if (slot == null) return null;
 			slot.SetValue(parent, child);
 		}
-		var index = WorkflowInspectionServices.GetActivities(parent).ToList().IndexOf(child);
+		var index = Array.IndexOf(GetChildren(parent), child);
 		return index < 0 ? null : parentId.Length == 0 ? index.ToString() : parentId + "." + index;
 	}
 
@@ -1296,7 +1331,7 @@ sealed class WorkflowDocument
 	{
 		if (activity == null) yield break;
 		if (activity is Flowchart flowchart) yield return flowchart;
-		foreach (var child in WorkflowInspectionServices.GetActivities(activity))
+		foreach (var child in GetChildren(activity))
 			foreach (var nested in Flowcharts(child)) yield return nested;
 	}
 

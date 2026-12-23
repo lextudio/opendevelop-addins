@@ -1049,33 +1049,6 @@ public sealed class WorkflowDocumentTests
 	}
 
 	[Fact]
-	public void Run_reports_a_clear_message_for_unavailable_compiled_expressions()
-	{
-		var document = Load(new If());
-		Assert.True(document.SetProperty("", "Condition", "=1 < 2"));
-		var service = new WorkflowDesignerHostService("aa");
-		service.Initialize("aa", DesignerProtocol.Version, "session");
-		service.Open(new DesignerDocumentSnapshot { SessionId = "session", DocumentId = "document", Version = 1, Files = { new DesignerSourceFileSnapshot { Kind = "Designer", FileName = "workflow.xaml", Text = document.ToXaml() } } });
-		var result = service.Run("session", "document", 1);
-		Assert.False(result.Succeeded);
-		Assert.Contains("expression execution is unavailable", result.Message, StringComparison.OrdinalIgnoreCase);
-		Assert.Contains("C#", result.Message, StringComparison.Ordinal);
-	}
-
-	[Fact]
-	public void Run_identifies_visual_basic_expressions_in_the_preflight_message()
-	{
-		var document = Load(new If());
-		Assert.True(document.SetProperty("", "Condition", "=vb:1 < 2"));
-		var service = new WorkflowDesignerHostService("aa");
-		service.Initialize("aa", DesignerProtocol.Version, "session");
-		service.Open(new DesignerDocumentSnapshot { SessionId = "session", DocumentId = "document", Version = 1, Files = { new DesignerSourceFileSnapshot { Kind = "Designer", FileName = "workflow.xaml", Text = document.ToXaml() } } });
-		var result = service.Run("session", "document", 1);
-		Assert.False(result.Succeeded);
-		Assert.Contains("VB", result.Message, StringComparison.Ordinal);
-	}
-
-	[Fact]
 	public void Int32_for_each_projects_and_round_trips_its_body_delegate()
 	{
 		var document = Load(new Sequence());

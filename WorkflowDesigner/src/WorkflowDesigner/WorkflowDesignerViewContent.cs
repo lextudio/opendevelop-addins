@@ -292,7 +292,8 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 	public WorkflowRunResult RunModel(IReadOnlyDictionary<string, string>? inputs = null)
 	{
 		if (host == null) return new WorkflowRunResult { Message = "Workflow designer host is unavailable." };
-		return host.RunAsync(state.Version, inputs).GetAwaiter().GetResult();
+		// This blocks the UI thread, so unlike BeginRunModel it must end by itself.
+		return host.RunAsync(state.Version, inputs, timeout: WorkflowDesignerHostClient.CompileTimeout).GetAwaiter().GetResult();
 	}
 
 	/// <summary>Starts a run without blocking the UI, so a debugger client can observe a

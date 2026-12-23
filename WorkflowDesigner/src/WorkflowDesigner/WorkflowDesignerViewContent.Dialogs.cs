@@ -106,7 +106,7 @@ public sealed partial class WorkflowDesignerViewContent
 		{
 			if (host == null) return;
 			try {
-				var result = await host.ValidateExpressionAsync(editor.Text, selected.Id);
+				var result = await host.ValidateExpressionAsync(editor.Text, selected.Id, (propertiesList.SelectedItem as DesignerPropertyInfo)?.Name);
 				validation.Foreground = result.IsValid ? Brushes.ForestGreen : Brushes.OrangeRed;
 				validation.Text = result.IsValid ? "Expression is valid." : result.Details.Count > 0
 					? string.Join(Environment.NewLine, result.Details.Select(detail => $"{detail.Code} ({detail.Line},{detail.Column}): {detail.Message}"))

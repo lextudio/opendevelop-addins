@@ -57,8 +57,8 @@ public sealed class WorkflowDesignerOdaddinInstallTests
 			await first.InvokeAsync("od.test.queue-dialog-answer", "question", "[\"yes\"]");
 			Assert.True((await first.InvokeAsync("od.addin-manager.trust", Repository)).GetProperty("success").GetBoolean());
 			await first.InvokeAsync("od.addin-manager.refresh");
-			var state = await WaitAsync(first, s => Entries(s, "AvailableAddInsViewModel").Any(), "the Workflow Designer to be listed");
-			string name = Entries(state, "AvailableAddInsViewModel").Single().GetProperty("name").GetString()!;
+			var state = await WaitAsync(first, s => Entries(s, "AvailableAddInsViewModel").Any(e => e.GetProperty("id").GetString() == Repository), "the Workflow Designer to be listed");
+			string name = Entries(state, "AvailableAddInsViewModel").Single(e => e.GetProperty("id").GetString() == Repository).GetProperty("name").GetString()!;
 			Assert.True((await first.InvokeAsync("od.addin-manager.install", "Available", name)).GetProperty("success").GetBoolean());
 			await WaitAsync(first, s => Entries(s, "InstalledAddInsViewModel").Any(e => e.GetProperty("id").GetString() == Identity), "the add-in to be installed");
 		}
@@ -88,6 +88,33 @@ public sealed class WorkflowDesignerOdaddinInstallTests
 			var status = await second.InvokeAsync("od.workflow-designer.status");
 			Assert.True(status.GetProperty("active").GetBoolean(), status.ToString());
 			Assert.True(status.GetProperty("elementCount").GetInt32() >= 2, status.ToString());
+
+			// A workflow with C# expressions runs; one that CoreWF cannot compile is reported.
+			string expressions = Path.Combine(work, "expressions.xaml");
+			await File.WriteAllTextAsync(expressions, """
+				<Activity xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+				          xmlns:mca="clr-namespace:Microsoft.CSharp.Activities;assembly=System.Activities"
+				          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+				  <Sequence>
+				    <WriteLine><InArgument x:TypeArguments="x:String"><mca:CSharpValue x:TypeArguments="x:String">(20 + 22).ToString()</mca:CSharpValue></InArgument></WriteLine>
+				  </Sequence>
+				</Activity>
+				""");
+			Assert.True((await second.InvokeAsync("od.open-file", expressions)).GetProperty("opened").GetBoolean());
+			Assert.True((await second.InvokeAsync("od.activate-secondary-view", expressions, "ICSharpCode.WorkflowDesigner.WorkflowDesignerViewContent")).GetProperty("success").GetBoolean());
+			var clock = System.Diagnostics.Stopwatch.StartNew();
+			var validation = await second.InvokeAsync("od.workflow-designer.validate");
+			TestContext.Current.SendDiagnosticMessage("The first validation took {0}.", clock.Elapsed);
+			Assert.True(validation.GetProperty("success").GetBoolean(), validation.ToString());
+			Assert.True(validation.GetProperty("isValid").GetBoolean(), validation.ToString());
+			var run = await second.InvokeAsync("od.workflow-designer.run");
+			Assert.True(run.GetProperty("success").GetBoolean(), run.ToString());
+			Assert.True((await second.InvokeAsync("od.workflow-designer.select", "0")).GetProperty("success").GetBoolean());
+			var edited = await second.InvokeAsync("od.workflow-designer.set-property", "Text", "=missing");
+			Assert.True(edited.GetProperty("success").GetBoolean(), edited.ToString());
+			validation = await second.InvokeAsync("od.workflow-designer.validate");
+			Assert.False(validation.GetProperty("isValid").GetBoolean(), validation.ToString());
+			Assert.Contains("missing", validation.ToString());
 		}
 	}
 
@@ -138,11 +165,16 @@ public sealed class WorkflowDesignerOdaddinInstallTests
 	{
 		readonly HttpListener listener = new();
 		readonly byte[] package;
+		readonly string tag;
 		public Uri Base { get; }
 
 		public FakeGitHub(byte[] package)
 		{
 			this.package = package;
+			// The AddIn Manager requires the release tag to match the version in the add-in's manifest.
+			using (var zip = new System.IO.Compression.ZipArchive(new MemoryStream(package)))
+			using (var manifest = zip.Entries.Single(entry => entry.Name.EndsWith(".addin", StringComparison.Ordinal)).Open())
+				tag = "v" + System.Xml.Linq.XDocument.Load(manifest).Descendants("Identity").Single().Attribute("version")!.Value;
 			int port;
 			using (var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0))
 			{
@@ -157,7 +189,7 @@ public sealed class WorkflowDesignerOdaddinInstallTests
 
 		async Task Serve()
 		{
-			string assetPath = $"/{Repository}/releases/download/v23.10.5/WorkflowDesigner.odaddin";
+			string assetPath = $"/{Repository}/releases/download/{tag}/WorkflowDesigner.odaddin";
 			while (listener.IsListening)
 			{
 				HttpListenerContext context;
@@ -173,7 +205,7 @@ public sealed class WorkflowDesignerOdaddinInstallTests
 						{
 							new Dictionary<string, object?>
 							{
-								["tag_name"] = "v23.10.5", ["prerelease"] = false, ["draft"] = false,
+								["tag_name"] = tag, ["prerelease"] = false, ["draft"] = false,
 								["body"] = "test release", ["published_at"] = "2026-11-17T10:00:00Z",
 								["assets"] = new[]
 								{
