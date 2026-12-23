@@ -97,6 +97,58 @@ public static class MewUIControlCatalog
 			["Value"] = MxamlPropertyKind.Double,
 			["IsIndeterminate"] = MxamlPropertyKind.Boolean,
 		},
+		["NumericUpDown"] = new(StringComparer.Ordinal)
+		{
+			["Minimum"] = MxamlPropertyKind.Double,
+			["Maximum"] = MxamlPropertyKind.Double,
+			["Value"] = MxamlPropertyKind.Double,
+			["Step"] = MxamlPropertyKind.Double,
+			["Format"] = MxamlPropertyKind.String,
+			["IsInteger"] = MxamlPropertyKind.Boolean,
+			["ChangeOnWheel"] = MxamlPropertyKind.Boolean,
+		},
+		// No Password: it would put a password into the source.
+		["PasswordBox"] = new(StringComparer.Ordinal)
+		{
+			["Placeholder"] = MxamlPropertyKind.String,
+			["IsReadOnly"] = MxamlPropertyKind.Boolean,
+			["MaxLength"] = MxamlPropertyKind.Int32,
+		},
+		["MultiLineTextBox"] = new(StringComparer.Ordinal)
+		{
+			["Text"] = MxamlPropertyKind.String,
+			["Placeholder"] = MxamlPropertyKind.String,
+			["IsReadOnly"] = MxamlPropertyKind.Boolean,
+			["MaxLength"] = MxamlPropertyKind.Int32,
+			["Wrap"] = MxamlPropertyKind.Boolean,
+			["AcceptTab"] = MxamlPropertyKind.Boolean,
+			["TabSize"] = MxamlPropertyKind.Int32,
+		},
+		["ToggleSwitch"] = new(StringComparer.Ordinal)
+		{
+			["Content"] = MxamlPropertyKind.ContentText,
+			["IsChecked"] = MxamlPropertyKind.Boolean,
+		},
+		["Expander"] = new(StringComparer.Ordinal)
+		{
+			["Header"] = MxamlPropertyKind.HeaderText,
+			["IsExpanded"] = MxamlPropertyKind.Boolean,
+		},
+		["GroupBox"] = new(StringComparer.Ordinal) { ["Header"] = MxamlPropertyKind.HeaderText },
+		["DatePicker"] = new(StringComparer.Ordinal)
+		{
+			["Placeholder"] = MxamlPropertyKind.String,
+			["DateFormat"] = MxamlPropertyKind.String,
+		},
+		["Calendar"] = new(StringComparer.Ordinal) { ["IsTodayHighlighted"] = MxamlPropertyKind.Boolean },
+		["ProgressRing"] = new(StringComparer.Ordinal)
+		{
+			["Minimum"] = MxamlPropertyKind.Double,
+			["Maximum"] = MxamlPropertyKind.Double,
+			["Value"] = MxamlPropertyKind.Double,
+			["IsIndeterminate"] = MxamlPropertyKind.Boolean,
+		},
+		["TextBlock"] = new(StringComparer.Ordinal) { ["Text"] = MxamlPropertyKind.String },
 	};
 
 	/// <summary>Catalogued types that take none of <see cref="commonProperties"/>: Window keeps its own
@@ -127,7 +179,7 @@ public static class MewUIControlCatalog
 	{
 		"Window", "GroupBox", "TabControl", "TabItem", "ContentControl", "ScrollViewer",
 		// 0.22: content controls whose Content is an Element (a caption attribute sets it too).
-		"Button", "CheckBox", "RadioButton",
+		"Button", "CheckBox", "RadioButton", "ToggleSwitch", "Expander",
 	};
 	static readonly HashSet<string> borderTypes = new(StringComparer.Ordinal) { "Border" };
 	static readonly HashSet<string> containerTypes =
@@ -136,7 +188,8 @@ public static class MewUIControlCatalog
 	static readonly HashSet<string> types = new(StringComparer.Ordinal)
 	{
 		// containers (below) plus leaf controls
-		"Label", "TextBox", "Slider", "ProgressBar",
+		"Label", "TextBlock", "TextBox", "PasswordBox", "MultiLineTextBox", "NumericUpDown", "DatePicker", "Calendar",
+		"Slider", "ProgressBar", "ProgressRing",
 		"Image", "ComboBox", "ListBox", "Separator",
 	};
 	static HashSet<string> allTypes => new(types.Concat(containerTypes), StringComparer.Ordinal);
@@ -191,15 +244,17 @@ public static class MewUIControlCatalog
 			: MxamlPropertyKind.Unsupported;
 
 	/// <summary>Margin on every FrameworkElement; Padding on everything but Image and Separator; the
-	/// Control-level visuals on every control except the panels, Image and Separator (0.22.0).</summary>
+	/// Control-level visuals on every control except the panels, Image and Separator; of these a TextBlock has only the
+	/// Foreground.</summary>
 	static MxamlPropertyKind? VisualKind(string type, string property)
 	{
 		var isControl = type == "Window" || IsKnownType(type) && !excludedFromCommon.Contains(type);
 		if (!isControl) return null;
-		var bare = type is "Image" or "Separator";
+		var bare = type is "Image" or "Separator" or "TextBlock";
 		return property switch {
 			"Margin" when type != "Window" => MxamlPropertyKind.Thickness,
 			"Padding" when !bare => MxamlPropertyKind.Thickness,
+			"Foreground" when type == "TextBlock" => MxamlPropertyKind.Color,
 			"Background" or "Foreground" or "BorderBrush" when !bare && !panelTypes.Contains(type) => MxamlPropertyKind.Color,
 			"CornerRadius" or "BorderThickness" when !bare && !panelTypes.Contains(type) => MxamlPropertyKind.Double,
 			_ => null
@@ -282,15 +337,19 @@ public static class MewUIControlCatalog
 	/// when that is no fixed value: an automatic size or position, or a visual the theme decides.</summary>
 	public static string? DefaultOf(string type, string property) => property switch {
 		"Orientation" => type == "WrapPanel" ? "Horizontal" : "Vertical",
+		"HorizontalAlignment" when type == "ToggleSwitch" => "Left",
 		"HorizontalAlignment" or "VerticalAlignment" => "Stretch",
 		"DockPanel.Dock" => "Left",
-		"IsEnabled" or "IsVisible" or "IsHitTestVisible" or "AutoIndexing" or "LastChildFill" or "ChangeOnWheel" or "ZebraStriping" => "true",
-		"IsChecked" or "ShareStarSize" or "ShowGridLine" or "IsIndeterminate" => "false",
-		"Opacity" or "SmallChange" or "Grid.RowSpan" or "Grid.ColumnSpan" => "1",
+		"IsEnabled" or "IsVisible" or "IsHitTestVisible" or "AutoIndexing" or "LastChildFill" or "ChangeOnWheel" or "ZebraStriping" or "Wrap" or "IsExpanded" or "IsTodayHighlighted" => "true",
+		"IsChecked" or "ShareStarSize" or "ShowGridLine" or "IsIndeterminate" or "IsInteger" or "IsReadOnly" or "AcceptTab" => "false",
+		"Format" => "0.##",
+		"DateFormat" => "yyyy-MM-dd",
+		"TabSize" => "4",
+		"Opacity" or "SmallChange" or "Step" or "Grid.RowSpan" or "Grid.ColumnSpan" => "1",
 		"LargeChange" => "10",
 		"Maximum" => "100",
 		"SelectedIndex" => "-1",
-		"MinWidth" or "MinHeight" or "Minimum" or "Value" or "Spacing" or "Grid.Row" or "Grid.Column" => "0",
+		"MinWidth" or "MinHeight" or "Minimum" or "Value" or "MaxLength" or "Spacing" or "Grid.Row" or "Grid.Column" => "0",
 		_ => null
 	};
 

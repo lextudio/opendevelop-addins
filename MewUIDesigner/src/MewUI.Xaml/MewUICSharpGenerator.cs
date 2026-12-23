@@ -174,6 +174,9 @@ public static class MewUICSharpGenerator
 			case MxamlPropertyKind.ContentText:
 				sb.Append("        ").Append(ownerName).Append(".Content(\"").Append(Escape(attribute.Value)).Append("\");\n");
 				break;
+			case MxamlPropertyKind.HeaderText:
+				sb.Append("        ").Append(ownerName).Append(".Header(\"").Append(Escape(attribute.Value)).Append("\");\n");
+				break;
 			default:
 				// Unregistered property: emit a comment instead of possibly-wrong code so the
 				// generated file keeps compiling while surfacing the gap (M-2 lesson).

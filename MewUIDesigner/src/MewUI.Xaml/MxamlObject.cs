@@ -27,6 +27,8 @@ public enum MxamlPropertyKind
 	/// <summary>Caption text of a 0.22 content control (Button, CheckBox, RadioButton), whose
 	/// Content is an Element: emitted as the runtime's <c>.Content("text")</c> extension.</summary>
 	ContentText,
+	/// <summary>A header caption, set through the <c>.Header("text")</c> extension; the content stays free for a child.</summary>
+	HeaderText,
 	/// <summary>Not emitted; any assignment surfaces a diagnostic instead.</summary>
 	Unsupported,
 }

@@ -181,7 +181,7 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.True(status.GetProperty("outlineHosted").GetBoolean(), "The real Outline pad did not host the MewUI tree: " + status);
 		Assert.Equal(status.GetProperty("elementCount").GetInt32(), status.GetProperty("outlineItemCount").GetInt32());
 		Assert.True(status.GetProperty("toolboxItemCount").GetInt32() >= 16, status.ToString());
-		var filteredTools = await app.InvokeAsync("od.mewui-designer.toolbox.filter", "textbox"); Assert.Equal(1, filteredTools.GetProperty("itemCount").GetInt32());
+		var filteredTools = await app.InvokeAsync("od.mewui-designer.toolbox.filter", "textbox"); Assert.Equal(2, filteredTools.GetProperty("itemCount").GetInt32()); // TextBox and MultiLineTextBox
 		var allTools = await app.InvokeAsync("od.mewui-designer.toolbox.filter", ""); Assert.True(allTools.GetProperty("itemCount").GetInt32() >= 16, allTools.ToString());
 		Assert.Equal(4, status.GetProperty("toolbarItemCount").GetInt32());
 		Assert.Equal(new[] { "Zoom", "Fit", "Gridlines", "Show Names" }, status.GetProperty("toolbarItems").EnumerateArray().Select(x => x.GetString()).ToArray());
@@ -738,6 +738,44 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.Null(saved.Attribute("Width"));
 		Assert.Null(saved.Attribute("Opacity"));
 		Assert.Equal("Left", (string?)saved.Attribute("HorizontalAlignment"));
+	}
+
+	/// <summary>The input controls of a form come from the toolbox, are drawn by MewUI itself and take their own values.</summary>
+	[Fact]
+	public async Task MewUIDesigner_FormInputs_AreInsertedDrawnAndEdited()
+	{
+		await OpenWindowAsync("""
+			<?xml version="1.0" encoding="utf-8"?>
+			<Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="MewUIFixture.MainWindow" Name="mainWindow" Width="480" Height="900">
+			    <StackPanel Name="surface"><GroupBox Name="group" Header="Account" /></StackPanel>
+			</Window>
+			""");
+		var types = new[] { "NumericUpDown", "PasswordBox", "MultiLineTextBox", "ToggleSwitch", "Expander", "DatePicker", "Calendar", "ProgressRing", "TextBlock" };
+		foreach (var type in types) {
+			await SelectAsync("surface");
+			var inserted = await app.InvokeAsync("od.mewui-designer.toolbox.insert", type);
+			Assert.True(inserted.GetProperty("success").GetBoolean(), type + ": " + inserted);
+		}
+		string NameOf(string type) => char.ToLowerInvariant(type[0]) + type[1..] + "1";
+		foreach (var (type, property, value) in new[] { ("NumericUpDown", "Value", "42"), ("PasswordBox", "Placeholder", "Password"), ("ToggleSwitch", "Content", "Notify me"),
+			("Expander", "Header", "More"), ("TextBlock", "Text", "Hello") }) {
+			await SelectAsync(NameOf(type));
+			var edit = await app.InvokeAsync("od.mewui-designer.set-property", property, value);
+			Assert.True(edit.GetProperty("success").GetBoolean(), type + "." + property + ": " + edit);
+		}
+		// A header leaves the content free for a child.
+		await SelectAsync("expander1");
+		Assert.True((await app.InvokeAsync("od.mewui-designer.toolbox.insert", "TextBox")).GetProperty("success").GetBoolean());
+		var status = await app.InvokeAsync("od.mewui-designer.status");
+		Assert.True(status.GetProperty("hasNativeFrame").GetBoolean(), status.ToString());
+		Assert.Empty(status.GetProperty("diagnostics").EnumerateArray());
+		foreach (var type in types) {
+			var bounds = await app.InvokeAsync("od.mewui-designer.query-element-screen-bounds", NameOf(type));
+			Assert.True(bounds.GetProperty("success").GetBoolean() && bounds.GetProperty("height").GetDouble() > 4, type + ": " + bounds);
+		}
+		var saved = await SaveWindowAsync();
+		Assert.Equal("More", (string?)Named(saved, "expander1").Attribute("Header"));
+		Assert.Equal("TextBox", Named(saved, "expander1").Elements().Single().Name.LocalName);
 	}
 
 	/// <summary>Each control offers the events it has, and a handler gets that event's parameters.</summary>

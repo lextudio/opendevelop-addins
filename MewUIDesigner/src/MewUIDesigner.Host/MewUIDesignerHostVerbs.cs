@@ -16,7 +16,7 @@ sealed partial class MewUIDesignerHostService
 {
 	/// <summary>Every non-root control the MXAML catalog accepts, in Toolbox order: a container in the document model
 	/// that the Toolbox cannot author (as Canvas once was) would be a gap.</summary>
-	public static readonly string[] ToolNames = { "StackPanel", "Grid", "DockPanel", "WrapPanel", "Canvas", "Border", "ScrollViewer", "GroupBox", "TabControl", "TabItem", "ContentControl", "Label", "Button", "TextBox", "CheckBox", "RadioButton", "Slider", "ProgressBar", "ComboBox", "ListBox", "Image", "Separator" };
+	public static readonly string[] ToolNames = { "StackPanel", "Grid", "DockPanel", "WrapPanel", "Canvas", "Border", "ScrollViewer", "GroupBox", "Expander", "TabControl", "TabItem", "ContentControl", "Label", "TextBlock", "Button", "TextBox", "PasswordBox", "MultiLineTextBox", "NumericUpDown", "CheckBox", "RadioButton", "ToggleSwitch", "Slider", "ProgressBar", "ProgressRing", "ComboBox", "ListBox", "DatePicker", "Calendar", "Image", "Separator" };
 
 	/// <summary>MewUI control names to OpenDevelop's shared control concepts, so Toolbox and Document Outline rows get the
 	/// same glyphs and groups as every other framework's. MewUI names its controls after the WPF ones it mirrors, so the
@@ -25,8 +25,8 @@ sealed partial class MewUIDesignerHostService
 		{ "StackPanel", "Stack" }, { "Grid", "Grid" }, { "DockPanel", "Dock" }, { "WrapPanel", "Stack" }, { "Border", "Border" },
 		{ "ScrollViewer", "Scroll" }, { "Canvas", "Canvas" }, { "Panel", "Container" }, { "Expander", "Expander" }, { "Popup", "Popup" },
 		{ "ToolTip", "Popup" }, { "ContextMenu", "Popup" },
-		{ "Label", "Label" }, { "TextBlock", "Label" }, { "TextBox", "Text Input" }, { "PasswordBox", "Password" },
-		{ "Button", "Button" }, { "ToggleButton", "Toggle Button" }, { "CheckBox", "Check Box" }, { "RadioButton", "Radio Button" },
+		{ "Label", "Label" }, { "TextBlock", "Label" }, { "TextBox", "Text Input" }, { "MultiLineTextBox", "Text Input" }, { "PasswordBox", "Password" },
+		{ "Button", "Button" }, { "ToggleButton", "Toggle Button" }, { "ToggleSwitch", "Toggle Button" }, { "CheckBox", "Check Box" }, { "RadioButton", "Radio Button" },
 		{ "ComboBox", "Combo Box" }, { "ListBox", "List Box" }, { "ListView", "List View" }, { "TreeView", "Tree View" },
 		{ "TabControl", "Tab" }, { "Slider", "Slider" }, { "NumericUpDown", "Numeric" }, { "AutoCompleteBox", "Auto Complete" },
 		{ "DatePicker", "Calendar" }, { "Calendar", "Calendar" }, { "ColorPicker", "Expander Input" },
