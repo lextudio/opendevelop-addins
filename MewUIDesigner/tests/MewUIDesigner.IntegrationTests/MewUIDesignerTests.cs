@@ -226,8 +226,9 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		status = await app.InvokeAsync("od.mewui-designer.status"); Assert.True(status.GetProperty("propertyPadPropertyCount").GetInt32() > 0, status.ToString());
 		var changedProperty = await app.InvokeAsync("od.mewui-designer.set-property", "Text", "Configured");
 		Assert.True(changedProperty.GetProperty("success").GetBoolean(), changedProperty.ToString());
-		var boundEvent = await app.InvokeAsync("od.mewui-designer.properties.event.bind", "Loaded");
-		Assert.True(boundEvent.GetProperty("success").GetBoolean(), boundEvent.ToString());
+		var boundEvent = await app.InvokeAsync("od.mewui-designer.properties.event.bind", "MouseDown");
+		Assert.True(boundEvent.GetProperty("success").GetBoolean() && boundEvent.GetProperty("handlerNavigated").GetBoolean(), boundEvent.ToString());
+		await app.InvokeAsync("od.open-file", designerPath); await WaitForDesignerAsync(); // the handler's source was opened
 
 		// Insert into a NESTED container (toolRow inside rootPanel), not the root - the fixture is
 		// deep enough that "which container receives the child" is part of the contract.
@@ -291,7 +292,7 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.Contains("Name=\"rootPanel\" Spacing=\"8\" Orientation=\"Horizontal\"", mxamlContent);
 		Assert.Contains("Text=\"Configured\"", mxamlContent);
 		Assert.Contains("Name=\"heading\" Text=\"Configured\" Margin=\"4\"", mxamlContent);
-		Assert.Contains("Loaded=\"heading_Loaded\"", mxamlContent);
+		Assert.Contains("MouseDown=\"heading_MouseDown\"", mxamlContent);
 		Assert.Contains("Name=\"nameBox\" Text=\"Shared note\"", mxamlContent);
 		// The pre-existing nested status bar must survive edits untouched.
 		Assert.Contains("Name=\"statusBar\"", mxamlContent);
@@ -316,6 +317,8 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.True((await app.InvokeAsync("od.mewui-designer.select", "newButton")).GetProperty("success").GetBoolean());
 		var clickBound = await app.InvokeAsync("od.mewui-designer.properties.event.bind", "Click");
 		Assert.True(clickBound.GetProperty("handlerNavigated").GetBoolean(), clickBound.ToString());
+		// The handler's file is open in an editor, so a new handler is in its buffer.
+		Assert.True((await app.InvokeAsync("od.file.save", sourcePath)).GetProperty("success").GetBoolean());
 		var behaviorWithHandler = await File.ReadAllTextAsync(sourcePath, TestContext.Current.CancellationToken);
 		Assert.Contains("private void notificationsCheck_CheckedChanged(bool? isChecked)", behaviorWithHandler);
 		Assert.Single(System.Text.RegularExpressions.Regex.Matches(behaviorWithHandler, "void NewButton_Click\\("));
@@ -735,6 +738,43 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.Null(saved.Attribute("Width"));
 		Assert.Null(saved.Attribute("Opacity"));
 		Assert.Equal("Left", (string?)saved.Attribute("HorizontalAlignment"));
+	}
+
+	/// <summary>Each control offers the events it has, and a handler gets that event's parameters.</summary>
+	[Fact]
+	public async Task MewUIDesigner_PropertiesPad_OffersEachControlItsOwnEvents()
+	{
+		await OpenWindowAsync("""
+			<?xml version="1.0" encoding="utf-8"?>
+			<Window xmlns="http://schemas.lextudio.com/mewui/2026" Class="MewUIFixture.MainWindow" Name="mainWindow" Width="480" Height="240">
+			    <StackPanel Name="surface"><Label Name="caption" Text="Volume" /><Slider Name="volume" /></StackPanel>
+			</Window>
+			""");
+		async Task<bool> BindAsync(string name, string eventName)
+		{
+			await app.InvokeAsync("od.open-file", designerPath);
+			await WaitForDesignerAsync("mainWindow");
+			await SelectAsync(name);
+			var bound = await app.InvokeAsync("od.mewui-designer.properties.event.bind", eventName);
+			if (bound.GetProperty("success").GetBoolean()) Assert.True(bound.GetProperty("handlerNavigated").GetBoolean(), bound.ToString());
+			return bound.GetProperty("success").GetBoolean();
+		}
+		Assert.False(await BindAsync("caption", "Click"));
+		Assert.False(await BindAsync("caption", "Loaded"));
+		Assert.True(await BindAsync("caption", "MouseDown"));
+		Assert.True(await BindAsync("volume", "ValueChanged"));
+		Assert.True(await BindAsync("mainWindow", "Loaded"));
+		await app.InvokeAsync("od.open-file", designerPath);
+		await WaitForDesignerAsync("mainWindow");
+		var saved = await SaveWindowAsync();
+		Assert.Equal("volume_ValueChanged", (string?)Named(saved, "volume").Attribute("ValueChanged"));
+		Assert.Null(Named(saved, "caption").Attribute("Click"));
+		// The handler's file is open in an editor, so a new handler is in its buffer.
+		Assert.True((await app.InvokeAsync("od.file.save", sourcePath)).GetProperty("success").GetBoolean());
+		var behavior = await File.ReadAllTextAsync(sourcePath, TestContext.Current.CancellationToken);
+		Assert.Contains("private void caption_MouseDown(Aprillz.MewUI.MouseEventArgs e)", behavior);
+		Assert.Contains("private void volume_ValueChanged(double value)", behavior);
+		Assert.Contains("private void mainWindow_Loaded()", behavior);
 	}
 
 	/// <summary>Colours use the shared color picker: MewUI's names and alpha-first hex show as the colour they are, a picked

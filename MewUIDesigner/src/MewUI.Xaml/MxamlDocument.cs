@@ -155,13 +155,14 @@ public sealed class MxamlDocument
 		foreach (var attribute in element.Attributes()) {
 			if (attribute.IsNamespaceDeclaration || attribute.Name.LocalName is "Name" or "Class") continue;
 			var name = attribute.Name.LocalName;
-			var isEvent = MewUIControlCatalog.IsKnownEvent(name);
+			var isEvent = MewUIControlCatalog.IsEvent(type, name);
 			var attributeInfo = (IXmlLineInfo)attribute;
 			result.Attributes.Add(new MxamlAttribute { Name = name, Value = attribute.Value, IsEvent = isEvent,
 				Line = attributeInfo.HasLineInfo() ? attributeInfo.LineNumber : 0, Column = attributeInfo.HasLineInfo() ? attributeInfo.LinePosition : 0 });
 
 			if (!isEvent && !MewUIControlCatalog.IsSupported(type, name))
-				AddDiagnostic(attribute, MxamlDiagnosticSeverity.Warning, $"'{type}.{name}' has no registered kind - generated as a comment.");
+				AddDiagnostic(attribute, MxamlDiagnosticSeverity.Warning, MewUIEventCatalog.IsAnyEvent(name)
+					? $"'{type}' has no event '{name}' - generated as a comment." : $"'{type}.{name}' has no registered kind - generated as a comment.");
 			else if (!isEvent && MewUIControlCatalog.KindOf(type, name) == MxamlPropertyKind.Enum
 				&& !MewUIControlCatalog.EnumValuesOf(type, name).Contains(attribute.Value, StringComparer.Ordinal))
 				AddDiagnostic(attribute, MxamlDiagnosticSeverity.Error, $"{type}.{name}: '{attribute.Value}' is not a supported value.");
@@ -607,7 +608,7 @@ public sealed class MxamlDocument
 	/// <summary>Adds or removes an event wiring on the named element.</summary>
 	public bool SetEvent(string name, string eventName, string? handler)
 	{
-		var obj = Find(name); if (obj == null || !MewUIControlCatalog.IsKnownEvent(eventName)) return false;
+		var obj = Find(name); if (obj == null || !MewUIControlCatalog.IsEvent(obj.Type, eventName)) return false;
 		if (handler != null && !IsIdentifier(handler)) return false;
 		return Commit(() => {
 			var existing = obj.FindAttribute(eventName);
@@ -663,7 +664,7 @@ public sealed class MxamlDocument
 		if (!string.IsNullOrEmpty(Root.Name))
 			sb.Append(" Name=\"").Append(Escape(Root.Name)).Append('"');
 		sb.Append(" Class=\"").Append(Escape(Class)).Append('"');
-		foreach (var a in Root.Attributes.Where(a => !a.IsEvent))
+		foreach (var a in Root.Attributes)
 			sb.Append(' ').Append(a.Name).Append("=\"").Append(Escape(a.Value)).Append('"');
 		sb.Append(">\n");
 		foreach (var child in Root.Children)

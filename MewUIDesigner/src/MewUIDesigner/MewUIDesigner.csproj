@@ -34,6 +34,10 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)../MewUIDesigner.Host/MewUIDesigner.Host.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" />
     <PackageReference Include="LeXtudio.DevFlow.Agent.Core" Version="0.3.1" ExcludeAssets="runtime" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The events and handler signatures, shared with the host. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../MewUI.Xaml/MewUIEventCatalog.cs" Link="MewUIEventCatalog.cs" />
+  </ItemGroup>
   <Target Name="DropPrivateDesignerPresentationCopy" AfterTargets="Build">
     <Delete Files="$(OutDir)ICSharpCode.Designer.Presentation.dll;$(OutDir)ICSharpCode.Designer.Presentation.pdb" />
   </Target>

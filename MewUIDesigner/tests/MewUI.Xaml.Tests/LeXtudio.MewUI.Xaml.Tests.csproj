@@ -5,6 +5,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <!-- The runtime, so that a test can compare the event catalogue with it. -->
+    <PackageReference Include="Aprillz.MewUI.Core" Version="0.23.0" />
     <ProjectReference Include="..\..\src\MewUI.Xaml\LeXtudio.MewUI.Xaml.csproj" />
   </ItemGroup>
 </Project>

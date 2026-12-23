@@ -14,24 +14,13 @@ namespace ICSharpCode.MewUIDesigner;
 /// Creates (or finds) the code-behind method an MXAML event attribute names, as the WPF designer
 /// does on double-click. The isolated host only writes the attribute; the IDE edits the user's
 /// <c>.mxaml.cs</c>. MewUI events are <c>Action</c>/<c>Action&lt;T&gt;</c> delegates whose
-/// parameters depend on the control, so the parameter list comes from a table measured against
-/// Aprillz.MewUI; an unlisted control/event pair binds the attribute but generates no method rather
-/// than a signature that would not compile.
+/// parameters depend on the control, so the parameter list comes from
+/// <c>MewUIEventCatalog</c>; an event on a control outside the catalogue binds the attribute but generates no method
+/// rather than a signature that would not compile.
 /// </summary>
 public static partial class MewUICodeBehindHandlers
 {
 	static readonly Regex ClassAttribute = new("<Window\\b[^>]*\\bClass\\s*=\\s*\"([^\"]+)\"", RegexOptions.CultureInvariant);
-
-	/// <summary>The handler's C# parameter list for <paramref name="eventName"/> on a control of
-	/// <paramref name="controlType"/>, or null when the signature is not known.</summary>
-	public static string? ParameterList(string controlType, string eventName) => (eventName, controlType) switch {
-		("Click", _) => "",
-		("Loaded" or "Closed" or "Activated" or "Deactivated", "Window") => "",
-		("CheckedChanged", "CheckBox") => "bool? isChecked",
-		("CheckedChanged", "RadioButton") => "bool isChecked",
-		("SelectionChanged", "ComboBox" or "ListBox" or "TabControl") => "object? selectedItem",
-		_ => null
-	};
 
 	/// <summary>The simple class name an MXAML document's root <c>Class</c> declares, or null.</summary>
 	public static string? ClassNameOf(string? mxamlText)

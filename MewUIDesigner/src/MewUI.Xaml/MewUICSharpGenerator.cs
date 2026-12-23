@@ -51,7 +51,7 @@ public static class MewUICSharpGenerator
 				sb.Append("        // unsupported: a Window size needs both Width and Height\n");
 		}
 		// Root Window-level props: instance members, NO owner prefix.
-		foreach (var attr in root.Attributes.Where(a => !sizeNames.Contains(a.Name) && !a.IsEvent))
+		foreach (var attr in EventsLast(root.Attributes.Where(a => !sizeNames.Contains(a.Name))))
 			EmitAttribute(sb, "Window", "", attr);
 
 		foreach (var c in controls) {
@@ -60,7 +60,7 @@ public static class MewUICSharpGenerator
 			if (c.Items.Count > 0)
 				sb.Append("        ").Append(c.Name).Append(".Items(")
 				  .Append(string.Join(", ", c.Items.Select(item => "\"" + Escape(item) + "\""))).Append(");\n");
-			foreach (var a in c.Attributes)
+			foreach (var a in EventsLast(c.Attributes))
 				EmitAttribute(sb, c.Type, c.Name, a);
 		}
 
@@ -97,6 +97,9 @@ public static class MewUICSharpGenerator
 		sb.Append("    }\n}");
 		return sb.ToString();
 	}
+
+	// A handler such as ValueChanged must not run for the values the document itself sets.
+	static IEnumerable<MxamlAttribute> EventsLast(IEnumerable<MxamlAttribute> attributes) => attributes.OrderBy(a => a.IsEvent);
 
 	static void EmitAttribute(StringBuilder sb, string ownerType, string ownerName, MxamlAttribute attribute)
 	{

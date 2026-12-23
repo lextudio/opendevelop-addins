@@ -125,7 +125,7 @@ sealed partial class MewUIDesignerHostService : IDesignerChildService
 		Properties = n.Attributes.Where(a => !a.IsEvent).Select(a => Property(n.Type, a.Name, a.Value))
 			.Prepend(new DesignerPropertyInfo { Name = "$id", DisplayName = "Name", Value = n.Name, Category = "Identity", ShouldSerialize = true })
 			.Concat(ItemsRow(n)).Concat(UnsetProperties(n, parentType)).ToList(),
-		Events = MewUIControlCatalog.Events.Select(name => new DesignerEventInfo { Name = name, Category = "MewUI Events", Handler = n.Attributes.FirstOrDefault(a => a.IsEvent && string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase))?.Value ?? "" }).ToList(),
+		Events = MewUIEventCatalog.EventsOf(n.Type).Select(e => e.Name).Select(name => new DesignerEventInfo { Name = name, Category = "MewUI Events", Handler = n.Attributes.FirstOrDefault(a => a.IsEvent && a.Name == name)?.Value ?? "" }).ToList(),
 		Children = n.Children.Select((c, i) => Node(c, path + "," + i, n.Type)).ToList() };
 
 	/// <summary>The catalogued properties the source does not set, so the Properties pad can add them; every attribute the

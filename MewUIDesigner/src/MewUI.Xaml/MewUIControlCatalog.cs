@@ -140,14 +140,8 @@ public static class MewUIControlCatalog
 		"Image", "ComboBox", "ListBox", "Separator",
 	};
 	static HashSet<string> allTypes => new(types.Concat(containerTypes), StringComparer.Ordinal);
-	static readonly HashSet<string> events = new(StringComparer.OrdinalIgnoreCase)
-	{
-		"Click", "CheckedChanged", "SelectionChanged", "ItemActivated", "Loaded", "Closed",
-		"Activated", "Deactivated",
-	};
 
 	public static IReadOnlyCollection<string> Types => allTypes;
-	public static IReadOnlyCollection<string> Events => events;
 
 	public static bool IsKnownType(string type) => allTypes.Contains(type);
 	public static bool IsContainer(string type) => containerTypes.Contains(type);
@@ -165,7 +159,9 @@ public static class MewUIControlCatalog
 		if (borderTypes.Contains(parentType)) return "Child";
 		return "";
 	}
-	public static bool IsKnownEvent(string eventName) => events.Contains(eventName);
+	/// <summary>Whether the attribute binds an event of the control. On a control outside the catalogue any event name does.</summary>
+	public static bool IsEvent(string type, string name)
+		=> IsKnownType(type) ? MewUIEventCatalog.ParameterList(type, name) != null : MewUIEventCatalog.IsAnyEvent(name);
 	static readonly HashSet<string> stringItemTypes = new(StringComparer.Ordinal) { "ComboBox", "ListBox" };
 	/// <summary>Types that take a plain string list as <c>&lt;Item&gt;</c> children, generated as the
 	/// runtime's <c>.Items(params string[])</c> extension.</summary>

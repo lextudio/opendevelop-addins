@@ -233,9 +233,9 @@ public sealed class MxamlDocumentTests
 	public void SetEvent_AddsAndRemovesWiring()
 	{
 		var doc = NewDoc();
-		Assert.True(doc.SetEvent("heading", "Loaded", "OnHeadingLoaded"));
-		Assert.Contains("heading.Loaded += OnHeadingLoaded;", MewUICSharpGenerator.Generate(doc));
-		Assert.True(doc.SetEvent("heading", "Loaded", null));
+		Assert.True(doc.SetEvent("heading", "MouseDown", "OnHeadingLoaded"));
+		Assert.Contains("heading.MouseDown += OnHeadingLoaded;", MewUICSharpGenerator.Generate(doc));
+		Assert.True(doc.SetEvent("heading", "MouseDown", null));
 		Assert.DoesNotContain("OnHeadingLoaded", MewUICSharpGenerator.Generate(doc));
 	}
 

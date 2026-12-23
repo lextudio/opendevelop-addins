@@ -7,6 +7,8 @@ using System.Xml.Linq;
 
 using ICSharpCode.SharpDevelop.Designer.Surface;
 
+using LeXtudio.MewUI.Xaml;
+
 namespace ICSharpCode.MewUIDesigner;
 
 /// <summary>
@@ -16,11 +18,6 @@ namespace ICSharpCode.MewUIDesigner;
 /// </summary>
 public sealed class MewUICodeBehindProvider : DesignerCodeBehindProvider
 {
-	/// <summary>The events MXAML binds by attribute (the host's MewUIControlCatalog.Events).</summary>
-	static readonly System.Collections.Generic.HashSet<string> Events = new(StringComparer.OrdinalIgnoreCase) {
-		"Click", "CheckedChanged", "SelectionChanged", "ItemActivated", "Loaded", "Closed", "Activated", "Deactivated",
-	};
-
 	/// <summary>Whether the last bound event's handler was created or opened (for the od.mewui-designer.* actions).</summary>
 	public static bool LastHandlerNavigated { get; private set; }
 
@@ -34,7 +31,7 @@ public sealed class MewUICodeBehindProvider : DesignerCodeBehindProvider
 			return;
 		if (LastHandlerNavigated = MewUICodeBehindHandlers.EnsureAndNavigate(context.FileName, context.Text, binding.ControlType, binding.EventName, handler))
 			return;
-		if (File.Exists(context.FileName + ".cs") && MewUICodeBehindHandlers.ParameterList(binding.ControlType, binding.EventName) == null)
+		if (File.Exists(context.FileName + ".cs") && MewUIEventCatalog.ParameterList(binding.ControlType, binding.EventName) == null)
 			context.Report($"No method was generated for {handler}: the signature of {binding.ControlType}.{binding.EventName} is not known.");
 	}
 
@@ -49,7 +46,7 @@ public sealed class MewUICodeBehindProvider : DesignerCodeBehindProvider
 		}
 		return document.Root?.DescendantsAndSelf()
 			.SelectMany(element => element.Attributes().Select(attribute => (Element: element, Attribute: attribute)))
-			.Where(pair => pair.Attribute.Value == handler && Events.Contains(pair.Attribute.Name.LocalName))
+			.Where(pair => pair.Attribute.Value == handler && MewUIEventCatalog.IsAnyEvent(pair.Attribute.Name.LocalName))
 			.Select(pair => ((string ControlType, string EventName)?)(pair.Element.Name.LocalName, pair.Attribute.Name.LocalName))
 			.FirstOrDefault();
 	}

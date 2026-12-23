@@ -17,7 +17,7 @@ public static partial class MewUICodeBehindHandlers
 	public static bool EnsureAndNavigate(string mxamlPath, string? mxamlText, string controlType, string eventName, string handlerName)
 	{
 		var codePath = mxamlPath + ".cs";
-		if (!File.Exists(codePath) || ParameterList(controlType, eventName) is not { } parameters)
+		if (!File.Exists(codePath) || LeXtudio.MewUI.Xaml.MewUIEventCatalog.ParameterList(controlType, eventName) is not { } parameters)
 			return false;
 		try {
 			var fileName = FileName.Create(codePath);
