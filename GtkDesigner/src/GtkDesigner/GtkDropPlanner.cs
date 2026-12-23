@@ -32,7 +32,7 @@ public static class GtkDropPlanner
 	/// added at all; the source editor rejects a child the class does not accept.</summary>
 	public static readonly HashSet<string> Containers = new(StringComparer.Ordinal) {
 		"GtkBox", "GtkGrid", "GtkCenterBox", "GtkPaned", "GtkScrolledWindow", "GtkWindow", "GtkApplicationWindow",
-		"GtkNotebook", "GtkStack", "GtkOverlay", "GtkFrame", "GtkColumnView", "AdwClamp", "AdwToolbarView", "GtkHeaderBar", "AdwHeaderBar", "AdwTabView", "AdwPreferencesPage", "AdwPreferencesGroup",
+		"GtkNotebook", "GtkStack", "GtkOverlay", "GtkFrame", "GtkAspectFrame", "GtkExpander", "GtkRevealer", "GtkSearchBar", "GtkFlowBox", "GtkListBox", "GtkActionBar", "GtkColumnView", "AdwClamp", "AdwToolbarView", "GtkHeaderBar", "AdwHeaderBar", "AdwTabView", "AdwPreferencesPage", "AdwPreferencesGroup",
 		"AdwPreferencesWindow", "AdwNavigationView", "AdwNavigationPage", "AdwNavigationSplitView"
 	};
 
@@ -42,8 +42,17 @@ public static class GtkDropPlanner
 	/// <c>&lt;child&gt;</c> is not a document GTK would load. Also used by the editor to refuse
 	/// the insertion and by Unwrap to reject several children moved into such a parent.</summary>
 	public static readonly HashSet<string> SingleChildClasses = new(StringComparer.Ordinal) {
-		"GtkFrame", "GtkScrolledWindow", "GtkWindow", "GtkApplicationWindow", "AdwClamp"
+		"GtkFrame", "GtkAspectFrame", "GtkExpander", "GtkRevealer", "GtkSearchBar", "GtkScrolledWindow", "GtkWindow", "GtkApplicationWindow", "AdwClamp"
 	};
+
+	/// <summary>Containers whose <c>&lt;child&gt;</c> names one of three slots, with the name of the middle one; the others are
+	/// <c>start</c> and <c>end</c>. The slot index is 0 for start, 1 for end and 2 for the middle.</summary>
+	public static readonly Dictionary<string, string> MiddleSlots = new(StringComparer.Ordinal) {
+		["GtkHeaderBar"] = "title", ["AdwHeaderBar"] = "title", ["GtkActionBar"] = "center", ["GtkCenterBox"] = "center"
+	};
+
+	/// <summary>A GtkCenterBox holds one widget in each of its three slots.</summary>
+	public const int CenterBoxCapacity = 3;
 
 	/// <summary>The plan for a drop at (<paramref name="x"/>, <paramref name="y"/>): the deepest
 	/// container under the point (or its nearest containing ancestor), or null when there is none.</summary>
@@ -57,8 +66,7 @@ public static class GtkDropPlanner
 			case "GtkGrid": return PlanGrid(container, x, y);
 			case "GtkPaned": return PlanPaned(container, x, y);
 			case "AdwToolbarView": return PlanToolbarView(container, y);
-			case "GtkHeaderBar":
-			case "AdwHeaderBar": return PlanHeaderBar(container, x);
+			case var name when MiddleSlots.ContainsKey(name): return PlanSlots(container, x, y);
 			default: return new GtkDropPlan(container.Id, null, null, indicator);
 		}
 	}
@@ -77,9 +85,11 @@ public static class GtkDropPlanner
 	/// <see cref="SingleChildClasses"/> hold one; GTK warns and discards an extra child, so a full
 	/// container is not a drop target and the drop lands in the container around it.</summary>
 	public const int PanedCapacity = 2;
-	static bool IsFull(GtkDropNode node) => node.ClassName == "GtkPaned"
-		? node.Children.Count >= PanedCapacity
-		: SingleChildClasses.Contains(node.ClassName) && node.Children.Count >= 1;
+	static bool IsFull(GtkDropNode node) => node.ClassName switch {
+		"GtkPaned" => node.Children.Count >= PanedCapacity,
+		"GtkCenterBox" => node.Children.Count >= CenterBoxCapacity,
+		_ => SingleChildClasses.Contains(node.ClassName) && node.Children.Count >= 1
+	};
 
 	/// <summary>The slot a drop fills: in a GtkBuilder document the first <c>&lt;child&gt;</c> of a
 	/// paned is its start child and the second its end child, so the index is 0 when the point lies
@@ -107,11 +117,18 @@ public static class GtkDropPlanner
 		return new GtkDropPlan(view.Id, index, null, (view.X, top, view.Width, third));
 	}
 
-	/// <summary>A header bar's left third packs at the start, its right third at the end and the
-	/// middle is its single title widget (index 2), the same slot-index convention as an
-	/// AdwToolbarView. The indicator is the third that will receive the drop.</summary>
-	static GtkDropPlan PlanHeaderBar(GtkDropNode bar, double x)
+	/// <summary>The left third of a bar packs at the start, its right third at the end and the
+	/// middle is its single title or center widget (index 2), the same slot-index convention as an
+	/// AdwToolbarView; a vertical GtkCenterBox has its thirds from top to bottom. The indicator is
+	/// the third that will receive the drop.</summary>
+	static GtkDropPlan PlanSlots(GtkDropNode bar, double x, double y)
 	{
+		if (string.Equals(bar.Orientation, "vertical", StringComparison.OrdinalIgnoreCase)) {
+			var height = Math.Max(1, bar.Height / 3);
+			var slot = y < bar.Y + height ? 0 : y > bar.Y + bar.Height - height ? 1 : 2;
+			var top = slot == 0 ? bar.Y : slot == 1 ? bar.Y + bar.Height - height : bar.Y + height;
+			return new GtkDropPlan(bar.Id, slot, null, (bar.X, top, bar.Width, height));
+		}
 		var third = Math.Max(1, bar.Width / 3);
 		var index = x < bar.X + third ? 0 : x > bar.X + bar.Width - third ? 1 : 2;
 		var left = index == 0 ? bar.X : index == 1 ? bar.X + bar.Width - third : bar.X + third;

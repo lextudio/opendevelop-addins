@@ -75,6 +75,8 @@ public sealed class GtkUiLanguageService : ILanguageService, ILanguageServiceDoc
 	static readonly Dictionary<string, string[]> ChildSlots = new(StringComparer.Ordinal) {
 		["GtkHeaderBar"] = new[] { "start", "end", "title" },
 		["AdwHeaderBar"] = new[] { "start", "end" },
+		["GtkActionBar"] = new[] { "start", "end", "center" },
+		["GtkCenterBox"] = new[] { "start", "center", "end" },
 		["GtkNotebook"] = new[] { "tab", "action-start", "action-end" },
 		["GtkOverlay"] = new[] { "overlay" },
 		["GtkWindow"] = new[] { "titlebar" },
@@ -90,6 +92,7 @@ public sealed class GtkUiLanguageService : ILanguageService, ILanguageServiceDoc
 		["start"] = "Packs the child at the container's start.",
 		["end"] = "Packs the child at the container's end.",
 		["title"] = "Uses the child as the header bar's title widget (deprecated: set title-widget instead).",
+		["center"] = "Places the child in the container's center.",
 		["tab"] = "Uses the child as the notebook page's tab label.",
 		["action-start"] = "Packs the child as a notebook action widget at the start.",
 		["action-end"] = "Packs the child as a notebook action widget at the end.",

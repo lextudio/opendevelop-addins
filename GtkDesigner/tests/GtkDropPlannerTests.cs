@@ -141,6 +141,8 @@ public sealed class GtkDropPlannerTests
 	[Theory]
 	[InlineData("GtkHeaderBar")]
 	[InlineData("AdwHeaderBar")]
+	[InlineData("GtkActionBar")]
+	[InlineData("GtkCenterBox")]
 	public void HeaderBar_UsesStartTitleAndEndThirds(string className)
 	{
 		var bar = new GtkDropNode("bar", className, 0, 0, 300, 40, Array.Empty<GtkDropNode>());
@@ -149,6 +151,19 @@ public sealed class GtkDropPlannerTests
 		var end = GtkDropPlanner.Plan(bar, 280, 10)!;
 		Assert.Equal(1, end.Index);
 		Assert.Equal((200d, 0d, 100d, 40d), end.Indicator);
+	}
+
+	[Fact]
+	public void VerticalCenterBox_HasItsThirdsFromTopToBottom_AndIsFullAtThree()
+	{
+		static GtkDropNode Box(int children) => new("center", "GtkCenterBox", 0, 0, 40, 300,
+			Enumerable.Range(0, children).Select(i => new GtkDropNode("c" + i, "GtkLabel", 0, 0, 0, 0, Array.Empty<GtkDropNode>())).ToArray(), Orientation: "vertical");
+		Assert.Equal(0, GtkDropPlanner.Plan(Box(0), 10, 20)!.Index);
+		Assert.Equal(2, GtkDropPlanner.Plan(Box(0), 10, 150)!.Index);
+		var end = GtkDropPlanner.Plan(Box(2), 10, 280)!;
+		Assert.Equal(1, end.Index);
+		Assert.Equal((0d, 200d, 40d, 100d), end.Indicator);
+		Assert.Null(GtkDropPlanner.Plan(Box(3), 10, 20));
 	}
 
 	[Fact]

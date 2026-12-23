@@ -23,6 +23,7 @@
     <Compile Include="..\src\GtkDesigner\GtkUiText.cs" Link="GtkUiText.cs" />
     <Compile Include="..\src\GtkDesigner\GtkUiLanguageService.cs" Link="GtkUiLanguageService.cs" />
     <Compile Include="..\src\GtkDesigner\GtkSignalWiring.cs" Link="GtkSignalWiring.cs" />
+    <Compile Include="..\src\GtkDesigner\GtkToolbox.cs" Link="GtkToolbox.cs" />
     <Compile Include="..\src\GtkDesigner\GtkDropPlanner.cs" Link="GtkDropPlanner.cs" />
     <Compile Include="..\src\GtkDesigner\GtkPreviewSanitizer.cs" Link="GtkPreviewSanitizer.cs" />
     <Compile Include="..\src\GtkDesigner\GtkCustomWidgetPreview.cs" Link="GtkCustomWidgetPreview.cs" />

@@ -142,7 +142,7 @@ public sealed class GtkUiDocumentEditor
 		return Commit();
 	}
 
-	static readonly HashSet<string> ContainerClasses = new(StringComparer.Ordinal) { "GtkBox", "GtkGrid", "GtkCenterBox", "GtkPaned", "GtkScrolledWindow", "GtkWindow", "GtkApplicationWindow", "GtkNotebook", "GtkStack", "GtkOverlay", "GtkFrame", "GtkColumnView", "AdwClamp", "AdwToolbarView", "GtkHeaderBar", "AdwHeaderBar", "AdwTabView", "AdwPreferencesPage", "AdwPreferencesGroup", "AdwPreferencesWindow", "AdwNavigationView", "AdwNavigationPage", "AdwNavigationSplitView" };
+	static readonly HashSet<string> ContainerClasses = GtkDropPlanner.Containers;
 
 	/// <summary>Adds a new <paramref name="className"/> child. A drop resolved by GtkDropPlanner
 	/// gives an insertion <paramref name="index"/> among the existing children (a box) or a
@@ -169,8 +169,7 @@ public sealed class GtkUiDocumentEditor
 		var created = child.Element("object")!;
 		// Starter text is user-visible, so it is translatable from the start (the Properties pad
 		// marks new label/title/placeholder text the same way).
-		if (className is "GtkButton" or "GtkLabel") created.Add(new XElement("property", new XAttribute("name", "label"), new XAttribute("translatable", "yes"), className[3..]));
-		else if (className is "GtkEntry") created.Add(new XElement("property", new XAttribute("name", "placeholder-text"), new XAttribute("translatable", "yes"), "Entry"));
+		created.Add(StarterProperties(className));
 		// A GtkGrid places a child by its <layout>; without one every new child lands on (0, 0)
 		// over whatever is there. Append it in column 0 of the first free row instead.
 		if ((string?)parent.Attribute("class") == "GtkGrid") {
@@ -210,15 +209,25 @@ public sealed class GtkUiDocumentEditor
 			parent.Add(child);
 			return Commit();
 		}
-		// A header bar packs at the start or end and holds one title widget: GtkBuildable's
-		// <child type="start|end|title">. The slot is the planner's index (0 start, 1 end, 2 title).
-		if (cls is "GtkHeaderBar" or "AdwHeaderBar") {
+		// A bar packs at the start or end and holds one title or center widget: GtkBuildable's
+		// <child type="start|end|title">. The slot is the planner's index (0 start, 1 end, 2 middle).
+		// A GtkCenterBox has the same three slots with room for one widget in each; GTK does not lay out
+		// a child of it that names no slot.
+		if (GtkDropPlanner.MiddleSlots.TryGetValue(cls, out var middle)) {
+			string SlotName(int number) => number == 0 ? "start" : number == 1 ? "end" : middle;
+			bool Taken(int number) => parent.Elements().Any(e => e.Name.LocalName == "child" && (string?)e.Attribute("type") == SlotName(number) && e.Elements().Any(IsObject));
+			var single = cls == "GtkCenterBox";
 			var slot = index is >= 0 and <= 2 ? index.Value : 0;
-			if (slot == 2 && parent.Elements().Any(e => e.Name.LocalName == "child" && (string?)e.Attribute("type") == "title" && e.Elements().Any(IsObject))) {
-				Refusal = $"A {cls} holds one title widget; drop on its left or right third to pack at the start or end.";
+			if (single && index == null) {
+				slot = new[] { 0, 2, 1 }.FirstOrDefault(number => !Taken(number), -1);
+				if (slot < 0) { Refusal = "A GtkCenterBox holds a start, a center and an end child."; return false; }
+			}
+			if ((single || slot == 2) && Taken(slot)) {
+				Refusal = single ? $"The {SlotName(slot)} of a GtkCenterBox holds one widget."
+					: $"A {cls} holds one {middle} widget; drop on its left or right third to pack at the start or end.";
 				return false;
 			}
-			child.SetAttributeValue("type", slot == 0 ? "start" : slot == 1 ? "end" : "title");
+			child.SetAttributeValue("type", SlotName(slot));
 			parent.Add(child);
 			return Commit();
 		}
@@ -271,6 +280,9 @@ public sealed class GtkUiDocumentEditor
 		}
 		// A GtkPaned has a start and an end child and GTK discards a third with a warning.
 		if (cls == "GtkPaned" && siblings.Count >= GtkDropPlanner.PanedCapacity) { Refusal = "A GtkPaned holds only a start and an end child."; return false; }
+		// A GtkOverlay has one main child, which a second plain child would replace; the others lie over it.
+		if (cls == "GtkOverlay" && (siblings.Any(e => e.Attribute("type") == null)
+			|| parent.Elements().Any(e => e.Name.LocalName == "property" && SameName((string?)e.Attribute("name"), "child")))) child.SetAttributeValue("type", "overlay");
 		// A GtkColumnView's <child> elements are its columns, not widgets.
 		if (cls == "GtkColumnView" && className != "GtkColumnViewColumn") { Refusal = "A GtkColumnView holds columns; add a GtkColumnViewColumn."; return false; }
 		// GtkFrame, GtkScrolledWindow, a window and AdwClamp take one child; GtkBuilder would keep
@@ -323,9 +335,41 @@ public sealed class GtkUiDocumentEditor
 		var notebook = point.Container.Attribute("class") == "GtkNotebook";
 		var index = point.Container.Children.Take(point.ChildIndex).Count(c => c.Name == "child" && c.Children.Any(o => o.Name is "object" or "template")
 			&& (!notebook || c.Attribute("type") == null));
-		// A header bar's slot is start/end/title, not a position: a point in its markup packs at the start.
-		if ((string?)point.Container.Attribute("class") is "GtkHeaderBar" or "AdwHeaderBar") return Add(point.Container.Attribute("id")!, className);
+		// A slot is start/end/middle, not a position: a point in the container's markup takes the default slot.
+		if (GtkDropPlanner.MiddleSlots.ContainsKey((string?)point.Container.Attribute("class") ?? "")) return Add(point.Container.Attribute("id")!, className);
 		return Add(point.Container.Attribute("id")!, className, index);
+	}
+
+	/// <summary>What a new widget starts with, so that it shows on the canvas and does something: its text, a range to move in,
+	/// a dialog for a dialog button, an open expander or revealer whose child can be seen, the stack a switcher belongs to.</summary>
+	IEnumerable<XElement> StarterProperties(string className)
+	{
+		static XElement Set(string name, object value) => new("property", new XAttribute("name", name), value);
+		static XElement Text(string name, string value) => new("property", new XAttribute("name", name), new XAttribute("translatable", "yes"), value);
+		static XElement Inline(string cls, params object[] content) => new("object", new XAttribute("class", cls), content);
+		switch (className) {
+			case "GtkButton": case "GtkLabel": case "GtkToggleButton": case "GtkMenuButton": case "GtkFrame":
+				return new[] { Text("label", className[3..]) };
+			case "GtkLinkButton": return new[] { Text("label", "LinkButton"), Set("uri", "https://www.gtk.org") };
+			case "GtkExpander": return new[] { Text("label", "Expander"), Set("expanded", "True") };
+			case "GtkRevealer": return new[] { Set("reveal-child", "True") };
+			case "GtkSearchBar": return new[] { Set("search-mode-enabled", "True") };
+			case "GtkEntry": return new[] { Text("placeholder-text", "Entry") };
+			case "GtkTextView": return new[] { Set("height-request", "80") }; // GTK gives an empty one no height
+			case "GtkSearchEntry": return new[] { Text("placeholder-text", "Search") };
+			case "GtkEditableLabel": case "GtkInscription": return new[] { Text("text", className[3..]) };
+			case "GtkScale":
+				return new[] { Set("adjustment", Inline("GtkAdjustment", Set("upper", "100"), Set("step-increment", "1"), Set("page-increment", "10"), Set("value", "50"))) };
+			case "GtkLevelBar": return new[] { Set("value", "0.5") };
+			case "GtkSpinner": return new[] { Set("spinning", "True") };
+			case "GtkDrawingArea": return new[] { Set("content-width", "100"), Set("content-height", "100") };
+			case "GtkColorDialogButton": return new[] { Set("dialog", Inline("GtkColorDialog")) };
+			case "GtkFontDialogButton": return new[] { Set("dialog", Inline("GtkFontDialog")) };
+			case "GtkStackSwitcher": case "GtkStackSidebar":
+				var stack = document.Descendants().FirstOrDefault(e => IsObject(e) && (string?)e.Attribute("class") == "GtkStack" && !string.IsNullOrEmpty((string?)e.Attribute("id")));
+				return stack == null ? Array.Empty<XElement>() : new[] { Set("stack", (string)stack.Attribute("id")!) };
+			default: return Array.Empty<XElement>();
+		}
 	}
 
 	/// <summary>The first row below every existing child (row + row-span; GTK's defaults 0 and 1).</summary>
@@ -1374,7 +1418,7 @@ public sealed class GtkUiDocumentEditor
 	// display text that may coincidentally equal one). Extend as new referencing properties are
 	// supported by the designer.
 	static readonly HashSet<string> IdReferenceProperties = new(StringComparer.Ordinal)
-		{ "member-name", "target", "menu-model", "widget", "popover", "action-widget", "mnemonic-widget", "view" };
+		{ "member-name", "target", "menu-model", "widget", "popover", "action-widget", "mnemonic-widget", "view", "stack" };
 	/// <summary>A property that names another object: one of the list, or one whose type in the catalogue is an object
 	/// (adjustment, group, model ...). A property that holds its object inline is none.</summary>
 	static bool IsIdReference(XElement e)

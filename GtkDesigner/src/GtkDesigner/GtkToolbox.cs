@@ -9,7 +9,16 @@ namespace ICSharpCode.GtkDesigner
 {
 	static class GtkToolbox
 	{
-		public static readonly string[] ToolNames = { "GtkBox", "GtkGrid", "GtkCenterBox", "GtkPaned", "GtkScrolledWindow", "GtkLabel", "GtkButton", "GtkEntry", "GtkPasswordEntry", "GtkCheckButton", "GtkSwitch", "GtkSpinButton", "GtkDropDown", "GtkListBox", "GtkListView", "GtkGridView", "GtkColumnView", "GtkColumnViewColumn", "GtkImage", "GtkPicture", "GtkProgressBar", "GtkSeparator" };
+		/// <summary>GTK's widgets that a .ui file places in a window. Not here: windows and dialogs (a document of their own), a
+		/// GtkPopover (a property of its button, not a child), and classes GTK deprecated.</summary>
+		public static readonly string[] ToolNames = {
+			"GtkBox", "GtkGrid", "GtkCenterBox", "GtkPaned", "GtkScrolledWindow", "GtkFrame", "GtkAspectFrame", "GtkExpander", "GtkRevealer", "GtkOverlay", "GtkFlowBox",
+			"GtkNotebook", "GtkStack", "GtkStackSwitcher", "GtkStackSidebar", "GtkHeaderBar", "GtkActionBar", "GtkSearchBar",
+			"GtkLabel", "GtkInscription", "GtkButton", "GtkToggleButton", "GtkLinkButton", "GtkMenuButton", "GtkColorDialogButton", "GtkFontDialogButton",
+			"GtkEntry", "GtkPasswordEntry", "GtkSearchEntry", "GtkEditableLabel", "GtkTextView", "GtkCheckButton", "GtkSwitch", "GtkSpinButton", "GtkScale", "GtkDropDown", "GtkCalendar",
+			"GtkListBox", "GtkListView", "GtkGridView", "GtkColumnView", "GtkColumnViewColumn",
+			"GtkImage", "GtkPicture", "GtkDrawingArea", "GtkProgressBar", "GtkLevelBar", "GtkSpinner", "GtkSeparator"
+		};
 
 		/// <summary>Libadwaita widgets, offered only for a document that declares &lt;requires lib="libadwaita"&gt;.</summary>
 		public static readonly string[] AdwToolNames = { "AdwHeaderBar", "AdwToolbarView", "AdwStatusPage", "AdwClamp", "AdwPreferencesPage", "AdwPreferencesGroup", "AdwPreferencesWindow", "AdwNavigationView", "AdwNavigationPage", "AdwNavigationSplitView", "AdwTabView", "AdwTabBar", "AdwActionRow", "AdwEntryRow", "AdwSwitchRow", "AdwButtonContent", "AdwAvatar", "AdwBanner", "AdwSpinner" };

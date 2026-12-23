@@ -201,7 +201,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.True(status.GetProperty("outlineHosted").GetBoolean(), "The real Outline pad did not host the GTK tree: " + status);
 		Assert.Equal(status.GetProperty("elementCount").GetInt32(), status.GetProperty("outlineItemCount").GetInt32());
 		Assert.True(status.GetProperty("toolboxItemCount").GetInt32() >= 15, status.ToString());
-		var filteredTools = await app.InvokeAsync("od.gtk-designer.toolbox.filter", "switch"); Assert.Equal(1, filteredTools.GetProperty("itemCount").GetInt32());
+		var filteredTools = await app.InvokeAsync("od.gtk-designer.toolbox.filter", "switch"); Assert.Equal(2, filteredTools.GetProperty("itemCount").GetInt32()); // Switch and StackSwitcher
 		var allTools = await app.InvokeAsync("od.gtk-designer.toolbox.filter", ""); Assert.True(allTools.GetProperty("itemCount").GetInt32() >= 15, allTools.ToString());
 		Assert.Equal(5, status.GetProperty("toolbarItemCount").GetInt32());
 		Assert.Equal(new[] { "Zoom", "Fit", "Gridlines", "Theme", "Show Names" }, status.GetProperty("toolbarItems").EnumerateArray().Select(x => x.GetString()).ToArray());
@@ -994,6 +994,52 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		var xml = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
 		Assert.Matches("<object class=\"GtkStringList\" id=\"listModel\">\\s*<items>\\s*<item translatable=\"yes\">One</item>\\s*<item>Two</item>\\s*<item translatable=\"yes\">Three</item>\\s*</items>", xml);
 		await ValidateGtkBuilderAsync(path);
+		await app.InvokeAsync("od.close-active-view");
+	}
+
+	[Fact]
+	public async Task GtkDesigner_ToolboxWidgets_ShowOnTheCanvasAndSaveAValidDocument()
+	{
+		// The widgets added on 2026-12-23: each is inserted from the toolbox, measured by GTK itself, and the saved file is
+		// loaded by GTK's own validator. Containers that have no size while empty are checked with a child in them.
+		var project = await app.ReopenSolutionAsync(projectPath); Assert.True(project.GetProperty("success").GetBoolean(), project.ToString());
+		var opened = await app.InvokeAsync("od.open-file", uiPath); Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
+		await WaitAsync("mainWindow");
+
+		async Task<string> InsertAsync(string parent, string type)
+		{
+			Assert.True((await app.InvokeAsync("od.gtk-designer.select", parent)).GetProperty("success").GetBoolean(), parent);
+			var result = await app.InvokeAsync("od.gtk-designer.toolbox.insert", type);
+			Assert.True(result.GetProperty("success").GetBoolean(), type + ": " + result);
+			return result.GetProperty("selectedId").GetString()!;
+		}
+		var inserted = new List<string>();
+		foreach (var type in new[] { "GtkTextView", "GtkSearchEntry", "GtkEditableLabel", "GtkInscription", "GtkToggleButton", "GtkLinkButton", "GtkMenuButton", "GtkColorDialogButton",
+			"GtkFontDialogButton", "GtkScale", "GtkLevelBar", "GtkSpinner", "GtkCalendar", "GtkDrawingArea", "GtkHeaderBar" })
+			inserted.Add(await InsertAsync("contentBox", type));
+		foreach (var type in new[] { "GtkFrame", "GtkAspectFrame", "GtkExpander", "GtkRevealer", "GtkSearchBar", "GtkFlowBox", "GtkListBox", "GtkOverlay", "GtkActionBar", "GtkCenterBox", "GtkNotebook", "GtkStack" }) {
+			var container = await InsertAsync("contentBox", type);
+			inserted.Add(container);
+			inserted.Add(await InsertAsync(container, "GtkButton"));
+		}
+		// A switcher inserted beside a stack belongs to it, so it shows the stack's pages.
+		inserted.Add(await InsertAsync("contentBox", "GtkStackSwitcher"));
+		inserted.Add(await InsertAsync("contentBox", "GtkStackSidebar"));
+
+		var unmeasured = new List<string>();
+		foreach (var id in inserted) {
+			var bounds = await app.InvokeAsync("od.gtk-designer.bounds", id);
+			if (!bounds.GetProperty("success").GetBoolean() || bounds.GetProperty("width").GetDouble() <= 0 || bounds.GetProperty("height").GetDouble() <= 0) unmeasured.Add(id + " " + bounds);
+		}
+		Assert.True(unmeasured.Count == 0, "not on the canvas: " + string.Join("; ", unmeasured));
+		var status = await app.InvokeAsync("od.gtk-designer.status");
+		Assert.True(status.GetProperty("nativeFrame").GetBoolean(), status.ToString());
+		Assert.Equal(0, status.GetProperty("diagnostics").GetArrayLength());
+
+		Assert.True((await app.InvokeAsync("od.file.save", uiPath)).GetProperty("success").GetBoolean());
+		var saved = System.Xml.Linq.XDocument.Load(uiPath);
+		Assert.Equal("stack1", saved.Descendants("object").Single(o => (string?)o.Attribute("class") == "GtkStackSwitcher").Elements("property").Single(p => (string?)p.Attribute("name") == "stack").Value);
+		await ValidateGtkBuilderAsync(uiPath);
 		await app.InvokeAsync("od.close-active-view");
 	}
 
@@ -2323,7 +2369,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 	}
 
 	/// <summary>The GTK 4 toolbox size (GtkToolbox.ToolNames).</summary>
-	const int GtkToolCount = 22;
+	const int GtkToolCount = 49;
 
 	[Fact]
 	public async Task GtkDesigner_PasteHere_InsertsAtThePointInABox()
