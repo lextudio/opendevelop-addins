@@ -2196,6 +2196,91 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		await app.InvokeAsync("od.close-active-view");
 	}
 
+	[Fact]
+	public async Task GtkDesigner_ImagesIconsAndReferences_ArePickedFromTheRowsDropDown()
+	{
+		Directory.CreateDirectory(Path.Combine(workDir, "Assets"));
+		File.Copy(Path.Combine(Path.GetDirectoryName(AddInIde.ApplicationPath())!, "data", "resources", "languages", "brazil.png"), Path.Combine(workDir, "Assets", "flag.png"));
+		var path = Path.Combine(workDir, "Windows", "SuggestionWindow.ui");
+		await File.WriteAllTextAsync(path, """
+			<?xml version="1.0" encoding="UTF-8"?>
+			<interface>
+			  <requires lib="gtk" version="4.0" />
+			  <object class="GtkWindow" id="suggestionWindow">
+			    <child>
+			      <object class="GtkBox" id="content">
+			        <child>
+			          <object class="GtkPicture" id="picture">
+			            <property name="can-shrink">False</property>
+			            <property name="halign">start</property>
+			            <property name="valign">start</property>
+			          </object>
+			        </child>
+			        <child><object class="GtkImage" id="mark" /></child>
+			        <child><object class="GtkSpinButton" id="spin" /></child>
+			      </object>
+			    </child>
+			  </object>
+			  <object class="GtkAdjustment" id="amount" />
+			</interface>
+			""", TestContext.Current.CancellationToken);
+		var project = await app.ReopenSolutionAsync(projectPath); Assert.True(project.GetProperty("success").GetBoolean(), project.ToString());
+		var opened = await app.InvokeAsync("od.open-file", path); Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
+		await WaitAsync("suggestionWindow");
+		var shown = await app.InvokeAsync("od.show-pad", "PropertyPad"); // a row has an editor only in a visible pad
+		Assert.True(shown.GetProperty("found").GetBoolean(), shown.ToString());
+
+		async Task<JsonElement> Open(string id, string property, string text = "", string pick = "")
+		{
+			Assert.True((await app.InvokeAsync("od.gtk-designer.select", id)).GetProperty("success").GetBoolean());
+			JsonElement result = default;
+			Assert.True(await GtkDesignerIde.PollUntilAsync(async () => {
+				result = await app.InvokeAsync("od.designer.suggestions", property, text, pick);
+				return result.GetProperty("success").GetBoolean();
+			}, TimeSpan.FromSeconds(10)), id + "." + property + ": " + result);
+			return result;
+		}
+		static string[] Items(JsonElement result) => result.GetProperty("items").EnumerateArray().Select(i => i.GetString()!).ToArray();
+
+		// The project's image, relative to the document, and the image its manifest publishes; the preview loads the pick.
+		var files = Items(await Open("picture", "File"));
+		Assert.Contains("../Assets/flag.png", files);
+		Assert.Contains("resource:///org/opendevelop/gtk-designer-fixture/fixture-mark.svg", files);
+		Assert.Equal("../Assets/flag.png", (await Open("picture", "File", pick: "../Assets/flag.png")).GetProperty("value").GetString());
+		JsonElement bounds = default;
+		Assert.True(await GtkDesignerIde.PollUntilAsync(async () => {
+			bounds = await app.InvokeAsync("od.gtk-designer.bounds", "picture");
+			return bounds.GetProperty("width").GetDouble() >= 43 && bounds.GetProperty("height").GetDouble() >= 30;
+		}, TimeSpan.FromSeconds(10)), "the picked image was not loaded: " + bounds);
+
+		Assert.Equal(new[] { "/org/opendevelop/gtk-designer-fixture/fixture-mark.svg" }, Items(await Open("mark", "Resource")));
+		// Typed text narrows a long list, and is not committed by looking.
+		var all = (await Open("mark", "IconName")).GetProperty("count").GetInt32();
+		var narrowed = await Open("mark", "IconName", "edit-");
+		Assert.InRange(narrowed.GetProperty("count").GetInt32(), 1, all - 1);
+		Assert.All(Items(narrowed), name => Assert.Contains("edit-", name));
+		Assert.Equal("", narrowed.GetProperty("value").GetString() ?? "");
+		var icon = Items(narrowed)[0];
+		Assert.Equal(icon, (await Open("mark", "IconName", "edit-", icon)).GetProperty("value").GetString());
+
+		// A name the theme does not have can be typed: one edit, on Enter.
+		Assert.True((await app.InvokeAsync("od.gtk-designer.select", "mark")).GetProperty("success").GetBoolean());
+		var typed = await app.InvokeAsync("od.property-pad.type", "IconName", "my-icon");
+		Assert.True(typed.GetProperty("success").GetBoolean() && typed.GetProperty("lost").GetString() == "" && typed.GetProperty("value").GetString() == "my-icon", typed.ToString());
+		await app.InvokeAsync("od.gtk-designer.undo"); // the saved icon below proves that it was one step
+
+		Assert.Equal(new[] { "amount" }, Items(await Open("spin", "Adjustment")));
+		Assert.Equal("amount", (await Open("spin", "Adjustment", pick: "amount")).GetProperty("value").GetString());
+
+		Assert.True((await app.InvokeAsync("od.file.save", path)).GetProperty("success").GetBoolean());
+		var saved = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+		Assert.Contains("<property name=\"file\">../Assets/flag.png</property>", saved);
+		Assert.Contains("<property name=\"icon-name\">" + icon + "</property>", saved);
+		Assert.Contains("<property name=\"adjustment\">amount</property>", saved);
+		await ValidateGtkBuilderAsync(path);
+		await app.InvokeAsync("od.close-active-view");
+	}
+
 	/// <summary>The GTK 4 toolbox size (GtkToolbox.ToolNames).</summary>
 	const int GtkToolCount = 22;
 

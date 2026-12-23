@@ -18,6 +18,7 @@
     <Compile Include="..\src\GtkDesigner\GtkUiDocumentEditor.cs" Link="GtkUiDocumentEditor.cs" />
     <Compile Include="..\src\GtkDesigner\GirCatalog.cs" Link="GirCatalog.cs" />
     <Compile Include="..\src\GtkDesigner\GtkReferenceTargets.cs" Link="GtkReferenceTargets.cs" />
+    <Compile Include="..\src\GtkDesigner\GtkFileSuggestions.cs" Link="GtkFileSuggestions.cs" />
     <Compile Include="..\src\GtkDesigner\GtkGirCatalog.cs" Link="GtkGirCatalog.cs" />
     <Compile Include="..\src\GtkDesigner\GtkUiText.cs" Link="GtkUiText.cs" />
     <Compile Include="..\src\GtkDesigner\GtkUiLanguageService.cs" Link="GtkUiLanguageService.cs" />

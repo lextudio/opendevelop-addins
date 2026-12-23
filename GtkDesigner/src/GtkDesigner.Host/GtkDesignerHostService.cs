@@ -264,6 +264,30 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 			: session.Editor.SetProperty(elementId, propertyName, null), "GTK property reset was rejected.", session => State(session, false));
 	}
 
+	/// <summary>What a property row marked "Suggestions" can name now: theme icons, project images, resource paths.</summary>
+	[JsonRpcMethod("design/list-suggestions")]
+	public List<string> ListSuggestions(string sessionId, string documentId, string elementId, string propertyName)
+	{
+		EnsureSession(sessionId);
+		var session = Get(documentId);
+		if (GtkPropertyMetadata.Catalog is not { } catalog || Locate(session.Editor, elementId).Node is not { } node || catalog.FindProperty(node.ClassName, propertyName) is not { } property) return new();
+		return GtkFileSuggestions.KindOf(catalog, node.ClassName, property) switch {
+			GtkSuggestionKind.IconName => OnGtkThread(IconNames),
+			GtkSuggestionKind.ImageFile => GtkFileSuggestions.ImageFiles(session.FileName).ToList(),
+			GtkSuggestionKind.ImageResource => GtkFileSuggestions.ImageResources(session.FileName).ToList(),
+			GtkSuggestionKind.ImageFileOrResource => GtkFileSuggestions.ImageFiles(session.FileName)
+				.Concat(GtkFileSuggestions.ImageResources(session.FileName).Select(path => "resource://" + path)).ToList(),
+			_ => new()
+		};
+	}
+
+	/// <summary>The icons of the theme the preview draws with, GTK's built-in ones included.</summary>
+	static List<string> IconNames()
+	{
+		if (Gdk.Display.GetDefault() is not { } display) return new();
+		return (Gtk.IconTheme.GetForDisplay(display).GetIconNames() ?? Array.Empty<string>()).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+	}
+
 	[JsonRpcMethod("design/add-element")]
 	public DesignerSessionState AddElement(string sessionId, string documentId, long baseVersion, string parentId, DesignerToolboxItemInfo item, string proposedName, double x, double y, DesignerDropTarget dropTarget)
 	{

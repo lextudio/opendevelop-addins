@@ -161,6 +161,8 @@ static class GtkPropertyMetadata
 				// Text would replace the object the property holds; that object is edited in the outline.
 				if (references.HoldsObject(node.Id, p)) info.IsReadOnly = true;
 			}
+			// Listed on request (design/list-suggestions): the files change, and an icon theme has thousands of names.
+			if (!info.IsReadOnly && GtkFileSuggestions.KindOf(cat!, node.ClassName, p) != GtkSuggestionKind.None) info.EditorKind = "Suggestions";
 			result.Add(info);
 		}
 		foreach (var (name, value) in node.Properties) {
