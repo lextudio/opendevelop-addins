@@ -20,7 +20,9 @@
        PresentationFramework shim, symbols) into an add-in's output. The host provides all of it and a
        .odaddin is managed AnyCPU code only, so a distribution build drops it before PackOdAddin zips
        the folder (same pruning as the CoreWF Workflow Designer add-in). An out-of-process design host is left alone: it
-       runs with "dotnet exec" from its own folder and needs its deps.json and runtimeconfig.json. -->
+       runs with "dotnet exec" from its own folder and needs its deps.json and runtimeconfig.json.
+       OpenDevelopAddinKeepRuntimes=true keeps runtimes/: for an add-in that puts natives of its own there and prunes the
+       host's from it itself (Stride Game Studio). -->
   <Target Name="OpenDevelopPruneHostPayload" AfterTargets="Build" BeforeTargets="PackOdAddin"
           Condition="'$(OpenDevelopAddin)' == 'true' And '$(OpenDevelopAddinKind)' != 'OutOfProcessHost' And '$(OpenDevelopDistributionBuild)' == 'true'">
     <ItemGroup>
@@ -30,6 +32,7 @@
       <_HostPayloadDirectory Include="@(_HostPayloadFile->'%(RootDir)%(Directory)')" Condition="'%(Extension)' == '.dll' And '%(Directory)' != ''" />
     </ItemGroup>
     <Delete Files="@(_HostPayloadFile)" />
-    <RemoveDir Directories="$(OutputPath)runtimes;$(OutputPath)LibreWPF" />
+    <RemoveDir Directories="$(OutputPath)LibreWPF" />
+    <RemoveDir Directories="$(OutputPath)runtimes" Condition="'$(OpenDevelopAddinKeepRuntimes)' != 'true'" />
   </Target>
 </Project>
