@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using ICSharpCode.Reporting.Addin.ReportWizard;
+using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Extensibility;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
@@ -54,6 +55,9 @@ namespace ICSharpCode.Reporting.Addin
 		public override DocumentEditorConfiguration DocumentEditorConfiguration => new("Report Designer", ".srd") { UsesStreams = true };
 
 		public override Task<RemoteUserControl> GetContentAsync(CancellationToken cancellationToken)
-			=> WpfControlWrapper.CreateAsync(() => new Views.DesignerView(new DesignerBinding.DesignerGenerator()), cancellationToken);
+			=> SD.MainThread.InvokeAsync<RemoteUserControl>(() => {
+				var view = new Views.DesignerView(new DesignerBinding.DesignerGenerator());
+				return new WpfControlWrapper(view) { InitiallyFocusedControl = view.Surface };
+			});
 	}
 }

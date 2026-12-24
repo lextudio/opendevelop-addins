@@ -26,6 +26,7 @@ using ICSharpCode.Reporting.WpfReportViewer;
 using ICSharpCode.Reporting.Xml;
 using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Extensibility;
+using ICSharpCode.Reporting.Addin.Designer;
 using ICSharpCode.Reporting.Addin.DesignerBinding;
 using ICSharpCode.Reporting.Addin.Services;
 using ICSharpCode.Reporting.Addin.Toolbox;
@@ -63,8 +64,9 @@ namespace ICSharpCode.Reporting.Addin.Views
 			this.generator.Attach(this);
 			ToolboxProvider.AddViewContent(this);
 
-			// The design surface handles its own shortcuts; the IDE's commands reach it through IClipboardHandler and IUndoHandler.
-			surfaceHost = SD.WinForms.CreateWindowsFormsHost(this);
+			// The design surface has no shortcuts of its own. The IDE's commands and their keys reach it through IClipboardHandler and IUndoHandler.
+			surfaceHost = SD.WinForms.CreateWindowsFormsHost(this, processShortcutsInWPF: true);
+			surfaceHost.Loaded += FocusSurfaceOnce;
 			var xmlHost = SD.WinForms.CreateWindowsFormsHost(null, processShortcutsInWPF: true);
 			xmlHost.Child = xmlBox;
 			TabStripPlacement = System.Windows.Controls.Dock.Bottom;
@@ -73,6 +75,16 @@ namespace ICSharpCode.Reporting.Addin.Views
 			Items.Add(previewTab = new System.Windows.Controls.TabItem { Header = "WpfPreview", Content = viewer });
 			SelectedIndex = 0;
 		}
+
+		/// <summary>The IDE asks for the control to focus before it has created this view, so the report that opens takes the focus itself.</summary>
+		void FocusSurfaceOnce(object sender, System.Windows.RoutedEventArgs e)
+		{
+			surfaceHost.Loaded -= FocusSurfaceOnce;
+			surfaceHost.Focus();
+		}
+
+		/// <summary>Gets the keyboard focus when the user comes back to the report.</summary>
+		internal System.Windows.IInputElement Surface => surfaceHost;
 
 		/// <summary>The report's path.</summary>
 		public string FileName { get; private set; } = string.Empty;
@@ -147,6 +159,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 			selectionService.SelectionChanged  += SelectionChangedHandler;
 			
 			undoEngine = new ReportDesignerUndoEngine(Host);
+			new ReportEditCommands(Host);
 		
 			var componentChangeService = (IComponentChangeService)this.designSurface.GetService(typeof(IComponentChangeService));
 			
@@ -451,7 +464,8 @@ namespace ICSharpCode.Reporting.Addin.Views
 		
 		public void SelectAll()
 		{
-			throw new NotImplementedException();
+			var menuCommandService = (IMenuCommandService)designSurface.GetService(typeof(IMenuCommandService));
+			menuCommandService.GlobalInvoke(StandardCommands.SelectAll);
 		}
 		
 		public bool EnableCut {

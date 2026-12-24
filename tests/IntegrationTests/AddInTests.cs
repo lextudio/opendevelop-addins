@@ -207,15 +207,8 @@ public sealed class ReportingTests() : AddInTestBase("ICSharpCode.Reporting.Addi
     [Fact]
     public async Task Report_OpensAndCloses()
     {
-        static string Section(string name, int top, string items) => $"<BaseSection><Location>50, {top}</Location><Size>727, 100</Size>"
-            + $"<SectionOffset>0</SectionOffset><Name>{name}</Name><Items>{items}</Items></BaseSection>";
-        string file = Path.Combine(Path.GetTempPath(), "od-it-" + Guid.NewGuid().ToString("N") + ".srd");
-        string text = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ReportModel><ReportSettings><ReportSettings><ReportName>Report1</ReportName>"
-            + "<FileName>r.srd</FileName></ReportSettings></ReportSettings><SectionCollection>"
-            + Section("ReportHeader", 60, "<BaseTextItem><Location>40, 20</Location><Size>200, 20</Size><Text>Hello</Text><Name>Title1</Name></BaseTextItem>")
-            + Section("ReportPageHeader", 170, "") + Section("ReportDetail", 280, "") + Section("ReportPageFooter", 390, "")
-            + Section("ReportFooter", 500, "") + "</SectionCollection></ReportModel>";
-        await File.WriteAllTextAsync(file, text, TestContext.Current.CancellationToken);
+        string file = await WriteReportAsync();
+        string text = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
         try
         {
             for (int i = 0; i < 2; i++)
@@ -231,6 +224,65 @@ public sealed class ReportingTests() : AddInTestBase("ICSharpCode.Reporting.Addi
             Assert.Equal(text, await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken));
         }
         finally { File.Delete(file); }
+    }
+
+    /// <summary>Edit &gt; Select All, Copy, Paste and Undo of the IDE reach the report's items, through the system's clipboard.</summary>
+    [Fact]
+    public async Task Report_CopiesAndPastesItems()
+    {
+        string file = await WriteReportAsync();
+        try
+        {
+            await OpenAsync(file);
+            // The Edit menu's commands go to the element with the keyboard focus, which only the window in front has. The user has not
+            // clicked into the report yet.
+            await Ide.InvokeAsync("od.activate");
+            JsonElement windows = default;
+            string? focus = null;
+            for (int i = 0; i < 50 && focus != "SDWindowsFormsHost"; i++)
+            {
+                await Task.Delay(100, TestContext.Current.CancellationToken);
+                windows = await Ide.InvokeAsync("od.windows");
+                focus = windows.GetProperty("windows").EnumerateArray().Select(w => w.GetProperty("focus").GetString()).FirstOrDefault(f => f != null);
+            }
+            Assert.True(focus == "SDWindowsFormsHost", windows.ToString());
+            foreach (string command in new[] { "SelectAll", "Copy", "Paste" })
+                await EditAsync(command);
+            string saved = await SaveAsync();
+            Assert.Contains("<Name>Title1</Name>", saved);
+            Assert.Contains("<Name>Title1_1</Name>", saved);
+            await EditAsync("Undo");
+            Assert.DoesNotContain("<Name>Title1_1</Name>", await SaveAsync());
+            await Ide.InvokeAsync("od.close-active-view");
+        }
+        finally { File.Delete(file); }
+
+        async Task EditAsync(string command)
+        {
+            var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Edit", command);
+            Assert.True(ran.GetProperty("success").GetBoolean() && ran.GetProperty("ran").GetBoolean(), ran.ToString());
+        }
+
+        async Task<string> SaveAsync()
+        {
+            var saved = await Ide.InvokeAsync("od.file.save", file);
+            Assert.True(saved.GetProperty("success").GetBoolean(), saved.ToString());
+            return await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
+        }
+    }
+
+    static async Task<string> WriteReportAsync()
+    {
+        static string Section(string name, int top, string items) => $"<BaseSection><Location>50, {top}</Location><Size>727, 100</Size>"
+            + $"<SectionOffset>0</SectionOffset><Name>{name}</Name><Items>{items}</Items></BaseSection>";
+        string file = Path.Combine(Path.GetTempPath(), "od-it-" + Guid.NewGuid().ToString("N") + ".srd");
+        string text = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ReportModel><ReportSettings><ReportSettings><ReportName>Report1</ReportName>"
+            + "<FileName>r.srd</FileName></ReportSettings></ReportSettings><SectionCollection>"
+            + Section("ReportHeader", 60, "<BaseTextItem><Location>40, 20</Location><Size>200, 20</Size><Text>Hello</Text><Name>Title1</Name></BaseTextItem>")
+            + Section("ReportPageHeader", 170, "") + Section("ReportDetail", 280, "") + Section("ReportPageFooter", 390, "")
+            + Section("ReportFooter", 500, "") + "</SectionCollection></ReportModel>";
+        await File.WriteAllTextAsync(file, text, TestContext.Current.CancellationToken);
+        return file;
     }
 }
 public sealed class WorkflowDesignerTests() : AddInTestBase("WorkflowDesigner", "ICSharpCode.WorkflowDesigner.addin")

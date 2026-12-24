@@ -220,7 +220,7 @@ namespace ICSharpCode.Reporting.Addin.Designer
 		}
 		
 		
-		void AddToHost (Control ctrl){
+		internal void AddToHost (Control ctrl){
 			foreach (Control c1 in ctrl.Controls) {
 				AddToHost (c1);
 			}

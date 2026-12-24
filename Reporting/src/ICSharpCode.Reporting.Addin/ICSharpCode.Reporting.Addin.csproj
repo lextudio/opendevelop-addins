@@ -16,6 +16,7 @@
   <ItemGroup>
     <Compile Include="Configuration\AssemblyInfo.cs" />
     <Compile Include="Commands\FormsCommands.cs" />
+    <Compile Include="Designer\ReportEditCommands.cs" />
     <Compile Include="ReportingExtension.cs" />
     <Compile Include="DesignableItems\AbstractGraphicItem.cs" />
     <Compile Include="DesignableItems\AbstractItem.cs" />

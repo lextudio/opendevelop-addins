@@ -4,6 +4,7 @@ using System.ComponentModel.Design.Serialization;
 using System.Drawing;
 using System.Windows.Forms;
 using ICSharpCode.Reporting.Addin.DesignableItems;
+using ICSharpCode.Reporting.Addin.Designer;
 using ICSharpCode.Reporting.Addin.UndoRedo;
 using Xunit;
 
@@ -62,25 +63,42 @@ public sealed class ReportDesignerUndoTests
     }
 
     /// <summary>What the Delete key and the menu do: select, then the design surface's own Delete command.</summary>
-    static void Delete(DesignSurface surface, params string[] names)
+    static void Delete(DesignSurface surface, params string[] names) => Run(surface, StandardCommands.Delete, names);
+
+    /// <summary>Selects the items and runs a command as its key does.</summary>
+    internal static void Run(DesignSurface surface, CommandID command, params string[] names)
+    {
+        Select(surface, names);
+        Run(surface, command);
+    }
+
+    internal static void Run(DesignSurface surface, CommandID command)
+        => Assert.True(((IMenuCommandService)surface.GetService(typeof(IMenuCommandService))).GlobalInvoke(command), command + " was not run.");
+
+    internal static void Select(DesignSurface surface, params string[] names)
     {
         var selection = (ISelectionService)surface.GetService(typeof(ISelectionService));
         selection.SetSelectedComponents(names.Select(name => Items(surface).Single(item => item.Name == name)).ToArray(), SelectionTypes.Replace);
-        var commands = (IMenuCommandService)surface.GetService(typeof(IMenuCommandService));
-        Assert.True(commands.GlobalInvoke(StandardCommands.Delete), "The Delete command was not run.");
     }
 
-    static IEnumerable<AbstractItem> Items(DesignSurface surface) => surface.ComponentContainer.Components.OfType<AbstractItem>();
+    internal static IEnumerable<AbstractItem> Items(DesignSurface surface) => surface.ComponentContainer.Components.OfType<AbstractItem>();
 
     /// <summary>Every item with its container and its properties. The order within a container is not part of a report's look.</summary>
-    static string Describe(DesignSurface surface) => string.Join('\n', Items(surface).Select(item => item.Name + " in " + item.Parent?.Name + ": "
+    internal static string Describe(DesignSurface surface) => string.Join('\n', Items(surface).Select(item => item.Name + " in " + item.Parent?.Name + ": "
         + string.Join(", ", TypeDescriptor.GetProperties(item).Cast<PropertyDescriptor>()
             .Where(property => property.Name is "Location" or "Size" or "BackColor" or "ForeColor" or "Font" or "Text" or "FormatString" or "StringTrimming"
                 or "ContentAlignment" or "TextAlignment" or "CanGrow" or "CanShrink" or "DataType" or "DrawBorder" or "FrameColor" or "Expression" or "ColumnName")
             .Select(property => property.Name + "=" + property.GetValue(item)).Order(StringComparer.Ordinal))).Order(StringComparer.Ordinal));
 
-    static void OnSurface(Action<DesignSurface, ReportDesignerUndoEngine> test)
+    /// <summary>Stands in for the system's clipboard, which belongs to the user of the machine.</summary>
+    internal sealed class TestClipboard
     {
+        public string Text = "";
+    }
+
+    internal static void OnSurface(Action<DesignSurface, ReportDesignerUndoEngine> test, TestClipboard? clipboard = null)
+    {
+        clipboard ??= new TestClipboard();
         MainThread.Run(() =>
         {
             var services = new ServiceContainer();
@@ -89,6 +107,7 @@ public sealed class ReportDesignerUndoTests
             surface.BeginLoad(new Loader());
             Assert.True(surface.IsLoaded, string.Join('\n', surface.LoadErrors.Cast<object>()));
             using var undo = new ReportDesignerUndoEngine((IDesignerHost)surface.GetService(typeof(IDesignerHost)));
+            new ReportEditCommands((IDesignerHost)surface.GetService(typeof(IDesignerHost)), () => clipboard.Text, text => clipboard.Text = text);
             test(surface, undo);
         });
     }
