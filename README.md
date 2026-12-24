@@ -94,7 +94,7 @@ journey that opens a file (for example `.resx` for the ResourceEditor).
 ## Release
 
 Push a tag `vX.Y.Z`: `.github/workflows/release-odaddins.yml` builds every add-in against an OpenDevelop release
-(`OPENDEVELOP_TAG`, default `v6.0.0-rc8`) and attaches all `.odaddin` files to one GitHub release. A manual run is a rehearsal
+(`OPENDEVELOP_TAG`, default `v6.0.0-rc9`) and attaches all `.odaddin` files to one GitHub release. A manual run is a rehearsal
 that only uploads the packages as a run artifact.
 
 ## MAUI Designer: what the package contains
