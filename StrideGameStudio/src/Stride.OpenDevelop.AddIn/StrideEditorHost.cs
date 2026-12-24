@@ -260,9 +260,12 @@ namespace ICSharpCode.StrideGameStudio
 
 			try
 			{
+				dialogService.DeclinedWith = null;
 				var result = await editor.OpenSession(sdpkgPath);
 				if (result != true || editor.Session == null)
-					throw new InvalidOperationException($"Failed to open Stride session for '{sdpkgPath}'.");
+					throw new InvalidOperationException(dialogService.DeclinedWith is { } button
+						? $"The game was not opened, because Stride's question was answered with \"{button}\". Close this file and open it again to answer differently."
+						: $"Failed to open Stride session for '{sdpkgPath}'.");
 
 				// Per-session plugin initialization. In real Game Studio this lives in
 				// GameStudioWindow's load handler, not in the session-opening code - and this addin

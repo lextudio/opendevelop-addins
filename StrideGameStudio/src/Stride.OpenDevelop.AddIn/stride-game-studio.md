@@ -42,6 +42,21 @@ the Windows editor path (WinForms host, Direct3D11) and uploads it as the artifa
 `ICSharpCode.StrideGameStudio-windows-experiment`; it never publishes. On a Windows machine run
 `StrideOdaddinInstallTests` with `STRIDE_ODADDIN` pointing at it and `STRIDE_CHECK_VIEWPORT=1`.
 
+## Stride's questions (2026-12-24)
+
+`AddinDialogService` shows the questions and messages of Stride's editor code with the IDE's own message service. Closing a
+question takes its cancel button, or the last button when none is marked, which in Stride's dialogs is the one that changes
+nothing ("Skip"). Until then every question was answered with `OK` (1), which the package upgrade reads as `UpgradeAll`: opening
+a scene of a game made with Stride 4.0 to 4.3 upgraded the game and saved it without asking. A game whose upgrade is refused
+does not load, so its scenes cannot be edited here until it is upgraded.
+
+The IDE's dialog has no check boxes, so both of the upgrade question are on and listed under it: a backup of each modified file
+in `.stride-backup-<time>`, and one answer for every package. Without the second one Stride asks twice about a package, before it
+changes the project and before it changes the assets, and "Skip" to the second question leaves a half upgraded game. Our Stride
+fork also takes the backup of the project file before the first change to it (4.5 does that by itself).
+`StrideUpgradeQuestionTests` opens a small game of 4.3 with and without an answer; set
+`STRIDE_ADDIN_DIR` to the add-in's build output and `OD_IT_IDE_DLL` to the host's `OpenDevelop.dll`.
+
 ## Why this matters here
 
 Upstream's stated path to a Linux Game Studio is:
