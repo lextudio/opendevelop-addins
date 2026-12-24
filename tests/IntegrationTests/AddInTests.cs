@@ -201,7 +201,38 @@ public abstract class WindowsAddInTestBase(string package, string manifest) : Ad
 /// <summary>Its .vcxproj projects need Visual Studio's C++ build tools.</summary>
 public sealed class CppBindingTests() : WindowsAddInTestBase("CppBinding", "CppBinding.addin");
 public sealed class FiletypeRegistererTests() : WindowsAddInTestBase("FiletypeRegisterer", "ICSharpCode.FiletypeRegisterer.addin");
-public sealed class ReportingTests() : AddInTestBase("ICSharpCode.Reporting.Addin", "ICSharpCode.Reporting.Addin.addin");
+public sealed class ReportingTests() : AddInTestBase("ICSharpCode.Reporting.Addin", "ICSharpCode.Reporting.Addin.addin")
+{
+    /// <summary>A report opens in the designer and its tab closes again without an error, also a second time.</summary>
+    [Fact]
+    public async Task Report_OpensAndCloses()
+    {
+        static string Section(string name, int top, string items) => $"<BaseSection><Location>50, {top}</Location><Size>727, 100</Size>"
+            + $"<SectionOffset>0</SectionOffset><Name>{name}</Name><Items>{items}</Items></BaseSection>";
+        string file = Path.Combine(Path.GetTempPath(), "od-it-" + Guid.NewGuid().ToString("N") + ".srd");
+        string text = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ReportModel><ReportSettings><ReportSettings><ReportName>Report1</ReportName>"
+            + "<FileName>r.srd</FileName></ReportSettings></ReportSettings><SectionCollection>"
+            + Section("ReportHeader", 60, "<BaseTextItem><Location>40, 20</Location><Size>200, 20</Size><Text>Hello</Text><Name>Title1</Name></BaseTextItem>")
+            + Section("ReportPageHeader", 170, "") + Section("ReportDetail", 280, "") + Section("ReportPageFooter", 390, "")
+            + Section("ReportFooter", 500, "") + "</SectionCollection></ReportModel>";
+        await File.WriteAllTextAsync(file, text, TestContext.Current.CancellationToken);
+        try
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var view = await OpenAsync(file);
+                Assert.Equal(file, view.GetProperty("fileName").GetString());
+                Assert.EndsWith(".ExtensionEditorView", view.GetProperty("typeName").GetString());
+                // InvokeAsync throws when closing the view does.
+                var closed = await Ide.InvokeAsync("od.close-active-view");
+                Assert.True(closed.GetProperty("success").GetBoolean(), closed.ToString());
+            }
+            // Opening and closing a report does not change it.
+            Assert.Equal(text, await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken));
+        }
+        finally { File.Delete(file); }
+    }
+}
 public sealed class WorkflowDesignerTests() : AddInTestBase("WorkflowDesigner", "ICSharpCode.WorkflowDesigner.addin")
 {
     /// <summary>A workflow opens in the designer, validates, runs, stops at a breakpoint and steps, and takes toolbox

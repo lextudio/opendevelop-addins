@@ -579,6 +579,9 @@ namespace ICSharpCode.Reporting.Addin.Views
 		{
 			unloading = true;
 			surfaceHost.Child = null;
+			// Unloading removes every component. An undo engine still attached would record that, which fails and leaves the
+			// surface half disposed.
+			undoEngine?.Dispose();
 			undoEngine = null;
 			loader = null;
 			designSurface?.Dispose();

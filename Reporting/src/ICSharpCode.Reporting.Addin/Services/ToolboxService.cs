@@ -203,15 +203,14 @@ namespace ICSharpCode.Reporting.Addin.Services
 			throw new NotImplementedException();
 		}
 		
+		// AddCreator keeps no creators, so there is nothing to remove. The root designer calls this while it is disposed: an
+		// exception here would stop the report from closing.
 		public void RemoveCreator(string format)
 		{
-			throw new NotImplementedException();
 		}
 		
 		public void RemoveCreator(string format, IDesignerHost host)
 		{
-			System.Console.WriteLine("Toolbox:removeCreator");
-			throw new NotImplementedException();
 		}
 		
 		public void RemoveToolboxItem(ToolboxItem toolboxItem)
