@@ -253,12 +253,18 @@ public sealed class WorkflowDesignerTests() : AddInTestBase("WorkflowDesigner", 
             """, TestContext.Current.CancellationToken);
         try
         {
+            // What the Output pad shows before the designer writes its log.
+            var output = await Ide.InvokeAsync("od.output-append", "Reading", "text the user reads");
+            Assert.Equal("Reading", output.GetProperty("selectedCategory").GetString());
             var opened = await Ide.InvokeAsync("od.open-file", workflow);
             Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
             var designer = await Ide.InvokeAsync("od.activate-secondary-view", workflow,
                 "ICSharpCode.WorkflowDesigner.WorkflowDesignerViewContent");
             Assert.True(designer.GetProperty("success").GetBoolean(), designer.ToString());
             Assert.Equal("ICSharpCode.WorkflowDesigner.WorkflowDesignerViewContent", designer.GetProperty("typeName").GetString());
+            Assert.Contains("Host started", (await Ide.InvokeAsync("od.output-text", "Workflow Designer")).GetProperty("text").GetString());
+            output = await Ide.InvokeAsync("od.output-append", "Workflow Designer", "one more line");
+            Assert.Equal("Reading", output.GetProperty("selectedCategory").GetString());
             var status = await Ide.InvokeAsync("od.workflow-designer.status");
             Assert.True(status.GetProperty("active").GetBoolean(), status.ToString());
             Assert.True(status.GetProperty("hostProcessId").GetInt32() > 0, status.ToString());

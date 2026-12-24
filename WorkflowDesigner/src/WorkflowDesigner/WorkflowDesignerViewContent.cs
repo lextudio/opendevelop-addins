@@ -15,6 +15,7 @@ using Line = System.Windows.Shapes.Line;
 using Polygon = System.Windows.Shapes.Polygon;
 
 using ICSharpCode.SharpDevelop;
+using ICSharpCode.SharpDevelop.Designer;
 using ICSharpCode.SharpDevelop.Designer.Remote;
 using ICSharpCode.SharpDevelop.Designer.Shell;
 using ICSharpCode.SharpDevelop.Gui;
@@ -1384,7 +1385,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 			diagnostic.Text = "Using fallback toolbox: " + exception.Message;
 		}
 		Rebuild();
-		OutputChannel.Write("WorkflowDesigner", $"Host started (PID {host.ProcessId}) for {xamlFile.FileName}");
+		DesignerOutput.AppendLine(DesignerOutput.Channel("Workflow Designer"), $"Host started (PID {host.ProcessId}) for {xamlFile.FileName}");
 	}
 
 	protected override void SaveInternal(OpenedFile file, Stream stream)
@@ -1401,7 +1402,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 	{
 		SD.BuildService.BuildFinished -= buildFinishedHandler;
 		properties.Clear();
-		OutputChannel.Write("WorkflowDesigner", "Designer view disposed");
+		DesignerOutput.AppendLine(DesignerOutput.Channel("Workflow Designer"), "Designer view disposed");
 		host?.Dispose();
 		base.Dispose();
 	}
