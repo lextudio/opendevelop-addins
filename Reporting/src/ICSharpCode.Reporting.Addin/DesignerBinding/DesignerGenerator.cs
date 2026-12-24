@@ -9,6 +9,7 @@
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 using System.Xml;
 using ICSharpCode.Core;
@@ -76,12 +77,9 @@ namespace ICSharpCode.Reporting.Addin.DesignerBinding
 			xml.WriteEndElement();
 			xml.WriteStartElement("SectionCollection");
 			
-			// we look only for Sections
-			foreach (var component in viewContent.Host.Container.Components) {
-				var section = component as BaseSection;
-				if (section != null) {
-					reportDesignerWriter.Save(section,xml);
-				}
+			// The sections from top to bottom: one that Undo brought back is the last one in the container.
+			foreach (var section in viewContent.Host.Container.Components.OfType<BaseSection>().OrderBy(s => s.Top)) {
+				reportDesignerWriter.Save(section,xml);
 			}
 			//SectionCollection
 			xml.WriteEndElement();

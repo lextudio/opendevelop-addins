@@ -1,0 +1,129 @@
+using System.ComponentModel;
+using System.ComponentModel.Design;
+using System.ComponentModel.Design.Serialization;
+using System.Drawing;
+using System.Windows.Forms;
+using ICSharpCode.Reporting.Addin.DesignableItems;
+using ICSharpCode.Reporting.Addin.UndoRedo;
+using Xunit;
+
+namespace ICSharpCode.Reporting.Addin.Tests;
+
+/// <summary>Undo of the report designer, on the design surface with the add-in's own root designer, items and undo engine.</summary>
+public sealed class ReportDesignerUndoTests
+{
+    [Fact]
+    public void DeletedItem_ComesBack() => OnSurface((surface, undo) => DeleteUndoRedo(surface, undo, "Title1"));
+
+    [Fact]
+    public void DeletedRow_ComesBackWithItsContent() => OnSurface((surface, undo) => DeleteUndoRedo(surface, undo, "Row1"));
+
+    [Fact]
+    public void DeletedItems_ComeBackWithOneUndo() => OnSurface((surface, undo) => DeleteUndoRedo(surface, undo, "Title1", "Row1", "Total"));
+
+    /// <summary>Also to its place above the other section.</summary>
+    [Fact]
+    public void DeletedSection_ComesBackWithItsContent() => OnSurface((surface, undo) => DeleteUndoRedo(surface, undo, "ReportHeader"));
+
+    [Fact]
+    public void ItemsWithoutANameOfTheirOwn_GetOne_AndComeBack() => OnSurface((surface, undo) =>
+    {
+        // Two items of the report are called Title1 and one has no name.
+        Assert.Equal(["BaseTextItem1", "Data1", "ReportDetail", "ReportHeader", "Row1", "Title1", "Title1_1", "Total"],
+            Items(surface).Select(item => item.Site.Name).Order(StringComparer.Ordinal));
+        Assert.All(Items(surface), item => Assert.Equal(item.Site.Name, item.Name));
+        DeleteUndoRedo(surface, undo, "Title1_1", "BaseTextItem1");
+    });
+
+    [Fact]
+    public void ANewChange_ForgetsWhatWasUndone() => OnSurface((surface, undo) =>
+    {
+        Delete(surface, "Title1");
+        undo.Undo();
+        Assert.True(undo.EnableRedo);
+        Delete(surface, "Row1");
+        Assert.False(undo.EnableRedo);
+    });
+
+    static void DeleteUndoRedo(DesignSurface surface, ReportDesignerUndoEngine undo, params string[] names)
+    {
+        string before = Describe(surface);
+        Delete(surface, names);
+        string deleted = Describe(surface);
+        Assert.All(names, name => Assert.DoesNotContain(Items(surface), item => item.Name == name));
+        Assert.True(undo.EnableUndo, "Nothing to undo.");
+        undo.Undo();
+        Assert.Equal(before, Describe(surface));
+        Assert.False(undo.EnableUndo, "One Delete is one step.");
+        undo.Redo();
+        Assert.Equal(deleted, Describe(surface));
+        undo.Undo();
+        Assert.Equal(before, Describe(surface));
+    }
+
+    /// <summary>What the Delete key and the menu do: select, then the design surface's own Delete command.</summary>
+    static void Delete(DesignSurface surface, params string[] names)
+    {
+        var selection = (ISelectionService)surface.GetService(typeof(ISelectionService));
+        selection.SetSelectedComponents(names.Select(name => Items(surface).Single(item => item.Name == name)).ToArray(), SelectionTypes.Replace);
+        var commands = (IMenuCommandService)surface.GetService(typeof(IMenuCommandService));
+        Assert.True(commands.GlobalInvoke(StandardCommands.Delete), "The Delete command was not run.");
+    }
+
+    static IEnumerable<AbstractItem> Items(DesignSurface surface) => surface.ComponentContainer.Components.OfType<AbstractItem>();
+
+    /// <summary>Every item with its container and its properties. The order within a container is not part of a report's look.</summary>
+    static string Describe(DesignSurface surface) => string.Join('\n', Items(surface).Select(item => item.Name + " in " + item.Parent?.Name + ": "
+        + string.Join(", ", TypeDescriptor.GetProperties(item).Cast<PropertyDescriptor>()
+            .Where(property => property.Name is "Location" or "Size" or "BackColor" or "ForeColor" or "Font" or "Text" or "FormatString" or "StringTrimming"
+                or "ContentAlignment" or "TextAlignment" or "CanGrow" or "CanShrink" or "DataType" or "DrawBorder" or "FrameColor" or "Expression" or "ColumnName")
+            .Select(property => property.Name + "=" + property.GetValue(item)).Order(StringComparer.Ordinal))).Order(StringComparer.Ordinal));
+
+    static void OnSurface(Action<DesignSurface, ReportDesignerUndoEngine> test)
+    {
+        MainThread.Run(() =>
+        {
+            var services = new ServiceContainer();
+            using var surface = new DesignSurface(services);
+            services.AddService(typeof(IMenuCommandService), new MenuCommandService(surface));
+            surface.BeginLoad(new Loader());
+            Assert.True(surface.IsLoaded, string.Join('\n', surface.LoadErrors.Cast<object>()));
+            using var undo = new ReportDesignerUndoEngine((IDesignerHost)surface.GetService(typeof(IDesignerHost)));
+            test(surface, undo);
+        });
+    }
+
+    /// <summary>Puts a report into the designer the way ReportDefinitionDeserializer does: whole sections, which the root designer takes apart.</summary>
+    sealed class Loader : BasicDesignerLoader
+    {
+        public override void BeginLoad(IDesignerLoaderHost host)
+        {
+            host.AddService(typeof(ComponentSerializationService), new CodeDomComponentSerializationService(host));
+            base.BeginLoad(host);
+        }
+
+        protected override void PerformFlush(IDesignerSerializationManager serializationManager) { }
+
+        protected override void PerformLoad(IDesignerSerializationManager serializationManager)
+        {
+            LoaderHost.CreateComponent(typeof(BaseTextItem).Assembly.GetType("ICSharpCode.Reporting.Addin.Designer.RootReportModel", true), "RootReportModel");
+            LoaderHost.Container.Add(new DesignableItems.ReportSettings());
+            var header = new BaseSection { Name = "ReportHeader", Size = new Size(700, 100) };
+            var title = new BaseTextItem {
+                Name = "Title1", Text = "Hello", Location = new Point(40, 20), Size = new Size(200, 20), Font = new Font("Arial", 14, FontStyle.Bold),
+                ForeColor = Color.Red, FormatString = "0.00", Expression = "=1+1", CanGrow = true, DrawBorder = true,
+            };
+            var row = new BaseRowItem { Name = "Row1", Location = new Point(10, 50), Size = new Size(300, 30) };
+            row.Controls.Add(new BaseDataItem { Name = "Data1", ColumnName = "Price", Location = new Point(5, 5), Size = new Size(90, 20) });
+            header.Controls.AddRange([title, row]);
+            LoaderHost.Container.Add(header);
+            var detail = new BaseSection { Name = "ReportDetail", Size = new Size(700, 120) };
+            detail.Controls.AddRange([
+                new BaseTextItem { Name = "Total", Text = "Sum", Location = new Point(1, 2) },
+                new BaseTextItem { Name = "Title1", Text = "Same name", Location = new Point(3, 40) },
+                new BaseTextItem { Text = "No name", Location = new Point(5, 80) },
+            ]);
+            LoaderHost.Container.Add(detail);
+        }
+    }
+}

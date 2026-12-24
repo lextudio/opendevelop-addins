@@ -204,12 +204,16 @@ namespace ICSharpCode.Reporting.Addin.Designer
 			var section = ce.Component as BaseSection;
 			
 			if (section != null) {
-				sections.Add(section);
+				// A deleted section that Undo brings back takes its old place; a report's sections have an order.
+				int deleted = sections.FindIndex(s => s.Site == null && s.Name == section.Name);
+				if (deleted >= 0)
+					sections[deleted] = section;
+				else
+					sections.Add(section);
 				section.SizeChanged += OnSectionSizeChanged;
 				foreach (Control ctrl in section.Controls) {
 					AddToHost(ctrl);
-					host.Container.Add(ctrl);
-				}				
+				}
 				Control.Controls.Add(section);
 				RecalculateSections();
 			}
@@ -220,7 +224,17 @@ namespace ICSharpCode.Reporting.Addin.Designer
 			foreach (Control c1 in ctrl.Controls) {
 				AddToHost (c1);
 			}
-			host.Container.Add(ctrl as IComponent);
+			if (ctrl.Site != null)
+				return;
+			// The undo engine finds items by their names, so each one gets its own name now. Naming it later, outside of a
+			// transaction, leaves a unit open in the engine, and nothing after that reaches the undo stack.
+			string prefix = String.IsNullOrEmpty(ctrl.Name) ? ctrl.GetType().Name : ctrl.Name + "_";
+			string unique = ctrl.Name;
+			for (int i = 1; String.IsNullOrEmpty(unique) || host.Container.Components[unique] != null; i++)
+				unique = prefix + i.ToString(CultureInfo.InvariantCulture);
+			if (ctrl.Name != unique)
+				ctrl.Name = unique;
+			host.Container.Add(ctrl, unique);
 		}
 			
 		

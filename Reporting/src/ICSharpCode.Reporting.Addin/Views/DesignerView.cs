@@ -26,7 +26,6 @@ using ICSharpCode.Reporting.WpfReportViewer;
 using ICSharpCode.Reporting.Xml;
 using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Extensibility;
-using ICSharpCode.Reporting.Addin.DesignableItems;
 using ICSharpCode.Reporting.Addin.DesignerBinding;
 using ICSharpCode.Reporting.Addin.Services;
 using ICSharpCode.Reporting.Addin.Toolbox;
@@ -252,12 +251,6 @@ namespace ICSharpCode.Reporting.Addin.Views
 		void SelectionChangedHandler(object sender, EventArgs args)
 		{
 			var selectionService = (ISelectionService)sender;
-			var abstractItem = selectionService.PrimarySelection as AbstractItem;
-			if (abstractItem != null) {
-				if (String.IsNullOrEmpty(abstractItem.Site.Name)) {
-					abstractItem.Site.Name = abstractItem.Name;
-				}
-			}
 			UpdatePropertyPadSelection(selectionService);
 		}
 		

@@ -61,6 +61,8 @@ namespace ICSharpCode.Reporting.Addin.UndoRedo
 		protected override void AddUndoUnit(UndoEngine.UndoUnit unit)
 		{
 			undoStack.Push(unit);
+			// What was undone before this change no longer fits.
+			redoStack.Clear();
 		}
 	}
 }
