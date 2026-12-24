@@ -385,6 +385,69 @@ public sealed class PowerShellServerTests() : AddInTestBase("PowerShellBinding",
         Assert.DoesNotContain("at OpenDevelop.PowerShellBinding.", Ide.Output);
     }
 
+    /// <summary>
+    /// A folder with a script and a C# file: Ctrl+F5 and F5 start the open script, with the arguments and variables of the
+    /// launch profile chosen in the Debug menu, and the New File dialog's PowerShell Script starts the same way.
+    /// </summary>
+    [Fact]
+    public async Task FolderWorkspace_F5AndCtrlF5StartTheOpenScript_WithItsLaunchProfile()
+    {
+        const string DebugMenu = "/SharpDevelop/Workbench/MainMenu/Debug", ProfileMenu = DebugMenu + "/FileBasedAppLaunchProfile";
+        string folder = Directory.CreateDirectory(Path.Combine(directory, "tools")).FullName, script = Path.Combine(folder, "greet.ps1");
+        await File.WriteAllTextAsync(Path.Combine(folder, "app.cs"), "#!/usr/bin/env dotnet\nConsole.WriteLine(\"the wrong file\");\n", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(script, "param($Name)\n$mode = $env:OD_MODE\nWrite-Output \"name=[$Name] mode=[$mode]\"\n", TestContext.Current.CancellationToken);
+        async Task InvokeAsync(string id)
+        {
+            var run = await Ide.InvokeAsync("od.menu.invoke-path", DebugMenu, id);
+            Assert.True(run.GetProperty("ran").GetBoolean(), id + ": " + run);
+        }
+        Assert.True((await Ide.InvokeAsync("od.test.queue-dialog-answer", "folder", JsonSerializer.Serialize(new[] { folder }))).GetProperty("success").GetBoolean());
+        Assert.True((await Ide.InvokeAsync("od.main-menu.invoke-id", "Open", "FolderWorkspace")).GetProperty("success").GetBoolean());
+        await WaitAsync("the folder", async () => (await Ide.InvokeAsync("od.project-browser.node", "WorkspaceFolder", "tools")).ToString(),
+            r => r.Contains("\"found\":true", StringComparison.Ordinal));
+        await OpenAsync(script);
+        await SetOptionAsync("PowerShellBinding.ScriptArguments", "-Name options");
+        try {
+            // Without launch settings: the arguments of Options.
+            await InvokeAsync("RunWithoutDebugger");
+            await WaitAsync("the script with the arguments of Options", async () => (await Ide.InvokeAsync("od.terminal.text")).ToString(),
+                r => r.Contains("name=[options] mode=[]", StringComparison.Ordinal));
+
+            await File.WriteAllTextAsync(Path.Combine(folder, "greet.run.json"), """
+                { "profiles": {
+                  "first": { "commandName": "Project", "commandLineArgs": "-Name 'a b'", "environmentVariables": { "OD_MODE": "one" } },
+                  "second": { "commandName": "Project", "commandLineArgs": "-Name second", "environmentVariables": { "OD_MODE": "two" } }
+                } }
+                """, TestContext.Current.CancellationToken);
+            await InvokeAsync("RunWithoutDebugger");
+            await WaitAsync("the script with its first profile", async () => (await Ide.InvokeAsync("od.terminal.text")).ToString(),
+                r => r.Contains("name=[a b] mode=[one]", StringComparison.Ordinal));
+
+            Assert.True((await Ide.InvokeAsync("od.menu.click-built-item", ProfileMenu, "second")).GetProperty("clicked").GetBoolean());
+            Assert.True((await Ide.InvokeAsync("od.debug.set-breakpoint", script, 3)).GetProperty("success").GetBoolean());
+            await InvokeAsync("Run");
+            var state = await Ide.InvokeAsync("od.debug.external", 60);
+            Assert.True(state.GetProperty("paused").GetBoolean(), state + "\n" + Ide.Output);
+            Assert.Equal(3, state.GetProperty("frames")[0].GetProperty("line").GetInt32());
+            Assert.Contains(state.GetProperty("locals").EnumerateArray(), local => local.GetProperty("name").GetString() == "$mode" && local.GetProperty("value").GetString()!.Contains("two", StringComparison.Ordinal));
+            Assert.EndsWith("\"second\"", (await Ide.InvokeAsync("od.debug.console-eval", "$Name")).GetProperty("text").GetString()!.Trim());
+        } finally {
+            try { await Ide.InvokeAsync("od.debug.external-command", "stop"); } catch (Exception) { }
+            await SetOptionAsync("PowerShellBinding.ScriptArguments", "");
+        }
+
+        // New File > PowerShell Script.
+        Assert.True((await Ide.InvokeAsync("od.new-item-dialog", folder)).GetProperty("started").GetBoolean());
+        await WaitAsync("the templates", async () => (await Ide.InvokeAsync("od.new-template-dialog.status")).ToString(),
+            r => r.Contains("PowerShell Script", StringComparison.Ordinal));
+        var created = await Ide.InvokeAsync("od.new-item-dialog.create", "PowerShell Script", "Hello");
+        await WaitAsync("the new script (" + created + ")", () => Task.FromResult(File.Exists(Path.Combine(folder, "Hello.ps1")) ? "there" : "missing"), r => r == "there");
+        await WaitAsync("the new script's editor", async () => (await Ide.InvokeAsync("od.active-view")).ToString(), r => r.Contains("Hello.ps1", StringComparison.Ordinal));
+        await InvokeAsync("RunWithoutDebugger");
+        await WaitAsync("the new script", async () => (await Ide.InvokeAsync("od.terminal.text")).ToString(), r => r.Contains("Hello, World!", StringComparison.Ordinal));
+        Assert.DoesNotContain("at OpenDevelop.PowerShellBinding.", Ide.Output);
+    }
+
     [Fact]
     public async Task RunScript_SavesItAndRunsItInTheTerminal_InItsFolder()
     {

@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "OpenDevelop",
+  "classifications": [ "Code", "PowerShell" ],
+  "identity": "OpenDevelop.PowerShellBinding.PowerShellScript",
+  "name": "PowerShell Script",
+  "description": "A PowerShell script (.ps1) with parameters: F5 debugs it and Ctrl+F5 runs it in the terminal.",
+  "shortName": "od-ps1",
+  "sourceName": "PowerShellScript",
+  "preferNameDirectory": false,
+  "tags": { "language": "PowerShell", "type": "item" },
+  "primaryOutputs": [ { "path": "PowerShellScript.ps1" } ]
+}

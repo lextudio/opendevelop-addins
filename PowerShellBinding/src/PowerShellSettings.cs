@@ -39,7 +39,7 @@ namespace OpenDevelop.PowerShellBinding
 
 		[Contribution]
 		public static Setting<string> ScriptArgumentsSetting { get; } = In(Setting.String("PowerShellBinding.ScriptArguments", "Script arguments", Defaults.ScriptArguments),
-			"Passed to the script by Run PowerShell Script and Debug PowerShell Script, written as in PowerShell: -Name 'a b' -Verbose.", 2);
+			"Passed to a script that has no launch settings (name.run.json) of its own, by Run and Debug PowerShell Script and by F5 and Ctrl+F5 in a folder; written as in PowerShell: -Name 'a b' -Verbose.", 2);
 
 		[Contribution]
 		public static Setting<string> FormattingPresetSetting { get; } = In(Setting.Enum("PowerShellBinding.FormattingPreset", "Formatting style", Defaults.FormattingPreset,

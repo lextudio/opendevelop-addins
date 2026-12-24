@@ -18,6 +18,9 @@
   <ItemGroup>
     <!-- The debug adapter the IDE starts: it relays the session to the debug console's pipe (DebugScriptCommand). -->
     <None Include="DebugRelay.ps1" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The dotnet new templates the Templates contribution installs, copied beside the add-in. -->
+    <None Remove="Templates/**" />
+    <None Include="Templates/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- PowerShell Editor Services (MIT) is published only as a GitHub release asset, not as a NuGet package. The build downloads

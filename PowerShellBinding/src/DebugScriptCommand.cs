@@ -58,18 +58,17 @@ namespace OpenDevelop.PowerShellBinding
 			string? script = await context.GetActiveDocumentPathAsync(cancellationToken);
 			if (script == null || !script.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase))
 				return;
-			var settings = await PowerShellSettings.ReadAsync(Extensibility, cancellationToken);
-			await Extensibility.Documents().SaveDocumentAsync(script, cancellationToken);
-			await DebugAsync(Extensibility, script, settings.ScriptArguments, ScriptRun.WorkingDirectory(script), Path.GetFileName(script), settings, cancellationToken);
+			await Extensibility.Shell().StartFileAsync(script, debug: true, cancellationToken);
 		}
 
 		/// <summary>
 		/// Debugs <paramref name="script"/> with <paramref name="scriptArguments"/> in a debug console in the terminal, titled
 		/// "Debug <paramref name="title"/>", in <paramref name="workingDirectory"/>. Run Pester Tests debugs its runner script
-		/// this way, so the breakpoints of the test file stop.
+		/// this way, so the breakpoints of the test file stop. The script runs in that console, so <paramref name="environment"/>
+		/// is given to it.
 		/// </summary>
 		internal static async Task DebugAsync(OpenDevelopExtensibility extensibility, string script, string? scriptArguments, string workingDirectory,
-			string title, PowerShellSettings settings, CancellationToken cancellationToken)
+			string title, PowerShellSettings settings, CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? environment = null)
 		{
 			Task ShowAsync(string message, CancellationToken token)
 				=> extensibility.Shell().ShowPromptAsync(message, PromptOptions.OK, token);
@@ -93,7 +92,7 @@ namespace OpenDevelop.PowerShellBinding
 			try {
 				await extensibility.Shell().OpenTerminalAsync(new TerminalRequest(shell,
 					EditorServicesLaunch.DebugConsoleArguments(bundle, session.LogPath, session.DetailsPath, OperatingSystem.IsWindows(), EditorServicesLaunch.HostVersion),
-					workingDirectory, "Debug " + title, session.TerminalKey), cancellationToken);
+					workingDirectory, "Debug " + title, session.TerminalKey) { Environment = environment }, cancellationToken);
 				string? consolePipe = await SessionDetails.WaitForDebugPipeAsync(session.DetailsPath, ConsoleStartTimeout, cancellationToken);
 				if (consolePipe == null) {
 					server.Dispose();

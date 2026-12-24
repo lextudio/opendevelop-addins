@@ -1,3 +1,4 @@
+using OpenDevelop.Extensibility.Shell;
 using OpenDevelop.PowerShellBinding;
 using Xunit;
 
@@ -23,5 +24,18 @@ public sealed class ScriptRunTests
         Assert.Equal(["-NoLogo", "-File", script], ScriptRun.Arguments(script, "  "));
         Assert.Equal(["-NoLogo", "-Command", "& '" + script.Replace("'", "''") + "' -Name 'a b' -Verbose; exit $LASTEXITCODE"],
             ScriptRun.Arguments(script, " -Name 'a b' -Verbose "));
+    }
+
+    [Fact]
+    public void TheLaunchProfilesFolderAndVariables_ReachTheTerminal()
+    {
+        string script = Path.Combine(Path.GetTempPath(), "scripts", "build.ps1"), work = Path.Combine(Path.GetTempPath(), "work");
+        var context = new FileRunContext(script, work, false) { Arguments = "-Fast", Environment = new Dictionary<string, string> { ["CI"] = "1" } };
+
+        var request = ScriptRun.Request("/bin/pwsh", context, context.Arguments);
+
+        Assert.Equal(("/bin/pwsh", work, "build.ps1", "powershell:run:" + script), (request.Executable, request.WorkingDirectory, request.Title, request.SessionKey));
+        Assert.Equal(ScriptRun.Arguments(script, "-Fast"), request.Arguments);
+        Assert.Equal("1", request.Environment!["CI"]);
     }
 }

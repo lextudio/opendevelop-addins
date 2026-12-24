@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- As in the add-in: its file runner takes evaluation types of OpenDevelop.Extensibility. -->
+    <NoWarn>$(NoWarn);ODEXT003</NoWarn>
   </PropertyGroup>
   <!-- The add-in compiles against the host's OpenDevelop.Extensibility without copying it; the tests construct its types. -->
   <PropertyGroup>
