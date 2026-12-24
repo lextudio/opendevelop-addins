@@ -17,7 +17,7 @@ StrideGameStudio|StrideGameStudio/src/Stride.OpenDevelop.AddIn/ICSharpCode.Strid
 # Needs an OpenDevelop that ships OpenDevelop.Extensibility (v6.0.0-rc1 and later).
 CodeCoverage|CodeCoverage/src/CodeCoverage.csproj|-|linux|
 # GTK 4 designer: the same OpenDevelop.Extensibility requirement as CodeCoverage. Needs GTK 4 (and libadwaita) installed.
-GtkDesigner|GtkDesigner/src/GtkDesigner/GtkDesigner.csproj|-|none|
+GtkDesigner|GtkDesigner/src/GtkDesigner/GtkDesigner.csproj|-|linux|
 # WinUI and Uno XAML designer: the same OpenDevelop.Extensibility requirement as CodeCoverage, plus the designer protocol
 # (DesignerProtocol/) of an OpenDevelop that ships it. The Microsoft WinUI host is built separately on Windows.
 WinUIXamlDesigner|WinUIXamlDesigner/src/WinUIXamlDesigner.AddIn/ICSharpCode.WinUIXamlDesigner.csproj|-|none|

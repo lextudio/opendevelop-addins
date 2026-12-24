@@ -22,7 +22,7 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | Stride Game Studio | Hosts the Stride asset and scene editors | Windows, macOS | ✅ Released |
 | MAUI Designer | Visual designer for .NET MAUI XAML | All | ⚠️ Not released; packed locally only ([details](#maui-designer-what-the-package-contains)) |
 | CodeCoverage | Code coverage results and highlighting | All | ✅ Released |
-| GtkDesigner | GTK 4 UI designer (needs GTK 4 and libadwaita) | All | 🧪 Not released yet |
+| GtkDesigner | GTK 4 UI designer (needs GTK 4 and libadwaita) | All | ✅ Released |
 | WinUIXamlDesigner | WinUI / Uno XAML designer | All (Microsoft WinUI host: Windows) | 🧪 Not released yet |
 | ClassDiagram | Class diagrams from the Roslyn model | All | ✅ Released |
 | ContainerManager | Manages containers | All | ✅ Released |
@@ -94,7 +94,7 @@ journey that opens a file (for example `.resx` for the ResourceEditor).
 ## Release
 
 Push a tag `vX.Y.Z`: `.github/workflows/release-odaddins.yml` builds every add-in against an OpenDevelop release
-(`OPENDEVELOP_TAG`, default `v6.0.0-rc2`) and attaches all `.odaddin` files to one GitHub release. A manual run is a rehearsal
+(`OPENDEVELOP_TAG`, default `v6.0.0-rc8`) and attaches all `.odaddin` files to one GitHub release. A manual run is a rehearsal
 that only uploads the packages as a run artifact.
 
 ## MAUI Designer: what the package contains

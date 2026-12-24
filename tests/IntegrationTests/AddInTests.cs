@@ -179,10 +179,10 @@ public sealed class AddinScoutTests() : AddInTestBase("AddinScout", "AddinScout.
         }
     }
 }
-public sealed class CppBindingTests() : AddInTestBase("CppBinding", "CppBinding.addin")
+/// <summary>An add-in that declares Windows as its only operating system: loaded there, and elsewhere listed with a load
+/// error but not loaded.</summary>
+public abstract class WindowsAddInTestBase(string package, string manifest) : AddInTestBase(package, manifest)
 {
-    /// <summary>The binding declares InstallationTargetOperatingSystems = Windows (its .vcxproj projects need Visual
-    /// Studio's C++ build tools): loaded there, and elsewhere listed with a load error but not loaded.</summary>
     [Fact]
     public override async Task AddIn_IsLoaded()
     {
@@ -198,7 +198,9 @@ public sealed class CppBindingTests() : AddInTestBase("CppBinding", "CppBinding.
         Assert.DoesNotContain("Cannot find class", Ide.Output);
     }
 }
-public sealed class FiletypeRegistererTests() : AddInTestBase("FiletypeRegisterer", "ICSharpCode.FiletypeRegisterer.addin");
+/// <summary>Its .vcxproj projects need Visual Studio's C++ build tools.</summary>
+public sealed class CppBindingTests() : WindowsAddInTestBase("CppBinding", "CppBinding.addin");
+public sealed class FiletypeRegistererTests() : WindowsAddInTestBase("FiletypeRegisterer", "ICSharpCode.FiletypeRegisterer.addin");
 public sealed class ReportingTests() : AddInTestBase("ICSharpCode.Reporting.Addin", "ICSharpCode.Reporting.Addin.addin");
 public sealed class WorkflowDesignerTests() : AddInTestBase("WorkflowDesigner", "ICSharpCode.WorkflowDesigner.addin")
 {
