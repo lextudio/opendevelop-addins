@@ -115,10 +115,34 @@ public sealed class ContainerHotReloadTests() : AddInTestBase("ContainerManager"
         Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
     }
 
+    /// <summary>
+    /// OD_CONTAINER_ENGINE names another engine than Apple's, as the Containers window lists it ("Podman", "Docker (orbstack)"). It has
+    /// the image too, and it sees this computer's folders.
+    /// </summary>
+    async Task ChooseEngineAsync()
+    {
+        if (Environment.GetEnvironmentVariable("OD_CONTAINER_ENGINE") is not { Length: > 0 } engine)
+            return;
+        var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Tools", "ICSharpCode.ContainerManager.ShowContainersCommand");
+        Assert.True(ran.GetProperty("ran").GetBoolean(), ran.ToString());
+        string engineWindow = Containers.Replace("ContainersTool", "EngineTool");
+        int index = 0;
+        await WaitAsync("Choosing " + engine, 60, async () => {
+            var list = await Ide.InvokeAsync("od.extension-tool-window.select", Containers, "EngineBox", index++);
+            if (!list.TryGetProperty("count", out var count) || index >= count.GetInt32())
+                index = 0;
+            await Task.Delay(1000, Token);
+            var name = await Ide.InvokeAsync("od.extension-tool-window.read", engineWindow, "EngineName");
+            var footer = await Ide.InvokeAsync("od.extension-tool-window.read", Containers, "FooterText");
+            return name.TryGetProperty("text", out var text) && text.GetString() == engine && footer.ToString().Contains(" containers (");
+        });
+    }
+
     [Fact]
     public async Task F5_InAContainer_AppliesAnEdit()
     {
         await OpenProjectAsync();
+        await ChooseEngineAsync();
         var started = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/ToolBar/Debug", "Run");
         Assert.True(started.GetProperty("ran").GetBoolean(), started.ToString());
         await WaitAsync("The program's first text", 120, async () => (await DebugOutputAsync()).Contains("text-before"));

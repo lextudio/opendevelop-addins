@@ -39,16 +39,31 @@ namespace ICSharpCode.ContainerManager
 
 		internal ContainerChatTools(ContainerService service) => this.service = service;
 
-		ContainerEngineClient Engine => service.Engine;
-
-		public Task<string?> GetInstructionsAsync(CancellationToken cancellationToken)
+		public async Task<string?> GetInstructionsAsync(CancellationToken cancellationToken)
 		{
+			var engine = await service.GetEngineAsync(cancellationToken).ConfigureAwait(false);
 			var text = new StringBuilder("The Containers window manages containers, images, volumes and networks with the '")
-				.Append(Engine.Engine.ToolName).Append("' command line tool; you may run it yourself, for example for a container's logs.");
+				.Append(engine.Engine.ToolName).Append("' command line tool; you may run it yourself, for example for a container's logs.");
+			if (await HowToRunAsync(engine, cancellationToken).ConfigureAwait(false) is { } how)
+				text.Append(' ').Append(how);
 			if (ContainersData.Shown?.SelectedContainerId is { } selected)
 				text.Append(" The container selected in the window now is '").Append(selected)
 					.Append("': when the user says \"this container\", they mean it.");
-			return Task.FromResult<string?>(text.ToString());
+			return text.ToString();
+		}
+
+		/// <summary>What the tool needs before its command to reach this engine, such as Docker's context.</summary>
+		static async Task<string?> HowToRunAsync(ContainerEngineClient engine, CancellationToken cancellationToken)
+		{
+			const string container = "NAME";
+			try {
+				var command = await engine.GetCommandLineAsync(new(CommandKind.Exec, container), cancellationToken).ConfigureAwait(false);
+				string text = $"The user chose the engine '{engine.Engine.Name}'; what runs in a container starts with: {engine.Engine.ToolName} {string.Join(' ', command.Arguments)}.";
+				// Their values may be secrets.
+				return command.Environment.Count == 0 ? text : text + " The tool also needs these environment variables, set as the user has them: " + string.Join(", ", command.Environment.Keys) + ".";
+			} catch (ContainerOperationException) {
+				return null;
+			}
 		}
 
 		public Task<IReadOnlyList<ChatTool>> GetToolsAsync(CancellationToken cancellationToken)
@@ -61,19 +76,20 @@ namespace ICSharpCode.ContainerManager
 
 		public async Task<ChatToolResult> CallToolAsync(string name, string arguments, CancellationToken cancellationToken)
 		{
+			var engine = await service.GetEngineAsync(cancellationToken).ConfigureAwait(false);
 			try {
 				switch (name) {
 					case "list_containers":
-						return Json(await Engine.ListAsync(ResourceKind.Containers, r => r.Containers, cancellationToken).ConfigureAwait(false));
+						return Json(await engine.ListAsync(ResourceKind.Containers, r => r.Containers, cancellationToken).ConfigureAwait(false));
 					case "list_images":
-						return Json(await Engine.ListAsync(ResourceKind.Images, r => r.Images, cancellationToken).ConfigureAwait(false));
+						return Json(await engine.ListAsync(ResourceKind.Images, r => r.Images, cancellationToken).ConfigureAwait(false));
 					case "container_stats":
-						return Json(await Engine.ListAsync(ResourceKind.Statistics, r => r.Statistics, cancellationToken).ConfigureAwait(false));
+						return Json(await engine.ListAsync(ResourceKind.Statistics, r => r.Statistics, cancellationToken).ConfigureAwait(false));
 					case "inspect_container":
 						using (var document = JsonDocument.Parse(arguments)) {
 							if (!document.RootElement.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String || id.GetString() is not { Length: > 0 } container)
 								return new ChatToolResult("The argument 'id' is required.", true);
-							return new ChatToolResult(await Engine.InspectAsync(container, cancellationToken).ConfigureAwait(false));
+							return new ChatToolResult(await engine.InspectAsync(container, cancellationToken).ConfigureAwait(false));
 						}
 					default:
 						return new ChatToolResult("There is no tool " + name + ".", true);

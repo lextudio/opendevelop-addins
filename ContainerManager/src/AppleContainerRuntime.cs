@@ -53,7 +53,7 @@ namespace ICSharpCode.ContainerManager
 			var exe = LocatedExecutable;
 			if (exe == null)
 				return new RuntimeStatus(false, false, null, OperatingSystem.IsMacOS()
-					? "The 'container' tool was not found. Install it from github.com/apple/container or set OD_CONTAINER_CLI."
+					? "The 'container' tool was not found. Install it from github.com/apple/container or set OD_CONTAINER_CLI, or install Docker or Podman."
 					: "Apple's container tool is only available on macOS.");
 			var version = await Runner.RunAsync(exe, new[] { "--version" }, ct);
 			var status = await Runner.RunAsync(exe, new[] { "system", "status" }, ct);

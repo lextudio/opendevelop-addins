@@ -243,10 +243,11 @@ namespace ICSharpCode.ContainerManager
 
 		public async Task OpenTerminalAsync(string id, bool logs)
 		{
-			var command = await service.Engine.GetCommandLineAsync(new(logs ? CommandKind.Logs : CommandKind.Shell, id)).ConfigureAwait(false);
+			var engine = service.Engine;
+			var command = await engine.GetCommandLineAsync(new(logs ? CommandKind.Logs : CommandKind.Shell, id)).ConfigureAwait(false);
 			await extensibility.Shell().OpenTerminalAsync(
 				new TerminalRequest(command.Executable, command.Arguments, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-					(logs ? "logs " : "sh ") + id, "container:" + (logs ? "logs:" : "sh:") + id) { Environment = command.Environment },
+					(logs ? "logs " : "sh ") + id, "container:" + (logs ? "logs:" : "sh:") + engine.Engine.Id + ":" + id) { Environment = command.Environment },
 				CancellationToken.None).ConfigureAwait(false);
 		}
 

@@ -13,15 +13,44 @@ namespace ICSharpCode.ContainerManager
 	/// </summary>
 	public sealed class ContainerService
 	{
-		public static ContainerService Default { get; } = new ContainerService(ContainerEngineClient.CreateDefault());
+		public static ContainerService Default { get; } = new ContainerService(ContainerEngineClient.CreateDefault(), ContainerEngines.Ready);
 
 		static readonly ResourceKind[] lists = [ResourceKind.Containers, ResourceKind.Images, ResourceKind.Volumes, ResourceKind.Networks];
 
 		readonly SemaphoreSlim gate = new SemaphoreSlim(1, 1);
 
-		public ContainerService(ContainerEngineClient engine) => Engine = engine;
+		readonly Task ready;
+		ContainerEngineClient engine;
 
-		public ContainerEngineClient Engine { get; }
+		/// <param name="ready">Completed when <paramref name="engine"/> is the one to use, not only the one to begin with.</param>
+		public ContainerService(ContainerEngineClient engine, Task? ready = null)
+		{
+			this.engine = engine;
+			this.ready = ready ?? Task.CompletedTask;
+		}
+
+		public ContainerEngineClient Engine => Volatile.Read(ref engine);
+
+		/// <summary>The engine in use, once it is known which one that is.</summary>
+		public async Task<ContainerEngineClient> GetEngineAsync(CancellationToken ct = default)
+		{
+			await ready.WaitAsync(ct).ConfigureAwait(false);
+			return Engine;
+		}
+
+		/// <summary>Takes another engine from now on. What was read from the one before is dropped at once; an operation that runs there goes on.</summary>
+		public void Use(ContainerEngineClient other)
+		{
+			var before = Interlocked.Exchange(ref engine, other);
+			if (before.Engine.Id == other.Engine.Id)
+				return;
+			State = new EngineState(EngineStatus.Unknown, $"Asking {other.Engine.Name}...", [], []);
+			LastError = null;
+			Clear();
+			Changed?.Invoke(this, EventArgs.Empty);
+			_ = RefreshAsync();
+		}
+
 		/// <summary>Unknown until the first refresh.</summary>
 		public EngineState State { get; private set; } = new EngineState(EngineStatus.Unknown, "Not loaded yet.", [], []);
 		/// <summary>Whether the engine is on this computer, running or not.</summary>
@@ -47,6 +76,7 @@ namespace ICSharpCode.ContainerManager
 
 		public async Task RefreshAsync(CancellationToken ct = default)
 		{
+			await ready.WaitAsync(ct).ConfigureAwait(false);
 			await gate.WaitAsync(ct).ConfigureAwait(false);
 			try {
 				await RefreshCoreAsync(ct).ConfigureAwait(false);
@@ -59,11 +89,13 @@ namespace ICSharpCode.ContainerManager
 		/// <summary>Runs one operation, records its failure in <see cref="LastError"/>, then refreshes. Returns success.</summary>
 		public async Task<bool> ExecuteAsync(Func<ContainerEngineClient, Task> operation, CancellationToken ct = default)
 		{
+			// The one the user sees now, also when it has to wait for another operation.
+			var target = await GetEngineAsync(ct).ConfigureAwait(false);
 			await gate.WaitAsync(ct).ConfigureAwait(false);
 			var ok = true;
 			try {
 				try {
-					await operation(Engine).ConfigureAwait(false);
+					await operation(target).ConfigureAwait(false);
 					LastError = null;
 				} catch (ContainerOperationException ex) {
 					LastError = ex.Message;
@@ -92,22 +124,34 @@ namespace ICSharpCode.ContainerManager
 			}
 		}
 
+		void Clear()
+		{
+			Containers = [];
+			Images = [];
+			ResourceError = null;
+			Volumes = [];
+			Networks = [];
+			DiskUsage = [];
+			EngineFacts = [];
+		}
+
 		async Task RefreshCoreAsync(CancellationToken ct)
 		{
+			// Another engine may be chosen while this one answers. The refresh that follows the choice then has the last word.
+			var asked = Engine;
 			try {
-				State = await Engine.GetStateAsync(ct).ConfigureAwait(false);
+				var state = await asked.GetStateAsync(ct).ConfigureAwait(false);
+				if (asked != Engine)
+					return;
+				State = state;
 				if (!ServiceRunning) {
-					Containers = [];
-					Images = [];
-					ResourceError = null;
-					Volumes = [];
-					Networks = [];
-					DiskUsage = [];
-					EngineFacts = [];
+					Clear();
 					return;
 				}
 				var kinds = (IncludeEngine ? [.. lists, ResourceKind.Facts, ResourceKind.DiskUsage] : lists).Where(State.Resources.Contains).ToArray();
-				var read = await Engine.ListAsync(kinds, ct).ConfigureAwait(false);
+				var read = await asked.ListAsync(kinds, ct).ConfigureAwait(false);
+				if (asked != Engine)
+					return;
 				bool Failed(ResourceKind kind) => read.Errors.Any(e => e.Kind == kind);
 				// Without its containers or images the snapshot is of no use, so the one before stays.
 				if (read.Errors.FirstOrDefault(e => e.Kind is ResourceKind.Containers or ResourceKind.Images) is { } error)
@@ -123,8 +167,13 @@ namespace ICSharpCode.ContainerManager
 					DiskUsage = read.DiskUsage ?? [];
 				}
 				ResourceError = read.Errors.FirstOrDefault(e => e.Kind is not (ResourceKind.Containers or ResourceKind.Images))?.Message;
-			} catch (ContainerOperationException ex) {
+			} catch (ContainerOperationException ex) when (asked == Engine) {
 				LastError = ex.Message;
+				// Without a first answer there is nothing to show but the reason.
+				if (State.Status == EngineStatus.Unknown)
+					State = State with { Message = ex.Message };
+			} catch (ContainerOperationException) {
+				// Nobody looks at that engine now.
 			}
 		}
 	}

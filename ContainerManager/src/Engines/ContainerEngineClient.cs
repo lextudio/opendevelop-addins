@@ -11,18 +11,38 @@ namespace ICSharpCode.ContainerManager
 	/// One engine as the windows, F5, CodeLens and Chat use it: the contract with a method for each operation. Whatever goes wrong in the
 	/// engine, which may be another process, is a <see cref="ContainerOperationException"/>.
 	/// </summary>
-	public sealed class ContainerEngineClient(IContainerEngineSource source, ContainerEngine engine)
+	/// <param name="timeout">How long the engine may take to say how it is. Starting the session of WSL containers is part of that.</param>
+	public sealed class ContainerEngineClient(IContainerEngineSource source, ContainerEngine engine, TimeSpan? timeout = null)
 	{
+		static readonly TimeSpan stateTimeout = TimeSpan.FromMinutes(1);
+
 		public ContainerEngineClient(CliContainerRuntime runtime) : this(new CliEngineSource([runtime]), runtime.Engine) { }
 
-		/// <summary>The engine of this system: WSL containers on Windows, elsewhere Apple's container tool, which says so where it cannot run.</summary>
-		public static ContainerEngineClient CreateDefault() => new(OperatingSystem.IsWindows()
+		static readonly CliContainerRuntime ofThisSystem = OperatingSystem.IsWindows()
 			? new WslcRuntime(WslcCliLocator.Locate, new ProcessCommandRunner(), new WslcSdkBinding())
-			: new AppleContainerRuntime());
+			: new AppleContainerRuntime();
+
+		/// <summary>Every engine this add-in knows itself.</summary>
+		public static IContainerEngineSource BuiltIn { get; } = new CliEngineSource([ofThisSystem], DockerEngineFinder.CreateDefault().FindAsync);
+
+		/// <summary>The engine without a choice where none is found: WSL containers on Windows, on macOS Apple's container tool. It says what to install.</summary>
+		public static ContainerEngineClient CreateDefault() => OperatingSystem.IsLinux()
+			? new(new EngineSelection.MissingEngine("No container engine was found. Install Docker or Podman, then refresh."), new("opendevelop.none", "Container engine", "docker"))
+			: new(BuiltIn, ofThisSystem.Engine);
 
 		public ContainerEngine Engine => engine;
 
-		public Task<EngineState> GetStateAsync(CancellationToken ct = default) => Ask(() => source.GetStateAsync(engine.Id, ct));
+		public async Task<EngineState> GetStateAsync(CancellationToken ct = default)
+		{
+			var time = timeout ?? stateTimeout;
+			using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+			limit.CancelAfter(time);
+			try {
+				return await Ask(() => source.GetStateAsync(engine.Id, limit.Token).WaitAsync(limit.Token)).ConfigureAwait(false);
+			} catch (OperationCanceledException) when (!ct.IsCancellationRequested) {
+				throw new ContainerOperationException($"{engine.Name} did not answer in {time.TotalSeconds:0.##} seconds.");
+			}
+		}
 
 		public Task<EngineResources> ListAsync(IReadOnlyList<ResourceKind> kinds, CancellationToken ct = default) => Ask(() => source.ListAsync(engine.Id, kinds, ct));
 

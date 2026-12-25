@@ -41,6 +41,7 @@ namespace ICSharpCode.ContainerManager
 			var run = ContainerProjectRun.Create(context.ProjectPath, context.OutputAssemblyPath, profile, OperatingSystem.IsWindows());
 			if (context.Debug)
 				run.ThrowIfNotDebuggable();
+			await ContainerEngines.UseForAsync(solution?.Path, cancellationToken);
 			await service.RefreshAsync(cancellationToken);
 			run.ThrowIfNotPossible(service.Engine.Engine, service.State, context.Debug);
 			if (!await HasImageAsync(service, run.Image, cancellationToken))

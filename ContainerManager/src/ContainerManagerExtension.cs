@@ -19,8 +19,11 @@ namespace ICSharpCode.ContainerManager
 	{
 		public override ExtensionConfiguration ExtensionConfiguration => new() {
 			Metadata = new ExtensionMetadata("ICSharpCode.ContainerManager", new Version(1, 0), "OpenDevelop", "Container Manager",
-				"Runs and manages Linux containers with the macOS-native `container` tool or WSL containers: containers, images, run and build, with shells and logs in the integrated Terminal."),
+				"Runs and manages Linux containers with Apple's container tool, WSL containers, Docker or Podman: containers, images, run and build, with shells and logs in the integrated Terminal."),
 		};
+
+		protected override Task OnInitializedAsync(OpenDevelopExtensibility extensibility, CancellationToken cancellationToken) =>
+			ContainerEngines.InitializeAsync(extensibility, ContainerService.Default, cancellationToken);
 	}
 
 	/// <summary>Tools &gt; Container Manager: shows all of its tool windows, with Containers in front.</summary>
@@ -78,6 +81,9 @@ namespace ICSharpCode.ContainerManager
 		ContainerWindow detailsOf = ContainerWindow.Containers;
 		bool infoVisible;
 		EngineSupport supports = new(null);
+		EngineSelection? selection;
+		EngineRow? selectedEngine;
+		bool hasEngineChoice, rendering, disposed;
 		bool canStartService;
 		string infoText = "";
 		string details = "";
@@ -100,7 +106,7 @@ namespace ICSharpCode.ContainerManager
 			ContainersData? created = null;
 			ContainersData data;
 			lock (sharedLock) {
-				data = shared ??= created = new ContainersData(extensibility, ContainerService.Default);
+				data = shared ??= created = new ContainersData(extensibility, ContainerService.Default, ContainerEngines.GetSelectionAsync());
 				users++;
 			}
 			if (created != null)
@@ -123,12 +129,12 @@ namespace ICSharpCode.ContainerManager
 		/// <summary>The container selected in the window, or null.</summary>
 		internal string? SelectedContainerId => selectedContainer?.Id;
 
-		internal ContainersData(OpenDevelopExtensibility extensibility, ContainerService service)
+		internal ContainersData(OpenDevelopExtensibility extensibility, ContainerService service, Task<EngineSelection?>? engines = null)
 		{
 			this.extensibility = extensibility;
 			Service = service;
 			actions = new ContainerActions(extensibility, service);
-			Refresh = Command(() => Service.RefreshAsync(), () => true);
+			Refresh = Command(RefreshAsync, () => true);
 			NewContainer = Command(RunDialogAsync, () => ServiceRunning);
 			NewFromPreset = Command(PresetDialogAsync, () => ServiceRunning);
 			// With several containers selected, each command takes those it applies to.
@@ -157,6 +163,70 @@ namespace ICSharpCode.ContainerManager
 			StopService = Command(() => ExecuteAsync("Stopping the container service...", r => r.StopSystemAsync()), () => ServiceRunning);
 			Service.Changed += OnServiceChanged;
 			Render();
+			if (engines != null)
+				_ = FollowAsync(engines);
+		}
+
+		async Task FollowAsync(Task<EngineSelection?> engines)
+		{
+			if (await engines.ConfigureAwait(false) is not { } known)
+				return;
+			lock (renderLock) {
+				if (disposed)
+					return;
+				selection = known;
+				selection.Changed += OnServiceChanged;
+			}
+			Render();
+		}
+
+		/// <summary>The user's refresh also finds an engine that was installed or removed since.</summary>
+		async Task RefreshAsync()
+		{
+			if (selection != null)
+				await selection.FindAsync(CancellationToken.None).ConfigureAwait(false);
+			await Service.RefreshAsync().ConfigureAwait(false);
+		}
+
+		/// <summary>The engines to choose from, and the one in use, also when it is not here now.</summary>
+		public ObservableCollection<EngineRow> Engines { get; } = new();
+
+		/// <summary>With one engine there is no choice to show.</summary>
+		public bool HasEngineChoice { get => hasEngineChoice; private set => SetProperty(ref hasEngineChoice, value); }
+
+		public EngineRow? SelectedEngine {
+			get => selectedEngine;
+			set {
+				// The list says null while its rows change.
+				if (value == null || rendering || !SetProperty(ref selectedEngine, value) || selection == null)
+					return;
+				_ = ChooseAsync(selection, value.Engine);
+			}
+		}
+
+		async Task ChooseAsync(EngineSelection engines, ContainerEngine engine)
+		{
+			try {
+				await engines.ChooseAsync(engine, CancellationToken.None).ConfigureAwait(false);
+			} catch (Exception ex) {
+				ShowError(ex.Message);
+			}
+		}
+
+		void RenderEngines()
+		{
+			var used = Service.Engine.Engine;
+			var engines = (selection?.Engines ?? []).ToList();
+			if (!engines.Any(e => e.Id == used.Id))
+				engines.Insert(0, used);
+			rendering = true;
+			try {
+				Replace(Engines, engines, (row, e) => row.Engine == e, e => new EngineRow(e));
+				HasEngineChoice = engines.Count > 1;
+				SetProperty(ref selectedEngine, Engines.FirstOrDefault(e => e.Engine.Id == used.Id), nameof(SelectedEngine));
+			} finally {
+				rendering = false;
+			}
 		}
 
 		internal ContainerService Service { get; }
@@ -383,6 +453,7 @@ namespace ICSharpCode.ContainerManager
 		void Render()
 		{
 			lock (renderLock) {
+				RenderEngines();
 				if (!Service.Available) {
 					InfoText = Service.State.Message;
 					CanStartService = false;
@@ -758,7 +829,20 @@ namespace ICSharpCode.ContainerManager
 		{
 			SetSampling(false);
 			Service.Changed -= OnServiceChanged;
+			lock (renderLock) {
+				disposed = true;
+				if (selection != null)
+					selection.Changed -= OnServiceChanged;
+			}
 		}
+	}
+
+	/// <summary>An engine in the list to choose from.</summary>
+	public sealed class EngineRow(ContainerEngine engine) : NotifyPropertyChangedObject
+	{
+		internal ContainerEngine Engine => engine;
+		public string Name => engine.Name;
+		public string Detail => engine.Detail ?? engine.Name;
 	}
 
 	/// <summary>What an engine can do, for the views to show nothing else. Without a state, before the first answer, it is everything.</summary>

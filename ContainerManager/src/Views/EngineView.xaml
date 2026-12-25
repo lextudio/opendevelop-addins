@@ -4,6 +4,8 @@
            xmlns:core="http://icsharpcode.net/sharpdevelop/core">
 	<ToolBarTray DockPanel.Dock="Top" IsLocked="True">
 		<ToolBar>
+			<ComboBox x:Name="EngineBox" ItemsSource="{Binding Engines}" SelectedItem="{Binding SelectedEngine, Mode=TwoWay}" DisplayMemberPath="Name" MinWidth="120" Margin="1,0" VerticalAlignment="Center"
+			          Visibility="{Binding HasEngineChoice, Converter={StaticResource BoolToVisibility}}" ToolTip="{Binding SelectedEngine.Detail}" AutomationProperties.Name="Container Engine" />
 			<Button x:Name="RefreshButton" Style="{StaticResource IconButton}" Command="{Binding Refresh}" ToolTip="Refresh">
 				<Image Source="{core:GetBitmap Icons.16x16.Refresh}" Style="{StaticResource Icon}" />
 			</Button>
@@ -32,7 +34,7 @@
 	<TextBlock x:Name="ResourceErrorText" DockPanel.Dock="Bottom" Text="{Binding ResourceErrorText}" Style="{StaticResource ResourceError}" />
 	<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
 		<StackPanel Margin="16,12">
-			<TextBlock Text="Container Engine" FontSize="18" Margin="0,0,0,8" />
+			<TextBlock x:Name="EngineName" Text="{Binding SelectedEngine.Name}" FontSize="18" Margin="0,0,0,8" />
 			<ItemsControl x:Name="FactList" ItemsSource="{Binding EngineFacts}" Focusable="False">
 				<ItemsControl.ItemTemplate>
 					<DataTemplate>
