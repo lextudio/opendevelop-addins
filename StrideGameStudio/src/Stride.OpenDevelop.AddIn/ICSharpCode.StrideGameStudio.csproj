@@ -1,4 +1,4 @@
-<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk">
+<Project Sdk="OpenAvalon.Sdk;OpenDevelop.Addin.Sdk" InitialTargets="StampStrideReleaseVersion">
   <!-- OpenDevelop's Stride add-in (see stride-game-studio.md). It builds against an installed OpenDevelop and the Stride sources
        in externals/stride. -->
   <PropertyGroup>
@@ -55,9 +55,10 @@
     <None Include="$(StrideRoot)THIRD-PARTY-NOTICES.md" Link="Stride-THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <!-- The version Stride's assemblies name themselves by goes into the games they upgrade, so it has to be that of the packages on
-       nuget.org: the release version, which -p:StridePackageBuild=true uses and this step of Stride's own packaging writes. -->
+       nuget.org: the release version, which -p:StridePackageBuild=true uses and this step of Stride's own packaging writes.
+       Stride's projects read that file while they are evaluated, the restore included, so the step is an initial target. -->
   <Import Project="$(StrideRoot)sources/sdk/Stride.Build.Sdk/Sdk/Stride.GitVersion.targets" />
-  <Target Name="StampStrideReleaseVersion" BeforeTargets="ResolveProjectReferences;PrepareProjectReferences">
+  <Target Name="StampStrideReleaseVersion" DependsOnTargets="_StrideEnsureBuildTasks">
     <Error Condition="'$(StridePackageBuild)' != 'true' and '$(OpenDevelopDistributionBuild)' == 'true'" Text="Build this add-in with -p:StridePackageBuild=true (see addins.txt): the games it upgrades would name a version of Stride that does not exist." />
     <StrideGitVersion Condition="'$(StridePackageBuild)' == 'true'" RootDirectory="$(StrideRoot)" VersionFile="sources/shared/SharedAssemblyInfo.cs" GeneratedVersionFile="sources/shared/SharedAssemblyInfo.Generated.cs" />
   </Target>
