@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using ICSharpCode.Core;
+using ICSharpCode.SharpDevelop.Designer;
 using ICSharpCode.SharpDevelop.Designer.Remote;
 using ICSharpCode.SharpDevelop.Designer.Surface;
 
@@ -61,6 +62,17 @@ public sealed class GtkCodeBehindProvider : DesignerCodeBehindProvider
 			throw new InvalidOperationException($"Composite template: no C# class named {className} was found to wire '{eventName}'. Add a [Gtk.Connect(\"{element.Id}\")] field and subscribe its event in Initialize().");
 		context.OpenFile(written.Path, written.Line);
 		return true;
+	}
+
+	/// <summary>The code names an object by its id: in [Gtk.Connect] of a template's class, or in GetObject.</summary>
+	public override Task<DesignerCodeRename?> PrepareRenameAsync(DesignerCodeBehindContext context, DesignerElementNode element, string newName)
+	{
+		var uiPath = context.FileName;
+		var isTemplate = IsCompositeTemplate(context.Text);
+		var className = isTemplate ? TemplateClassName(context.Text) : null;
+		var codeFile = isTemplate ? className == null ? null : GtkCodeBehind.TemplateClassFile(uiPath, className) : GtkCodeBehind.BehaviorPath(uiPath);
+		return codeFile == null ? Task.FromResult<DesignerCodeRename?>(null)
+			: DesignerCodeRename.PrepareAsync(codeFile, element.Id, newName, (sources, oldId, newId) => GtkCodeRename.Rename(sources, uiPath, className, oldId, newId));
 	}
 
 	/// <summary>Keeps X.cs and X.ui.cs in step with the .ui's signals; a newly bound handler is added to X.cs and

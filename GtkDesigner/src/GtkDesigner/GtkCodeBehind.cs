@@ -147,7 +147,7 @@ static class GtkCodeBehind
 				&& attribute.ArgumentList?.Arguments.FirstOrDefault()?.Expression is LiteralExpressionSyntax literal
 				&& literal.Token.ValueText == objectId));
 		// Reuse the field the class already declares for this object, whatever it is called.
-		var local = connectField?.Declaration.Variables.FirstOrDefault()?.Identifier.Text ?? TemplateLocal(objectId);
+		var local = connectField?.Declaration.Variables.FirstOrDefault()?.Identifier.Text ?? GtkCodeRename.TemplateField(objectId);
 		if (connectField == null) {
 			var field = $"{newline}{memberIndent}[global::Gtk.Connect(\"{objectId}\")]{newline}{memberIndent}private {type} {local};{newline}";
 			edits.Add((classDecl.OpenBraceToken.Span.End, field));
@@ -290,7 +290,7 @@ static class GtkCodeBehind
 	/// <summary>The class file for a template: a sibling X.cs first, then the owning project and other loaded solution
 	/// projects. A reusable template commonly lives in a referenced project, so its code is deliberately not required to
 	/// share the UI project's directory.</summary>
-	static string? TemplateClassFile(string uiPath, string className)
+	internal static string? TemplateClassFile(string uiPath, string className)
 	{
 		var sibling = BehaviorPath(uiPath);
 		if (File.Exists(sibling) || IsOpen(sibling)) {
@@ -325,14 +325,6 @@ static class GtkCodeBehind
 
 	static bool DeclaresClass(string source, string className)
 		=> CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Any(c => c.Identifier.Text == className);
-
-	/// <summary>"runButton" -&gt; "_runButton"; never starts with a digit.</summary>
-	static string TemplateLocal(string objectId)
-	{
-		var name = new string(objectId.Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray());
-		if (name.Length == 0 || char.IsDigit(name[0])) name = "_" + name;
-		return "_" + name;
-	}
 
 	static int ClassCloseInsertPosition(string source, ClassDeclarationSyntax classDecl)
 	{

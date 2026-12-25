@@ -11,9 +11,11 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="3.2.2" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <Reference Include="ICSharpCode.LanguageServices.Contracts" HintPath="$(OpenDevelopHostBin)ICSharpCode.LanguageServices.Contracts.dll" />
     <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" />
+    <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic" Version="5.12.0" />
+    <Reference Include="ICSharpCode.SharpDevelop" HintPath="$(OpenDevelopHostBin)ICSharpCode.SharpDevelop.dll" />
     <Compile Include="..\src\GtkDesigner.Host\Shared\XmlToolboxDropPlanner.cs" Link="XmlToolboxDropPlanner.cs" />
     <Compile Include="..\src\GtkDesigner\GtkUiDocumentEditor.cs" Link="GtkUiDocumentEditor.cs" />
     <Compile Include="..\src\GtkDesigner\GirCatalog.cs" Link="GirCatalog.cs" />
@@ -27,6 +29,7 @@
     <Compile Include="..\src\GtkDesigner\GtkDropPlanner.cs" Link="GtkDropPlanner.cs" />
     <Compile Include="..\src\GtkDesigner\GtkPreviewSanitizer.cs" Link="GtkPreviewSanitizer.cs" />
     <Compile Include="..\src\GtkDesigner\GtkCustomWidgetPreview.cs" Link="GtkCustomWidgetPreview.cs" />
+    <Compile Include="..\src\GtkDesigner\GtkCodeRename.cs" Link="GtkCodeRename.cs" />
     <Compile Include="..\src\GtkDesigner\GtkTranslations.cs" Link="GtkTranslations.cs" />
   </ItemGroup>
 </Project>

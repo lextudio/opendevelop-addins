@@ -457,6 +457,46 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		await ValidateGtkBuilderAsync(path);
 	}
 
+	/// <summary>The code names an object by its id, so a rename follows there as one step of the designer's history: in the
+	/// class of a composite template, and in a look-up in the builder of a plain .ui file.</summary>
+	[Fact]
+	public async Task GtkDesigner_RenamedObject_IsRenamedInTheCode()
+	{
+		var templatePath = Path.Combine(workDir, "Windows", "TemplatePanel.ui");
+		var classPath = Path.Combine(workDir, "TemplatePanel.cs");
+		var programPath = Path.Combine(workDir, "Program.cs");
+		var project = await app.ReopenSolutionAsync(projectPath); Assert.True(project.GetProperty("success").GetBoolean(), project.ToString());
+
+		async Task<string> SavedAsync(string path)
+		{
+			Assert.True((await app.InvokeAsync("od.file.save", path)).GetProperty("success").GetBoolean());
+			return (await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken)).Replace("\r", "");
+		}
+		async Task RenameAndStepAsync(string uiFile, string root, string codePath, Func<string, string> rename)
+		{
+			var original = (await File.ReadAllTextAsync(codePath, TestContext.Current.CancellationToken)).Replace("\r", "");
+			var expected = rename(original);
+			Assert.NotEqual(original, expected);
+			var opened = await app.InvokeAsync("od.open-file", uiFile); Assert.True(opened.GetProperty("opened").GetBoolean(), opened.ToString());
+			var status = await WaitAsync(root); Assert.True(status.GetProperty("active").GetBoolean(), status.ToString());
+			var renamed = await app.InvokeAsync("od.designer.set-property", "runButton", "$id", "startButton");
+			Assert.True(renamed.GetProperty("accepted").GetBoolean(), renamed.ToString());
+			Assert.Equal(expected, await SavedAsync(codePath));
+			Assert.Contains("id=\"startButton\"", await SavedAsync(uiFile));
+			var undone = await app.InvokeAsync("od.gtk-designer.undo"); Assert.True(undone.GetProperty("active").GetBoolean(), undone.ToString());
+			Assert.Equal(original, await SavedAsync(codePath));
+			Assert.Contains("id=\"runButton\"", await SavedAsync(uiFile));
+			var redone = await app.InvokeAsync("od.gtk-designer.redo"); Assert.True(redone.GetProperty("active").GetBoolean(), redone.ToString());
+			Assert.Equal(expected, await SavedAsync(codePath));
+			Assert.Contains("id=\"startButton\"", await SavedAsync(uiFile));
+			await app.InvokeAsync("od.close-active-view");
+		}
+
+		await RenameAndStepAsync(templatePath, "TemplatePanel", classPath, code => code.Replace("\"runButton\"", "\"startButton\"").Replace("_runButton", "_startButton"));
+		await RenameAndStepAsync(uiPath, "mainWindow", programPath, code => code.Replace("GetObject(\"runButton\")", "GetObject(\"startButton\")"));
+		await ValidateFixtureBuildAsync(projectPath);
+	}
+
 	[Fact]
 	public async Task GtkDesigner_GridChild_LayoutProperties_AreEditable_AndGtkAppliesThem()
 	{
