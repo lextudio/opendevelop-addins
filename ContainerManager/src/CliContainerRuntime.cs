@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using OpenDevelop.Containers;
 
 namespace ICSharpCode.ContainerManager
 {
@@ -11,7 +12,7 @@ namespace ICSharpCode.ContainerManager
 	/// command, map each operation to its command line. A backend overrides only what differs: command prefixes, a few verbs
 	/// and flags, the JSON parsers, and how the service is probed, started and stopped.
 	/// </summary>
-	public abstract class CliContainerRuntime : IContainerRuntime
+	public abstract partial class CliContainerRuntime
 	{
 		readonly Func<string?> locate;
 		protected ICommandRunner Runner { get; }
@@ -24,13 +25,15 @@ namespace ICSharpCode.ContainerManager
 
 		// ---- what a backend provides -------------------------------------------------------------------------
 
-		public abstract string CliName { get; }
+		/// <summary>What the user sees of it, and its id.</summary>
+		public abstract ContainerEngine Engine { get; }
+		public string CliName => Engine.ToolName;
 		protected abstract string NotFoundMessage { get; }
-		protected abstract IReadOnlyList<ContainerInfo> ParseContainers(string json);
-		protected abstract IReadOnlyList<ImageInfo> ParseImages(string json);
-		protected abstract IReadOnlyList<ContainerStats> ParseStats(string json);
-		protected abstract IReadOnlyList<VolumeInfo> ParseVolumes(string json);
-		protected abstract IReadOnlyList<NetworkInfo> ParseNetworks(string json);
+		protected abstract IReadOnlyList<ContainerResource> ParseContainers(string json);
+		protected abstract IReadOnlyList<ImageResource> ParseImages(string json);
+		protected abstract IReadOnlyList<StatisticsSample> ParseStats(string json);
+		protected abstract IReadOnlyList<VolumeResource> ParseVolumes(string json);
+		protected abstract IReadOnlyList<NetworkResource> ParseNetworks(string json);
 		public abstract Task<RuntimeStatus> GetStatusAsync(CancellationToken ct = default);
 		public abstract Task StartSystemAsync(CancellationToken ct = default);
 		public abstract Task StopSystemAsync(CancellationToken ct = default);
@@ -46,13 +49,14 @@ namespace ICSharpCode.ContainerManager
 		/// <summary>Options that make <c>stats</c> print one sample and exit; a tool that always does so needs none.</summary>
 		protected virtual string[] StatsOptions => Array.Empty<string>();
 		/// <summary>Options that make a <c>prune</c> verb remove everything unused without asking.</summary>
-		protected virtual string[] PruneOptions(PruneTarget target) => Array.Empty<string>();
+		protected virtual string[] PruneOptions(ResourceKind target) => Array.Empty<string>();
 		protected virtual string FollowFlag => "-f";
 		protected virtual string CpusFlag => "-c";
 
 		// ---- shared plumbing ---------------------------------------------------------------------------------
 
 		protected string? LocatedExecutable => locate();
+		public bool IsInstalled => locate() != null;
 
 		protected string Executable => locate() ?? throw new ContainerOperationException(NotFoundMessage);
 
@@ -94,10 +98,10 @@ namespace ICSharpCode.ContainerManager
 
 		// ---- operations --------------------------------------------------------------------------------------
 
-		public virtual async Task<IReadOnlyList<ContainerInfo>> ListContainersAsync(CancellationToken ct = default) =>
+		public virtual async Task<IReadOnlyList<ContainerResource>> ListContainersAsync(CancellationToken ct = default) =>
 			ParseContainers(await RunCheckedAsync(Container("list", "--all", "--format", "json"), ct));
 
-		public virtual async Task<IReadOnlyList<ImageInfo>> ListImagesAsync(CancellationToken ct = default) =>
+		public virtual async Task<IReadOnlyList<ImageResource>> ListImagesAsync(CancellationToken ct = default) =>
 			ParseImages(await RunCheckedAsync(Image("list", "--format", "json"), ct));
 
 		public virtual Task StartAsync(string id, CancellationToken ct = default) => RunCheckedAsync(Container("start", Operand(id)), ct);
@@ -108,10 +112,10 @@ namespace ICSharpCode.ContainerManager
 		public virtual Task PullImageAsync(string reference, CancellationToken ct = default) => RunCheckedAsync(Image("pull", Operand(reference)), ct);
 		public virtual Task DeleteImageAsync(string reference, CancellationToken ct = default) => RunCheckedAsync(Image(DeleteImageVerb, Operand(reference)), ct);
 
-		public virtual async Task<IReadOnlyList<ContainerStats>> GetStatsAsync(CancellationToken ct = default) =>
+		public virtual async Task<IReadOnlyList<StatisticsSample>> GetStatsAsync(CancellationToken ct = default) =>
 			ParseStats(await RunCheckedAsync(Container("stats", StatsOptions.Concat(new[] { "--format", "json" }).ToArray()), ct));
 
-		public virtual async Task<IReadOnlyList<VolumeInfo>> ListVolumesAsync(CancellationToken ct = default) =>
+		public virtual async Task<IReadOnlyList<VolumeResource>> ListVolumesAsync(CancellationToken ct = default) =>
 			ParseVolumes(await RunCheckedAsync(Resource("volume", "list", "--format", "json"), ct));
 
 		public virtual Task CreateVolumeAsync(string name, string? size = null, CancellationToken ct = default) =>
@@ -120,7 +124,7 @@ namespace ICSharpCode.ContainerManager
 		public virtual Task DeleteVolumeAsync(string name, CancellationToken ct = default) =>
 			RunCheckedAsync(Resource("volume", DeleteVolumeVerb, Operand(name)), ct);
 
-		public virtual async Task<IReadOnlyList<NetworkInfo>> ListNetworksAsync(CancellationToken ct = default) =>
+		public virtual async Task<IReadOnlyList<NetworkResource>> ListNetworksAsync(CancellationToken ct = default) =>
 			ParseNetworks(await RunCheckedAsync(Resource("network", "list", "--format", "json"), ct));
 
 		public virtual Task CreateNetworkAsync(string name, string? subnet = null, CancellationToken ct = default) =>
@@ -129,38 +133,37 @@ namespace ICSharpCode.ContainerManager
 		public virtual Task DeleteNetworkAsync(string name, CancellationToken ct = default) =>
 			RunCheckedAsync(Resource("network", DeleteNetworkVerb, Operand(name)), ct);
 
-		public virtual bool SupportsDiskUsage => false;
+		public virtual Task<IReadOnlyList<EngineProperty>> GetEngineFactsAsync(CancellationToken ct = default) =>
+			Task.FromResult<IReadOnlyList<EngineProperty>>(Array.Empty<EngineProperty>());
+		public virtual Task<IReadOnlyList<DiskUsageLine>> GetDiskUsageAsync(CancellationToken ct = default) =>
+			Task.FromResult<IReadOnlyList<DiskUsageLine>>(Array.Empty<DiskUsageLine>());
 
-		public virtual Task<IReadOnlyList<EngineFact>> GetEngineFactsAsync(CancellationToken ct = default) =>
-			Task.FromResult<IReadOnlyList<EngineFact>>(Array.Empty<EngineFact>());
-		public virtual Task<IReadOnlyList<DiskUsage>> GetDiskUsageAsync(CancellationToken ct = default) =>
-			Task.FromResult<IReadOnlyList<DiskUsage>>(Array.Empty<DiskUsage>());
-
-		public virtual Task PruneAsync(PruneTarget target, CancellationToken ct = default) => RunCheckedAsync(target switch {
-			PruneTarget.Containers => Container("prune", PruneOptions(target)),
-			PruneTarget.Images => Image("prune", PruneOptions(target)),
-			PruneTarget.Volumes => Resource("volume", "prune", PruneOptions(target)),
-			PruneTarget.Networks => Resource("network", "prune", PruneOptions(target)),
+		public virtual Task PruneAsync(ResourceKind target, CancellationToken ct = default) => RunCheckedAsync(target switch {
+			ResourceKind.Containers => Container("prune", PruneOptions(target)),
+			ResourceKind.Images => Image("prune", PruneOptions(target)),
+			ResourceKind.Volumes => Resource("volume", "prune", PruneOptions(target)),
+			ResourceKind.Networks => Resource("network", "prune", PruneOptions(target)),
 			_ => throw new ArgumentOutOfRangeException(nameof(target)),
 		}, ct);
 
-		public IReadOnlyList<string> RunArguments(RunOptions options) =>
+		public IReadOnlyList<string> RunArguments(ContainerSpecification options) =>
 			GlobalOptions.Concat(ContainerPrefix).Concat(options.ToArguments(CpusFlag)).ToArray();
 
-		public virtual async Task<string> RunAsync(RunOptions options, CancellationToken ct = default) =>
+		public virtual async Task<string> RunAsync(ContainerSpecification options, CancellationToken ct = default) =>
 			(await RunCheckedAsync(RunArguments(options), ct)).Trim();
 
-		public Task<string> BuildAsync(BuildOptions options, CancellationToken ct = default) =>
+		public Task<string> BuildAsync(ImageBuild options, CancellationToken ct = default) =>
 			RunCheckedAsync(BuildArguments(options), ct);
 
-		string[] BuildArguments(BuildOptions options) =>
+		string[] BuildArguments(ImageBuild options) =>
 			GlobalOptions.Concat(BuildPrefix).Concat(options.ToArguments()).ToArray();
 
-		public TerminalCommand ShellCommand(string id, string shell = "sh") =>
-			new(Executable, Container("exec", "-it", Operand(id), Operand(shell)));
+		public EngineCommandLine ShellCommand(string id, string shell = "sh") =>
+			CommandLine(Container("exec", "-it", Operand(id), Operand(shell)));
 
-		public TerminalCommand ExecCommand(string id, string user) =>
-			new(Executable, Container("exec", "-i", "-u", Operand(user), Operand(id)));
+		/// <summary>The start of a command in a running container; the command itself follows.</summary>
+		public EngineCommandLine ExecCommand(string id, string? user) =>
+			CommandLine(user == null ? Container("exec", "-i", Operand(id)) : Container("exec", "-i", "-u", Operand(user), Operand(id)));
 
 		public Task<string> RunScriptAsync(string id, string script, IReadOnlyList<string> arguments, CancellationToken ct = default) =>
 			RunCheckedAsync(Container("exec", new[] { Operand(id), "sh", "-c", script, "sh" }.Concat(arguments).ToArray()), ct);
@@ -170,20 +173,20 @@ namespace ICSharpCode.ContainerManager
 		public virtual Task CopyToAsync(string id, string folder, string target, CancellationToken ct = default) =>
 			throw new ContainerOperationException($"Copying into a container is not available with {CliName}.");
 
-		public TerminalCommand LogsCommand(string id) =>
-			new(Executable, Container("logs", FollowFlag, Operand(id)));
+		public EngineCommandLine LogsCommand(string id) =>
+			CommandLine(Container("logs", FollowFlag, Operand(id)));
 
 		/// <summary>What keeps the runtime's own progress out of a program's output.</summary>
 		protected virtual string[] QuietRunOptions => Array.Empty<string>();
 
-		public TerminalCommand ForegroundRunCommand(RunOptions options, bool terminal)
+		public EngineCommandLine ForegroundRunCommand(ContainerSpecification options, bool terminal)
 		{
 			Operand(options.Image);
 			var args = RunArguments(options).ToList();
 			int detach = args.IndexOf("-d");
 			args.RemoveAt(detach);
 			args.InsertRange(detach, terminal ? new[] { "-it", "--rm" } : new[] { "-i", "--rm" }.Concat(QuietRunOptions));
-			return new(Executable, args);
+			return CommandLine(args);
 		}
 	}
 }

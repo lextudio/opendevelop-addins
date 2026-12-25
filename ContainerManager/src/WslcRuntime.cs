@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using OpenDevelop.Containers;
 
 namespace ICSharpCode.ContainerManager
 {
@@ -41,29 +42,24 @@ namespace ICSharpCode.ContainerManager
 	/// <summary>Parsing of <c>wslc container list|image list --format json</c> (Docker-style PascalCase, one object per line).</summary>
 	public static class WslcJson
 	{
-		public static IReadOnlyList<ContainerInfo> ParseContainers(string json)
+		public static IReadOnlyList<ContainerResource> ParseContainers(string json)
 		{
-			var result = new List<ContainerInfo>();
+			var result = new List<ContainerResource>();
 			foreach (var item in ContainerJson.Items(json)) {
 				var name = (ContainerJson.Str(item, "Names") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault()?.TrimStart('/');
 				var id = !string.IsNullOrEmpty(name) ? name : ContainerJson.Str(item, "ID");
 				if (string.IsNullOrEmpty(id))
 					continue;
-				result.Add(new ContainerInfo(
-					id!,
-					ContainerJson.Str(item, "Image") ?? "",
-					ContainerJson.ParseState(ContainerJson.Str(item, "State")),
-					null,
-					ParsePorts(ContainerJson.Str(item, "Ports")),
-					null,
-					null));
+				result.Add(new ContainerResource(id!, ContainerJson.Str(item, "Image") ?? "", ContainerJson.ParseState(ContainerJson.Str(item, "State"))) {
+					Ports = ParsePorts(ContainerJson.Str(item, "Ports")),
+				});
 			}
 			return result;
 		}
 
-		public static IReadOnlyList<ImageInfo> ParseImages(string json)
+		public static IReadOnlyList<ImageResource> ParseImages(string json)
 		{
-			var result = new List<ImageInfo>();
+			var result = new List<ImageResource>();
 			foreach (var item in ContainerJson.Items(json)) {
 				var repository = ContainerJson.Str(item, "Repository");
 				var tag = ContainerJson.Str(item, "Tag");
@@ -72,14 +68,14 @@ namespace ICSharpCode.ContainerManager
 				if (string.IsNullOrEmpty(reference))
 					continue;
 				var digest = ContainerJson.Str(item, "Digest");
-				result.Add(new ImageInfo(reference!, IsNone(digest) ? id : digest, ParseHumanSize(ContainerJson.Str(item, "Size"))));
+				result.Add(new ImageResource(reference!) { Digest = IsNone(digest) ? id : digest, SizeBytes = ParseHumanSize(ContainerJson.Str(item, "Size")) });
 			}
 			return result;
 		}
 
-		public static IReadOnlyList<ContainerStats> ParseStats(string json)
+		public static IReadOnlyList<StatisticsSample> ParseStats(string json)
 		{
-			var result = new List<ContainerStats>();
+			var result = new List<StatisticsSample>();
 			foreach (var item in ContainerJson.Items(json)) {
 				// Listed by name, like the containers themselves.
 				var id = ContainerJson.Str(item, "Name")?.TrimStart('/') ?? ContainerJson.Str(item, "ID");
@@ -88,9 +84,11 @@ namespace ICSharpCode.ContainerManager
 				var cpuText = (ContainerJson.Str(item, "CPUPerc") ?? "").TrimEnd('%');
 				var (memory, limit) = Pair(ContainerJson.Str(item, "MemUsage"));
 				var (received, sent) = Pair(ContainerJson.Str(item, "NetIO"));
-				result.Add(new ContainerStats(id!,
-					double.TryParse(cpuText, NumberStyles.Float, CultureInfo.InvariantCulture, out var cpu) ? cpu : null,
-					memory, limit, received, sent, (int?)ContainerJson.Long(item, "PIDs")));
+				result.Add(new StatisticsSample(id!) {
+					CpuPercent = double.TryParse(cpuText, NumberStyles.Float, CultureInfo.InvariantCulture, out var cpu) ? cpu : null,
+					MemoryBytes = memory, MemoryLimitBytes = limit, NetworkReceivedBytes = received, NetworkSentBytes = sent,
+					Processes = (int?)ContainerJson.Long(item, "PIDs"),
+				});
 			}
 			return result;
 		}
@@ -102,15 +100,17 @@ namespace ICSharpCode.ContainerManager
 			return parts.Length == 2 ? (ParseHumanSize(parts[0]), ParseHumanSize(parts[1])) : (null, null);
 		}
 
-		public static IReadOnlyList<VolumeInfo> ParseVolumes(string json) => ContainerJson.Items(json)
+		public static IReadOnlyList<VolumeResource> ParseVolumes(string json) => ContainerJson.Items(json)
 			.Where(i => !string.IsNullOrEmpty(ContainerJson.Str(i, "Name")))
-			.Select(i => new VolumeInfo(ContainerJson.Str(i, "Name")!, ContainerJson.Str(i, "Driver"), ParseHumanSize(ContainerJson.Str(i, "Size")), ContainerJson.Str(i, "Mountpoint")))
+			.Select(i => new VolumeResource(ContainerJson.Str(i, "Name")!) {
+				Driver = ContainerJson.Str(i, "Driver"), CapacityBytes = ParseHumanSize(ContainerJson.Str(i, "Size")), Location = ContainerJson.Str(i, "Mountpoint"),
+			})
 			.ToList();
 
 		/// <summary>The listing says only whether a network has IPv4, not its subnet.</summary>
-		public static IReadOnlyList<NetworkInfo> ParseNetworks(string json) => ContainerJson.Items(json)
+		public static IReadOnlyList<NetworkResource> ParseNetworks(string json) => ContainerJson.Items(json)
 			.Where(i => !string.IsNullOrEmpty(ContainerJson.Str(i, "Name")))
-			.Select(i => new NetworkInfo(ContainerJson.Str(i, "Name")!, ContainerJson.Str(i, "Driver"), null, null, ContainerJson.Str(i, "Name") is "bridge" or "host" or "none"))
+			.Select(i => new NetworkResource(ContainerJson.Str(i, "Name")!) { Driver = ContainerJson.Str(i, "Driver"), BuiltIn = ContainerJson.Str(i, "Name") is "bridge" or "host" or "none" })
 			.ToList();
 
 		static bool IsNone(string? value) => string.IsNullOrWhiteSpace(value) || value == "<none>" || value == "N/A";
@@ -118,14 +118,15 @@ namespace ICSharpCode.ContainerManager
 		static readonly Regex PortPattern = new Regex(@"^(?:(?<addr>[^:]+):)?(?<host>\d+)->(?<container>\d+)/(?<proto>\w+)$", RegexOptions.Compiled);
 
 		/// <summary>"0.0.0.0:8080->80/tcp, 443->443/tcp" as the CLI prints it.</summary>
-		public static IReadOnlyList<PublishedPort> ParsePorts(string? text)
+		public static IReadOnlyList<PortMapping> ParsePorts(string? text)
 		{
-			var list = new List<PublishedPort>();
+			var list = new List<PortMapping>();
 			foreach (var part in (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) {
 				var m = PortPattern.Match(part);
 				if (m.Success)
-					list.Add(new PublishedPort(m.Groups["addr"].Success ? m.Groups["addr"].Value : "0.0.0.0",
-						int.Parse(m.Groups["host"].Value, CultureInfo.InvariantCulture), int.Parse(m.Groups["container"].Value, CultureInfo.InvariantCulture), m.Groups["proto"].Value));
+					list.Add(new PortMapping(int.Parse(m.Groups["host"].Value, CultureInfo.InvariantCulture), int.Parse(m.Groups["container"].Value, CultureInfo.InvariantCulture)) {
+						HostAddress = m.Groups["addr"].Success ? m.Groups["addr"].Value : "0.0.0.0", Protocol = m.Groups["proto"].Value,
+					});
 			}
 			return list;
 		}
@@ -157,7 +158,12 @@ namespace ICSharpCode.ContainerManager
 		/// containers (the SDK cannot), opens shells and logs in the Terminal, and builds images, all in the SDK's session.</param>
 		public WslcRuntime(Func<string?> locate, ICommandRunner runner, IWslcSdk? sdk = null) : base(locate, runner) => this.sdk = sdk;
 
-		public override string CliName => "wslc";
+		public override ContainerEngine Engine { get; } = new("opendevelop.wslc", "WSL containers", "wslc") { Priority = 100 };
+
+		// CPU and memory are the SDK session's; a volume has no size.
+		protected override IReadOnlyList<RunFeature> RunFeatures => sdk != null
+			? [RunFeature.Network, RunFeature.Subnet, RunFeature.HostFolders]
+			: [RunFeature.Cpus, RunFeature.Memory, RunFeature.Network, RunFeature.Subnet, RunFeature.HostFolders];
 
 		protected override string NotFoundMessage =>
 			"The 'wslc' tool was not found. It ships with the WSL Containers runtime (Windows 11 with a current WSL); install or update WSL, or set OD_WSLC_CLI.";
@@ -171,18 +177,18 @@ namespace ICSharpCode.ContainerManager
 		// wslc --session finds only a session that exists, so the SDK's session is created before the first CLI command that names it.
 		protected override string[] GlobalOptions => sdk == null ? Array.Empty<string>() : new[] { "--session", sdk.OpenSession() };
 
-		protected override IReadOnlyList<ContainerInfo> ParseContainers(string json) => WslcJson.ParseContainers(json);
-		protected override IReadOnlyList<ImageInfo> ParseImages(string json) => WslcJson.ParseImages(json);
+		protected override IReadOnlyList<ContainerResource> ParseContainers(string json) => WslcJson.ParseContainers(json);
+		protected override IReadOnlyList<ImageResource> ParseImages(string json) => WslcJson.ParseImages(json);
 
-		protected override IReadOnlyList<ContainerStats> ParseStats(string json) => WslcJson.ParseStats(json);
-		protected override IReadOnlyList<VolumeInfo> ParseVolumes(string json) => WslcJson.ParseVolumes(json);
-		protected override IReadOnlyList<NetworkInfo> ParseNetworks(string json) => WslcJson.ParseNetworks(json);
+		protected override IReadOnlyList<StatisticsSample> ParseStats(string json) => WslcJson.ParseStats(json);
+		protected override IReadOnlyList<VolumeResource> ParseVolumes(string json) => WslcJson.ParseVolumes(json);
+		protected override IReadOnlyList<NetworkResource> ParseNetworks(string json) => WslcJson.ParseNetworks(json);
 
 		protected override string DeleteVolumeVerb => "remove";
 		protected override string DeleteNetworkVerb => "remove";
 		// --force skips the question, which nobody could answer here; --all also takes tagged images and named volumes, as on macOS.
-		protected override string[] PruneOptions(PruneTarget target) =>
-			target is PruneTarget.Images or PruneTarget.Volumes ? new[] { "--all", "--force" } : new[] { "--force" };
+		protected override string[] PruneOptions(ResourceKind target) =>
+			target is ResourceKind.Images or ResourceKind.Volumes ? new[] { "--all", "--force" } : new[] { "--force" };
 
 		public override Task CreateVolumeAsync(string name, string? size = null, CancellationToken ct = default) =>
 			string.IsNullOrWhiteSpace(size) ? base.CreateVolumeAsync(name, null, ct)
@@ -239,8 +245,8 @@ namespace ICSharpCode.ContainerManager
 		public override Task<string> InspectAsync(string id, CancellationToken ct = default) => sdk != null ? Sdk(sdk.InspectAsync(Operand(id), ct)) : base.InspectAsync(id, ct);
 		public override Task PullImageAsync(string reference, CancellationToken ct = default) => sdk != null ? Sdk(sdk.PullImageAsync(Operand(reference), ct)) : base.PullImageAsync(reference, ct);
 		public override Task DeleteImageAsync(string reference, CancellationToken ct = default) => sdk != null ? Sdk(sdk.DeleteImageAsync(Operand(reference), ct)) : base.DeleteImageAsync(reference, ct);
-		public override Task<IReadOnlyList<ImageInfo>> ListImagesAsync(CancellationToken ct = default) => sdk != null ? Sdk(sdk.ListImagesAsync(ct)) : base.ListImagesAsync(ct);
-		public override async Task<string> RunAsync(RunOptions options, CancellationToken ct = default)
+		public override Task<IReadOnlyList<ImageResource>> ListImagesAsync(CancellationToken ct = default) => sdk != null ? Sdk(sdk.ListImagesAsync(ct)) : base.ListImagesAsync(ct);
+		public override async Task<string> RunAsync(ContainerSpecification options, CancellationToken ct = default)
 		{
 			if (sdk == null)
 				return await base.RunAsync(options, ct);
@@ -274,13 +280,5 @@ namespace ICSharpCode.ContainerManager
 				throw new ContainerOperationException("WSL containers: " + ex.Message);
 			}
 		}
-	}
-
-	public static class ContainerRuntimeFactory
-	{
-		/// <summary>wslc on Windows, Apple's container tool elsewhere (which reports itself unavailable off macOS).</summary>
-		public static IContainerRuntime CreateDefault() => OperatingSystem.IsWindows()
-			? new WslcRuntime(WslcCliLocator.Locate, new ProcessCommandRunner(), new WslcSdkBinding())
-			: new AppleContainerRuntime();
 	}
 }

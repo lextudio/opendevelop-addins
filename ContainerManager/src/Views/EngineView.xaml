@@ -8,10 +8,10 @@
 				<Image Source="{core:GetBitmap Icons.16x16.Refresh}" Style="{StaticResource Icon}" />
 			</Button>
 			<Separator />
-			<Button x:Name="CleanUpButton" Style="{StaticResource IconButton}" Command="{Binding CleanUpDisk}" ToolTip="Clean Up: Delete What Is Unused of the Selected Kind...">
+			<Button x:Name="CleanUpButton" Style="{StaticResource IconButton}" Command="{Binding CleanUpDisk}" Visibility="{Binding Supports.Prune, Converter={StaticResource BoolToVisibility}}" ToolTip="Clean Up: Delete What Is Unused of the Selected Kind...">
 				<Image Source="{core:GetBitmap Icons.16x16.CleanData}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="StopServiceButton" Style="{StaticResource IconButton}" Command="{Binding StopService}" ToolTip="Stop Container Service">
+			<Button x:Name="StopServiceButton" Style="{StaticResource IconButton}" Command="{Binding StopService}" Visibility="{Binding Supports.StopService, Converter={StaticResource BoolToVisibility}}" ToolTip="Stop Container Service">
 				<Image Source="{core:GetBitmap Icons.16x16.Pause}" Style="{StaticResource Icon}" />
 			</Button>
 		</ToolBar>
@@ -48,7 +48,7 @@
 				<ListView x:Name="DiskList" SelectionMode="Single" BorderThickness="0" ItemsSource="{Binding DiskUsage}" SelectedItem="{Binding SelectedDisk, Mode=TwoWay}">
 					<ListView.ContextMenu>
 						<ContextMenu>
-							<MenuItem Header="Clean Up..." Command="{Binding CleanUpDisk}" />
+							<MenuItem Header="Clean Up..." Command="{Binding CleanUpDisk}" Visibility="{Binding Supports.Prune, Converter={StaticResource BoolToVisibility}}" />
 						</ContextMenu>
 					</ListView.ContextMenu>
 					<ListView.View>

@@ -1,6 +1,7 @@
 // The menu of a lens is an evaluation API of OpenDevelop.
 #pragma warning disable ODEXT003
 using ICSharpCode.ContainerManager;
+using OpenDevelop.Containers;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
 using OpenDevelop.Extensibility.Editor;
@@ -159,7 +160,7 @@ public class ContainerFilesTests
 			var a when a.StartsWith("list") => """[{"configuration":{"id":"shop-web-1","image":{"reference":"docker.io/library/nginx:1.27"},"publishedPorts":[{"hostPort":8080,"containerPort":80,"proto":"tcp"}]},"status":"running"},{"configuration":{"id":"other","image":{"reference":"docker.io/library/nginx:1.27"}},"status":"stopped"}]""",
 			_ => "[]",
 		}, "") };
-		var service = new ContainerService(new AppleContainerRuntime(() => "/c", runner));
+		var service = new ContainerService(new ContainerEngineClient(new AppleContainerRuntime(() => "/c", runner)));
 		Assert.Equal("container tool not found", ContainerLensText.ForImage(service, "nginx"));
 		Assert.Equal("Icons.16x16.StatusError", ContainerLensText.IconForImage(service, "nginx"));
 		await service.RefreshAsync();
@@ -175,8 +176,8 @@ public class ContainerFilesTests
 		var all = ContainerLensText.ContainersOf(service, "nginx:1.27");
 		Assert.Equal("Icons.16x16.CloudDownload", ContainerLensText.IconForImage(service, "redis"));
 		Assert.Equal("Icons.16x16.StatusWarning", ContainerLensText.IconForService(service, all));
-		Assert.Equal("Icons.16x16.StatusRunning", ContainerLensText.IconForService(service, all.Where(c => c.State == ContainerState.Running).ToArray()));
-		Assert.Equal("Icons.16x16.StatusStopped", ContainerLensText.IconForService(service, all.Where(c => c.State == ContainerState.Stopped).ToArray()));
+		Assert.Equal("Icons.16x16.StatusRunning", ContainerLensText.IconForService(service, all.Where(c => c.Status == ContainerStatus.Running).ToArray()));
+		Assert.Equal("Icons.16x16.StatusStopped", ContainerLensText.IconForService(service, all.Where(c => c.Status == ContainerStatus.Stopped).ToArray()));
 		Assert.Equal("Icons.16x16.StatusNotStarted", ContainerLensText.IconForService(service, []));
 	}
 
@@ -189,7 +190,7 @@ public class ContainerFilesTests
 			var a when a.StartsWith("list") => """[{"configuration":{"id":"shop-web-1","image":{"reference":"docker.io/library/nginx:1.27"}},"status":"STATE"}]""".Replace("STATE", state),
 			_ => "[]",
 		}, "") };
-		var service = new ContainerService(new AppleContainerRuntime(() => "/c", runner));
+		var service = new ContainerService(new ContainerEngineClient(new AppleContainerRuntime(() => "/c", runner)));
 		await service.RefreshAsync();
 		string path = "/w/shop/compose.yaml", text = "services:\n  web:\n    image: nginx:1.27\n";
 		var found = ContainerFiles.Find(path, text);

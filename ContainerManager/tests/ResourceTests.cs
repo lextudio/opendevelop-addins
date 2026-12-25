@@ -1,4 +1,5 @@
 using ICSharpCode.ContainerManager;
+using OpenDevelop.Containers;
 using Xunit;
 
 namespace ContainerManager.Tests;
@@ -18,7 +19,7 @@ public class AppleResourceTests
 		var (rt, runner) = Create("""[{"blockReadBytes":17092608,"blockWriteBytes":0,"cpuUsageUsec":4215184,"cpuUtilization":0.9999888162557374,"id":"cm-dev","memoryLimitBytes":1073741824,"memoryUsageBytes":20725760,"networkRxBytes":2238,"networkTxBytes":602,"numProcesses":4},{"cpuUtilization":0,"id":"idle"}]""");
 		var stats = await rt.GetStatsAsync();
 		Assert.Equal(new[] { "stats", "--no-stream", "--format", "json" }, runner.Calls.Single());
-		Assert.Equal("cm-dev", stats[0].Id);
+		Assert.Equal("cm-dev", stats[0].ContainerId);
 		Assert.Equal(100, stats[0].CpuPercent!.Value, 1);
 		Assert.Equal((20725760L, 1073741824L, 2238L, 602L, 4), (stats[0].MemoryBytes!.Value, stats[0].MemoryLimitBytes!.Value, stats[0].NetworkReceivedBytes!.Value, stats[0].NetworkSentBytes!.Value, stats[0].Processes!.Value));
 		Assert.Equal(0, stats[1].CpuPercent);
@@ -29,21 +30,21 @@ public class AppleResourceTests
 	public async Task VolumesAndNetworks()
 	{
 		var (rt, runner) = Create("""[{"configuration":{"creationDate":"2026-12-21T19:50:28Z","driver":"local","format":"ext4","labels":{},"name":"cm-vol","options":{},"sizeInBytes":549755813888,"source":"/volumes/cm-vol/volume.img"},"id":"cm-vol"}]""");
-		Assert.Equal(new VolumeInfo("cm-vol", "local", 549755813888, "/volumes/cm-vol/volume.img"), (await rt.ListVolumesAsync()).Single());
+		Assert.Equal(new VolumeResource("cm-vol") { Driver = "local", CapacityBytes = 549755813888, Location = "/volumes/cm-vol/volume.img" }, (await rt.ListVolumesAsync()).Single());
 		runner.Respond = _ => new CommandResult(0, """[{"configuration":{"labels":{"com.apple.container.resource.role":"builtin"},"mode":"nat","name":"default","options":{},"plugin":"container-network-vmnet"},"id":"default","status":{"ipv4Gateway":"192.168.64.1","ipv4Subnet":"192.168.64.0/24","ipv6Subnet":"fdce::/64"}},{"configuration":{"labels":{},"mode":"nat","name":"mine"},"id":"mine"}]""", "");
 		var networks = await rt.ListNetworksAsync();
-		Assert.Equal(new NetworkInfo("default", "nat", "192.168.64.0/24", "192.168.64.1", true), networks[0]);
-		Assert.Equal(new NetworkInfo("mine", "nat", null, null, false), networks[1]);
+		Assert.Equal(new NetworkResource("default") { Driver = "nat", Subnet = "192.168.64.0/24", Gateway = "192.168.64.1", BuiltIn = true }, networks[0]);
+		Assert.Equal(new NetworkResource("mine") { Driver = "nat" }, networks[1]);
 	}
 
 	[Fact]
 	public async Task DiskUsageHasALinePerKind()
 	{
 		var (rt, _) = Create("""{"containers":{"active":2,"reclaimable":5975363584,"sizeInBytes":41620582400,"total":3},"images":{"active":2,"reclaimable":16015081472,"sizeInBytes":19472404480,"total":13},"volumes":{"active":0,"reclaimable":39882752,"sizeInBytes":39882752,"total":1}}""");
-		Assert.True(rt.SupportsDiskUsage);
+		Assert.Contains(ResourceKind.DiskUsage, (await rt.GetStateAsync(TestContext.Current.CancellationToken)).Resources);
 		var usage = await rt.GetDiskUsageAsync();
-		Assert.Equal(new[] { PruneTarget.Containers, PruneTarget.Images, PruneTarget.Volumes }, usage.Select(u => u.Kind));
-		Assert.Equal(new DiskUsage(PruneTarget.Images, 13, 2, 19472404480, 16015081472), usage[1]);
+		Assert.Equal(new[] { ResourceKind.Containers, ResourceKind.Images, ResourceKind.Volumes }, usage.Select(u => u.Kind));
+		Assert.Equal(new DiskUsageLine(ResourceKind.Images, 13, 2, 19472404480, 16015081472), usage[1]);
 	}
 
 	[Fact]
@@ -52,7 +53,7 @@ public class AppleResourceTests
 		var (rt, runner) = Create();
 		await rt.CreateVolumeAsync("data"); await rt.CreateVolumeAsync("data", "10G"); await rt.DeleteVolumeAsync("data");
 		await rt.CreateNetworkAsync("net", ""); await rt.CreateNetworkAsync("net", "192.168.100.0/24"); await rt.DeleteNetworkAsync("net");
-		foreach (var target in Enum.GetValues<PruneTarget>()) await rt.PruneAsync(target);
+		foreach (var target in new[] { ResourceKind.Containers, ResourceKind.Images, ResourceKind.Volumes, ResourceKind.Networks }) await rt.PruneAsync(target);
 		Assert.Equal(new[] {
 			"volume create data", "volume create -s 10G data", "volume delete data",
 			"network create net", "network create --subnet 192.168.100.0/24 net", "network delete net",
@@ -65,7 +66,7 @@ public class AppleResourceTests
 
 	[Fact]
 	public void TheNetworkComesBeforeTheImage() =>
-		Assert.Equal(new[] { "run", "-d", "--network", "net", "alpine", "sh" }, new RunOptions { Image = "alpine", Network = "net", Command = new[] { "sh" } }.ToArguments());
+		Assert.Equal(new[] { "run", "-d", "--network", "net", "alpine", "sh" }, new ContainerSpecification("alpine") { Network = "net", Command = new[] { "sh" } }.ToArguments());
 }
 
 /// <summary>The WSL shapes follow microsoft/WSL's sources (ComputeContainerStatsJson, VolumeOutputInformation, NetworkOutputInformation).</summary>
@@ -84,20 +85,20 @@ public class WslcResourceTests
 		var (rt, runner, _) = Create("""{"ID":"abc","Name":"web","CPUPerc":"12.50%","MemUsage":"18.5MiB / 2GiB","MemPerc":"0.90%","NetIO":"1.5kB / 0B","BlockIO":"0B / 0B","PIDs":3}""");
 		var s = (await rt.GetStatsAsync()).Single();
 		Assert.Equal(new[] { "--session", "opendevelop", "container", "stats", "--format", "json" }, runner.Calls.Single());
-		Assert.Equal(("web", 12.5, 19398656L, 2147483648L, 1536L, 0L, 3), (s.Id, s.CpuPercent!.Value, s.MemoryBytes!.Value, s.MemoryLimitBytes!.Value, s.NetworkReceivedBytes!.Value, s.NetworkSentBytes!.Value, s.Processes!.Value));
+		Assert.Equal(("web", 12.5, 19398656L, 2147483648L, 1536L, 0L, 3), (s.ContainerId, s.CpuPercent!.Value, s.MemoryBytes!.Value, s.MemoryLimitBytes!.Value, s.NetworkReceivedBytes!.Value, s.NetworkSentBytes!.Value, s.Processes!.Value));
 	}
 
 	[Fact]
 	public async Task VolumesNetworksAndCommands()
 	{
 		var (rt, runner, sdk) = Create("""{"Driver":"local","Mountpoint":"/var/lib/v","Name":"data","Size":"N/A"}""");
-		Assert.Equal(new VolumeInfo("data", "local", null, "/var/lib/v"), (await rt.ListVolumesAsync()).Single());
+		Assert.Equal(new VolumeResource("data") { Driver = "local", Location = "/var/lib/v" }, (await rt.ListVolumesAsync()).Single());
 		runner.Respond = _ => new CommandResult(0, """[{"Driver":"bridge","IPv4":"true","Name":"bridge"},{"Driver":"bridge","IPv4":"true","Name":"mine"}]""", "");
 		Assert.Equal(new[] { true, false }, (await rt.ListNetworksAsync()).Select(n => n.BuiltIn));
 		runner.Calls.Clear();
 		await rt.DeleteVolumeAsync("data"); await rt.DeleteNetworkAsync("mine");
-		foreach (var target in Enum.GetValues<PruneTarget>()) await rt.PruneAsync(target);
-		await rt.RunAsync(new RunOptions { Image = "alpine", Network = "mine" });
+		foreach (var target in new[] { ResourceKind.Containers, ResourceKind.Images, ResourceKind.Volumes, ResourceKind.Networks }) await rt.PruneAsync(target);
+		await rt.RunAsync(new ContainerSpecification("alpine") { Network = "mine" });
 		Assert.Equal(new[] {
 			"--session opendevelop volume remove data", "--session opendevelop network remove mine",
 			"--session opendevelop container prune --force", "--session opendevelop image prune --all --force",
@@ -106,7 +107,7 @@ public class WslcResourceTests
 		}, runner.Calls.Select(c => string.Join(' ', c)));
 		Assert.Empty(sdk.Calls);
 		await Assert.ThrowsAsync<ContainerOperationException>(() => rt.CreateVolumeAsync("data", "10G"));
-		Assert.False(rt.SupportsDiskUsage);
+		Assert.DoesNotContain(ResourceKind.DiskUsage, (await rt.GetStateAsync(TestContext.Current.CancellationToken)).Resources);
 	}
 }
 
@@ -128,7 +129,7 @@ public class ContainersDataTests
 			"list" => new CommandResult(0, Three, ""),
 			_ => new CommandResult(0, "[]", ""),
 		};
-		var service = new ContainerService(new AppleContainerRuntime(() => "/c", runner));
+		var service = new ContainerService(new ContainerEngineClient(new AppleContainerRuntime(() => "/c", runner)));
 		var data = new ContainersData(null!, service);
 		await service.RefreshAsync();
 		runner.Calls.Clear();
@@ -166,11 +167,12 @@ public class ContainersDataTests
 	{
 		var (data, _) = await CreateAsync();
 		data.SelectedContainer = data.Containers[0];
-		data.ApplyStats(new[] { new ContainerStats("web", 12.34, 19L << 20, 1L << 30, 2048, 1024, 4), new ContainerStats("old", 1, 1, 1, 1, 1, 1) });
+		data.ApplyStats(new[] { new StatisticsSample("web") { CpuPercent = 12.34, MemoryBytes = 19L << 20, MemoryLimitBytes = 1L << 30, NetworkReceivedBytes = 2048, NetworkSentBytes = 1024, Processes = 4 },
+			new StatisticsSample("old") { CpuPercent = 1 } });
 		Assert.Equal(("12.3%", "19 MB / 1 GB"), (data.Containers[0].CpuUse, data.Containers[0].MemoryUse));
 		Assert.Contains("Network: 2 KB received, 1 KB sent", data.Details);
 		Assert.Equal("", data.Containers[2].CpuUse);
-		data.ApplyStats(Array.Empty<ContainerStats>());
+		data.ApplyStats(Array.Empty<StatisticsSample>());
 		Assert.Equal("", data.Containers[0].CpuUse);
 	}
 
@@ -191,7 +193,7 @@ public class ContainersDataTests
 	[InlineData("192.168.1.5", 81, 80, "http://192.168.1.5:81/")]
 	[InlineData("fd00::1", 81, 80, "http://[fd00::1]:81/")]
 	public void WebAddresses(string host, int hostPort, int containerPort, string expected) =>
-		Assert.Equal(expected, ContainersData.WebAddress(new PublishedPort(host, hostPort, containerPort, "tcp")));
+		Assert.Equal(expected, ContainersData.WebAddress(new PortMapping(hostPort, containerPort) { HostAddress = host }));
 
 	[Fact]
 	public async Task TheEngineIsOnlyReadWhileItsWindowShows()
@@ -260,7 +262,7 @@ public class ContainersDataTests
 	public async Task TheCleanUpQuestionAlsoNamesContainersThatNeverStarted()
 	{
 		var (data, _) = await CreateAsync(a => a[0] == "list" ? new CommandResult(0, """[{"id":"new","status":"created"},{"id":"old","status":"stopped"},{"id":"web","status":"running"}]""", "") : null);
-		Assert.Equal("Delete all containers that are not running: 2 containers (new, old)? Their files are lost.", data.CleanUpQuestion(PruneTarget.Containers));
+		Assert.Equal("Delete all containers that are not running: 2 containers (new, old)? Their files are lost.", data.CleanUpQuestion(ResourceKind.Containers));
 	}
 
 	[Fact]

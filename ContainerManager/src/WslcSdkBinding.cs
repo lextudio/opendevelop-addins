@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using OpenDevelop.Containers;
 
 namespace ICSharpCode.ContainerManager
 {
@@ -103,7 +104,7 @@ namespace ICSharpCode.ContainerManager
 			}
 		});
 
-		public Task<string> RunAsync(RunOptions options, CancellationToken ct) => Task.Run(() => Native(() => {
+		public Task<string> RunAsync(ContainerSpecification options, CancellationToken ct) => Task.Run(() => Native(() => {
 			if (string.IsNullOrWhiteSpace(options.Image))
 				throw new ContainerOperationException("An image is required.");
 			var s = EnsureSession();
@@ -128,9 +129,9 @@ namespace ICSharpCode.ContainerManager
 				Check(WslcNative.WslcInitProcessSettings(out process));
 				if (options.Command.Count > 0)
 					Check(WslcNative.WslcSetProcessSettingsCmdLine(ref process, memory.Utf8Array(options.Command), (UIntPtr)options.Command.Count));
-				// Docker's Env form: "KEY=VALUE" strings, which is what RunOptions.Environment holds.
+				// Docker's Env form: "KEY=VALUE" strings, as the command line takes them.
 				if (options.Environment.Count > 0)
-					Check(WslcNative.WslcSetProcessSettingsEnvVariables(ref process, memory.Utf8Array(options.Environment), (UIntPtr)options.Environment.Count));
+					Check(WslcNative.WslcSetProcessSettingsEnvVariables(ref process, memory.Utf8Array(options.EnvironmentArguments()), (UIntPtr)options.Environment.Count));
 				Check(WslcNative.WslcSetContainerSettingsInitProcess(ref settings, ref process));
 			}
 
@@ -157,18 +158,19 @@ namespace ICSharpCode.ContainerManager
 			return "";
 		}), ct);
 
-		public Task<IReadOnlyList<ImageInfo>> ListImagesAsync(CancellationToken ct) => Task.Run(() => Native(() => {
+		public Task<IReadOnlyList<ImageResource>> ListImagesAsync(CancellationToken ct) => Task.Run(() => Native(() => {
 			Check(WslcNative.WslcListSessionImages(EnsureSession(), out var images, out var count));
 			try {
-				var list = new List<ImageInfo>();
+				var list = new List<ImageResource>();
 				for (var i = 0; i < count; i++) {
 					var item = IntPtr.Add(images, i * WslcNative.ImageInfoSize);
 					var sha = new byte[32];
 					Marshal.Copy(IntPtr.Add(item, 256), sha, 0, 32);
-					list.Add(new ImageInfo(Marshal.PtrToStringUTF8(item) ?? "", "sha256:" + Convert.ToHexString(sha).ToLowerInvariant(),
-						Marshal.ReadInt64(item, WslcNative.ImageInfoSizeOffset)));
+					list.Add(new ImageResource(Marshal.PtrToStringUTF8(item) ?? "") {
+						Digest = "sha256:" + Convert.ToHexString(sha).ToLowerInvariant(), SizeBytes = Marshal.ReadInt64(item, WslcNative.ImageInfoSizeOffset),
+					});
 				}
-				return (IReadOnlyList<ImageInfo>)list;
+				return (IReadOnlyList<ImageResource>)list;
 			} finally {
 				Marshal.FreeCoTaskMem(images);
 			}

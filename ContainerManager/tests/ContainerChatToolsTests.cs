@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ICSharpCode.ContainerManager;
+using OpenDevelop.Containers;
 using Xunit;
 
 namespace ContainerManager.Tests;
@@ -19,7 +20,7 @@ public class ContainerChatToolsTests
 				_ => new CommandResult(0, "[]", ""),
 			},
 		};
-		return (new ContainerChatTools(new AppleContainerRuntime(() => "/c", runner)), runner);
+		return (new ContainerChatTools(new ContainerService(new ContainerEngineClient(new AppleContainerRuntime(() => "/c", runner)))), runner);
 	}
 
 	[Fact]
@@ -39,7 +40,7 @@ public class ContainerChatToolsTests
 		Assert.False(result.IsError);
 		var container = Assert.Single(JsonDocument.Parse(result.Text).RootElement.EnumerateArray());
 		Assert.Equal("web", container.GetProperty("Id").GetString());
-		Assert.Equal("Running", container.GetProperty("State").GetString());
+		Assert.Equal("Running", container.GetProperty("Status").GetString());
 	}
 
 	[Fact]

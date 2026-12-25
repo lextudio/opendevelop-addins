@@ -8,14 +8,14 @@
 				<Image Source="{core:GetBitmap Icons.16x16.Refresh}" Style="{StaticResource Icon}" />
 			</Button>
 			<Separator />
-			<Button x:Name="NewVolumeButton" Style="{StaticResource IconButton}" Command="{Binding NewVolume}" ToolTip="New Volume...">
+			<Button x:Name="NewVolumeButton" Style="{StaticResource IconButton}" Command="{Binding NewVolume}" Visibility="{Binding Supports.CreateVolume, Converter={StaticResource BoolToVisibility}}" ToolTip="New Volume...">
 				<Image Source="{core:GetBitmap Icons.16x16.NewItem}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="DeleteVolumeButton" Style="{StaticResource IconButton}" Command="{Binding DeleteVolume}" ToolTip="Delete Volume">
+			<Button x:Name="DeleteVolumeButton" Style="{StaticResource IconButton}" Command="{Binding DeleteVolume}" Visibility="{Binding Supports.DeleteVolume, Converter={StaticResource BoolToVisibility}}" ToolTip="Delete Volume">
 				<Image Source="{core:GetBitmap Icons.16x16.Delete}" Style="{StaticResource Icon}" />
 			</Button>
 			<Separator />
-			<Button x:Name="CleanUpButton" Style="{StaticResource IconButton}" Command="{Binding CleanUpVolumes}" ToolTip="Clean Up: Delete What Is Unused...">
+			<Button x:Name="CleanUpButton" Style="{StaticResource IconButton}" Command="{Binding CleanUpVolumes}" Visibility="{Binding Supports.Prune, Converter={StaticResource BoolToVisibility}}" ToolTip="Clean Up: Delete What Is Unused...">
 				<Image Source="{core:GetBitmap Icons.16x16.CleanData}" Style="{StaticResource Icon}" />
 			</Button>
 		</ToolBar>
@@ -37,8 +37,8 @@
 	<ListView x:Name="VolumeList" Style="{StaticResource MultiSelectList}" ItemsSource="{Binding Volumes}" SelectedItem="{Binding SelectedVolume, Mode=TwoWay}">
 		<ListView.ContextMenu>
 			<ContextMenu>
-				<MenuItem Header="New Volume..." Command="{Binding NewVolume}" />
-				<MenuItem Header="Delete Volume" Command="{Binding DeleteVolume}" />
+				<MenuItem Header="New Volume..." Command="{Binding NewVolume}" Visibility="{Binding Supports.CreateVolume, Converter={StaticResource BoolToVisibility}}" />
+				<MenuItem Header="Delete Volume" Command="{Binding DeleteVolume}" Visibility="{Binding Supports.DeleteVolume, Converter={StaticResource BoolToVisibility}}" />
 			</ContextMenu>
 		</ListView.ContextMenu>
 		<ListView.View>

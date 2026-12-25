@@ -8,20 +8,20 @@
 				<Image Source="{core:GetBitmap Icons.16x16.Refresh}" Style="{StaticResource Icon}" />
 			</Button>
 			<Separator />
-			<Button x:Name="NewButton" Style="{StaticResource IconButton}" Command="{Binding NewContainer}" ToolTip="New Container...">
+			<Button x:Name="NewButton" Style="{StaticResource IconButton}" Command="{Binding NewContainer}" Visibility="{Binding Supports.Run, Converter={StaticResource BoolToVisibility}}" ToolTip="New Container...">
 				<Image Source="{core:GetBitmap Icons.16x16.NewItem}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="PullButton" Style="{StaticResource IconButton}" Command="{Binding PullImage}" ToolTip="Pull Image...">
+			<Button x:Name="PullButton" Style="{StaticResource IconButton}" Command="{Binding PullImage}" Visibility="{Binding Supports.PullImage, Converter={StaticResource BoolToVisibility}}" ToolTip="Pull Image...">
 				<Image Source="{core:GetBitmap Icons.16x16.Download}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="BuildButton" Style="{StaticResource IconButton}" Command="{Binding BuildImage}" ToolTip="Build Image...">
+			<Button x:Name="BuildButton" Style="{StaticResource IconButton}" Command="{Binding BuildImage}" Visibility="{Binding Supports.BuildImage, Converter={StaticResource BoolToVisibility}}" ToolTip="Build Image...">
 				<Image Source="{core:GetBitmap Icons.16x16.BuildSolution}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="DeleteImageButton" Style="{StaticResource IconButton}" Command="{Binding DeleteImage}" ToolTip="Delete Image">
+			<Button x:Name="DeleteImageButton" Style="{StaticResource IconButton}" Command="{Binding DeleteImage}" Visibility="{Binding Supports.DeleteImage, Converter={StaticResource BoolToVisibility}}" ToolTip="Delete Image">
 				<Image Source="{core:GetBitmap Icons.16x16.Delete}" Style="{StaticResource Icon}" />
 			</Button>
 			<Separator />
-			<Button x:Name="CleanUpButton" Style="{StaticResource IconButton}" Command="{Binding CleanUpImages}" ToolTip="Clean Up: Delete What Is Unused...">
+			<Button x:Name="CleanUpButton" Style="{StaticResource IconButton}" Command="{Binding CleanUpImages}" Visibility="{Binding Supports.Prune, Converter={StaticResource BoolToVisibility}}" ToolTip="Clean Up: Delete What Is Unused...">
 				<Image Source="{core:GetBitmap Icons.16x16.CleanData}" Style="{StaticResource Icon}" />
 			</Button>
 		</ToolBar>
@@ -42,8 +42,8 @@
 	<ListView x:Name="ImageList" Style="{StaticResource MultiSelectList}" ItemsSource="{Binding Images}" SelectedItem="{Binding SelectedImage, Mode=TwoWay}">
 		<ListView.ContextMenu>
 			<ContextMenu>
-				<MenuItem Header="New Container..." Command="{Binding NewContainer}" />
-				<MenuItem Header="Delete Image" Command="{Binding DeleteImage}" />
+				<MenuItem Header="New Container..." Command="{Binding NewContainer}" Visibility="{Binding Supports.Run, Converter={StaticResource BoolToVisibility}}" />
+				<MenuItem Header="Delete Image" Command="{Binding DeleteImage}" Visibility="{Binding Supports.DeleteImage, Converter={StaticResource BoolToVisibility}}" />
 			</ContextMenu>
 		</ListView.ContextMenu>
 		<ListView.View>

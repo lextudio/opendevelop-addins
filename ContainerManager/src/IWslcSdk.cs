@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using OpenDevelop.Containers;
 
 namespace ICSharpCode.ContainerManager
 {
 	/// <summary>
-	/// The part of the Microsoft.WSL.Containers SDK the add-in uses, as plain strings and our own records, so the runtime logic
+	/// The part of the Microsoft.WSL.Containers SDK the add-in uses, as plain strings and records of the contract, so the runtime logic
 	/// is testable without Windows. The real binding (<see cref="WslcSdkBinding"/>, over wslcsdk.dll) implements it over one WSL
 	/// session; containers are addressed by name or id, whoever created them.
 	/// </summary>
@@ -30,9 +31,9 @@ namespace ICSharpCode.ContainerManager
 		Task DeleteAsync(string nameOrId, CancellationToken ct);
 		Task<string> InspectAsync(string nameOrId, CancellationToken ct);
 		/// <summary>Creates and starts a container; returns its id.</summary>
-		Task<string> RunAsync(RunOptions options, CancellationToken ct);
+		Task<string> RunAsync(ContainerSpecification options, CancellationToken ct);
 		Task PullImageAsync(string reference, CancellationToken ct);
 		Task DeleteImageAsync(string nameOrId, CancellationToken ct);
-		Task<IReadOnlyList<ImageInfo>> ListImagesAsync(CancellationToken ct);
+		Task<IReadOnlyList<ImageResource>> ListImagesAsync(CancellationToken ct);
 	}
 }

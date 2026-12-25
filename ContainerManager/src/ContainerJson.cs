@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using OpenDevelop.Containers;
 
 namespace ICSharpCode.ContainerManager
 {
@@ -11,9 +12,9 @@ namespace ICSharpCode.ContainerManager
 	/// </summary>
 	public static class ContainerJson
 	{
-		public static IReadOnlyList<ContainerInfo> ParseContainers(string json)
+		public static IReadOnlyList<ContainerResource> ParseContainers(string json)
 		{
-			var result = new List<ContainerInfo>();
+			var result = new List<ContainerResource>();
 			foreach (var item in Items(json)) {
 				var cfg = Find(item, "configuration") ?? item;
 				var id = Str(cfg, "id") ?? Str(item, "id") ?? Str(item, "name");
@@ -24,21 +25,19 @@ namespace ICSharpCode.ContainerManager
 					? imageNode.Value.GetString()
 					: imageNode is { } n ? Str(n, "reference") ?? Str(n, "name") : null;
 				var resources = Find(cfg, "resources");
-				result.Add(new ContainerInfo(
-					id!,
-					image ?? "",
-					ParseState(StateText(item)),
-					Address(item),
-					Ports(Find(cfg, "publishedPorts") ?? Find(cfg, "ports")),
-					resources is { } r ? Int(r, "cpus") : null,
-					resources is { } m ? Long(m, "memoryInBytes") ?? Long(m, "memory") : null));
+				result.Add(new ContainerResource(id!, image ?? "", ParseState(StateText(item))) {
+					Address = Address(item),
+					Ports = Ports(Find(cfg, "publishedPorts") ?? Find(cfg, "ports")),
+					Cpus = resources is { } r ? Int(r, "cpus") : null,
+					MemoryBytes = resources is { } m ? Long(m, "memoryInBytes") ?? Long(m, "memory") : null,
+				});
 			}
 			return result;
 		}
 
-		public static IReadOnlyList<ImageInfo> ParseImages(string json)
+		public static IReadOnlyList<ImageResource> ParseImages(string json)
 		{
-			var result = new List<ImageInfo>();
+			var result = new List<ImageResource>();
 			foreach (var item in Items(json)) {
 				var cfg = Find(item, "configuration") ?? item;
 				var reference = Str(cfg, "name") ?? Str(cfg, "reference") ?? Str(item, "reference") ?? Str(item, "name");
@@ -47,44 +46,46 @@ namespace ICSharpCode.ContainerManager
 				var descriptor = Find(cfg, "descriptor") ?? Find(item, "descriptor");
 				var variants = Find(item, "variants");
 				long? variantSize = variants is { ValueKind: JsonValueKind.Array } va && va.GetArrayLength() > 0 ? Long(va[0], "size") : null;
-				result.Add(new ImageInfo(
-					reference!,
-					(descriptor is { } d ? Str(d, "digest") : null) ?? Str(item, "digest"),
-					variantSize ?? (descriptor is { } d2 ? Long(d2, "size") : null) ?? Long(item, "size")));
+				result.Add(new ImageResource(reference!) {
+					Digest = (descriptor is { } d ? Str(d, "digest") : null) ?? Str(item, "digest"),
+					SizeBytes = variantSize ?? (descriptor is { } d2 ? Long(d2, "size") : null) ?? Long(item, "size"),
+				});
 			}
 			return result;
 		}
 
-		public static IReadOnlyList<ContainerStats> ParseStats(string json)
+		public static IReadOnlyList<StatisticsSample> ParseStats(string json)
 		{
-			var result = new List<ContainerStats>();
+			var result = new List<StatisticsSample>();
 			foreach (var item in Items(json)) {
 				var id = Str(item, "id");
 				if (string.IsNullOrEmpty(id))
 					continue;
 				// cpuUtilization is a fraction of one core: 1 is one core fully used.
 				var cpu = Find(item, "cpuUtilization") is { ValueKind: JsonValueKind.Number } c ? c.GetDouble() * 100 : (double?)null;
-				result.Add(new ContainerStats(id!, cpu, Long(item, "memoryUsageBytes"), Long(item, "memoryLimitBytes"),
-					Long(item, "networkRxBytes"), Long(item, "networkTxBytes"), Int(item, "numProcesses")));
+				result.Add(new StatisticsSample(id!) {
+					CpuPercent = cpu, MemoryBytes = Long(item, "memoryUsageBytes"), MemoryLimitBytes = Long(item, "memoryLimitBytes"),
+					NetworkReceivedBytes = Long(item, "networkRxBytes"), NetworkSentBytes = Long(item, "networkTxBytes"), Processes = Int(item, "numProcesses"),
+				});
 			}
 			return result;
 		}
 
-		public static IReadOnlyList<VolumeInfo> ParseVolumes(string json)
+		public static IReadOnlyList<VolumeResource> ParseVolumes(string json)
 		{
-			var result = new List<VolumeInfo>();
+			var result = new List<VolumeResource>();
 			foreach (var item in Items(json)) {
 				var cfg = Find(item, "configuration") ?? item;
 				var name = Str(cfg, "name") ?? Str(item, "id");
 				if (!string.IsNullOrEmpty(name))
-					result.Add(new VolumeInfo(name!, Str(cfg, "driver"), Long(cfg, "sizeInBytes"), Str(cfg, "source")));
+					result.Add(new VolumeResource(name!) { Driver = Str(cfg, "driver"), CapacityBytes = Long(cfg, "sizeInBytes"), Location = Str(cfg, "source") });
 			}
 			return result;
 		}
 
-		public static IReadOnlyList<NetworkInfo> ParseNetworks(string json)
+		public static IReadOnlyList<NetworkResource> ParseNetworks(string json)
 		{
-			var result = new List<NetworkInfo>();
+			var result = new List<NetworkResource>();
 			foreach (var item in Items(json)) {
 				var cfg = Find(item, "configuration") ?? item;
 				var name = Str(cfg, "name") ?? Str(cfg, "id") ?? Str(item, "id");
@@ -92,26 +93,28 @@ namespace ICSharpCode.ContainerManager
 					continue;
 				var status = Find(item, "status") ?? item;
 				var role = Find(cfg, "labels") is { } labels ? Str(labels, "com.apple.container.resource.role") : null;
-				result.Add(new NetworkInfo(name!, Str(cfg, "mode"), Str(status, "ipv4Subnet"), Str(status, "ipv4Gateway"), role == "builtin" || name == "default"));
+				result.Add(new NetworkResource(name!) {
+					Driver = Str(cfg, "mode"), Subnet = Str(status, "ipv4Subnet"), Gateway = Str(status, "ipv4Gateway"), BuiltIn = role == "builtin" || name == "default",
+				});
 			}
 			return result;
 		}
 
 		/// <summary><c>system df</c>: one object with a member per kind.</summary>
-		public static IReadOnlyList<DiskUsage> ParseDiskUsage(string json)
+		public static IReadOnlyList<DiskUsageLine> ParseDiskUsage(string json)
 		{
-			var result = new List<DiskUsage>();
+			var result = new List<DiskUsageLine>();
 			foreach (var item in Items(json))
-				foreach (var kind in new[] { PruneTarget.Containers, PruneTarget.Images, PruneTarget.Volumes })
+				foreach (var kind in new[] { ResourceKind.Containers, ResourceKind.Images, ResourceKind.Volumes })
 					if (Find(item, kind.ToString()) is { ValueKind: JsonValueKind.Object } e)
-						result.Add(new DiskUsage(kind, Int(e, "total") ?? 0, Int(e, "active") ?? 0, Long(e, "sizeInBytes") ?? 0, Long(e, "reclaimable") ?? 0));
+						result.Add(new DiskUsageLine(kind, Int(e, "total") ?? 0, Int(e, "active") ?? 0, Long(e, "sizeInBytes") ?? 0, Long(e, "reclaimable") ?? 0));
 			return result;
 		}
 
 		/// <summary>The host and paths of <c>container system status --format json</c>; empty when the text is no such report.</summary>
-		public static IReadOnlyList<EngineFact> ParseEngineFacts(string json)
+		public static IReadOnlyList<EngineProperty> ParseEngineFacts(string json)
 		{
-			var facts = new List<EngineFact>();
+			var facts = new List<EngineProperty>();
 			JsonElement root;
 			try {
 				using var document = JsonDocument.Parse(json);
@@ -124,7 +127,7 @@ namespace ICSharpCode.ContainerManager
 			void Add(string name, JsonElement? section, string key)
 			{
 				if (section is { ValueKind: JsonValueKind.Object } s && (Str(s, key) ?? Int(s, key)?.ToString()) is { Length: > 0 } value)
-					facts.Add(new EngineFact(name, value));
+					facts.Add(new EngineProperty(name, value));
 			}
 			Add("API server", Find(root, "server"), "version");
 			Add("Host system", Find(root, "host"), "operatingSystem");
@@ -135,12 +138,12 @@ namespace ICSharpCode.ContainerManager
 			return facts;
 		}
 
-		public static ContainerState ParseState(string? value) => value?.Trim().ToLowerInvariant() switch {
-			"running" => ContainerState.Running,
-			"stopped" or "exited" => ContainerState.Stopped,
-			"stopping" => ContainerState.Stopping,
-			"created" => ContainerState.Created,
-			_ => ContainerState.Unknown,
+		public static ContainerStatus ParseState(string? value) => value?.Trim().ToLowerInvariant() switch {
+			"running" => ContainerStatus.Running,
+			"stopped" or "exited" => ContainerStatus.Stopped,
+			"stopping" => ContainerStatus.Stopping,
+			"created" => ContainerStatus.Created,
+			_ => ContainerStatus.Unknown,
 		};
 
 		internal static IEnumerable<JsonElement> Items(string json)
@@ -197,16 +200,16 @@ namespace ICSharpCode.ContainerManager
 			return null;
 		}
 
-		static IReadOnlyList<PublishedPort> Ports(JsonElement? node)
+		static IReadOnlyList<PortMapping> Ports(JsonElement? node)
 		{
-			var list = new List<PublishedPort>();
+			var list = new List<PortMapping>();
 			if (node is { ValueKind: JsonValueKind.Array } arr) {
 				foreach (var p in arr.EnumerateArray()) {
 					var host = Int(p, "hostPort");
 					var container = Int(p, "containerPort");
 					if (host is null || container is null)
 						continue;
-					list.Add(new PublishedPort(Str(p, "hostAddress") ?? "0.0.0.0", host.Value, container.Value, Str(p, "proto") ?? Str(p, "protocol") ?? "tcp"));
+					list.Add(new PortMapping(host.Value, container.Value) { HostAddress = Str(p, "hostAddress") ?? "0.0.0.0", Protocol = Str(p, "proto") ?? Str(p, "protocol") ?? "tcp" });
 				}
 			}
 			return list;

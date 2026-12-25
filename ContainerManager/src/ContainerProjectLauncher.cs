@@ -11,6 +11,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using OpenDevelop.Containers;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
 using OpenDevelop.Extensibility.Documents;
@@ -40,17 +41,19 @@ namespace ICSharpCode.ContainerManager
 			var run = ContainerProjectRun.Create(context.ProjectPath, context.OutputAssemblyPath, profile, OperatingSystem.IsWindows());
 			if (context.Debug)
 				run.ThrowIfNotDebuggable();
+			await service.RefreshAsync(cancellationToken);
+			run.ThrowIfNotPossible(service.Engine.Engine, service.State, context.Debug);
 			if (!await HasImageAsync(service, run.Image, cancellationToken))
 				return true;
 
 			if (context.Debug) {
-				var command = service.Runtime.ForegroundRunCommand(run.DebugOptions(), terminal: false);
+				var command = await service.Engine.GetCommandLineAsync(new(CommandKind.RunAttached) { Specification = run.DebugSpecification() }, cancellationToken);
 				await shell.StartDotNetDebuggingAsync(new DotNetDebugLaunch(run.DisplayName, command.Executable, command.Arguments, ContainerProjectRun.AdapterFolder, run.Program) {
 					ProgramArguments = run.Arguments, WorkingDirectory = run.WorkingDirectory, Environment = run.Environment, ProjectPath = context.ProjectPath,
 				}, cancellationToken);
 			} else {
-				var command = service.Runtime.ForegroundRunCommand(run.RunOptions(), terminal: true);
-				await shell.OpenTerminalAsync(new TerminalRequest(command.Executable, command.Arguments, Path.GetDirectoryName(context.ProjectPath)!, run.DisplayName, "container:run:" + run.ContainerName), cancellationToken);
+				var command = await service.Engine.GetCommandLineAsync(new(CommandKind.RunInTerminal) { Specification = run.RunSpecification() }, cancellationToken);
+				await shell.OpenTerminalAsync(new TerminalRequest(command.Executable, command.Arguments, Path.GetDirectoryName(context.ProjectPath)!, run.DisplayName, "container:run:" + run.ContainerName) { Environment = command.Environment }, cancellationToken);
 			}
 			if (run.BrowserAddress != null)
 				_ = OpenBrowserAsync(run.HostPort!.Value, run.BrowserAddress);
@@ -62,9 +65,6 @@ namespace ICSharpCode.ContainerManager
 		/// <summary>Whether the image is there, downloaded now if the user agrees; false when they do not.</summary>
 		async Task<bool> HasImageAsync(ContainerService service, string image, CancellationToken cancellationToken)
 		{
-			await service.RefreshAsync(cancellationToken);
-			if (!service.Status.Available || !service.Status.ServiceRunning)
-				throw new ContainerOperationException(service.Status.Available ? "The container service is not running. Start it in Tools > Container Manager." : service.Status.Detail);
 			if (ContainerLensText.FindImage(service, image) != null)
 				return true;
 			if (!await Extensibility.Shell().ShowPromptAsync($"The image {image} is not on this computer. Download it?", PromptOptions.OKCancel, cancellationToken))
@@ -162,7 +162,7 @@ namespace ICSharpCode.ContainerManager
 		public IReadOnlyList<string> Volumes { get; private init; } = Array.Empty<string>();
 		public IReadOnlyList<string> Ports { get; private init; } = Array.Empty<string>();
 		/// <summary>The port of this computer the web server is reached at; null for a program that is none.</summary>
-		public int? HostPort { get; private init; }
+		public int? HostPort { get; internal init; }
 		/// <summary>What to open once the server listens; null when the profile does not ask for it.</summary>
 		public string? BrowserAddress { get; private init; }
 		Version runtime = new();
@@ -229,17 +229,32 @@ namespace ICSharpCode.ContainerManager
 					+ $"Name an image that has both in \"image\" of the launch profile, target .NET {AdapterRuntime}, or start without debugging.");
 		}
 
+		/// <summary>The project runs from folders of this computer and its port is opened here, which not every engine can do.</summary>
+		public void ThrowIfNotPossible(ContainerEngine engine, EngineState state, bool debug)
+		{
+			if (state.Status != EngineStatus.Running)
+				throw new ContainerOperationException(state.Status == EngineStatus.Stopped ? "The container service is not running. Start it in Tools > Container Manager." : state.Message);
+			if (state.Platform?.StartsWith("linux", StringComparison.OrdinalIgnoreCase) == false)
+				throw new ContainerOperationException($"{engine.Name} runs {state.Platform} containers now. A project needs one that runs Linux containers.");
+			if (!state.RunFeatures.Contains(RunFeature.HostFolders))
+				throw new ContainerOperationException($"{engine.Name} cannot mount this computer's folders, so the project cannot run there. Choose another container engine.");
+			if (HostPort != null && state.PublishedHost != null)
+				throw new ContainerOperationException($"{engine.Name} publishes ports on {state.PublishedHost}, not on this computer, so the project cannot be opened there. Choose another container engine.");
+			if (!state.Commands.Contains(debug ? CommandKind.RunAttached : CommandKind.RunInTerminal))
+				throw new ContainerOperationException($"{engine.Name} cannot {(debug ? "debug" : "run")} a project.");
+		}
+
 		/// <summary>The container for the debugger, which adds the command that runs its adapter.</summary>
-		public RunOptions DebugOptions() => new() {
-			Image = Image, Name = ContainerName, Ports = Ports,
+		public ContainerSpecification DebugSpecification() => new(Image) {
+			Name = ContainerName, Ports = Ports,
 			Volumes = Volumes.Append(DotNetDebugLaunch.AdapterFolderVariable + ":" + AdapterFolder + ":ro").ToArray(),
 			Entrypoint = Entrypoint,
 		};
 
 		/// <summary>The container with the program itself.</summary>
-		public RunOptions RunOptions() => new() {
-			Image = Image, Name = ContainerName, Ports = Ports, Volumes = Volumes, Entrypoint = Entrypoint, WorkingDirectory = WorkingDirectory,
-			Environment = Environment.Select(e => e.Key + "=" + e.Value).ToArray(),
+		public ContainerSpecification RunSpecification() => new(Image) {
+			Name = ContainerName, Ports = Ports, Volumes = Volumes, Entrypoint = Entrypoint, WorkingDirectory = WorkingDirectory,
+			Environment = Environment.ToDictionary(e => e.Key, e => (string?)e.Value),
 			Command = new[] { "dotnet", Program }.Concat(Arguments).ToArray(),
 		};
 

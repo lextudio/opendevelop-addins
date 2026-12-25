@@ -1,4 +1,5 @@
 using ICSharpCode.ContainerManager;
+using OpenDevelop.Containers;
 using OpenDevelop.Extensibility.Shell;
 using OpenDevelop.Extensibility.Workspaces;
 using Xunit;
@@ -45,7 +46,7 @@ public sealed class ContainerProjectRunTests : IDisposable
 		run.ThrowIfNotDebuggable();
 
 		var runtime = new AppleContainerRuntime(() => "/usr/local/bin/container", new FakeRunner());
-		var command = runtime.ForegroundRunCommand(run.RunOptions(), terminal: true);
+		var command = runtime.ForegroundRunCommand(run.RunSpecification(), terminal: true);
 		Assert.Equal("/usr/local/bin/container", command.Executable);
 		Assert.Equal(new[] { "run", "-it", "--rm", "--name", run.ContainerName, "-e", "GREETING=hi there", "-v", directory + ":" + directory, "-w", directory,
 			"mcr.microsoft.com/dotnet/runtime:11.0", "dotnet", Assembly, "--name", "two words", "x" }, command.Arguments);
@@ -58,7 +59,7 @@ public sealed class ContainerProjectRunTests : IDisposable
 	{
 		Build(Console11);
 		var run = Create();
-		var command = new AppleContainerRuntime(() => "/bin/container", new FakeRunner()).ForegroundRunCommand(run.DebugOptions(), terminal: false);
+		var command = new AppleContainerRuntime(() => "/bin/container", new FakeRunner()).ForegroundRunCommand(run.DebugSpecification(), terminal: false);
 		Assert.Equal(new[] { "run", "-i", "--rm", "--progress", "none" }, command.Arguments.Take(5));
 		Assert.Contains(DotNetDebugLaunch.AdapterFolderVariable + ":/opt/opendevelop/debugger:ro", command.Arguments);
 		Assert.Equal(run.Image, command.Arguments[^1]);
@@ -129,11 +130,11 @@ public sealed class ContainerProjectRunTests : IDisposable
 		var run = Create(Profile(("image", "my-tools:1")));
 		run.ThrowIfNotDebuggable();
 		Assert.Equal("my-tools:1", run.Image);
-		var arguments = run.RunOptions().ToArguments();
+		var arguments = run.RunSpecification().ToArguments();
 		int entry = arguments.ToList().IndexOf("--entrypoint");
 		Assert.Equal(new[] { "--entrypoint", "env", "my-tools:1", "dotnet", Assembly }, arguments.Skip(entry));
 		var runtime = new AppleContainerRuntime(() => "/bin/container", new FakeRunner());
-		Assert.Throws<ContainerOperationException>(() => runtime.ForegroundRunCommand(Create(Profile(("image", "--privileged"))).RunOptions(), false));
+		Assert.Throws<ContainerOperationException>(() => runtime.ForegroundRunCommand(Create(Profile(("image", "--privileged"))).RunSpecification(), false));
 	}
 
 	[Theory]

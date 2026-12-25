@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using OpenDevelop.Containers;
 
 namespace ICSharpCode.ContainerManager
 {
@@ -12,39 +13,42 @@ namespace ICSharpCode.ContainerManager
 
 		public AppleContainerRuntime(Func<string?> locate, ICommandRunner runner) : base(locate, runner) { }
 
-		public override string CliName => "container";
+		public override ContainerEngine Engine { get; } = new("opendevelop.apple-container", "Apple container", "container") { Priority = 100 };
+
+		protected override IReadOnlyList<RunFeature> RunFeatures { get; } =
+			[RunFeature.Cpus, RunFeature.Memory, RunFeature.Network, RunFeature.VolumeSize, RunFeature.Subnet, RunFeature.HostFolders];
+
+		protected override IReadOnlyList<ResourceKind> Resources { get; } = [.. BasicResources, ResourceKind.DiskUsage, ResourceKind.Facts];
 
 		protected override string NotFoundMessage =>
 			"The 'container' tool was not found. It needs macOS 26 on Apple silicon; install it from github.com/apple/container or set OD_CONTAINER_CLI.";
 
-		protected override IReadOnlyList<ContainerInfo> ParseContainers(string json) => ContainerJson.ParseContainers(json);
-		protected override IReadOnlyList<ImageInfo> ParseImages(string json) => ContainerJson.ParseImages(json);
+		protected override IReadOnlyList<ContainerResource> ParseContainers(string json) => ContainerJson.ParseContainers(json);
+		protected override IReadOnlyList<ImageResource> ParseImages(string json) => ContainerJson.ParseImages(json);
 
-		protected override IReadOnlyList<ContainerStats> ParseStats(string json) => ContainerJson.ParseStats(json);
-		protected override IReadOnlyList<VolumeInfo> ParseVolumes(string json) => ContainerJson.ParseVolumes(json);
-		protected override IReadOnlyList<NetworkInfo> ParseNetworks(string json) => ContainerJson.ParseNetworks(json);
+		protected override IReadOnlyList<StatisticsSample> ParseStats(string json) => ContainerJson.ParseStats(json);
+		protected override IReadOnlyList<VolumeResource> ParseVolumes(string json) => ContainerJson.ParseVolumes(json);
+		protected override IReadOnlyList<NetworkResource> ParseNetworks(string json) => ContainerJson.ParseNetworks(json);
 
 		protected override string[] QuietRunOptions => new[] { "--progress", "none" };
 
 		protected override string[] StatsOptions => new[] { "--no-stream" };
 		// Without --all the tool removes only untagged images.
-		protected override string[] PruneOptions(PruneTarget target) => target == PruneTarget.Images ? new[] { "--all" } : Array.Empty<string>();
+		protected override string[] PruneOptions(ResourceKind target) => target == ResourceKind.Images ? new[] { "--all" } : Array.Empty<string>();
 
 		public override bool SupportsCopy => true;
 
 		public override Task CopyToAsync(string id, string folder, string target, CancellationToken ct = default) =>
 			RunCheckedAsync(Container("copy", folder, Operand(id) + ":" + target), ct);
 
-		public override bool SupportsDiskUsage => true;
-
-		public override async Task<IReadOnlyList<DiskUsage>> GetDiskUsageAsync(CancellationToken ct = default) =>
+		public override async Task<IReadOnlyList<DiskUsageLine>> GetDiskUsageAsync(CancellationToken ct = default) =>
 			ContainerJson.ParseDiskUsage(await RunCheckedAsync(new[] { "system", "df", "--format", "json" }, ct));
 
-		public override async Task<IReadOnlyList<EngineFact>> GetEngineFactsAsync(CancellationToken ct = default)
+		public override async Task<IReadOnlyList<EngineProperty>> GetEngineFactsAsync(CancellationToken ct = default)
 		{
 			var result = await Runner.RunAsync(Executable, new[] { "system", "status", "--format", "json" }, ct);
 			// An older tool prints this report as text only.
-			return result.Succeeded ? ContainerJson.ParseEngineFacts(result.StandardOutput) : Array.Empty<EngineFact>();
+			return result.Succeeded ? ContainerJson.ParseEngineFacts(result.StandardOutput) : Array.Empty<EngineProperty>();
 		}
 
 		public override async Task<RuntimeStatus> GetStatusAsync(CancellationToken ct = default)

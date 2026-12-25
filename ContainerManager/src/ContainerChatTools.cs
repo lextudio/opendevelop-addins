@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using OpenDevelop.Containers;
 using OpenDevelop.Extensibility;
 
 namespace ICSharpCode.ContainerManager
@@ -32,16 +33,18 @@ namespace ICSharpCode.ContainerManager
 		const string NoArguments = """{"type":"object","properties":{}}""";
 		const string ContainerArgument = """{"type":"object","properties":{"id":{"type":"string","description":"The container's name or id."}},"required":["id"]}""";
 
-		readonly IContainerRuntime runtime;
+		readonly ContainerService service;
 
-		public ContainerChatTools() : this(ContainerService.Default.Runtime) { }
+		public ContainerChatTools() : this(ContainerService.Default) { }
 
-		internal ContainerChatTools(IContainerRuntime runtime) => this.runtime = runtime;
+		internal ContainerChatTools(ContainerService service) => this.service = service;
+
+		ContainerEngineClient Engine => service.Engine;
 
 		public Task<string?> GetInstructionsAsync(CancellationToken cancellationToken)
 		{
 			var text = new StringBuilder("The Containers window manages containers, images, volumes and networks with the '")
-				.Append(runtime.CliName).Append("' command line tool; you may run it yourself, for example for a container's logs.");
+				.Append(Engine.Engine.ToolName).Append("' command line tool; you may run it yourself, for example for a container's logs.");
 			if (ContainersData.Shown?.SelectedContainerId is { } selected)
 				text.Append(" The container selected in the window now is '").Append(selected)
 					.Append("': when the user says \"this container\", they mean it.");
@@ -61,16 +64,16 @@ namespace ICSharpCode.ContainerManager
 			try {
 				switch (name) {
 					case "list_containers":
-						return Json(await runtime.ListContainersAsync(cancellationToken).ConfigureAwait(false));
+						return Json(await Engine.ListAsync(ResourceKind.Containers, r => r.Containers, cancellationToken).ConfigureAwait(false));
 					case "list_images":
-						return Json(await runtime.ListImagesAsync(cancellationToken).ConfigureAwait(false));
+						return Json(await Engine.ListAsync(ResourceKind.Images, r => r.Images, cancellationToken).ConfigureAwait(false));
 					case "container_stats":
-						return Json(await runtime.GetStatsAsync(cancellationToken).ConfigureAwait(false));
+						return Json(await Engine.ListAsync(ResourceKind.Statistics, r => r.Statistics, cancellationToken).ConfigureAwait(false));
 					case "inspect_container":
 						using (var document = JsonDocument.Parse(arguments)) {
 							if (!document.RootElement.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String || id.GetString() is not { Length: > 0 } container)
 								return new ChatToolResult("The argument 'id' is required.", true);
-							return new ChatToolResult(await runtime.InspectAsync(container, cancellationToken).ConfigureAwait(false));
+							return new ChatToolResult(await Engine.InspectAsync(container, cancellationToken).ConfigureAwait(false));
 						}
 					default:
 						return new ChatToolResult("There is no tool " + name + ".", true);

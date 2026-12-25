@@ -8,14 +8,14 @@
 				<Image Source="{core:GetBitmap Icons.16x16.Refresh}" Style="{StaticResource Icon}" />
 			</Button>
 			<Separator />
-			<Button x:Name="NewNetworkButton" Style="{StaticResource IconButton}" Command="{Binding NewNetwork}" ToolTip="New Network...">
+			<Button x:Name="NewNetworkButton" Style="{StaticResource IconButton}" Command="{Binding NewNetwork}" Visibility="{Binding Supports.CreateNetwork, Converter={StaticResource BoolToVisibility}}" ToolTip="New Network...">
 				<Image Source="{core:GetBitmap Icons.16x16.NewItem}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="DeleteNetworkButton" Style="{StaticResource IconButton}" Command="{Binding DeleteNetwork}" ToolTip="Delete Network">
+			<Button x:Name="DeleteNetworkButton" Style="{StaticResource IconButton}" Command="{Binding DeleteNetwork}" Visibility="{Binding Supports.DeleteNetwork, Converter={StaticResource BoolToVisibility}}" ToolTip="Delete Network">
 				<Image Source="{core:GetBitmap Icons.16x16.Delete}" Style="{StaticResource Icon}" />
 			</Button>
 			<Separator />
-			<Button x:Name="CleanUpButton" Style="{StaticResource IconButton}" Command="{Binding CleanUpNetworks}" ToolTip="Clean Up: Delete What Is Unused...">
+			<Button x:Name="CleanUpButton" Style="{StaticResource IconButton}" Command="{Binding CleanUpNetworks}" Visibility="{Binding Supports.Prune, Converter={StaticResource BoolToVisibility}}" ToolTip="Clean Up: Delete What Is Unused...">
 				<Image Source="{core:GetBitmap Icons.16x16.CleanData}" Style="{StaticResource Icon}" />
 			</Button>
 		</ToolBar>
@@ -37,8 +37,8 @@
 	<ListView x:Name="NetworkList" Style="{StaticResource MultiSelectList}" ItemsSource="{Binding Networks}" SelectedItem="{Binding SelectedNetwork, Mode=TwoWay}">
 		<ListView.ContextMenu>
 			<ContextMenu>
-				<MenuItem Header="New Network..." Command="{Binding NewNetwork}" />
-				<MenuItem Header="Delete Network" Command="{Binding DeleteNetwork}" />
+				<MenuItem Header="New Network..." Command="{Binding NewNetwork}" Visibility="{Binding Supports.CreateNetwork, Converter={StaticResource BoolToVisibility}}" />
+				<MenuItem Header="Delete Network" Command="{Binding DeleteNetwork}" Visibility="{Binding Supports.DeleteNetwork, Converter={StaticResource BoolToVisibility}}" />
 			</ContextMenu>
 		</ListView.ContextMenu>
 		<ListView.View>

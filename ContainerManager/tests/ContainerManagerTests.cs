@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using ICSharpCode.ContainerManager;
+using OpenDevelop.Containers;
 using Xunit;
 
 namespace ContainerManager.Tests;
@@ -34,12 +35,12 @@ public class ContainerJsonTests
 		Assert.Equal(2, list.Count);
 		Assert.Equal("web", list[0].Id);
 		Assert.Equal("docker.io/library/nginx:latest", list[0].Image);
-		Assert.Equal(ContainerState.Running, list[0].State);
+		Assert.Equal(ContainerStatus.Running, list[0].Status);
 		Assert.Equal("192.168.64.3/24", list[0].Address);
 		Assert.Equal("0.0.0.0:8080->80/tcp", list[0].Ports.Single().ToString());
 		Assert.Equal(4, list[0].Cpus);
 		Assert.Equal(1073741824L, list[0].MemoryBytes);
-		Assert.Equal(ContainerState.Stopped, list[1].State);
+		Assert.Equal(ContainerStatus.Stopped, list[1].Status);
 		Assert.Empty(list[1].Ports);
 		Assert.Null(list[1].Cpus);
 	}
@@ -49,7 +50,7 @@ public class ContainerJsonTests
 	{
 		var list = ContainerJson.ParseContainers("""[{"Status":"Running","Configuration":{"ID":"x"}}]""");
 		Assert.Equal("x", list.Single().Id);
-		Assert.Equal(ContainerState.Running, list.Single().State);
+		Assert.Equal(ContainerStatus.Running, list.Single().Status);
 		Assert.Equal("", list.Single().Image);
 	}
 
@@ -82,7 +83,7 @@ public class RealCliSampleTests
 		var c = ContainerJson.ParseContainers(Container).Single();
 		Assert.Equal("odtest", c.Id);
 		Assert.Equal("docker.io/library/alpine:latest", c.Image);
-		Assert.Equal(ContainerState.Running, c.State);
+		Assert.Equal(ContainerStatus.Running, c.Status);
 		Assert.Equal("192.168.64.2/24", c.Address);
 		Assert.Equal("0.0.0.0:8081->80/tcp", c.Ports.Single().ToString());
 		Assert.Equal(4, c.Cpus);
@@ -98,13 +99,13 @@ public class RealCliSampleTests
 	}
 }
 
-public class RunOptionsTests
+public class CliArgumentsTests
 {
 	[Fact]
 	public void BuildsArgumentsInOrder()
 	{
-		var args = new RunOptions {
-			Image = "nginx", Name = "web", Ports = new[] { "8080:80" }, Environment = new[] { "A=1" },
+		var args = new ContainerSpecification("nginx") {
+			Name = "web", Ports = new[] { "8080:80" }, Environment = CliArguments.ParseEnvironment(["A=1"]),
 			Volumes = new[] { "/a:/b" }, Cpus = 2, Memory = "1G", Command = new[] { "sleep", "9" },
 		}.ToArguments();
 		Assert.Equal(new[] { "run", "-d", "--name", "web", "-p", "8080:80", "-e", "A=1", "-v", "/a:/b", "-c", "2", "-m", "1G", "nginx", "sleep", "9" }, args);
@@ -113,17 +114,17 @@ public class RunOptionsTests
 	[Fact]
 	public void ValuesWithShellSyntaxStayOneArgument()
 	{
-		var args = new RunOptions { Image = "img", Environment = new[] { "X=a; rm -rf /" } }.ToArguments();
+		var args = new ContainerSpecification("img") { Environment = CliArguments.ParseEnvironment(["X=a; rm -rf /"]) }.ToArguments();
 		Assert.Contains("X=a; rm -rf /", args);
 	}
 
 	[Fact]
 	public void ImageIsRequired() =>
-		Assert.Throws<ContainerOperationException>(() => new RunOptions().ToArguments());
+		Assert.Throws<ContainerOperationException>(() => new ContainerSpecification("").ToArguments());
 
 	[Fact]
 	public void BuildArguments() =>
-		Assert.Equal(new[] { "build", "-t", "app:1", "-f", "Containerfile", "/src" }, new BuildOptions("/src", "app:1", "Containerfile").ToArguments());
+		Assert.Equal(new[] { "build", "-t", "app:1", "-f", "Containerfile", "/src" }, new ImageBuild("/src", "app:1") { File = "Containerfile" }.ToArguments());
 }
 
 public class ContainerPresetTests
@@ -133,8 +134,8 @@ public class ContainerPresetTests
 	{
 		var azurite = Assert.IsType<ContainerPreset>(ContainerPresets.Find("Azurite"));
 		Assert.Equal(new[] { "run", "-d", "--name", "azurite", "-p", "10000:10000", "-p", "10001:10001", "-p", "10002:10002", "mcr.microsoft.com/azure-storage/azurite" },
-			azurite.ToRunOptions().ToArguments());
-		var cosmos = ContainerPresets.Find("cosmosdb")!.ToRunOptions();
+			azurite.ToSpecification().ToArguments());
+		var cosmos = ContainerPresets.Find("cosmosdb")!.ToSpecification();
 		Assert.Equal("mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-latest", cosmos.Image);
 		Assert.Equal(new[] { "8081:8081", "1234:1234", "8080:8080" }, cosmos.Ports);
 	}
@@ -293,12 +294,12 @@ public class ServiceTests
 			"stop" => new CommandResult(1, "", "boom"),
 			_ => new CommandResult(0, "[]", ""),
 		};
-		var service = new ContainerService(new AppleContainerRuntime(() => "/c", runner));
+		var service = new ContainerService(new ContainerEngineClient(new AppleContainerRuntime(() => "/c", runner)));
 		var changes = 0;
 		service.Changed += (_, _) => changes++;
 		Assert.False(await service.ExecuteAsync(r => r.StopAsync("web")));
 		Assert.Contains("boom", service.LastError);
-		Assert.True(service.Status.ServiceRunning);
+		Assert.True(service.ServiceRunning);
 		Assert.Equal(1, changes);
 	}
 }
@@ -325,10 +326,10 @@ public class WslcTests
 		var list = WslcJson.ParseContainers(ContainerLines);
 		Assert.Equal(2, list.Count);
 		Assert.Equal("web", list[0].Id);
-		Assert.Equal(ContainerState.Running, list[0].State);
+		Assert.Equal(ContainerStatus.Running, list[0].Status);
 		Assert.Equal(new[] { "0.0.0.0:8080->80/tcp", "0.0.0.0:443->443/tcp" }, list[0].Ports.Select(p => p.ToString()));
 		Assert.Equal("aaaa", list[1].Id);
-		Assert.Equal(ContainerState.Stopped, list[1].State);
+		Assert.Equal(ContainerStatus.Stopped, list[1].Status);
 	}
 
 	[Fact]
@@ -359,7 +360,7 @@ public class WslcTests
 	[Fact]
 	public void RunUsesCpusFlag() =>
 		Assert.Equal(new[] { "container", "run", "-d", "--cpus", "2", "-m", "1G", "alpine" },
-			Create().Runtime.RunArguments(new RunOptions { Image = "alpine", Cpus = 2, Memory = "1G" }));
+			Create().Runtime.RunArguments(new ContainerSpecification("alpine") { Cpus = 2, Memory = "1G" }));
 
 	[Fact]
 	public void BuildAndTerminalCommands()
@@ -419,11 +420,11 @@ sealed class FakeSdk : IWslcSdk
 	public Task StopAsync(string n, bool kill, CancellationToken ct) { Calls.Add((kill ? "kill " : "stop ") + n); return Task.CompletedTask; }
 	public Task DeleteAsync(string n, CancellationToken ct) { Calls.Add("delete " + n); return Task.CompletedTask; }
 	public Task<string> InspectAsync(string n, CancellationToken ct) => Task.FromResult("{}");
-	public Task<string> RunAsync(RunOptions o, CancellationToken ct) { Calls.Add("run " + o.Image); return Task.FromResult("id1"); }
+	public Task<string> RunAsync(ContainerSpecification o, CancellationToken ct) { Calls.Add("run " + o.Image); return Task.FromResult("id1"); }
 	public Task PullImageAsync(string r, CancellationToken ct) { Calls.Add("pull " + r); return Task.CompletedTask; }
 	public Task DeleteImageAsync(string r, CancellationToken ct) { Calls.Add("rmi " + r); return Task.CompletedTask; }
-	public Task<IReadOnlyList<ImageInfo>> ListImagesAsync(CancellationToken ct) =>
-		Task.FromResult<IReadOnlyList<ImageInfo>>(new[] { new ImageInfo("alpine:latest", null, 1) });
+	public Task<IReadOnlyList<ImageResource>> ListImagesAsync(CancellationToken ct) =>
+		Task.FromResult<IReadOnlyList<ImageResource>>(new[] { new ImageResource("alpine:latest") { SizeBytes = 1 } });
 	public Func<Exception?>? Fail { get; set; }
 }
 
@@ -444,7 +445,7 @@ public class WslcSdkHybridTests
 		await rt.PullImageAsync("alpine"); await rt.DeleteImageAsync("alpine");
 		Assert.Equal(new[] { "start web", "stop web", "kill web", "delete web", "pull alpine", "rmi alpine" }, sdk.Calls);
 		Assert.Empty(runner.Calls);
-		Assert.Equal("id1", await rt.RunAsync(new RunOptions { Image = "alpine" }));
+		Assert.Equal("id1", await rt.RunAsync(new ContainerSpecification("alpine")));
 		Assert.Single((await rt.ListImagesAsync()));
 	}
 
@@ -454,14 +455,14 @@ public class WslcSdkHybridTests
 		var (rt, runner, _) = Create();
 		runner.Respond = _ => new CommandResult(0, "", "");
 		await rt.ListContainersAsync();
-		await rt.BuildAsync(new BuildOptions("/src", "app:1"));
+		await rt.BuildAsync(new ImageBuild("/src", "app:1"));
 		// --session is a global option of wslc: it must come before the first command word (microsoft/WSL Invocation.cpp,
 		// ThrowIfMisplacedGlobalOption rejects it after a subcommand).
 		Assert.Equal(new[] { "--session", "opendevelop", "container", "list", "--all", "--format", "json" }, runner.Calls[0]);
 		Assert.Equal(new[] { "--session", "opendevelop", "image", "build", "-t", "app:1", "/src" }, runner.Calls[1]);
 		Assert.Equal(new[] { "--session", "opendevelop", "container", "exec", "-it", "web", "sh" }, rt.ShellCommand("web").Arguments);
 		Assert.Equal(new[] { "--session", "opendevelop", "container", "logs", "--follow", "web" }, rt.LogsCommand("web").Arguments);
-		Assert.Equal(new[] { "--session", "opendevelop", "container", "run", "-d", "alpine" }, rt.RunArguments(new RunOptions { Image = "alpine" }));
+		Assert.Equal(new[] { "--session", "opendevelop", "container", "run", "-d", "alpine" }, rt.RunArguments(new ContainerSpecification("alpine")));
 	}
 
 	[Fact]
@@ -470,7 +471,7 @@ public class WslcSdkHybridTests
 		var (rt, runner, _) = Create();
 		runner.Respond = _ => new CommandResult(0, "", "");
 		await rt.ListVolumesAsync();
-		await rt.PruneAsync(PruneTarget.Containers);
+		await rt.PruneAsync(ResourceKind.Containers);
 		Assert.Equal(new[] { "--session", "opendevelop", "volume", "list", "--format", "json" }, runner.Calls[0]);
 		// container prune takes no --all (only image and volume prune do).
 		Assert.Equal(new[] { "--session", "opendevelop", "container", "prune", "--force" }, runner.Calls[1]);
@@ -512,21 +513,21 @@ public class WslcSdkHybridTests
 		// The pad's Stop and Start go through ContainerService.ExecuteAsync, which refreshes the status (and, when running,
 		// the listings) right after the operation; that refresh must not open a new session behind the user's back.
 		var (rt, runner, sdk) = Create();
-		var service = new ContainerService(rt);
+		var service = new ContainerService(new ContainerEngineClient(rt));
 		await service.RefreshAsync();
-		Assert.True(service.Status.ServiceRunning);
+		Assert.True(service.ServiceRunning);
 		var opened = sdk.SessionsOpened;
 		runner.Calls.Clear();
 
 		Assert.True(await service.ExecuteAsync(r => r.StopSystemAsync()));
-		Assert.False(service.Status.ServiceRunning);
-		Assert.Contains("stopped", service.Status.Detail);
+		Assert.False(service.ServiceRunning);
+		Assert.Contains("stopped", service.State.Message);
 		Assert.Equal(opened, sdk.SessionsOpened);
 		Assert.Empty(runner.Calls);
 		Assert.Empty(service.Containers);
 
 		Assert.True(await service.ExecuteAsync(r => r.StartSystemAsync()));
-		Assert.True(service.Status.ServiceRunning);
+		Assert.True(service.ServiceRunning);
 		Assert.True(sdk.SessionsOpened > opened);
 	}
 
@@ -549,7 +550,7 @@ public class WslcSdkHybridTests
 	public async Task PerContainerLimitsAreRejectedNotIgnored()
 	{
 		var (rt, _, sdk) = Create();
-		await Assert.ThrowsAsync<ContainerOperationException>(() => rt.RunAsync(new RunOptions { Image = "alpine", Memory = "1G" }));
+		await Assert.ThrowsAsync<ContainerOperationException>(() => rt.RunAsync(new ContainerSpecification("alpine") { Memory = "1G" }));
 		Assert.Empty(sdk.Calls);
 	}
 

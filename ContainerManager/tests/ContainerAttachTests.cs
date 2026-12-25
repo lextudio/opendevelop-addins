@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using ICSharpCode.ContainerManager;
+using OpenDevelop.Containers;
 using OpenDevelop.Extensibility.Shell;
 using Xunit;
 
@@ -39,7 +40,7 @@ public sealed class ContainerAttachTests : IDisposable
 			return new CommandResult(0, args.Contains(ContainerPrograms.Script) ? programs : args.Contains(ContainerDebugging.FindAdapterScript) ? there + "\n" : "", "");
 		};
 		var shell = new FakeShell(adapter);
-		return (new ContainerDebugging(shell, new AppleContainerRuntime(() => "/usr/local/bin/container", runner)), shell, runner);
+		return (new ContainerDebugging(shell, new ContainerEngineClient(new AppleContainerRuntime(() => "/usr/local/bin/container", runner))), shell, runner);
 	}
 
 	static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -111,9 +112,9 @@ public sealed class ContainerAttachTests : IDisposable
 	public async Task ARuntimeThatCannotCopy_IsRefusedFirst()
 	{
 		var runner = new FakeRunner();
-		var debugging = new ContainerDebugging(new FakeShell(adapter), new WslcRuntime(() => "wslc.exe", runner));
-		Assert.Contains("wslc", (await Assert.ThrowsAsync<ContainerOperationException>(() => debugging.AttachAsync("web", _ => { }, Token))).Message);
-		Assert.Empty(runner.Calls);
+		var debugging = new ContainerDebugging(new FakeShell(adapter), new ContainerEngineClient(new WslcRuntime(() => "wslc.exe", runner)));
+		Assert.Contains("WSL containers", (await Assert.ThrowsAsync<ContainerOperationException>(() => debugging.AttachAsync("web", _ => { }, Token))).Message);
+		Assert.DoesNotContain(runner.Calls, c => c.Contains("exec"));
 	}
 
 	[Fact]

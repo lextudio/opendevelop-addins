@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using OpenDevelop.Containers;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Shell;
 
@@ -117,7 +118,7 @@ namespace ICSharpCode.ContainerManager
 	}
 
 	/// <summary>Attaches the IDE's debugger to a .NET program in a running container. The program goes on running when the session stops.</summary>
-	public sealed class ContainerDebugging(DebuggerShell shell, IContainerRuntime runtime)
+	public sealed class ContainerDebugging(DebuggerShell shell, ContainerEngineClient engine)
 	{
 		const string AdapterFolder = "/opt/opendevelop/debugger-";
 
@@ -138,16 +139,20 @@ namespace ICSharpCode.ContainerManager
 			exit 0
 			""";
 
+		internal static bool CanAttach(EngineState state) =>
+			state.Operations.Contains(OperationKind.CopyFolder) && state.Operations.Contains(OperationKind.RunScript) && state.Commands.Contains(CommandKind.Exec);
+
 		/// <param name="progress">Told what goes on; the first time, the adapter is copied into the container.</param>
 		/// <returns>False when the user did not choose a program.</returns>
 		public async Task<bool> AttachAsync(string container, Action<string> progress, CancellationToken cancellationToken)
 		{
-			if (!runtime.SupportsCopy)
-				throw new ContainerOperationException($"Attaching needs to copy the debugger into the container, which is not available with {runtime.CliName}.");
+			var state = await engine.GetStateAsync(cancellationToken).ConfigureAwait(false);
+			if (!CanAttach(state))
+				throw new ContainerOperationException($"Attaching needs to copy the debugger into the container and to run it there, which is not available with {engine.Engine.Name}.");
 			progress($"Looking for .NET programs in {container}...");
 			string output;
 			try {
-				output = await runtime.RunScriptAsync(container, ContainerPrograms.Script, Array.Empty<string>(), cancellationToken).ConfigureAwait(false);
+				output = await engine.RunScriptAsync(container, ContainerPrograms.Script, Array.Empty<string>(), cancellationToken).ConfigureAwait(false);
 			} catch (ContainerOperationException ex) {
 				throw new ContainerOperationException($"The programs in {container} cannot be listed, for which it needs a shell (sh). {ex.Message}");
 			}
@@ -164,18 +169,18 @@ namespace ICSharpCode.ContainerManager
 			var files = Directory.GetFiles(adapter.Folder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
 				.SelectMany(f => new[] { new FileInfo(f).Length.ToString(CultureInfo.InvariantCulture), Path.GetRelativePath(adapter.Folder, f).Replace('\\', '/') });
 			var find = files.Prepend(folder).ToArray();
-			string found = (await runtime.RunScriptAsync(container, FindAdapterScript, find, cancellationToken).ConfigureAwait(false)).Trim();
+			string found = (await engine.RunScriptAsync(container, FindAdapterScript, find, cancellationToken).ConfigureAwait(false)).Trim();
 			if (found.Length == 0) {
 				progress($"Copying the debugger into {container}...");
 				// A name of its own: the tool would copy into a folder that is there, such as one of an interrupted copy.
-				await runtime.CopyToAsync(container, adapter.Folder, folder + "-" + Guid.NewGuid().ToString("N")[..6], cancellationToken).ConfigureAwait(false);
-				found = (await runtime.RunScriptAsync(container, FindAdapterScript, find, cancellationToken).ConfigureAwait(false)).Trim();
+				await engine.CopyToAsync(container, adapter.Folder, folder + "-" + Guid.NewGuid().ToString("N")[..6], cancellationToken).ConfigureAwait(false);
+				found = (await engine.RunScriptAsync(container, FindAdapterScript, find, cancellationToken).ConfigureAwait(false)).Trim();
 				if (found.Length == 0)
 					throw new ContainerOperationException($"The debugger could not be copied into {container}.");
 			}
 			progress($"Attaching to {process.Name} in {container}...");
 			// As the program's user: its runtime answers nobody else, not even root.
-			var command = runtime.ExecCommand(container, process.User);
+			var command = await engine.GetCommandLineAsync(new(CommandKind.Exec, container) { User = process.User }, cancellationToken).ConfigureAwait(false);
 			await shell.AttachAsync(new DotNetDebugAttach($"{process.Name} in {container}", command.Executable, command.Arguments, found, process.Id) { DotNetHost = programs.DotNetHost! }, cancellationToken).ConfigureAwait(false);
 			return true;
 		}

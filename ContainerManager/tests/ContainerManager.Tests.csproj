@@ -20,5 +20,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="OpenDevelop.Extensibility" HintPath="$(_ContainerTestsHostBin)/OpenDevelop.Extensibility.dll" />
+    <!-- Carries the contract through the pipe that connects processes. -->
+    <Reference Include="OpenDevelop.Extensibility.Remoting" HintPath="$(_ContainerTestsHostBin)/OpenDevelop.Extensibility.Remoting.dll" />
   </ItemGroup>
 </Project>

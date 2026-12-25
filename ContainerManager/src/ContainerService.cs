@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using OpenDevelop.Containers;
 
 namespace ICSharpCode.ContainerManager
 {
@@ -12,25 +13,31 @@ namespace ICSharpCode.ContainerManager
 	/// </summary>
 	public sealed class ContainerService
 	{
-		public static ContainerService Default { get; } = new ContainerService(ContainerRuntimeFactory.CreateDefault());
+		public static ContainerService Default { get; } = new ContainerService(ContainerEngineClient.CreateDefault());
+
+		static readonly ResourceKind[] lists = [ResourceKind.Containers, ResourceKind.Images, ResourceKind.Volumes, ResourceKind.Networks];
 
 		readonly SemaphoreSlim gate = new SemaphoreSlim(1, 1);
 
-		public ContainerService(IContainerRuntime runtime) => Runtime = runtime;
+		public ContainerService(ContainerEngineClient engine) => Engine = engine;
 
-		public IContainerRuntime Runtime { get; }
-		public RuntimeStatus Status { get; private set; } = new RuntimeStatus(false, false, null, "Not loaded yet.");
-		public IReadOnlyList<ContainerInfo> Containers { get; private set; } = Array.Empty<ContainerInfo>();
-		public IReadOnlyList<ImageInfo> Images { get; private set; } = Array.Empty<ImageInfo>();
-		public IReadOnlyList<VolumeInfo> Volumes { get; private set; } = Array.Empty<VolumeInfo>();
-		public IReadOnlyList<NetworkInfo> Networks { get; private set; } = Array.Empty<NetworkInfo>();
-		public IReadOnlyList<DiskUsage> DiskUsage { get; private set; } = Array.Empty<DiskUsage>();
+		public ContainerEngineClient Engine { get; }
+		/// <summary>Unknown until the first refresh.</summary>
+		public EngineState State { get; private set; } = new EngineState(EngineStatus.Unknown, "Not loaded yet.", [], []);
+		/// <summary>Whether the engine is on this computer, running or not.</summary>
+		public bool Available => State.Status is EngineStatus.Running or EngineStatus.Stopped;
+		public bool ServiceRunning => State.Status == EngineStatus.Running;
+		public IReadOnlyList<ContainerResource> Containers { get; private set; } = [];
+		public IReadOnlyList<ImageResource> Images { get; private set; } = [];
+		public IReadOnlyList<VolumeResource> Volumes { get; private set; } = [];
+		public IReadOnlyList<NetworkResource> Networks { get; private set; } = [];
+		public IReadOnlyList<DiskUsageLine> DiskUsage { get; private set; } = [];
 		public string? LastError { get; private set; }
 		/// <summary>Why volumes, networks or the disk report could not be read, when containers and images could: an older tool lacks them.</summary>
 		public string? ResourceError { get; private set; }
 
 		/// <summary>What the runtime reports about itself and the computer; empty when it does not.</summary>
-		public IReadOnlyList<EngineFact> EngineFacts { get; private set; } = Array.Empty<EngineFact>();
+		public IReadOnlyList<EngineProperty> EngineFacts { get; private set; } = [];
 
 		/// <summary>Whether refreshes also read the engine's facts and disk usage, which takes the tool longer than its lists.</summary>
 		public bool IncludeEngine { get; set; }
@@ -50,13 +57,13 @@ namespace ICSharpCode.ContainerManager
 		}
 
 		/// <summary>Runs one operation, records its failure in <see cref="LastError"/>, then refreshes. Returns success.</summary>
-		public async Task<bool> ExecuteAsync(Func<IContainerRuntime, Task> operation, CancellationToken ct = default)
+		public async Task<bool> ExecuteAsync(Func<ContainerEngineClient, Task> operation, CancellationToken ct = default)
 		{
 			await gate.WaitAsync(ct).ConfigureAwait(false);
 			var ok = true;
 			try {
 				try {
-					await operation(Runtime).ConfigureAwait(false);
+					await operation(Engine).ConfigureAwait(false);
 					LastError = null;
 				} catch (ContainerOperationException ex) {
 					LastError = ex.Message;
@@ -74,52 +81,50 @@ namespace ICSharpCode.ContainerManager
 		/// One sample of every running container's CPU and memory. It does not wait for a running operation: a pull may take
 		/// minutes. Empty when nothing runs or the tool cannot measure.
 		/// </summary>
-		public async Task<IReadOnlyList<ContainerStats>> SampleStatsAsync(CancellationToken ct = default)
+		public async Task<IReadOnlyList<StatisticsSample>> SampleStatsAsync(CancellationToken ct = default)
 		{
-			if (!Containers.Any(c => c.State == ContainerState.Running))
-				return Array.Empty<ContainerStats>();
+			if (!Containers.Any(c => c.Status == ContainerStatus.Running))
+				return [];
 			try {
-				return await Runtime.GetStatsAsync(ct).ConfigureAwait(false);
+				return await Engine.ListAsync(ResourceKind.Statistics, r => r.Statistics, ct).ConfigureAwait(false);
 			} catch (ContainerOperationException) {
-				return Array.Empty<ContainerStats>();
+				return [];
 			}
 		}
 
 		async Task RefreshCoreAsync(CancellationToken ct)
 		{
 			try {
-				Status = await Runtime.GetStatusAsync(ct).ConfigureAwait(false);
-				if (Status.Available && Status.ServiceRunning) {
-					Containers = await Runtime.ListContainersAsync(ct).ConfigureAwait(false);
-					Images = await Runtime.ListImagesAsync(ct).ConfigureAwait(false);
+				State = await Engine.GetStateAsync(ct).ConfigureAwait(false);
+				if (!ServiceRunning) {
+					Containers = [];
+					Images = [];
 					ResourceError = null;
-					Volumes = await ResourceAsync(Runtime.ListVolumesAsync, ct).ConfigureAwait(false);
-					Networks = await ResourceAsync(Runtime.ListNetworksAsync, ct).ConfigureAwait(false);
-					if (IncludeEngine) {
-						EngineFacts = await Runtime.GetEngineFactsAsync(ct).ConfigureAwait(false);
-						DiskUsage = await ResourceAsync(Runtime.GetDiskUsageAsync, ct).ConfigureAwait(false);
-					}
-				} else {
-					Containers = Array.Empty<ContainerInfo>();
-					Images = Array.Empty<ImageInfo>();
-					ResourceError = null;
-					Volumes = Array.Empty<VolumeInfo>();
-					Networks = Array.Empty<NetworkInfo>();
-					DiskUsage = Array.Empty<DiskUsage>();
-					EngineFacts = Array.Empty<EngineFact>();
+					Volumes = [];
+					Networks = [];
+					DiskUsage = [];
+					EngineFacts = [];
+					return;
 				}
+				var kinds = (IncludeEngine ? [.. lists, ResourceKind.Facts, ResourceKind.DiskUsage] : lists).Where(State.Resources.Contains).ToArray();
+				var read = await Engine.ListAsync(kinds, ct).ConfigureAwait(false);
+				bool Failed(ResourceKind kind) => read.Errors.Any(e => e.Kind == kind);
+				// Without its containers or images the snapshot is of no use, so the one before stays.
+				if (read.Errors.FirstOrDefault(e => e.Kind is ResourceKind.Containers or ResourceKind.Images) is { } error)
+					LastError = error.Message;
+				if (!Failed(ResourceKind.Containers))
+					Containers = read.Containers ?? [];
+				if (!Failed(ResourceKind.Images))
+					Images = read.Images ?? [];
+				Volumes = read.Volumes ?? [];
+				Networks = read.Networks ?? [];
+				if (IncludeEngine) {
+					EngineFacts = read.Facts ?? [];
+					DiskUsage = read.DiskUsage ?? [];
+				}
+				ResourceError = read.Errors.FirstOrDefault(e => e.Kind is not (ResourceKind.Containers or ResourceKind.Images))?.Message;
 			} catch (ContainerOperationException ex) {
 				LastError = ex.Message;
-			}
-		}
-
-		async Task<IReadOnlyList<T>> ResourceAsync<T>(Func<CancellationToken, Task<IReadOnlyList<T>>> list, CancellationToken ct)
-		{
-			try {
-				return await list(ct).ConfigureAwait(false);
-			} catch (ContainerOperationException ex) {
-				ResourceError ??= ex.Message;
-				return Array.Empty<T>();
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenDevelop.Containers;
 
 namespace ICSharpCode.ContainerManager
 {
@@ -11,7 +12,7 @@ namespace ICSharpCode.ContainerManager
 	public sealed record ContainerPreset(string Name, string Image, string ContainerName, IReadOnlyList<string> Ports,
 		IReadOnlyList<string> Environment, IReadOnlyList<string> Volumes, string? Memory, string Notes)
 	{
-		public RunOptions ToRunOptions() => new RunOptions { Image = Image, Name = ContainerName, Ports = Ports, Environment = Environment, Volumes = Volumes, Memory = Memory };
+		public ContainerSpecification ToSpecification() => new(Image) { Name = ContainerName, Ports = Ports, Environment = CliArguments.ParseEnvironment(Environment), Volumes = Volumes, Memory = Memory };
 
 		/// <summary>The form values in the order of the New Container form: image, name, ports, environment, volumes, CPUs, memory, command.</summary>
 		public string[] ToFormValues() => new[] {

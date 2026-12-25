@@ -8,39 +8,39 @@
 				<Image Source="{core:GetBitmap Icons.16x16.Refresh}" Style="{StaticResource Icon}" />
 			</Button>
 			<Separator />
-			<Button x:Name="NewButton" Style="{StaticResource IconButton}" Command="{Binding NewContainer}" ToolTip="New Container...">
+			<Button x:Name="NewButton" Style="{StaticResource IconButton}" Command="{Binding NewContainer}" Visibility="{Binding Supports.Run, Converter={StaticResource BoolToVisibility}}" ToolTip="New Container...">
 				<Image Source="{core:GetBitmap Icons.16x16.NewItem}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="PresetButton" Style="{StaticResource IconButton}" Command="{Binding NewFromPreset}" ToolTip="New Container from Preset (Azurite, Cosmos DB emulator)...">
+			<Button x:Name="PresetButton" Style="{StaticResource IconButton}" Command="{Binding NewFromPreset}" Visibility="{Binding Supports.Run, Converter={StaticResource BoolToVisibility}}" ToolTip="New Container from Preset (Azurite, Cosmos DB emulator)...">
 				<Image Source="{core:GetBitmap Icons.16x16.Template}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="StartButton" Style="{StaticResource IconButton}" Command="{Binding Start}" ToolTip="Start">
+			<Button x:Name="StartButton" Style="{StaticResource IconButton}" Command="{Binding Start}" Visibility="{Binding Supports.Start, Converter={StaticResource BoolToVisibility}}" ToolTip="Start">
 				<Image Source="{core:GetBitmap Icons.16x16.Run}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="StopButton" Style="{StaticResource IconButton}" Command="{Binding Stop}" ToolTip="Stop">
+			<Button x:Name="StopButton" Style="{StaticResource IconButton}" Command="{Binding Stop}" Visibility="{Binding Supports.Stop, Converter={StaticResource BoolToVisibility}}" ToolTip="Stop">
 				<Image Source="{core:GetBitmap Icons.16x16.StopProcess}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="DeleteButton" Style="{StaticResource IconButton}" Command="{Binding Delete}" ToolTip="Delete">
+			<Button x:Name="DeleteButton" Style="{StaticResource IconButton}" Command="{Binding Delete}" Visibility="{Binding Supports.Delete, Converter={StaticResource BoolToVisibility}}" ToolTip="Delete">
 				<Image Source="{core:GetBitmap Icons.16x16.Delete}" Style="{StaticResource Icon}" />
 			</Button>
 			<Separator />
 			<Button x:Name="BrowserButton" Style="{StaticResource IconButton}" Command="{Binding OpenInBrowser}" ToolTip="Open Published Port in Browser">
 				<Image Source="{core:GetBitmap Icons.16x16.Web}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="ShellButton" Style="{StaticResource IconButton}" Command="{Binding Shell}" ToolTip="Open Shell in Terminal">
+			<Button x:Name="ShellButton" Style="{StaticResource IconButton}" Command="{Binding Shell}" Visibility="{Binding Supports.Shell, Converter={StaticResource BoolToVisibility}}" ToolTip="Open Shell in Terminal">
 				<Image Source="{core:GetBitmap Icons.16x16.Console}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="AttachButton" Style="{StaticResource IconButton}" Command="{Binding AttachDebugger}" ToolTip="Attach Debugger to a .NET Program">
+			<Button x:Name="AttachButton" Style="{StaticResource IconButton}" Command="{Binding AttachDebugger}" Visibility="{Binding Supports.Attach, Converter={StaticResource BoolToVisibility}}" ToolTip="Attach Debugger to a .NET Program">
 				<Image Source="{core:GetBitmap Icons.16x16.Attach}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="LogsButton" Style="{StaticResource IconButton}" Command="{Binding Logs}" ToolTip="Follow Logs in Terminal">
+			<Button x:Name="LogsButton" Style="{StaticResource IconButton}" Command="{Binding Logs}" Visibility="{Binding Supports.Logs, Converter={StaticResource BoolToVisibility}}" ToolTip="Follow Logs in Terminal">
 				<Image Source="{core:GetBitmap Icons.16x16.Log}" Style="{StaticResource Icon}" />
 			</Button>
-			<Button x:Name="InspectButton" Style="{StaticResource IconButton}" Command="{Binding Inspect}" ToolTip="Inspect">
+			<Button x:Name="InspectButton" Style="{StaticResource IconButton}" Command="{Binding Inspect}" Visibility="{Binding Supports.Inspect, Converter={StaticResource BoolToVisibility}}" ToolTip="Inspect">
 				<Image Source="{core:GetBitmap Icons.16x16.Output}" Style="{StaticResource Icon}" />
 			</Button>
 			<Separator />
-			<Button x:Name="CleanUpButton" Style="{StaticResource IconButton}" Command="{Binding CleanUpContainers}" ToolTip="Clean Up: Delete What Is Unused...">
+			<Button x:Name="CleanUpButton" Style="{StaticResource IconButton}" Command="{Binding CleanUpContainers}" Visibility="{Binding Supports.Prune, Converter={StaticResource BoolToVisibility}}" ToolTip="Clean Up: Delete What Is Unused...">
 				<Image Source="{core:GetBitmap Icons.16x16.CleanData}" Style="{StaticResource Icon}" />
 			</Button>
 		</ToolBar>
@@ -61,16 +61,16 @@
 	<ListView x:Name="ContainerList" Style="{StaticResource MultiSelectList}" ItemsSource="{Binding Containers}" SelectedItem="{Binding SelectedContainer, Mode=TwoWay}">
 		<ListView.ContextMenu>
 			<ContextMenu>
-				<MenuItem Header="Start" Command="{Binding Start}" />
-				<MenuItem Header="Stop" Command="{Binding Stop}" />
-				<MenuItem Header="Kill" Command="{Binding Kill}" />
-				<MenuItem Header="Delete" Command="{Binding Delete}" />
+				<MenuItem Header="Start" Command="{Binding Start}" Visibility="{Binding Supports.Start, Converter={StaticResource BoolToVisibility}}" />
+				<MenuItem Header="Stop" Command="{Binding Stop}" Visibility="{Binding Supports.Stop, Converter={StaticResource BoolToVisibility}}" />
+				<MenuItem Header="Kill" Command="{Binding Kill}" Visibility="{Binding Supports.Kill, Converter={StaticResource BoolToVisibility}}" />
+				<MenuItem Header="Delete" Command="{Binding Delete}" Visibility="{Binding Supports.Delete, Converter={StaticResource BoolToVisibility}}" />
 				<Separator />
 				<MenuItem Header="Open in Browser" Command="{Binding OpenInBrowser}" />
-				<MenuItem Header="Open Shell in Terminal" Command="{Binding Shell}" />
-				<MenuItem Header="Attach Debugger" Command="{Binding AttachDebugger}" />
-				<MenuItem Header="Follow Logs in Terminal" Command="{Binding Logs}" />
-				<MenuItem Header="Inspect" Command="{Binding Inspect}" />
+				<MenuItem Header="Open Shell in Terminal" Command="{Binding Shell}" Visibility="{Binding Supports.Shell, Converter={StaticResource BoolToVisibility}}" />
+				<MenuItem Header="Attach Debugger" Command="{Binding AttachDebugger}" Visibility="{Binding Supports.Attach, Converter={StaticResource BoolToVisibility}}" />
+				<MenuItem Header="Follow Logs in Terminal" Command="{Binding Logs}" Visibility="{Binding Supports.Logs, Converter={StaticResource BoolToVisibility}}" />
+				<MenuItem Header="Inspect" Command="{Binding Inspect}" Visibility="{Binding Supports.Inspect, Converter={StaticResource BoolToVisibility}}" />
 			</ContextMenu>
 		</ListView.ContextMenu>
 		<ListView.View>
