@@ -65,7 +65,7 @@ namespace ICSharpCode.ContainerManager
 			}
 		}
 
-		static string? Locate(string tool) => Locate(tool, OperatingSystem.IsWindows(), Environment.GetEnvironmentVariable, Exists);
+		internal static string? Locate(string tool) => Locate(tool, OperatingSystem.IsWindows(), Environment.GetEnvironmentVariable, Exists);
 
 		/// <summary>Desktop programs leave links behind that lead nowhere once they are gone.</summary>
 		static bool Exists(string path) => File.Exists(path) && new FileInfo(path).ResolveLinkTarget(returnFinalTarget: true) is not { Exists: false };

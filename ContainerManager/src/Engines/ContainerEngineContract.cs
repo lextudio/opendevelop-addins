@@ -51,7 +51,8 @@ namespace OpenDevelop.Containers
 		public string? Detail { get; init; }
 		/// <summary>
 		/// Which engine is used while the user has chosen none: the highest. The IDE's own engines: 100 for the one of the system
-		/// (Apple's container, WSL containers), 50 for Docker's current context, 40 for Podman, 0 for the rest.
+		/// (Apple's container, WSL containers), 50 for Docker's current context and 40 for its others, 20
+		/// for Podman and 10 for its other connections, 0 for one the user added by hand.
 		/// </summary>
 		public int Priority { get; init; }
 	}

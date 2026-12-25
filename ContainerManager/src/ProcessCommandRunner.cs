@@ -6,7 +6,8 @@ using System.Threading.Tasks;
 
 namespace ICSharpCode.ContainerManager
 {
-	public sealed class ProcessCommandRunner : ICommandRunner
+	/// <param name="environment">Added to the IDE's own.</param>
+	public sealed class ProcessCommandRunner(IReadOnlyDictionary<string, string>? environment = null) : ICommandRunner
 	{
 		public async Task<CommandResult> RunAsync(string executable, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
 		{
@@ -19,6 +20,8 @@ namespace ICSharpCode.ContainerManager
 			};
 			foreach (var a in arguments)
 				psi.ArgumentList.Add(a);
+			foreach (var variable in environment ?? new Dictionary<string, string>())
+				psi.Environment[variable.Key] = variable.Value;
 			using var process = new Process { StartInfo = psi };
 			try {
 				process.Start();

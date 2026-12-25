@@ -42,7 +42,9 @@ namespace ICSharpCode.ContainerManager
 		public static async Task InitializeAsync(OpenDevelopExtensibility extensibility, ContainerService service, CancellationToken cancellationToken)
 		{
 			try {
-				var selection = new EngineSelection(service, [ContainerEngineClient.BuiltIn],
+				var added = new AddedEngineFinder(async ct => ContainerSettings.Read(await extensibility.Settings().ReadEffectiveValueAsync(ContainerSettings.AddedEngines, ct).ConfigureAwait(false)),
+					AddedEngineFinder.Locate, environment => new ProcessCommandRunner(environment));
+				var selection = new EngineSelection(service, [ContainerEngineClient.BuiltIn, new CliEngineSource([], added.FindAsync)],
 					ct => extensibility.Settings().ReadEffectiveValueAsync(choices, ct),
 					(text, ct) => extensibility.Settings().WriteValueAsync(choices, text, ct),
 					text => log.Warn(text));
@@ -54,6 +56,24 @@ namespace ICSharpCode.ContainerManager
 				await selection.UseForAsync(follower.Workspace ?? (await workspaces.GetSolutionAsync(cancellationToken).ConfigureAwait(false))?.Path, cancellationToken).ConfigureAwait(false);
 			} finally {
 				ready.TrySetResult();
+			}
+			// The first value is the one that was read above.
+			bool first = true;
+			await extensibility.Settings().SubscribeAsync(ContainerSettings.AddedEngines, cancellationToken, engines => {
+				if (!first)
+					_ = FindAgainAsync(service);
+				first = false;
+			}).ConfigureAwait(false);
+		}
+
+		/// <summary>After a change of the options. The engine in use may be another program now under the same name.</summary>
+		static async Task FindAgainAsync(ContainerService service)
+		{
+			try {
+				await Selection!.FindAsync(CancellationToken.None).ConfigureAwait(false);
+				await service.RefreshAsync().ConfigureAwait(false);
+			} catch (Exception ex) {
+				log.Warn("The added container engines could not be used: " + ex.Message);
 			}
 		}
 

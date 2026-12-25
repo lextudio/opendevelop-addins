@@ -51,6 +51,7 @@ namespace ICSharpCode.ContainerManager
 				var command = await service.Engine.GetCommandLineAsync(new(CommandKind.RunAttached) { Specification = run.DebugSpecification() }, cancellationToken);
 				await shell.StartDotNetDebuggingAsync(new DotNetDebugLaunch(run.DisplayName, command.Executable, command.Arguments, ContainerProjectRun.AdapterFolder, run.Program) {
 					ProgramArguments = run.Arguments, WorkingDirectory = run.WorkingDirectory, Environment = run.Environment, ProjectPath = context.ProjectPath,
+					ToolEnvironment = command.Environment,
 				}, cancellationToken);
 			} else {
 				var command = await service.Engine.GetCommandLineAsync(new(CommandKind.RunInTerminal) { Specification = run.RunSpecification() }, cancellationToken);

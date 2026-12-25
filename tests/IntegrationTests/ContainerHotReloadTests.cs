@@ -121,8 +121,12 @@ public sealed class ContainerHotReloadTests() : AddInTestBase("ContainerManager"
     /// </summary>
     async Task ChooseEngineAsync()
     {
-        if (Environment.GetEnvironmentVariable("OD_CONTAINER_ENGINE") is not { Length: > 0 } engine)
-            return;
+        if (Environment.GetEnvironmentVariable("OD_CONTAINER_ENGINE") is { Length: > 0 } engine)
+            await ChooseEngineAsync(engine);
+    }
+
+    async Task ChooseEngineAsync(string engine)
+    {
         var ran = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/MainMenu/Tools", "ICSharpCode.ContainerManager.ShowContainersCommand");
         Assert.True(ran.GetProperty("ran").GetBoolean(), ran.ToString());
         string engineWindow = Containers.Replace("ContainersTool", "EngineTool");
@@ -143,6 +147,40 @@ public sealed class ContainerHotReloadTests() : AddInTestBase("ContainerManager"
     {
         await OpenProjectAsync();
         await ChooseEngineAsync();
+        await DebugAndEditAsync();
+    }
+
+    /// <summary>
+    /// OD_CONTAINER_TOOL is a docker or podman that has the image and sees this computer's folders. The test adds it on the options page as
+    /// a program that works only with the variable given there, so every command, the debugger's too, has to run with it.
+    /// </summary>
+    [Fact]
+    public async Task F5_WithAnEngineAddedByHand_RunsItsProgramWithItsEnvironment()
+    {
+        string tool = Environment.GetEnvironmentVariable("OD_CONTAINER_TOOL") ?? "";
+        Assert.SkipUnless(File.Exists(tool), "Set OD_CONTAINER_TOOL to the full path of a docker or podman.");
+        string wrapper = Path.Combine(directory, "engine"), calls = Path.Combine(directory, "engine-calls");
+        await File.WriteAllTextAsync(wrapper, $"""
+            #!/bin/sh
+            [ "$OD_TEST_ENGINE" = "a b" ] || {"{"} echo "$*" >> '{calls}.refused'; echo "OD_TEST_ENGINE is missing" >&2; exit 3; {"}"}
+            echo "$*" >> '{calls}'
+            exec '{tool}' "$@"
+
+            """, Token);
+        File.SetUnixFileMode(wrapper, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+        await OpenProjectAsync();
+        var saved = await Ide.InvokeAsync("od.options.extension-page-save", "ICSharpCode.ContainerManager.Settings", "ICSharpCode.ContainerManager.AddedEngines",
+            JsonSerializer.Serialize(new[] { new { name = "Test engine", program = wrapper, environment = "OD_TEST_ENGINE=a b" } }));
+        Assert.True(saved.GetProperty("success").GetBoolean(), saved.ToString());
+        await ChooseEngineAsync("Test engine");
+        await DebugAndEditAsync();
+        Assert.Contains("--interpreter=vscode", await File.ReadAllTextAsync(calls, Token));
+        Assert.False(File.Exists(calls + ".refused"), "Commands ran without the engine's environment.");
+    }
+
+    async Task DebugAndEditAsync()
+    {
         var started = await Ide.InvokeAsync("od.menu.invoke-path", "/SharpDevelop/Workbench/ToolBar/Debug", "Run");
         Assert.True(started.GetProperty("ran").GetBoolean(), started.ToString());
         await WaitAsync("The program's first text", 120, async () => (await DebugOutputAsync()).Contains("text-before"));

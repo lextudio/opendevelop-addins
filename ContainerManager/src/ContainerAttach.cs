@@ -181,7 +181,7 @@ namespace ICSharpCode.ContainerManager
 			progress($"Attaching to {process.Name} in {container}...");
 			// As the program's user: its runtime answers nobody else, not even root.
 			var command = await engine.GetCommandLineAsync(new(CommandKind.Exec, container) { User = process.User }, cancellationToken).ConfigureAwait(false);
-			await shell.AttachAsync(new DotNetDebugAttach($"{process.Name} in {container}", command.Executable, command.Arguments, found, process.Id) { DotNetHost = programs.DotNetHost! }, cancellationToken).ConfigureAwait(false);
+			await shell.AttachAsync(new DotNetDebugAttach($"{process.Name} in {container}", command.Executable, command.Arguments, found, process.Id) { DotNetHost = programs.DotNetHost!, ToolEnvironment = command.Environment }, cancellationToken).ConfigureAwait(false);
 			return true;
 		}
 

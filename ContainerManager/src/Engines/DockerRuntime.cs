@@ -18,8 +18,17 @@ namespace ICSharpCode.ContainerManager
 	{
 		readonly string? remoteHost;
 
-		/// <param name="remoteHost">The computer the engine is on, or null for this one.</param>
-		protected DockerStyleRuntime(Func<string?> locate, ICommandRunner runner, string? remoteHost) : base(locate, runner) => this.remoteHost = remoteHost;
+		/// <param name="address">Of the engine's server; null when it is not known to be anywhere but here.</param>
+		/// <param name="added">What the user added by hand, for an engine that was not found.</param>
+		protected DockerStyleRuntime(Func<string?> locate, ICommandRunner runner, string? address, AddedEngine? added) : base(locate, runner)
+		{
+			remoteHost = RemoteHost(address);
+			Added = added;
+			ToolEnvironment = added?.Environment ?? base.ToolEnvironment;
+		}
+
+		protected AddedEngine? Added { get; }
+		protected override IReadOnlyDictionary<string, string> ToolEnvironment { get; }
 
 		string? platform;
 
@@ -107,20 +116,30 @@ namespace ICSharpCode.ContainerManager
 	/// Docker's own command line tool with one of its contexts. Docker Desktop, OrbStack, Colima and Rancher Desktop all bring this tool
 	/// and add a context, so they come with it.
 	/// </summary>
-	public sealed class DockerRuntime(Func<string?> locate, ICommandRunner runner, string context, string? address = null, bool current = true)
-		: DockerStyleRuntime(locate, runner, RemoteHost(address))
+	public sealed class DockerRuntime : DockerStyleRuntime
 	{
 		public const string IdPrefix = "opendevelop.docker:";
 
-		public override ContainerEngine Engine { get; } = new(IdPrefix + context, context == "default" ? "Docker" : $"Docker ({context})", "docker") {
-			Detail = address, Priority = current ? 50 : 40,
-		};
+		readonly string? context, address;
 
-		protected override string[] GlobalOptions => ["--context", context];
+		public DockerRuntime(Func<string?> locate, ICommandRunner runner, string context, string? address = null, bool current = true) : base(locate, runner, address, null)
+		{
+			(this.context, this.address) = (context, address);
+			Engine = new(IdPrefix + context, context == "default" ? "Docker" : $"Docker ({context})", "docker") {
+				Detail = address, Priority = current ? 50 : 40,
+			};
+		}
+
+		/// <summary>Its environment says where the server is; a context would override that.</summary>
+		public DockerRuntime(Func<string?> locate, ICommandRunner runner, AddedEngine added) : base(locate, runner, added.Address, added) => (address, Engine) = (added.Address, added.Engine);
+
+		public override ContainerEngine Engine { get; }
+
+		protected override string[] GlobalOptions => context == null ? [] : ["--context", context];
 		// "json" by itself is only known since Docker 23.
 		protected override string JsonFormat => "{{json .}}";
-		protected override string NotFoundMessage => "The 'docker' tool was not found. Install Docker, or a program that brings it, such as OrbStack or Colima.";
-		protected override string StoppedMessage => "Docker does not answer. Start Docker, or the program that runs it.";
+		protected override string NotFoundMessage => Added?.NotFoundMessage ?? "The 'docker' tool was not found. Install Docker, or a program that brings it, such as OrbStack or Colima.";
+		protected override string StoppedMessage => Added != null ? $"{Added.Name} does not answer." : "Docker does not answer. Start Docker, or the program that runs it.";
 		// Without --all only the volumes without a name go since Docker 23.
 		protected override string[] PruneOptions(ResourceKind target) => target is ResourceKind.Images or ResourceKind.Volumes ? ["--all", "--force"] : ["--force"];
 
@@ -143,19 +162,28 @@ namespace ICSharpCode.ContainerManager
 	}
 
 	/// <summary>Podman, on this computer or through one of its connections (on macOS and Windows a virtual machine).</summary>
-	/// <param name="connection">Null for what Podman uses by itself.</param>
-	public sealed class PodmanRuntime(Func<string?> locate, ICommandRunner runner, string? connection = null, string? address = null, bool current = true)
-		: DockerStyleRuntime(locate, runner, RemoteHost(address))
+	public sealed class PodmanRuntime : DockerStyleRuntime
 	{
 		public const string IdPrefix = "opendevelop.podman:";
 
-		public override ContainerEngine Engine { get; } = new(IdPrefix + connection, connection == null ? "Podman" : $"Podman ({connection})", "podman") {
-			Detail = address, Priority = current ? 20 : 10,
-		};
+		readonly string? connection, address;
+
+		/// <param name="connection">Null for what Podman uses by itself.</param>
+		public PodmanRuntime(Func<string?> locate, ICommandRunner runner, string? connection = null, string? address = null, bool current = true) : base(locate, runner, address, null)
+		{
+			(this.connection, this.address) = (connection, address);
+			Engine = new(IdPrefix + connection, connection == null ? "Podman" : $"Podman ({connection})", "podman") {
+				Detail = address, Priority = current ? 20 : 10,
+			};
+		}
+
+		public PodmanRuntime(Func<string?> locate, ICommandRunner runner, AddedEngine added) : base(locate, runner, added.Address, added) => (address, Engine) = (added.Address, added.Engine);
+
+		public override ContainerEngine Engine { get; }
 
 		protected override string[] GlobalOptions => connection == null ? [] : ["--connection", connection];
-		protected override string NotFoundMessage => "The 'podman' tool was not found. Install Podman.";
-		protected override string StoppedMessage => "Podman does not answer. On macOS and Windows its machine must run: podman machine start.";
+		protected override string NotFoundMessage => Added?.NotFoundMessage ?? "The 'podman' tool was not found. Install Podman.";
+		protected override string StoppedMessage => Added != null ? $"{Added.Name} does not answer." : "Podman does not answer. On macOS and Windows its machine must run: podman machine start.";
 		// Its volume prune takes every volume that no container uses, and knows no --all.
 		protected override string[] PruneOptions(ResourceKind target) => target == ResourceKind.Images ? ["--all", "--force"] : ["--force"];
 
