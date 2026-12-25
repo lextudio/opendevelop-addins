@@ -1,151 +1,163 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Json;
 using System.Text.Json;
+using OpenDevelop.IntegrationTests;
 using Xunit;
 
-namespace OpenDevelop.IntegrationTests;
+namespace Stride.OpenDevelop.AddIn.Tests;
 
 /// <summary>
-/// End-to-end Stride Game Studio integration: open a real Stride game project, see its .sdpkg
-/// Assets subtree in the Projects pad, edit a game script, inspect the tree/editor, and run the
-/// game. Driven entirely through DevFlow (see <stride>/sources/tools/Stride.OpenDevelop.AddIn/stride-game-studio.md "Integration
-/// test design" for the full case and per-phase blockers).
-///
-/// Uses the Stride First-Person-Shooter template game IN PLACE (the local port clone, the same
-/// checkout the addin's $(StrideRoot) resolves to) rather than a copied fixture, because the
-/// game's <c>ProjectReference</c>s point at shared Packs two levels above it; a temp copy would
-/// break those paths.
-///
-/// The addin-generated "<Game>.Desktop" launcher project can lose a one-shot restore/build race:
-/// the OTHER OpenDevelop process under test (which has the solution open) evaluates the same
-/// freshly generated project in-process at roughly the same moment <see cref="BuildProjectAsync"/>
-/// spawns an external "dotnet build" for it, and the loser can write (or read) a partial
-/// obj/project.assets.json - observed as a same-run-only CS0246 on "using Stride.Engine;" (the
-/// ProjectReference to the sibling .Game project not resolving its transitive Stride.* packages)
-/// that a plain retry never reproduces in isolation (confirmed: the generated template restores
-/// and builds clean standalone, every time). <see cref="BuildProjectAsync"/> retries with a real
-/// obj/bin wipe rather than a bare retry, since a bare retry can just re-read the same corrupted
-/// assets file (MSBuild's up-to-date check skips restore when the timestamp looks fresh).
-///
-/// <see cref="StrideGame_OpenEditInspectRun"/> therefore cleans up after itself instead: it deletes
-/// the generated "<Game>.Desktop" project, its generated ".sln", and any bin/obj the run produced,
-/// so running the suite does not leave untracked/staged git noise in the developer's real Stride
-/// checkout.
-///
-/// The addin itself is built in the Stride checkout. It is never copied into the installed
-/// OpenDevelop application: the Addin SDK starts an isolated child with the build output passed
-/// through <c>-addindir:</c>. This keeps the installed host free of Stride-specific payload while
-/// exercising the development workflow a Stride addin author actually uses.
+/// The Stride add-in, end to end: open a real game (Stride's First Person Shooter template), see its assets in the Projects pad,
+/// edit a script, build and run the game, debug it, and open a scene in the editor. Each test has an IDE of its own, with the
+/// build output of the add-in passed through <c>-addindir:</c>, and a copy of the game, whose projects refer to the packs beside it.
+/// Needs STRIDE_ADDIN_DIR (the build output of the add-in) and OD_IT_IDE_DLL (OpenDevelop.dll of the host under test); skipped
+/// otherwise. The game comes from the Stride submodule, or from STRIDE_CHECKOUT_ROOT.
 /// </summary>
-[Collection(Stride.OpenDevelop.AddIn.Tests.OpenDevelopInstalledAppCollection.Name)]
-public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
+public sealed class StrideGameStudioIntegrationTests : IDisposable
 {
-	readonly OpenDevelopAppFixture app;
-	readonly string gameProjectPath;
-	readonly string gameScriptPath;
-	readonly string addinProjectPath;
-	readonly string gameDir;
-	const int AddinDevFlowPort = 9300;
+	readonly string work = StrideAddInPaths.NewWorkFolder();
+	string gameDir = "", gameProjectPath = "", gameScriptPath = "", scenePath = "";
 
-	// Match the addin's StrideCheckoutRoot default (uno-tools/stride). Adjust if the clone lives
-	// elsewhere: pass via env var STRIDE_CHECKOUT_ROOT.
 	static string StrideRoot =>
-		Environment.GetEnvironmentVariable("STRIDE_CHECKOUT_ROOT")
-		?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "uno-tools", "stride");
+		Environment.GetEnvironmentVariable("STRIDE_CHECKOUT_ROOT") ?? Path.Combine(StrideAddInPaths.Repository, "externals", "stride");
 
-	public StrideGameStudioIntegrationTests(OpenDevelopAppFixture app)
+	async Task<IsolatedIde> StartAsync()
 	{
-		this.app = app;
-		gameDir = Path.Combine(StrideRoot, "samples", "Templates", "FirstPersonShooter", "FirstPersonShooter", "FirstPersonShooter.Game");
+		string? addIn = Environment.GetEnvironmentVariable("STRIDE_ADDIN_DIR");
+		string templates = Path.Combine(StrideRoot, "samples", "Templates");
+		Assert.SkipUnless(Directory.Exists(addIn) && Directory.Exists(templates) && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OD_IT_IDE_DLL")),
+			"Set STRIDE_ADDIN_DIR (build output of the add-in) and OD_IT_IDE_DLL (host OpenDevelop.dll); the Stride submodule has the game.");
+		StrideAddInPaths.CopyGame(templates, work);
+		string root = Path.Combine(work, "FirstPersonShooter", "FirstPersonShooter");
+		gameDir = Path.Combine(root, "FirstPersonShooter.Game");
 		gameProjectPath = Path.Combine(gameDir, "FirstPersonShooter.Game.csproj");
 		gameScriptPath = Path.Combine(gameDir, "Player", "PlayerController.cs");
-		addinProjectPath = Path.Combine(StrideRoot, "sources", "tools", "Stride.OpenDevelop.AddIn",
-			"ICSharpCode.StrideGameStudio.csproj");
-	}
-
-	/// <summary>
-	/// Starts the external addin through the same SDK-generated start configuration a developer
-	/// gets from F5. The child receives its own DevFlow port, so game-host assertions never require
-	/// copying the addin into the installed application's AddIns directory.
-	/// </summary>
-	async Task<AddinHostClient> StartAddinHostAsync()
-	{
-		var opened = await app.ReopenSolutionAsync(addinProjectPath);
-		Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
-		var properties = await app.InvokeAsync("od.project.properties", "ICSharpCode.StrideGameStudio",
-			"StartAction,StartArguments");
-		Assert.True(properties.GetProperty("success").GetBoolean(), properties.ToString());
-		var arguments = properties.GetProperty("properties").GetProperty("StartArguments").GetString() ?? string.Empty;
-		Assert.Contains("-addindir:", arguments);
-		Assert.Contains("-devflow:" + AddinDevFlowPort, arguments);
-
-		var started = await app.InvokeAsync("od.run-project");
-		Assert.True(started.GetProperty("success").GetBoolean(), started.ToString());
-		var child = new AddinHostClient(AddinDevFlowPort);
-		var ready = await OpenDevelopAppFixture.PollUntilAsync(async () => await child.IsReadyAsync(), TimeSpan.FromSeconds(120));
-		Assert.True(ready, "The SDK-started addin host never exposed its isolated DevFlow endpoint.");
-		return child;
-	}
-
-	async Task StopAddinHostAsync(AddinHostClient child)
-	{
-		child.Dispose();
-		await app.InvokeAsync("od.stop-project");
-	}
-
-	/// <summary>
-	/// Removes everything either <see cref="StrideGame_OpenEditInspectRun"/> or
-	/// <see cref="StrideAddInProject_IsStartable_AndDebuggingBreaksInsideTheAddIn"/> can have
-	/// generated in the real checkout: the addin-generated "<Game>.Desktop" launcher project, the
-	/// ".sln" the IDE writes next to whatever csproj it opens (the game project and/or the addin
-	/// project itself), and any bin/obj this run produced under the FirstPersonShooter or Packs
-	/// sample trees.
-	/// </summary>
-	void CleanUpGeneratedFixtureArtifacts()
-	{
-		if (!Directory.Exists(StrideRoot))
-			return;
-		var firstPersonShooterRoot = Path.Combine(StrideRoot, "samples", "Templates", "FirstPersonShooter");
-		var desktopLauncherDir = Path.Combine(Path.GetDirectoryName(gameDir)!, "FirstPersonShooter.Desktop");
-		if (Directory.Exists(desktopLauncherDir))
-			Directory.Delete(desktopLauncherDir, recursive: true);
-		var generatedSolution = Path.Combine(gameDir, "FirstPersonShooter.Game.sln");
-		if (File.Exists(generatedSolution))
-			File.Delete(generatedSolution);
-		var binDir = Path.Combine(Path.GetDirectoryName(gameDir)!, "Bin");
-		if (Directory.Exists(binDir))
-			Directory.Delete(binDir, recursive: true);
-		foreach (var buildOutputDir in Directory.EnumerateDirectories(firstPersonShooterRoot, "*", SearchOption.AllDirectories)
-			.Where(d => Path.GetFileName(d) is "bin" or "obj"))
-		{
-			try { Directory.Delete(buildOutputDir, recursive: true); }
-			catch (IOException) { /* best-effort: a locked build output doesn't fail the test */ }
+		scenePath = Path.Combine(root, "Assets", "MainScene.sdscene");
+		var ide = await IsolatedIde.StartAsync(Directory.CreateDirectory(Path.Combine(work, "config")).FullName,
+			new Dictionary<string, string?>(), "-addindir:" + addIn);
+		try {
+			await StrideAddInPaths.SelectDotNetAsync(ide);
+			return ide;
+		} catch {
+			ide.Dispose();
+			throw;
 		}
-		// od.open-solution on the addin project itself (not a copied fixture - the addin IS the
-		// checkout) writes ICSharpCode.StrideGameStudio.sln next to its csproj the same way it
-		// does for the game project above.
-		var addinGeneratedSolution = Path.Combine(Path.GetDirectoryName(addinProjectPath)!,
-			Path.GetFileNameWithoutExtension(addinProjectPath) + ".sln");
-		if (File.Exists(addinGeneratedSolution))
-			File.Delete(addinGeneratedSolution);
+	}
+
+	/// <summary>Has the add-in make the project that starts the game, and returns its path.</summary>
+	static async Task<string> EnsureLauncherAsync(IsolatedIde app)
+	{
+		var launcher = await app.InvokeAsync("od.stride.ensure-launcher");
+		Assert.True(launcher.GetProperty("success").GetBoolean(), launcher.ToString());
+		string path = launcher.GetProperty("launcherProjectPath").GetString()!;
+		Assert.True(File.Exists(path), "Launcher project was not created at " + path);
+		Assert.True(launcher.GetProperty("setAsStartupProject").GetBoolean(),
+			"The launcher was not made the startup project, so Run and Debug have nothing to start.");
+		return path;
+	}
+
+	public void Dispose()
+	{
+		try { Directory.Delete(work, true); } catch (IOException) { }
+	}
+
+	/// <summary>
+	/// The scene editor: the game draws into the document, a click selects the entity under it, nothing is drawn while another
+	/// document covers it, closing it ends the game, and looking at a scene changes no file.
+	/// </summary>
+	[Fact]
+	public async Task Scene_IsDrawnInTheDocument_TakesClicks_AndRestsWhileHidden()
+	{
+		using var app = await StartAsync();
+		var opened = await app.InvokeAsync("od.open-solution", gameProjectPath);
+		Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
+		string sceneBefore = File.ReadAllText(scenePath);
+		var besideIde = WrittenBesideIde();
+
+		await app.InvokeAsync("od.open-file", scenePath);
+		var status = await WaitForSceneAsync(app, s => s.GetProperty("running").GetBoolean() && s.GetProperty("colors").GetInt32() > 50, "to be drawn");
+		Assert.True(status.GetProperty("width").GetInt32() > 100 && status.GetProperty("height").GetInt32() > 100, status.ToString());
+
+		// The floor or a wall of the arena is under some of these points, whatever the shape of the view
+		foreach (double y in new[] { 0.5, 0.7, 0.9 }) {
+			await app.InvokeAsync("od.stride.click", 0.5, y);
+			await Task.Delay(1000);
+			status = await app.InvokeAsync("od.stride.scene-status");
+			if (status.GetProperty("selected").GetArrayLength() > 0)
+				break;
+		}
+		Assert.True(status.GetProperty("selected").GetArrayLength() > 0, $"No click selected an entity: {status}\n{app.Output}");
+
+		await app.InvokeAsync("od.open-file", gameScriptPath);
+		await Task.Delay(1000);
+		int hidden = (await app.InvokeAsync("od.stride.scene-status")).GetProperty("frames").GetInt32();
+		await Task.Delay(2000);
+		Assert.InRange((await app.InvokeAsync("od.stride.scene-status")).GetProperty("frames").GetInt32() - hidden, 0, 2);
+
+		await app.InvokeAsync("od.open-file", scenePath);
+		await WaitForSceneAsync(app, s => s.GetProperty("frames").GetInt32() > hidden + 20, "to be drawn again");
+		await app.InvokeAsync("od.close-active-view");
+		await WaitForSceneAsync(app, s => !s.GetProperty("running").GetBoolean(), "to end");
+		Assert.True((await app.InvokeAsync("od.active-view")).ValueKind == JsonValueKind.Object, app.Output);
+		Assert.Equal(sceneBefore, File.ReadAllText(scenePath));
+		// The engine keeps its caches in the user's folder: that of the IDE can be read-only, or signed
+		Assert.Equal(besideIde, WrittenBesideIde());
+	}
+
+	/// <summary>The files and folders beside the IDE's program where the engine writes by default, with the time of their last change.</summary>
+	static string[] WrittenBesideIde()
+	{
+		string ide = Path.GetDirectoryName(Environment.GetEnvironmentVariable("OD_IT_IDE_DLL"))!;
+		return new[] { "cache", "local", "roaming", "data" }
+			.Select(name => Path.Combine(ide, name))
+			.Where(Directory.Exists)
+			.SelectMany(folder => Directory.EnumerateFileSystemEntries(folder, "*", SearchOption.AllDirectories).Prepend(folder))
+			.Select(path => $"{path} {File.GetLastWriteTimeUtc(path):O}")
+			.Order(StringComparer.Ordinal)
+			.ToArray();
+	}
+
+	[Fact]
+	public async Task Scene_ThatIsClosed_GivesItsMemoryBack()
+	{
+		using var app = await StartAsync();
+		await app.InvokeAsync("od.open-solution", gameProjectPath);
+		// The first rounds load the engine and fill the caches of the session
+		const int warmUp = 3, rounds = 8;
+		var megabytes = new List<long>();
+		for (int round = 1; round <= rounds; round++) {
+			await app.InvokeAsync("od.open-file", scenePath);
+			await WaitForSceneAsync(app, s => s.GetProperty("running").GetBoolean() && s.GetProperty("colors").GetInt32() > 50, "to be drawn");
+			await app.InvokeAsync("od.close-active-view");
+			await WaitForSceneAsync(app, s => !s.GetProperty("running").GetBoolean(), "to end");
+			megabytes.Add((await app.InvokeAsync("od.perf.timeline")).GetProperty("workingSetMB").GetInt64());
+		}
+		// One scene kept in memory each time is some hundred megabytes
+		TestContext.Current.TestOutputHelper?.WriteLine("Megabytes after each round: " + string.Join(", ", megabytes));
+		Assert.True(megabytes[^1] - megabytes[warmUp - 1] < 300, "The memory of closed scenes is not given back: " + string.Join(", ", megabytes));
+	}
+
+	static async Task<JsonElement> WaitForSceneAsync(IsolatedIde app, Func<JsonElement, bool> condition, string what)
+	{
+		JsonElement status = default;
+		bool met = await OpenDevelopAppFixture.PollUntilAsync(async () => {
+			status = await app.InvokeAsync("od.stride.scene-status");
+			return condition(status);
+		}, TimeSpan.FromSeconds(180));
+		Assert.True(met, $"Waited for the scene {what}: {status}\n{app.Output}");
+		return status;
 	}
 
 	[Fact]
 	public async Task StrideGame_OpenEditInspectRun()
 	{
-		if (!Directory.Exists(StrideRoot))
-			Assert.Skip($"No Stride checkout at {StrideRoot}; set STRIDE_CHECKOUT_ROOT to run the Stride suite.");
-		var child = await StartAddinHostAsync();
-		try
-		{
-			var app = child;
+		using var app = await StartAsync();
 
 		// ── 1. OPEN — load the Stride game project ────────────────────────────────────────────
-		var opened = await app.ReopenSolutionAsync(gameProjectPath);
+		var opened = await app.InvokeAsync("od.open-solution", gameProjectPath);
 		Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
 
 		// The .sdpkg-backed Assets subtree must appear under the game project in the Projects pad.
@@ -171,7 +183,7 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 		// ── 2. EDIT — open a game script for editing ─────────────────────────────────────────
 		var script = await app.InvokeAsync("od.open-file", gameScriptPath);
 		Assert.True(script.GetProperty("opened").GetBoolean(), script.ToString());
-		var active = await WaitForActiveEditorAsync(child);
+		var active = await WaitForActiveEditorAsync(app);
 		Assert.True(active.GetProperty("active").GetBoolean(), active.ToString());
 		Assert.True(active.GetProperty("isAvalonEdit").GetBoolean(),
 			"The game script should open in the AvalonEdit text editor: " + active);
@@ -203,17 +215,11 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 		// resolves or generates the startable "<Game>.Desktop" entry project, adds it to the
 		// solution, and makes it the startup project. That happens automatically on solution open;
 		// calling it explicitly makes the assertion independent of that hook's timing.
-		var launcher = await app.InvokeAsync("od.stride.ensure-launcher");
-		Assert.True(launcher.GetProperty("success").GetBoolean(), launcher.ToString());
-		var launcherPath = launcher.GetProperty("launcherProjectPath").GetString();
-		Assert.False(string.IsNullOrEmpty(launcherPath));
-		Assert.True(File.Exists(launcherPath), "Launcher project was not created at " + launcherPath);
-		Assert.True(launcher.GetProperty("setAsStartupProject").GetBoolean(),
-			"The launcher was not made the startup project, so Run/Debug still has nothing to start.");
+		string launcherPath = await EnsureLauncherAsync(app);
 
 		// Building the launcher builds the game and its packs transitively and runs the Stride
 		// asset pipeline for the launcher's own platform.
-		var launcherBuild = await BuildProjectAsync(launcherPath!);
+		var launcherBuild = await BuildProjectAsync(launcherPath);
 		Assert.True(launcherBuild.exitCode == 0, "Stride launcher build failed:\n" + launcherBuild.output);
 
 		// Run through the IDE's own launch surface: od.run-project reuses IProject.CreateStartInfo
@@ -238,17 +244,12 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 		{
 			await app.InvokeAsync("od.stop-project");
 		}
-		}
-		finally
-		{
-			await StopAddinHostAsync(child);
-		}
 	}
 
 	/// <summary>
 	/// The scenario the other two Stride tests don't cover: a GAME developer (not an addin
 	/// developer) presses F5 on their game and expects the real debugger to launch it.
-	/// <see cref="StrideAddInProject_IsStartable_AndDebuggingBreaksInsideTheAddIn"/> only covers
+	/// <see cref="StrideAddInDebuggingTests.StrideAddInProject_IsStartable_AndDebuggingBreaksInsideTheAddIn"/> only covers
 	/// addin projects, which reach the debugger through a different behavior branch
 	/// (StartAction=Program + an explicit StartProgram, emitted by the Addin SDK). A game launcher
 	/// is an ordinary Exe with neither, so it goes through DotNetStartBehavior's default
@@ -285,27 +286,17 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 	[Fact]
 	public async Task StrideGame_ScriptDebuggingBreaksInsidePlayerScript()
 	{
-		if (!Directory.Exists(StrideRoot))
-			Assert.Skip($"No Stride checkout at {StrideRoot}; set STRIDE_CHECKOUT_ROOT to run the Stride suite.");
-		var child = await StartAddinHostAsync();
-		try
-		{
-			var app = child;
+		using var app = await StartAsync();
 
-		var opened = await app.ReopenSolutionAsync(gameProjectPath);
+		var opened = await app.InvokeAsync("od.open-solution", gameProjectPath);
 		Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
 
 		var buildOutput = await BuildProjectAsync(gameProjectPath);
 		Assert.True(buildOutput.exitCode == 0, "Stride game build failed:\n" + buildOutput.output);
 
-		var launcher = await app.InvokeAsync("od.stride.ensure-launcher");
-		Assert.True(launcher.GetProperty("success").GetBoolean(), launcher.ToString());
-		var launcherPath = launcher.GetProperty("launcherProjectPath").GetString();
-		Assert.False(string.IsNullOrEmpty(launcherPath));
-		Assert.True(launcher.GetProperty("setAsStartupProject").GetBoolean(),
-			"The launcher was not made the startup project, so F5 still has nothing to debug.");
+		string launcherPath = await EnsureLauncherAsync(app);
 
-		var launcherBuild = await BuildProjectAsync(launcherPath!);
+		var launcherBuild = await BuildProjectAsync(launcherPath);
 		Assert.True(launcherBuild.exitCode == 0, "Stride launcher build failed:\n" + launcherBuild.output);
 
 		// Move()'s body runs unconditionally every frame (no input needed), so this is reached
@@ -338,7 +329,7 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 			// The breakpoint hitting at all already proves the apphost was mapped to the managed
 			// .dll, but assert the mapping explicitly so a regression there is reported as such
 			// rather than as a mysterious missed breakpoint.
-			var debugText = await WaitForDebugOutputAsync(child, "> Debugging: ");
+			var debugText = await WaitForDebugOutputAsync(app, "> Debugging: ");
 			Assert.Contains("FirstPersonShooter.Desktop.dll", debugText);
 			Assert.DoesNotContain("Could not execute because the specified command or file was not found", debugText);
 
@@ -352,11 +343,6 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 		{
 			await app.InvokeAsync("od.debug.stop");
 			await app.InvokeAsync("od.debug.clear-breakpoints");
-		}
-		}
-		finally
-		{
-			await StopAddinHostAsync(child);
 		}
 	}
 
@@ -379,69 +365,45 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 	[Fact]
 	public async Task StrideGame_EditedScriptIsRebuiltAndRuns()
 	{
-		if (!Directory.Exists(StrideRoot))
-			Assert.Skip($"No Stride checkout at {StrideRoot}; set STRIDE_CHECKOUT_ROOT to run the Stride suite.");
-		var child = await StartAddinHostAsync();
-		try
-		{
-			var app = child;
+		using var app = await StartAsync();
 
 		const string marker = "OD_STRIDE_EDIT_MARKER";
-		var originalScript = await File.ReadAllTextAsync(gameScriptPath);
+		var opened = await app.InvokeAsync("od.open-solution", gameProjectPath);
+		Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
+
+		var openFile = await app.InvokeAsync("od.open-file", gameScriptPath);
+		Assert.True(openFile.GetProperty("opened").GetBoolean(), openFile.ToString());
+
+		var probe = "\n\nnamespace FirstPersonShooter.OdProbe\n{\n"
+			+ "\tinternal static class EditMarker\n\t{\n"
+			+ "\t\t[System.Runtime.CompilerServices.ModuleInitializer]\n"
+			+ "\t\tinternal static void Init() => System.Console.WriteLine(\"" + marker + "\");\n"
+			+ "\t}\n}\n";
+		var edit = await app.InvokeAsync("od.file.edit-text", gameScriptPath, probe);
+		Assert.True(edit.GetProperty("success").GetBoolean(), edit.ToString());
+		Assert.True(edit.GetProperty("isDirty").GetBoolean(),
+			"Inserting into the editor document did not dirty the file: " + edit);
+
+		var saved = await app.InvokeAsync("od.file.save", gameScriptPath);
+		Assert.True(saved.GetProperty("success").GetBoolean(), saved.ToString());
+		Assert.False(saved.GetProperty("isDirty").GetBoolean(), "File still dirty after save: " + saved);
+		Assert.Contains(marker, await File.ReadAllTextAsync(gameScriptPath));
+
+		string launcherPath = await EnsureLauncherAsync(app);
+
+		var launcherBuild = await BuildProjectAsync(launcherPath);
+		Assert.True(launcherBuild.exitCode == 0, "Stride launcher build failed:\n" + launcherBuild.output);
+
+		var run = await app.InvokeAsync("od.run-project");
+		Assert.True(run.GetProperty("success").GetBoolean(), run.ToString());
 		try
 		{
-			var opened = await app.ReopenSolutionAsync(gameProjectPath);
-			Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
-
-			var openFile = await app.InvokeAsync("od.open-file", gameScriptPath);
-			Assert.True(openFile.GetProperty("opened").GetBoolean(), openFile.ToString());
-
-			var probe = "\n\nnamespace FirstPersonShooter.OdProbe\n{\n"
-				+ "\tinternal static class EditMarker\n\t{\n"
-				+ "\t\t[System.Runtime.CompilerServices.ModuleInitializer]\n"
-				+ "\t\tinternal static void Init() => System.Console.WriteLine(\"" + marker + "\");\n"
-				+ "\t}\n}\n";
-			var edit = await app.InvokeAsync("od.file.edit-text", gameScriptPath, probe);
-			Assert.True(edit.GetProperty("success").GetBoolean(), edit.ToString());
-			Assert.True(edit.GetProperty("isDirty").GetBoolean(),
-				"Inserting into the editor document did not dirty the file: " + edit);
-
-			var saved = await app.InvokeAsync("od.file.save", gameScriptPath);
-			Assert.True(saved.GetProperty("success").GetBoolean(), saved.ToString());
-			Assert.False(saved.GetProperty("isDirty").GetBoolean(), "File still dirty after save: " + saved);
-			Assert.Contains(marker, await File.ReadAllTextAsync(gameScriptPath));
-
-			var launcher = await app.InvokeAsync("od.stride.ensure-launcher");
-			Assert.True(launcher.GetProperty("success").GetBoolean(), launcher.ToString());
-			var launcherPath = launcher.GetProperty("launcherProjectPath").GetString();
-			Assert.False(string.IsNullOrEmpty(launcherPath));
-
-			var launcherBuild = await BuildProjectAsync(launcherPath!);
-			Assert.True(launcherBuild.exitCode == 0, "Stride launcher build failed:\n" + launcherBuild.output);
-
-			var run = await app.InvokeAsync("od.run-project");
-			Assert.True(run.GetProperty("success").GetBoolean(), run.ToString());
-			try
-			{
-				var output = await WaitForRunOutputAsync(child, marker);
-				Assert.Contains(marker, output);
-			}
-			finally
-			{
-				await app.InvokeAsync("od.stop-project");
-			}
+			var output = await WaitForRunOutputAsync(app, marker);
+			Assert.Contains(marker, output);
 		}
 		finally
 		{
-			// Restore the checkout's own source before anything else - this test edits a real file
-			// in the developer's Stride clone, so a failed assertion must not leave it modified.
-			await File.WriteAllTextAsync(gameScriptPath, originalScript);
-			await app.InvokeAsync("od.file.revert-all-dirty");
-		}
-		}
-		finally
-		{
-			await StopAddinHostAsync(child);
+			await app.InvokeAsync("od.stop-project");
 		}
 	}
 
@@ -450,21 +412,7 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 	/// <paramref name="marker"/>, returning whatever it holds if the marker never arrives so the
 	/// caller's assertion shows the real output instead of a bare timeout.
 	/// </summary>
-	async Task<string> WaitForRunOutputAsync(string marker)
-	{
-		string text = string.Empty;
-		for (var i = 0; i < 60; i++)
-		{
-			var output = await app.InvokeAsync("od.run-output");
-			text = output.GetProperty("text").GetString() ?? string.Empty;
-			if (text.Contains(marker, StringComparison.Ordinal))
-				return text;
-			await Task.Delay(TimeSpan.FromSeconds(1));
-		}
-		return text;
-	}
-
-	static async Task<string> WaitForRunOutputAsync(AddinHostClient app, string marker)
+	static async Task<string> WaitForRunOutputAsync(IsolatedIde app, string marker)
 	{
 		string text = string.Empty;
 		for (var i = 0; i < 60; i++)
@@ -496,12 +444,17 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 						Directory.Delete(dir, recursive: true);
 				}
 			}
-			var psi = new ProcessStartInfo("dotnet", "build \"" + projectPath + "\" -c Debug")
+			var psi = new ProcessStartInfo(Path.Combine(StrideAddInPaths.DotNetRoot, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet"), "build \"" + projectPath + "\" -c Debug")
 			{
+				// The SDK of the game's folder, not the one this repository asks for
+				WorkingDirectory = Path.GetDirectoryName(projectPath),
 				UseShellExecute = false,
 				RedirectStandardOutput = true,
 				RedirectStandardError = true,
 			};
+			// The tools that a Stride build starts take theirs from here
+			psi.Environment["DOTNET_ROOT"] = StrideAddInPaths.DotNetRoot;
+			psi.Environment["PATH"] = StrideAddInPaths.DotNetRoot + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH");
 			using var process = Process.Start(psi);
 			var stdout = await process!.StandardOutput.ReadToEndAsync();
 			var stderr = await process.StandardError.ReadToEndAsync();
@@ -518,7 +471,7 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 	/// returns its full text (returning whatever it holds if the marker never appears, so the
 	/// caller's assertion reports the real content rather than a bare timeout).
 	/// </summary>
-	async Task<string> WaitForDebugOutputAsync(string marker)
+	static async Task<string> WaitForDebugOutputAsync(IsolatedIde app, string marker)
 	{
 		string text = string.Empty;
 		for (var i = 0; i < 60; i++)
@@ -532,33 +485,7 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 		return text;
 	}
 
-	static async Task<string> WaitForDebugOutputAsync(AddinHostClient app, string marker)
-	{
-		string text = string.Empty;
-		for (var i = 0; i < 60; i++)
-		{
-			var output = await app.InvokeAsync("od.output-text", "Debug");
-			text = output.GetProperty("text").GetString() ?? string.Empty;
-			if (text.Contains(marker, StringComparison.Ordinal))
-				return text;
-			await Task.Delay(TimeSpan.FromSeconds(1));
-		}
-		return text;
-	}
-
-	async Task<JsonElement> WaitForActiveEditorAsync()
-	{
-		for (var i = 0; i < 20; i++)
-		{
-			var active = await app.InvokeAsync("od.active-view");
-			if (active.GetProperty("active").GetBoolean() && active.GetProperty("isAvalonEdit").GetBoolean())
-				return active;
-			await Task.Delay(TimeSpan.FromMilliseconds(500));
-		}
-		return await app.InvokeAsync("od.active-view");
-	}
-
-	static async Task<JsonElement> WaitForActiveEditorAsync(AddinHostClient app)
+	static async Task<JsonElement> WaitForActiveEditorAsync(IsolatedIde app)
 	{
 		for (var i = 0; i < 20; i++)
 		{
@@ -599,102 +526,6 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 		}
 	}
 
-	public ValueTask DisposeAsync()
-	{
-		CleanUpGeneratedFixtureArtifacts();
-		return ValueTask.CompletedTask;
-	}
-
-	/// <summary>
-	/// The Addin SDK's develop/run loop, exercised against the real Stride addin project now that
-	/// it lives in the Stride repo: opening the ADDIN project (not the game) must produce a
-	/// startable project, and starting it must bring up a second OpenDevelop that loads the addin.
-	///
-	/// This is the loop that makes an out-of-repo addin developable at all - without it the
-	/// relocated addin would have no way to be run from the IDE that hosts it.
-	///
-	/// Runs under the real debugger and breaks inside the addin's own source. That is the strongest
-	/// available evidence: the breakpoint is set before launch, in a module the debuggee has not
-	/// loaded yet and which lives outside the debuggee's own directory, so hitting it proves the
-	/// SDK-emitted start configuration launched the right host, the host loaded the addin from
-	/// -addindir:, and the debugger rebound a pending breakpoint when that module arrived.
-	/// </summary>
-	[Fact]
-	public async Task StrideAddInProject_IsStartable_AndDebuggingBreaksInsideTheAddIn()
-	{
-		if (!File.Exists(addinProjectPath))
-			Assert.Skip($"No Stride addin project at {addinProjectPath}; set STRIDE_CHECKOUT_ROOT to run the Stride suite.");
-
-		var opened = await app.ReopenSolutionAsync(addinProjectPath);
-		Assert.True(opened.GetProperty("success").GetBoolean(), opened.ToString());
-
-		// ── Addin SDK: the start configuration it emits ──────────────────────────────────────
-		// StartAction=Program is what makes IsStartable ignore OutputType, so an addin (a class
-		// library) becomes startable at all; the rest is what the child instance is told to do.
-		var props = await app.InvokeAsync("od.project.properties", "ICSharpCode.StrideGameStudio",
-			"StartAction,StartProgram,StartArguments,OpenDevelopAddin,OpenDevelopAddinKind");
-		Assert.True(props.GetProperty("success").GetBoolean(), props.ToString());
-		var values = props.GetProperty("properties");
-		Assert.Equal("true", values.GetProperty("OpenDevelopAddin").GetString());
-		Assert.Equal("InProcess", values.GetProperty("OpenDevelopAddinKind").GetString());
-		Assert.Equal("Program", values.GetProperty("StartAction").GetString());
-
-		var startProgram = values.GetProperty("StartProgram").GetString();
-		Assert.False(string.IsNullOrEmpty(startProgram), "The Addin SDK emitted no StartProgram, so F5 would do nothing.");
-		Assert.True(File.Exists(startProgram), $"StartProgram does not exist: {startProgram}");
-
-		var startArguments = values.GetProperty("StartArguments").GetString() ?? string.Empty;
-		Assert.Contains("-addindir:", startArguments);
-		// Instance isolation: the child must not write into the developer's own settings/layout,
-		// and must use either the SDK's normal DevFlow-off setting or this suite's dedicated child port.
-		Assert.Contains("-configdir:", startArguments);
-		var expectedDevFlowArgument = Environment.GetEnvironmentVariable("OPENDEVELOP_ADDIN_TEST_DEVFLOW_PORT") is { Length: > 0 } port
-			? "-devflow:" + port
-			: "-devflow:" + AddinDevFlowPort;
-		Assert.Contains(expectedDevFlowArgument, startArguments);
-		var configDir = ExtractQuotedArgument(startArguments, "-configdir:");
-		Assert.False(string.IsNullOrEmpty(configDir), "No -configdir: value: the child would share the developer's profile.");
-
-		// ── Debug the second instance, breaking inside the addin ────────────────────────────
-		// The addin's startup command runs once the child workbench is up, so the
-		// breakpoint is reached without driving the child's UI (which would be impossible anyway:
-		// it uses a dedicated DevFlow endpoint in the suite, avoiding a collision with the parent).
-		var addinSource = Path.Combine(Path.GetDirectoryName(addinProjectPath)!,
-			"RegisterStrideProjectTreeContributorCommand.cs");
-		Assert.True(File.Exists(addinSource), $"Missing addin source {addinSource}");
-		var breakpointLine = FindLine(addinSource, "ProjectTreeContributorRegistry.Register(");
-
-		await app.InvokeAsync("od.open-file", addinSource);
-		await app.InvokeAsync("od.debug.clear-breakpoints");
-		var breakpoint = await app.InvokeAsync("od.debug.set-breakpoint", addinSource, breakpointLine);
-		Assert.True(breakpoint.GetProperty("success").GetBoolean(), breakpoint.ToString());
-
-		try
-		{
-			// A second full IDE start under a suspended-attach debug session is slow.
-			var start = await app.InvokeAsync("od.debug.start", addinProjectPath, true, 180);
-			Assert.True(start.GetProperty("stopped").GetBoolean(),
-				"Debugging the addin project never stopped at the breakpoint: " + start);
-			Assert.EndsWith("RegisterStrideProjectTreeContributorCommand.cs",
-				(start.GetProperty("currentFile").GetString() ?? string.Empty).Replace('\\', '/'));
-			Assert.Equal(breakpointLine, start.GetProperty("currentLine").GetInt32());
-
-			// The frame really is the addin's autostart command, not a same-named file elsewhere.
-			var stack = await app.InvokeAsync("od.debug.call-stack");
-			Assert.Contains(stack.EnumerateArray(),
-				f => (f.GetProperty("Name").GetString() ?? string.Empty).Contains("ExecuteCommandAsync"));
-
-			// Instance isolation actually took effect on disk.
-			Assert.True(Directory.Exists(configDir),
-				$"The child did not use its isolated config directory {configDir}.");
-		}
-		finally
-		{
-			await app.InvokeAsync("od.debug.stop");
-			await app.InvokeAsync("od.debug.clear-breakpoints");
-		}
-	}
-
 	/// <summary>1-based line number of the first line containing <paramref name="marker"/>.</summary>
 	static int FindLine(string file, string marker)
 	{
@@ -705,58 +536,5 @@ public sealed class StrideGameStudioIntegrationTests : IAsyncDisposable
 				return i + 1;
 		}
 		throw new InvalidOperationException($"No line containing '{marker}' in {file}");
-	}
-
-	/// <summary>Value of a <c>-name:"value"</c> style start argument.</summary>
-	static string ExtractQuotedArgument(string arguments, string name)
-	{
-		var index = arguments.IndexOf(name, StringComparison.Ordinal);
-		if (index < 0)
-			return string.Empty;
-		var rest = arguments.Substring(index + name.Length);
-		if (rest.StartsWith("\"", StringComparison.Ordinal))
-		{
-			var end = rest.IndexOf('"', 1);
-			return end > 0 ? rest.Substring(1, end - 1) : string.Empty;
-		}
-		var space = rest.IndexOf(' ');
-		return space > 0 ? rest.Substring(0, space) : rest;
-	}
-
-	sealed class AddinHostClient : IDisposable
-	{
-		readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(240) };
-		readonly string baseUrl;
-
-		public AddinHostClient(int port) => baseUrl = $"http://localhost:{port}";
-
-		public async Task<bool> IsReadyAsync()
-		{
-			try {
-				using var response = await http.GetAsync(baseUrl + "/api/v1/agent/status");
-				return response.IsSuccessStatusCode;
-			} catch (HttpRequestException) {
-				return false;
-			}
-		}
-
-		public async Task<JsonElement> InvokeAsync(string action, params object[] args)
-		{
-			using var content = new StringContent(JsonSerializer.Serialize(new { args }), System.Text.Encoding.UTF8, "application/json");
-			using var response = await http.PostAsync($"{baseUrl}/api/v1/invoke/actions/{action}", content);
-			var body = await response.Content.ReadAsStringAsync();
-			if (!response.IsSuccessStatusCode)
-				throw new InvalidOperationException($"Action '{action}' failed ({(int)response.StatusCode}): {body}");
-			using var envelope = JsonDocument.Parse(body);
-			var raw = envelope.RootElement.GetProperty("returnValue").GetString();
-			if (string.IsNullOrEmpty(raw))
-				throw new InvalidOperationException($"Action '{action}' returned no value: {body}");
-			using var value = JsonDocument.Parse(raw);
-			return value.RootElement.Clone();
-		}
-
-		public Task<JsonElement> ReopenSolutionAsync(string path) => InvokeAsync("od.open-solution", path);
-
-		public void Dispose() => http.Dispose();
 	}
 }

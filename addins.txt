@@ -13,7 +13,7 @@ Reporting|Reporting/src/ICSharpCode.Reporting.Addin/ICSharpCode.Reporting.Addin.
 WorkflowDesigner|WorkflowDesigner/src/WorkflowDesigner.Release/WorkflowDesigner.Release.csproj|-|linux|
 MewUIDesigner|MewUIDesigner/src/MewUIDesigner/MewUIDesigner.csproj|-|linux|
 MauiDesigner|MauiDesigner/src/ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesigner.AddIn.csproj|-|none|
-StrideGameStudio|StrideGameStudio/src/Stride.OpenDevelop.AddIn/ICSharpCode.StrideGameStudio.csproj|-|windows|-p:StrideEditorAnyCpu=true -p:StrideEditorHeadless=true -p:StrideGraphicsApis=Vulkan -p:StrideSkipAutoPack=true -p:StrideSkipUnitTests=true -p:WarningLevel=0
+StrideGameStudio|StrideGameStudio/src/Stride.OpenDevelop.AddIn/ICSharpCode.StrideGameStudio.csproj|-|windows|-p:StridePackageBuild=true -p:StrideBuildLocalization=false -p:StrideGraphicsApis=Vulkan -p:StrideSkipAutoPack=true -p:StrideSkipUnitTests=true -p:WarningLevel=0
 # Needs an OpenDevelop that ships OpenDevelop.Extensibility (v6.0.0-rc1 and later).
 CodeCoverage|CodeCoverage/src/CodeCoverage.csproj|-|linux|
 # GTK 4 designer: the same OpenDevelop.Extensibility requirement as CodeCoverage. Needs GTK 4 (and libadwaita) installed.

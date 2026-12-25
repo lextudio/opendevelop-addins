@@ -61,7 +61,7 @@ integration tests that drive the IDE and their fixtures, and `externals/` the su
 | MAUI Designer | `MauiDesigner/` | `externals/MAUI-Designer`, for its design hosts |
 | CodeCoverage | `CodeCoverage/` | `externals/vsmac-codecoverage` |
 | WinUIXamlDesigner | `WinUIXamlDesigner/` | `externals/winappvsce`, for its language servers |
-| Stride Game Studio | `StrideGameStudio/` | `externals/stride`; about 77 MB packed, the build takes 10 minutes |
+| Stride Game Studio | `StrideGameStudio/` | `externals/stride`; about 64 MB packed, the build takes 10 minutes |
 
 `addins.txt` is the source of truth for what is packed and which release runner packs it (`none`: local only); keep this table in step with it. `VERSION` is the one version of every add-in; `pack.sh` stamps it into each manifest, and a release tag `vX.Y.Z` overrides it.
 

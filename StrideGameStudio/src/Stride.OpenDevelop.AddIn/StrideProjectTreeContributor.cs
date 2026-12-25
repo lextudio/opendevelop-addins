@@ -1,7 +1,7 @@
 // Copyright (c) 2026 LeXtudio. MIT-licensed (see repository root LICENSE).
 //
-// Solution Explorer "Assets" subtree for a Stride game project (doc/technotes/stride-game-studio.md
-// "Projects pad / Solution Explorer spec for a Stride project"): the .sdpkg is the single source
+// Solution Explorer "Assets" subtree for a Stride game project.
+// The .sdpkg is the single source
 // of truth for assets, so this contributes VIRTUAL nodes (not MSBuild items) parsed straight from
 // the package. File-like nodes carry the asset's real on-disk path so a double-click routes
 // through the normal workbench open path into the owning asset-editor display binding.

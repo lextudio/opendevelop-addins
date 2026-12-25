@@ -35,8 +35,7 @@ namespace ICSharpCode.StrideGameStudio
 	}
 
 	/// <summary>
-	/// The fused scene editor of .sdscene assets (single session: whichever scene was opened last owns the one native overlay
-	/// window).
+	/// The editor of .sdscene assets.
 	/// </summary>
 	[Contribution]
 	public sealed class StrideSceneEditor : DocumentEditor
@@ -47,7 +46,7 @@ namespace ICSharpCode.StrideGameStudio
 			=> StrideDocumentControl.CreateAsync<StrideSceneAssetView>(cancellationToken);
 	}
 
-	/// <summary>The fused prefab editor of .sdprefab assets: the scene editor's viewport with a PrefabEditorViewModel.</summary>
+	/// <summary>The editor of .sdprefab assets.</summary>
 	[Contribution]
 	public sealed class StridePrefabEditor : DocumentEditor
 	{

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 LeXtudio. MIT-licensed (see repository root LICENSE).
 //
 // Resolves (or generates) the executable launcher project for a Stride game, so Run/Debug has
-// something startable to point at - see doc/technotes/stride-game-studio.md, "launcher probe".
+// something startable to point at.
 //
 // A Stride game's own project (<Game>.Game) is a class library holding the scripts and the .sdpkg;
 // it is NOT startable. The runnable entry point is a separate, nearly empty platform project whose
@@ -182,7 +182,7 @@ namespace ICSharpCode.StrideGameStudio
 
 		/// <summary>
 		/// Writes a "&lt;base&gt;.Desktop" launcher next to the game project. The shape here is the
-		/// one measured to build and run on macOS (technote, launcher probe): no "-windows" TFM,
+		/// one measured to build and run on macOS: no "-windows" TFM,
 		/// the SDK's own host RID (which is what makes Stride pick the matching StridePlatform),
 		/// framework-dependent so the apphost is the single extensionless binary the IDE's
 		/// CompilableProject.GetExtension expects, and BOTH Append*ToOutputPath disabled - with

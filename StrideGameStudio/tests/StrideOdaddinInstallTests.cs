@@ -10,34 +10,27 @@ namespace Stride.OpenDevelop.AddIn.Tests;
 /// <summary>
 /// The release package, end to end: the built <c>ICSharpCode.StrideGameStudio.odaddin</c> is served by a fake GitHub, an
 /// isolated OpenDevelop trusts the repository and installs it from the AddIn Manager, is restarted, and the installed
-/// add-in must then load and surface a Stride game's .sdpkg assets in the Projects pad.
-/// Needs STRIDE_ODADDIN (the package built with PackOdAddin), OD_IT_IDE_DLL (OpenDevelop.dll of the host under test) and
-/// a Stride checkout (STRIDE_CHECKOUT_ROOT) for the sample game; skipped otherwise.
+/// add-in must then load, surface a Stride game's .sdpkg assets in the Projects pad and show a scene of it.
+/// Needs STRIDE_ODADDIN (the package built with PackOdAddin) and OD_IT_IDE_DLL (OpenDevelop.dll of the host under test); skipped
+/// otherwise. The game is a copy of the one in the Stride submodule.
 /// </summary>
 public sealed class StrideOdaddinInstallTests
 {
 	const string Repository = "lextudio/stride";
 	const string Identity = "ICSharpCode.StrideGameStudio";
 	const string AssetName = "ICSharpCode.StrideGameStudio.odaddin";
-	const string Tag = "v0.1.0";
 
 	[Fact]
 	public async Task GitHubReleasePackage_InstallsRestartsLoadsAndShowsTheAssetsOfAStrideGame()
 	{
 		string? package = Environment.GetEnvironmentVariable("STRIDE_ODADDIN");
-		string strideRoot = Environment.GetEnvironmentVariable("STRIDE_CHECKOUT_ROOT") ?? "";
-		string game = Path.Combine(strideRoot, "samples", "Templates", "FirstPersonShooter", "FirstPersonShooter", "FirstPersonShooter.Game", "FirstPersonShooter.Game.csproj");
-		Assert.SkipUnless(!string.IsNullOrEmpty(package) && File.Exists(package) && File.Exists(game) && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OD_IT_IDE_DLL")),
-			"Set STRIDE_ODADDIN (built .odaddin), STRIDE_CHECKOUT_ROOT (with the FirstPersonShooter template) and OD_IT_IDE_DLL (host OpenDevelop.dll).");
+		string templates = Path.Combine(StrideAddInPaths.Repository, "externals", "stride", "samples", "Templates");
+		Assert.SkipUnless(!string.IsNullOrEmpty(package) && File.Exists(package) && Directory.Exists(templates) && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OD_IT_IDE_DLL")),
+			"Set STRIDE_ODADDIN (built .odaddin) and OD_IT_IDE_DLL (host OpenDevelop.dll); the Stride submodule has the game.");
 
-		// Opening a game project generates a solution file and a "<Game>.Desktop" launcher project beside it; this test leaves
-		// the checkout as it found it, like StrideGameStudioIntegrationTests does.
-		string gameDir = Path.GetDirectoryName(game)!;
-		string generatedSolution = Path.Combine(gameDir, "FirstPersonShooter.Game.sln");
-		string generatedLauncher = Path.Combine(Path.GetDirectoryName(gameDir)!, "FirstPersonShooter.Desktop");
-		bool hadSolution = File.Exists(generatedSolution), hadLauncher = Directory.Exists(generatedLauncher);
-
-		string work = Path.Combine(Path.GetTempPath(), "od-it-stride-" + Guid.NewGuid().ToString("N"));
+		string work = StrideAddInPaths.NewWorkFolder();
+		StrideAddInPaths.CopyGame(templates, work);
+		string game = Path.Combine(work, "FirstPersonShooter", "FirstPersonShooter", "FirstPersonShooter.Game", "FirstPersonShooter.Game.csproj");
 		string config = Directory.CreateDirectory(Path.Combine(work, "config")).FullName;
 		using var github = new FakeGitHub(package!);
 		try
@@ -91,36 +84,25 @@ public sealed class StrideOdaddinInstallTests
 				}, TimeSpan.FromSeconds(90));
 				Assert.True(shown, "The installed add-in did not surface the game's .sdscene under Assets: " + assets);
 
-				// Opt-in: opening the scene must bring the viewport up. macOS shows it through a Cocoa overlay window; Windows through Stride's own
-				// HWND host, which only the Windows (WinForms editor) variant of the package carries, so the cross-platform package fails this on Windows.
-				if (Environment.GetEnvironmentVariable("STRIDE_CHECK_VIEWPORT") == "1")
+				// The natives of the package are all there when a scene is drawn. Stride has none for Linux on ARM64.
+				if (OperatingSystem.IsLinux() && System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64)
+					return;
+				await StrideAddInPaths.SelectDotNetAsync(second);
+				string scene = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(game)!, "..", "Assets", "MainScene.sdscene"));
+				var openedScene = await second.InvokeAsync("od.open-file", scene);
+				Assert.True(openedScene.GetProperty("opened").GetBoolean(), openedScene.ToString());
+				JsonElement sceneStatus = default;
+				bool drawn = await OpenDevelopAppFixture.PollUntilAsync(async () =>
 				{
-					Assert.True(OperatingSystem.IsMacOS() || OperatingSystem.IsWindows(), "STRIDE_CHECK_VIEWPORT needs macOS or Windows: there is no scene viewport on Linux yet.");
-					string scene = Path.Combine(gameDir, "..", "Assets", "MainScene.sdscene");
-					Assert.True(File.Exists(scene), "The template's scene is missing: " + scene);
-					var openedScene = await second.InvokeAsync("od.open-file", Path.GetFullPath(scene));
-					Assert.True(openedScene.GetProperty("opened").GetBoolean(), openedScene.ToString());
-					JsonElement sceneStatus = default;
-					bool running = await OpenDevelopAppFixture.PollUntilAsync(async () =>
-					{
-						sceneStatus = await second.InvokeAsync("od.stride.scene-status");
-						return sceneStatus.TryGetProperty("running", out var r) && r.ValueKind == JsonValueKind.True;
-					}, TimeSpan.FromSeconds(OperatingSystem.IsWindows() ? 240 : 120));
-					Assert.True(running, "The scene viewport did not start in the installed add-in: " + sceneStatus + "\n" + second.Output);
-				}
+					sceneStatus = await second.InvokeAsync("od.stride.scene-status");
+					return sceneStatus.GetProperty("running").GetBoolean() && sceneStatus.GetProperty("colors").GetInt32() > 50;
+				}, TimeSpan.FromSeconds(240));
+				Assert.True(drawn, "The installed add-in did not draw the scene: " + sceneStatus + "\n" + second.Output);
 			}
 		}
 		finally
 		{
 			try { Directory.Delete(work, true); } catch (IOException) { }
-			try
-			{
-				if (!hadSolution && File.Exists(generatedSolution))
-					File.Delete(generatedSolution);
-				if (!hadLauncher && Directory.Exists(generatedLauncher))
-					Directory.Delete(generatedLauncher, true);
-			}
-			catch (IOException) { }
 		}
 	}
 
@@ -156,13 +138,17 @@ public sealed class StrideOdaddinInstallTests
 		readonly HttpListener listener = new();
 		readonly string packagePath;
 		readonly long length;
-		readonly string digest;
+		readonly string digest, tag;
 		public Uri Base { get; }
 
 		public FakeGitHub(string packagePath)
 		{
 			this.packagePath = packagePath;
 			length = new FileInfo(packagePath).Length;
+			// The IDE refuses a package whose version is not that of its release
+			using (var package = System.IO.Compression.ZipFile.OpenRead(packagePath))
+			using (var manifest = package.Entries.Single(e => e.FullName.EndsWith(".addin", StringComparison.OrdinalIgnoreCase)).Open())
+				tag = "v" + System.Xml.Linq.XDocument.Load(manifest).Descendants("Identity").First().Attribute("version")!.Value;
 			using (var stream = File.OpenRead(packagePath))
 				digest = "sha256:" + Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
 			int port;
@@ -179,7 +165,7 @@ public sealed class StrideOdaddinInstallTests
 
 		async Task Serve()
 		{
-			string assetPath = $"/{Repository}/releases/download/{Tag}/{AssetName}";
+			string assetPath = $"/{Repository}/releases/download/{tag}/{AssetName}";
 			while (listener.IsListening)
 			{
 				HttpListenerContext context;
@@ -195,7 +181,7 @@ public sealed class StrideOdaddinInstallTests
 						{
 							new Dictionary<string, object?>
 							{
-								["tag_name"] = Tag, ["prerelease"] = false, ["draft"] = false,
+								["tag_name"] = tag, ["prerelease"] = false, ["draft"] = false,
 								["body"] = "test release", ["published_at"] = "2026-11-17T10:00:00Z",
 								["assets"] = new[]
 								{
