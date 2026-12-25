@@ -1,0 +1,2 @@
+{"BlockIO":"0B / 0B","CPUPerc":"0.00%","Container":"69342b170017d5b2ac3e752eb13c7fa5cffeb30d2181b55464be9bbc7b1f1fb5","ID":"69342b170017","MemPerc":"0.00%","MemUsage":"0B / 0B","Name":"plain","NetIO":"736B / 126B","PIDs":"1"}
+{"BlockIO":"0B / 0B","CPUPerc":"0.00%","Container":"f2e213bd951e6d13220d08be7fa2e4c08a0676e5ad672fcdc9b240d790107daf","ID":"f2e213bd951e","MemPerc":"0.00%","MemUsage":"0B / 0B","Name":"web","NetIO":"1.01kB / 126B","PIDs":"1"}

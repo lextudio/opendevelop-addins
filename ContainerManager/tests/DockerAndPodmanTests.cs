@@ -4,12 +4,16 @@ using Xunit;
 
 namespace ContainerManager.Tests;
 
-/// <summary>Podman against what Podman 4.9.3 printed. Docker was not at hand: its output here is written after its documentation.</summary>
+/// <summary>
+/// Podman and Docker against what Podman 4.9.3 and Docker 29.1.3 printed (Recordings). What these did not print, such as Windows containers
+/// and an image without a name, is written here after Docker's documentation.
+/// </summary>
 public class DockerAndPodmanTests
 {
 	static CancellationToken Token => TestContext.Current.CancellationToken;
 
-	static string Podman(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Recordings", "podman-4.9.3", name + ".json"));
+	static string Podman(string name) => Recording("podman-4.9.3", name);
+	static string Recording(string engine, string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Recordings", engine, name + ".json"));
 
 	static CommandResult Ok(string text) => new(0, text, "");
 
@@ -101,6 +105,39 @@ public class DockerAndPodmanTests
 			"info --format" => info, _ => "",
 		}),
 	};
+
+	[Fact]
+	public async Task Docker_IsReadAsItPrints()
+	{
+		string containers = "containers";
+		string Docker(string name) => Recording("docker-29.1.3", name);
+		var runner = new FakeRunner {
+			Respond = args => Ok(string.Join(' ', args.SkipWhile(a => a is "--context" or "default").Take(2)) switch {
+				"--version" => "Docker version 29.1.3, build 29.1.3-0ubuntu3~24.04.2", "context ls" => Docker("contexts"), "info --format" => Docker("info"),
+				"container ls" => Docker(containers), "image ls" => Docker("images"), "volume ls" => Docker("volumes"), "network ls" => Docker("networks"),
+				"container stats" => Docker("stats"), "system df" => Docker("df"), _ => "",
+			}),
+		};
+		var found = Assert.Single(await new DockerEngineFinder(t => t == "docker" ? "/usr/bin/docker" : null, runner).FindAsync(Token));
+		Assert.Equal(("opendevelop.docker:default", "Docker", "unix:///var/run/docker.sock", 50), (found.Engine.Id, found.Engine.Name, found.Engine.Detail, found.Engine.Priority));
+		var docker = new ContainerEngineClient(found);
+		var state = await docker.GetStateAsync(Token);
+		Assert.Equal((EngineStatus.Running, "29.1.3", "linux/arm64"), (state.Status, state.Version, state.Platform));
+
+		var all = await docker.ListAsync(everything, Token);
+		Assert.Empty(all.Errors);
+		Assert.Equal([("idle", ContainerStatus.Created), ("plain", ContainerStatus.Paused), ("web", ContainerStatus.Running)], all.Containers!.Select(c => (c.Id, c.Status)));
+		Assert.Equal(["127.0.0.1:7000->7000/udp", "127.0.0.1:7001->7001/udp", "0.0.0.0:8080->80/tcp"], all.Containers![2].Ports.Select(p => p.ToString()));
+		Assert.Equal([("alpine:latest", 13600000L), ("localhost:5000/app:1", 13600000L)], all.Images!.Select(i => (i.Reference, i.SizeBytes!.Value)));
+		Assert.Equal(new VolumeResource("data") { Driver = "local", Location = "/var/lib/docker/volumes/data/_data" }, Assert.Single(all.Volumes!));
+		Assert.Equal([("bridge", true), ("host", true), ("net1", false), ("none", true)], all.Networks!.Select(n => (n.Name, n.BuiltIn)));
+		Assert.Equal((0d, 1010L, 126L, 1), all.Statistics!.Where(s => s.ContainerId == "web").Select(s => (s.CpuPercent!.Value, s.NetworkReceivedBytes!.Value, s.NetworkSentBytes!.Value, s.Processes!.Value)).Single());
+		Assert.Equal([new(ResourceKind.Images, 1, 1, 13700000, 13700000), new(ResourceKind.Containers, 3, 1, 16380, 8192), new(ResourceKind.Volumes, 1, 1, 0, 0)], all.DiskUsage!);
+		Assert.Contains(new EngineProperty("Operating system", "Ubuntu 24.04.5 LTS"), all.Facts!);
+
+		containers = "containers-stopped";
+		Assert.Equal(ContainerStatus.Stopped, (await docker.ListAsync(ResourceKind.Containers, r => r.Containers, Token)).Single(c => c.Id == "plain").Status);
+	}
 
 	[Fact]
 	public async Task Docker_IsReadAsDocumented()
