@@ -235,13 +235,16 @@ public static class WinUIXamlDesignerDevFlowActions
 	}
 
 	[DevFlowAction("od.winui-designer.rename", Description = "Rename the currently selected WinUI/Uno designer element as a XAML source edit")]
-	public static string Rename(string newName)
+	public static async Task<string> Rename(string newName)
 	{
 		var view = ActivateDesigner();
 		if (view == null)
 			return Failure("No WinUI/Uno designer is active");
-		if (!view.RenameSelectedElement(newName, out var error))
-			return Failure(error);
+		try {
+			await view.RenameSelectedElementAsync(newName);
+		} catch (ArgumentException exception) {
+			return Failure(exception.Message);
+		}
 		return JsonSerializer.Serialize(new { success = true, selectedName = view.SelectedElementName, elementNames = view.ElementNames() });
 	}
 

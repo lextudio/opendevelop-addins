@@ -531,6 +531,44 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
         }
     }
 
+    /// <summary>The field of a renamed element is renamed in the page's code, without a build, as one step of the designer's
+    /// undo; a name the code cannot use is refused.</summary>
+    [Fact]
+    [Trait(RuntimeCell.TraitName, RuntimeCell.Uno)]
+    public async Task WinUIDesigner_RenamedElement_IsRenamedInTheCodeOfThePage()
+    {
+        var codePath = _unoPagePath + ".cs";
+        const string code = """
+            namespace UnoXamlSample;
+            public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page
+            {
+                public MainPage() { this.InitializeComponent(); PrimaryButton.Content = "PrimaryButton"; }
+                void Hidden(string StartButton) => PrimaryButton.Tag = StartButton;
+            }
+            """;
+        await File.WriteAllTextAsync(codePath, code);
+        await OpenUnoDesignerAsync();
+        async Task<string> SavedAsync(string path)
+        {
+            Assert.True((await _app.InvokeAsync("od.file.save", path)).GetProperty("success").GetBoolean());
+            return (await File.ReadAllTextAsync(path)).Replace("\r", "");
+        }
+        Assert.True((await _app.InvokeAsync("od.winui-designer.select", "PrimaryButton")).GetProperty("success").GetBoolean());
+        var refused = await _app.InvokeAsync("od.winui-designer.rename", "Primary.Button");
+        Assert.False(refused.GetProperty("success").GetBoolean(), refused.ToString());
+        var renamed = await _app.InvokeAsync("od.winui-designer.rename", "StartButton");
+        Assert.True(renamed.GetProperty("success").GetBoolean(), renamed.ToString());
+        Assert.Equal("StartButton", renamed.GetProperty("selectedName").GetString());
+        var expected = code.Replace("; PrimaryButton.", "; StartButton.").Replace("=> PrimaryButton.", "=> this.StartButton.");
+        Assert.Equal(expected, await SavedAsync(codePath));
+        Assert.Contains("x:Name=\"StartButton\"", await SavedAsync(_unoPagePath));
+        Assert.True((await _app.InvokeAsync("od.winui-designer.undo")).GetProperty("success").GetBoolean());
+        Assert.Equal(code, await SavedAsync(codePath));
+        Assert.Contains("x:Name=\"PrimaryButton\"", await SavedAsync(_unoPagePath));
+        Assert.True((await _app.InvokeAsync("od.winui-designer.redo")).GetProperty("success").GetBoolean());
+        Assert.Equal(expected, await SavedAsync(codePath));
+    }
+
     /// <summary>A divider drag reaches the view as a canvas-space coordinate, but Grid track
     /// definitions are local to the nested Grid. Lock that conversion with a Grid deliberately
     /// offset from the page origin: moving the first boundary to local 150 must author 150,

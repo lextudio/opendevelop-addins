@@ -13,6 +13,7 @@ using System.Windows.Media;
 using System.Xml.Linq;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop;
+using ICSharpCode.SharpDevelop.Designer;
 using ICSharpCode.SharpDevelop.Designer.Surface;
 using ICSharpCode.SharpDevelop.Designer.Presentation;
 using ICSharpCode.SharpDevelop.Designer.Remote;
@@ -99,8 +100,8 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 			: null);
 		previewHost.NudgeRequested += OnNudgeRequestedOnSurface;
 		previewHost.UndoRedoRequested += OnUndoRedoRequestedOnSurface;
-		commands.RegisterStandard(() => editor.CanUndo, () => ReplayHistory(editor.Undo()),
-			() => editor.CanRedo, () => ReplayHistory(editor.Redo()),
+		commands.RegisterStandard(() => editor.CanUndo, () => ReplayHistory(undo: true),
+			() => editor.CanRedo, () => ReplayHistory(undo: false),
 			() => editor.FindElement(SelectedElementName) != null, DeleteSelectedCore);
 		TabPageText = "Design";
 		root.RowDefinitions.Add(new RowDefinition());
@@ -520,7 +521,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		e.Handled = true;
 	}
 
-	void RenameSelectedElement()
+	async void RenameSelectedElement()
 	{
 		var oldName = SelectedElementName;
 		if (string.IsNullOrEmpty(oldName) || editor.FindElement(oldName) == null)
@@ -528,31 +529,66 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		var newName = SD.MessageService.ShowInputBox("Rename", "Enter a new element name:", oldName)?.Trim();
 		if (string.IsNullOrEmpty(newName) || string.Equals(oldName, newName, StringComparison.Ordinal))
 			return;
-		if (!RenameSelectedElement(newName, out var error))
-		{
-			SD.MessageService.ShowError(error);
+		try {
+			await RenameElementAsync(oldName, newName);
+		} catch (ArgumentException exception) {
+			SD.MessageService.ShowError(exception.Message);
+		} catch (Exception exception) {
+			SD.MessageService.ShowException(exception);
 		}
 	}
 
-	/// <summary>Renames the current selection as one source edit. Component-tray items deliberately
+	/// <summary>Renames the current selection; see <see cref="RenameElementAsync"/>.</summary>
+	/// <exception cref="ArgumentException">The name is refused; the message is for the user.</exception>
+	public Task RenameSelectedElementAsync(string newName)
+		=> string.IsNullOrEmpty(SelectedElementName) ? throw new ArgumentException("No element is selected.") : RenameElementAsync(SelectedElementName, newName);
+
+	/// <summary>Renames an element as one source edit, and its field in the project's code. Component-tray items deliberately
 	/// use a full document refresh because they have no live visual identity for <c>design/rename</c>
 	/// to address.</summary>
-	public bool RenameSelectedElement(string newName, out string error)
+	async Task RenameElementAsync(string oldName, string newName)
 	{
-		var oldName = SelectedElementName;
-		if (string.IsNullOrEmpty(oldName))
-		{
-			error = "No element is selected.";
-			return false;
-		}
 		newName = newName?.Trim() ?? "";
 		if (string.Equals(oldName, newName, StringComparison.Ordinal))
+			return;
+		var code = newName.Length == 0 ? null : await PrepareCodeRenameAsync(oldName, newName);
+		// The user can have selected something else, or closed the view, while the code was read.
+		var isSelected = SelectedElementName == oldName;
+		var before = editor.Text;
+		if (!editor.Rename(oldName, newName, out var error))
+			throw new ArgumentException(error);
+		var after = editor.Text;
+		ShowRenamed(oldName, newName, isSelected);
+		// The view gives the edit up when the source has changes of its own.
+		if (code == null || editor.Text != after)
+			return;
+		codeRenames.Add((code, before, after));
+		code.Apply();
+	}
+
+	// The renames that also changed the code, with the document before and after: a step of the history between these two texts
+	// takes the code along.
+	readonly List<(DesignerCodeRename Code, string Before, string After)> codeRenames = new();
+
+	/// <summary>Finds the uses of the element's field. Null: there are none, or the class has no such field.</summary>
+	async Task<DesignerCodeRename> PrepareCodeRenameAsync(string oldName, string newName)
+	{
+		var codePath = PrimaryFile.FileName + ".cs";
+		var root = editor.Document?.Root;
+		// An element of a template can have the name too; the field is only certain when there is one such element.
+		if (!File.Exists(codePath) || (string)root?.Attribute(WinUIXamlDocumentEditor.NameDirective.Namespace + "Class") is not { Length: > 0 } className
+			|| root.DescendantsAndSelf().Attributes().Count(attribute => attribute.Name.LocalName == "Name" && attribute.Value == oldName) != 1)
+			return null;
+		return await DesignerCodeRename.PrepareAsync(codePath, className, oldName, newName, generated: true);
+	}
+
+	void ShowRenamed(string oldName, string newName, bool isSelected)
+	{
+		if (!isSelected)
 		{
-			error = "";
-			return true;
+			ApplyDocumentChange();
+			return;
 		}
-		if (!editor.Rename(oldName, newName, out error))
-			return false;
 		// The local editor is authoritative; the child call is an optimization that preserves its
 		// live visual identity while the full source remains the fallback for a rejected refresh.
 		if (componentTraySelection)
@@ -567,7 +603,6 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 			ApplyDocumentChange(text => previewHost.TryRename(oldName, newName, text));
 			SelectElement(newName);
 		}
-		return true;
 	}
 
 	/// <summary>
@@ -852,16 +887,24 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	public bool Undo() => commands.Execute("Undo");
 	public bool Redo() => commands.Execute("Redo");
 
-	bool ReplayHistory(bool moved)
+	bool ReplayHistory(bool undo)
 	{
-		if (!moved)
+		var before = editor.Text;
+		if (!(undo ? editor.Undo() : editor.Redo()))
 			return false;
+		var after = editor.Text;
 		// The selected element may not exist in the restored revision, so re-resolve it by name.
 		var previouslySelected = SelectedElementName;
 		ApplyDocumentChange();
 		if (previouslySelected != null && !SelectElement(previouslySelected)) {
 			SelectedElementName = null;
 			propertyContainer.SelectedObject = null;
+		}
+		if (editor.Text == after) {
+			if (undo)
+				codeRenames.FindLast(rename => rename.After == before && rename.Before == after).Code?.Undo();
+			else
+				codeRenames.FindLast(rename => rename.Before == before && rename.After == after).Code?.Apply();
 		}
 		return true;
 	}
