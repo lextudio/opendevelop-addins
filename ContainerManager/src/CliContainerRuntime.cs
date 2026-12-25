@@ -42,6 +42,9 @@ namespace ICSharpCode.ContainerManager
 		protected virtual string[] ContainerPrefix => Array.Empty<string>();
 		/// <summary>Words before the build verb: none for Apple (<c>container build</c>), <c>image</c> for wslc.</summary>
 		protected virtual string[] BuildPrefix => Array.Empty<string>();
+		protected virtual string ListVerb => "list";
+		protected virtual string JsonFormat => "json";
+		protected virtual string CopyVerb => "copy";
 		protected virtual string DeleteContainerVerb => "delete";
 		protected virtual string DeleteImageVerb => "delete";
 		protected virtual string DeleteVolumeVerb => "delete";
@@ -96,13 +99,16 @@ namespace ICSharpCode.ContainerManager
 			return result.StandardOutput;
 		}
 
+		protected static string FirstLine(params string[] texts) =>
+			texts.Select(t => t.Trim()).FirstOrDefault(t => t.Length > 0)?.Split('\n')[0].Trim() ?? "no details";
+
 		// ---- operations --------------------------------------------------------------------------------------
 
 		public virtual async Task<IReadOnlyList<ContainerResource>> ListContainersAsync(CancellationToken ct = default) =>
-			ParseContainers(await RunCheckedAsync(Container("list", "--all", "--format", "json"), ct));
+			ParseContainers(await RunCheckedAsync(Container(ListVerb, "--all", "--format", JsonFormat), ct));
 
 		public virtual async Task<IReadOnlyList<ImageResource>> ListImagesAsync(CancellationToken ct = default) =>
-			ParseImages(await RunCheckedAsync(Image("list", "--format", "json"), ct));
+			ParseImages(await RunCheckedAsync(Image(ListVerb, "--format", JsonFormat), ct));
 
 		public virtual Task StartAsync(string id, CancellationToken ct = default) => RunCheckedAsync(Container("start", Operand(id)), ct);
 		public virtual Task StopAsync(string id, CancellationToken ct = default) => RunCheckedAsync(Container("stop", Operand(id)), ct);
@@ -113,10 +119,10 @@ namespace ICSharpCode.ContainerManager
 		public virtual Task DeleteImageAsync(string reference, CancellationToken ct = default) => RunCheckedAsync(Image(DeleteImageVerb, Operand(reference)), ct);
 
 		public virtual async Task<IReadOnlyList<StatisticsSample>> GetStatsAsync(CancellationToken ct = default) =>
-			ParseStats(await RunCheckedAsync(Container("stats", StatsOptions.Concat(new[] { "--format", "json" }).ToArray()), ct));
+			ParseStats(await RunCheckedAsync(Container("stats", [.. StatsOptions, "--format", JsonFormat]), ct));
 
 		public virtual async Task<IReadOnlyList<VolumeResource>> ListVolumesAsync(CancellationToken ct = default) =>
-			ParseVolumes(await RunCheckedAsync(Resource("volume", "list", "--format", "json"), ct));
+			ParseVolumes(await RunCheckedAsync(Resource("volume", ListVerb, "--format", JsonFormat), ct));
 
 		public virtual Task CreateVolumeAsync(string name, string? size = null, CancellationToken ct = default) =>
 			RunCheckedAsync(Resource("volume", "create", string.IsNullOrWhiteSpace(size) ? new[] { Operand(name) } : new[] { "-s", Operand(size), Operand(name) }), ct);
@@ -125,7 +131,7 @@ namespace ICSharpCode.ContainerManager
 			RunCheckedAsync(Resource("volume", DeleteVolumeVerb, Operand(name)), ct);
 
 		public virtual async Task<IReadOnlyList<NetworkResource>> ListNetworksAsync(CancellationToken ct = default) =>
-			ParseNetworks(await RunCheckedAsync(Resource("network", "list", "--format", "json"), ct));
+			ParseNetworks(await RunCheckedAsync(Resource("network", ListVerb, "--format", JsonFormat), ct));
 
 		public virtual Task CreateNetworkAsync(string name, string? subnet = null, CancellationToken ct = default) =>
 			RunCheckedAsync(Resource("network", "create", string.IsNullOrWhiteSpace(subnet) ? new[] { Operand(name) } : new[] { "--subnet", Operand(subnet), Operand(name) }), ct);
@@ -171,13 +177,17 @@ namespace ICSharpCode.ContainerManager
 		public virtual bool SupportsCopy => false;
 
 		public virtual Task CopyToAsync(string id, string folder, string target, CancellationToken ct = default) =>
-			throw new ContainerOperationException($"Copying into a container is not available with {CliName}.");
+			SupportsCopy ? RunCheckedAsync(Container(CopyVerb, folder, Operand(id) + ":" + target), ct)
+				: throw new ContainerOperationException($"Copying into a container is not available with {CliName}.");
 
 		public EngineCommandLine LogsCommand(string id) =>
 			CommandLine(Container("logs", FollowFlag, Operand(id)));
 
 		/// <summary>What keeps the runtime's own progress out of a program's output.</summary>
 		protected virtual string[] QuietRunOptions => Array.Empty<string>();
+
+		/// <summary>What a project needs to run from the folders of this computer.</summary>
+		protected virtual string[] ProjectRunOptions => Array.Empty<string>();
 
 		public EngineCommandLine ForegroundRunCommand(ContainerSpecification options, bool terminal)
 		{
@@ -186,6 +196,7 @@ namespace ICSharpCode.ContainerManager
 			int detach = args.IndexOf("-d");
 			args.RemoveAt(detach);
 			args.InsertRange(detach, terminal ? new[] { "-it", "--rm" } : new[] { "-i", "--rm" }.Concat(QuietRunOptions));
+			args.InsertRange(detach, ProjectRunOptions);
 			return CommandLine(args);
 		}
 	}

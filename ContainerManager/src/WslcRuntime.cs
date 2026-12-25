@@ -228,9 +228,6 @@ namespace ICSharpCode.ContainerManager
 				: new RuntimeStatus(true, false, versionText, "The WSL container session is not available: " + FirstLine(probe.StandardError, probe.StandardOutput));
 		}
 
-		static string FirstLine(params string[] texts) =>
-			texts.Select(t => t.Trim()).FirstOrDefault(t => t.Length > 0)?.Split('\n')[0].Trim() ?? "no details";
-
 		// The session starts on demand and is released with the IDE; there is no separate service to start or stop.
 		public override Task StartSystemAsync(CancellationToken ct = default) =>
 			sdk != null ? Sdk(Task.Run(sdk.OpenSession, ct)) : RunCheckedAsync(new[] { "container", "list", "--format", "json" }, ct);

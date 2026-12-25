@@ -140,9 +140,10 @@ namespace ICSharpCode.ContainerManager
 
 		public static ContainerStatus ParseState(string? value) => value?.Trim().ToLowerInvariant() switch {
 			"running" => ContainerStatus.Running,
-			"stopped" or "exited" => ContainerStatus.Stopped,
-			"stopping" => ContainerStatus.Stopping,
-			"created" => ContainerStatus.Created,
+			"stopped" or "exited" or "dead" => ContainerStatus.Stopped,
+			"stopping" or "removing" => ContainerStatus.Stopping,
+			"created" or "configured" or "initialized" => ContainerStatus.Created,
+			"paused" => ContainerStatus.Paused,
 			_ => ContainerStatus.Unknown,
 		};
 

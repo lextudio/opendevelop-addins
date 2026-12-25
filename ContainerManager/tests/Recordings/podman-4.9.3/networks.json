@@ -1,0 +1,40 @@
+[
+  {
+    "name": "net1",
+    "id": "5ca5ef1dee16d2caf2f5d649bc11e3bb9ceef94fdb4430080b9292b79a5043a6",
+    "driver": "bridge",
+    "network_interface": "podman1",
+    "created": "2026-12-25T01:00:30.031832637Z",
+    "subnets": [
+      {
+        "subnet": "10.89.5.0/24",
+        "gateway": "10.89.5.1"
+      }
+    ],
+    "ipv6_enabled": false,
+    "internal": false,
+    "dns_enabled": true,
+    "ipam_options": {
+      "driver": "host-local"
+    }
+  },
+  {
+    "name": "podman",
+    "id": "2f259bab93aaaaa2542ba43ef33eb990d0999ee1b9924b557b7be53c0b7a1bb9",
+    "driver": "bridge",
+    "network_interface": "podman0",
+    "created": "2026-12-25T01:00:43.152451087Z",
+    "subnets": [
+      {
+        "subnet": "10.88.0.0/16",
+        "gateway": "10.88.0.1"
+      }
+    ],
+    "ipv6_enabled": false,
+    "internal": false,
+    "dns_enabled": false,
+    "ipam_options": {
+      "driver": "host-local"
+    }
+  }
+]

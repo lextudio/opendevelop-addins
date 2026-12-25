@@ -1,0 +1,81 @@
+[
+    {
+        "Id": "d465dffe275a416c4cf6fbd2dc0470791424c2b58d101f4b18df22d125314521",
+        "ParentId": "",
+        "RepoTags": null,
+        "RepoDigests": [
+            "docker.io/library/alpine@sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a",
+            "docker.io/library/alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+            "localhost/mine@sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a",
+            "localhost/mine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e"
+        ],
+        "Size": 8953975,
+        "SharedSize": 0,
+        "VirtualSize": 8953975,
+        "Labels": null,
+        "Containers": 2,
+        "Names": [
+            "localhost/mine:1",
+            "docker.io/library/alpine:latest"
+        ],
+        "Digest": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+        "History": [
+            "docker.io/library/alpine:latest",
+            "localhost/mine:1"
+        ],
+        "Created": 1797383622,
+        "CreatedAt": "2026-12-16T01:13:42Z"
+    },
+    {
+        "Id": "d465dffe275a416c4cf6fbd2dc0470791424c2b58d101f4b18df22d125314521",
+        "ParentId": "",
+        "RepoTags": null,
+        "RepoDigests": [
+            "docker.io/library/alpine@sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a",
+            "docker.io/library/alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+            "localhost/mine@sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a",
+            "localhost/mine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e"
+        ],
+        "Size": 8953975,
+        "SharedSize": 0,
+        "VirtualSize": 8953975,
+        "Labels": null,
+        "Containers": 2,
+        "Names": [
+            "localhost/mine:1",
+            "docker.io/library/alpine:latest"
+        ],
+        "Digest": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+        "History": [
+            "docker.io/library/alpine:latest",
+            "localhost/mine:1"
+        ],
+        "Created": 1797383622,
+        "CreatedAt": "2026-12-16T01:13:42Z"
+    },
+    {
+        "Id": "b7c9a0f7fce23a61a64f2a9b1934547a9aa5226ab7e00fc9f2382a245b3ed007",
+        "ParentId": "",
+        "RepoTags": null,
+        "RepoDigests": [
+            "docker.io/library/nginx@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8",
+            "docker.io/library/nginx@sha256:a8fb18930226142341addf4d27fec1a9960d21391d1240e3ece1a2b694624ec8"
+        ],
+        "Size": 69810723,
+        "SharedSize": 0,
+        "VirtualSize": 69810723,
+        "Labels": {
+            "maintainer": "NGINX Docker Maintainers \u003cdocker-maint@nginx.com\u003e"
+        },
+        "Containers": 1,
+        "Names": [
+            "docker.io/library/nginx:alpine"
+        ],
+        "Digest": "sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8",
+        "History": [
+            "docker.io/library/nginx:alpine"
+        ],
+        "Created": 1796851769,
+        "CreatedAt": "2026-12-09T21:29:29Z"
+    }
+]

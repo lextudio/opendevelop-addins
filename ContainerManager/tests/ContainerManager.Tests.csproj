@@ -23,4 +23,8 @@
     <!-- Carries the contract through the pipe that connects processes. -->
     <Reference Include="OpenDevelop.Extensibility.Remoting" HintPath="$(_ContainerTestsHostBin)/OpenDevelop.Extensibility.Remoting.dll" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- What real tools printed, unchanged but for spaces at the ends of lines. -->
+    <None Include="Recordings/**/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

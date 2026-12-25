@@ -210,13 +210,18 @@ namespace ICSharpCode.ContainerManager
 		public static ImageResource? FindImage(ContainerService service, string image)
 		{
 			string name = ContainerFiles.Normalize(image);
-			return service.Images.FirstOrDefault(i => ContainerFiles.Normalize(i.Reference) == name);
+			return service.Images.FirstOrDefault(i => IsNamed(i.Reference, name));
 		}
+
+		/// <summary>Podman lists an image built here as "app:1" as "localhost/app:1".</summary>
+		static bool IsNamed(string reference, string name) => ContainerFiles.Normalize(reference) == name
+			|| reference.StartsWith(LocalPrefix, StringComparison.Ordinal) && ContainerFiles.Normalize(reference[LocalPrefix.Length..]) == name;
+		const string LocalPrefix = "localhost/";
 
 		public static IReadOnlyList<ContainerResource> ContainersOf(ContainerService service, string image)
 		{
 			string name = ContainerFiles.Normalize(image);
-			return service.Containers.Where(c => ContainerFiles.Normalize(c.Image) == name).ToArray();
+			return service.Containers.Where(c => IsNamed(c.Image, name)).ToArray();
 		}
 
 		public static IReadOnlyList<ContainerResource> ContainersNamed(ContainerService service, string pattern)

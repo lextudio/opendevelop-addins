@@ -38,9 +38,6 @@ namespace ICSharpCode.ContainerManager
 
 		public override bool SupportsCopy => true;
 
-		public override Task CopyToAsync(string id, string folder, string target, CancellationToken ct = default) =>
-			RunCheckedAsync(Container("copy", folder, Operand(id) + ":" + target), ct);
-
 		public override async Task<IReadOnlyList<DiskUsageLine>> GetDiskUsageAsync(CancellationToken ct = default) =>
 			ContainerJson.ParseDiskUsage(await RunCheckedAsync(new[] { "system", "df", "--format", "json" }, ct));
 

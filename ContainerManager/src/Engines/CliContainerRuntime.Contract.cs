@@ -20,6 +20,9 @@ namespace ICSharpCode.ContainerManager
 		protected abstract IReadOnlyList<RunFeature> RunFeatures { get; }
 		protected virtual IReadOnlyList<ResourceKind> Resources => BasicResources;
 		protected virtual IReadOnlyList<OperationKind> Operations => allOperations.Where(o => o != OperationKind.CopyFolder || SupportsCopy).ToArray();
+		protected virtual IReadOnlyList<CommandKind> Commands => allCommands;
+		/// <summary>The computer whose ports a container opens, when it is not this one.</summary>
+		protected virtual string? PublishedHost => null;
 		/// <summary>An engine of this computer runs containers of its architecture.</summary>
 		protected virtual string? Platform => RuntimeInformation.OSArchitecture switch { Architecture.Arm64 => "linux/arm64", Architecture.X64 => "linux/amd64", _ => null };
 		/// <summary>Added to the tool's environment.</summary>
@@ -31,8 +34,8 @@ namespace ICSharpCode.ContainerManager
 		{
 			var status = await GetStatusAsync(ct).ConfigureAwait(false);
 			return new EngineState(!status.Available ? EngineStatus.Unavailable : status.ServiceRunning ? EngineStatus.Running : EngineStatus.Stopped,
-				status.Detail, Operations, allCommands) {
-				Version = status.Version, Resources = Resources, RunFeatures = RunFeatures, Platform = Platform,
+				status.Detail, Operations, Commands) {
+				Version = status.Version, Resources = Resources, RunFeatures = RunFeatures, Platform = Platform, PublishedHost = PublishedHost,
 			};
 		}
 
@@ -112,15 +115,28 @@ namespace ICSharpCode.ContainerManager
 	}
 
 	/// <summary>The engines this add-in itself knows, as one source: command line tools behind the contract.</summary>
-	public sealed class CliEngineSource(IReadOnlyList<CliContainerRuntime> runtimes) : IContainerEngineSource
+	/// <param name="runtimes">Those there always are; they are only found where their tool is installed, but say what is missing elsewhere.</param>
+	/// <param name="find">Looks for more.</param>
+	public sealed class CliEngineSource(IReadOnlyList<CliContainerRuntime> runtimes, Func<CancellationToken, Task<IReadOnlyList<CliContainerRuntime>>>? find = null) : IContainerEngineSource
 	{
-		CliContainerRuntime Runtime(string engineId) => runtimes.FirstOrDefault(r => r.Engine.Id == engineId)
+		volatile IReadOnlyList<CliContainerRuntime> found = [];
+
+		CliContainerRuntime Runtime(string engineId) => runtimes.Concat(found).FirstOrDefault(r => r.Engine.Id == engineId)
 			?? throw new ContainerOperationException($"There is no container engine '{engineId}'.");
 
-		public Task<IReadOnlyList<ContainerEngine>> FindEnginesAsync(CancellationToken cancellationToken) =>
-			Task.FromResult<IReadOnlyList<ContainerEngine>>(runtimes.Where(r => r.IsInstalled).Select(r => r.Engine).ToArray());
+		public async Task<IReadOnlyList<ContainerEngine>> FindEnginesAsync(CancellationToken cancellationToken)
+		{
+			if (find != null)
+				found = await find(cancellationToken).ConfigureAwait(false);
+			return runtimes.Where(r => r.IsInstalled).Concat(found).Select(r => r.Engine).ToArray();
+		}
 
-		public Task<EngineState> GetStateAsync(string engineId, CancellationToken cancellationToken) => Runtime(engineId).GetStateAsync(cancellationToken);
+		public async Task<EngineState> GetStateAsync(string engineId, CancellationToken cancellationToken)
+		{
+			if (!runtimes.Concat(found).Any(r => r.Engine.Id == engineId))
+				await FindEnginesAsync(cancellationToken).ConfigureAwait(false);
+			return await Runtime(engineId).GetStateAsync(cancellationToken).ConfigureAwait(false);
+		}
 
 		public Task<EngineResources> ListAsync(string engineId, IReadOnlyList<ResourceKind> kinds, CancellationToken cancellationToken) =>
 			Runtime(engineId).ListAsync(kinds, cancellationToken);

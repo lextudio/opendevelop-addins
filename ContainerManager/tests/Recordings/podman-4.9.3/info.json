@@ -1,0 +1,152 @@
+{
+  "host": {
+    "arch": "arm64",
+    "buildahVersion": "1.33.7",
+    "cgroupManager": "cgroupfs",
+    "cgroupVersion": "v2",
+    "cgroupControllers": [
+      "cpuset",
+      "cpu",
+      "io",
+      "memory",
+      "hugetlb",
+      "pids"
+    ],
+    "conmon": {
+      "package": "conmon_2.1.10+ds1-1build2_arm64",
+      "path": "/usr/bin/conmon",
+      "version": "conmon version 2.1.10, commit: unknown"
+    },
+    "cpus": 5,
+    "cpuUtilization": {
+      "userPercent": 5.35,
+      "systemPercent": 2.04,
+      "idlePercent": 92.61
+    },
+    "databaseBackend": "sqlite",
+    "distribution": {
+      "distribution": "ubuntu",
+      "version": "24.04",
+      "codename": "noble"
+    },
+    "eventLogger": "file",
+    "freeLocks": 2044,
+    "hostname": "podman455",
+    "idMappings": {
+      "gidmap": null,
+      "uidmap": null
+    },
+    "kernel": "6.18.56",
+    "logDriver": "k8s-file",
+    "memFree": 2595254272,
+    "memTotal": 3195441152,
+    "networkBackend": "netavark",
+    "networkBackendInfo": {
+      "backend": "netavark",
+      "version": "netavark 1.4.0",
+      "package": "netavark_1.4.0-4_arm64",
+      "path": "/usr/lib/podman/netavark",
+      "dns": {
+        "version": "aardvark-dns 1.4.0",
+        "package": "aardvark-dns_1.4.0-5_arm64",
+        "path": "/usr/lib/podman/aardvark-dns"
+      }
+    },
+    "ociRuntime": {
+      "name": "crun",
+      "package": "crun_1.14.1-1_arm64",
+      "path": "/usr/bin/crun",
+      "version": "crun version 1.14.1\ncommit: de537a7965bfbe9992e2cfae0baeb56a08128171\nrundir: /run/crun\nspec: 1.0.0\n+SYSTEMD +SELINUX +APPARMOR +CAP +SECCOMP +EBPF +WASM:wasmedge +YAJL"
+    },
+    "os": "linux",
+    "remoteSocket": {
+      "path": "/run/podman/podman.sock",
+      "exists": false
+    },
+    "serviceIsRemote": false,
+    "security": {
+      "apparmorEnabled": false,
+      "capabilities": "CAP_CHOWN,CAP_DAC_OVERRIDE,CAP_FOWNER,CAP_FSETID,CAP_KILL,CAP_NET_BIND_SERVICE,CAP_SETFCAP,CAP_SETGID,CAP_SETPCAP,CAP_SETUID,CAP_SYS_CHROOT",
+      "rootless": false,
+      "seccompEnabled": true,
+      "seccompProfilePath": "/usr/share/containers/seccomp.json",
+      "selinuxEnabled": false
+    },
+    "slirp4netns": {
+      "executable": "/usr/bin/slirp4netns",
+      "package": "slirp4netns_1.2.1-1build2_arm64",
+      "version": "slirp4netns version 1.2.1\ncommit: 09e31e92fa3d2a1d3ca261adaeb012c8d75a8194\nlibslirp: 4.7.0\nSLIRP_CONFIG_VERSION_MAX: 4\nlibseccomp: 2.5.5"
+    },
+    "pasta": {
+      "executable": "",
+      "package": "",
+      "version": ""
+    },
+    "swapFree": 0,
+    "swapTotal": 0,
+    "uptime": "0h 0m 26.00s",
+    "variant": "v8",
+    "linkmode": "dynamic"
+  },
+  "store": {
+    "configFile": "/usr/share/containers/storage.conf",
+    "containerStore": {
+      "number": 3,
+      "paused": 0,
+      "running": 1,
+      "stopped": 2
+    },
+    "graphDriverName": "overlay",
+    "graphOptions": {
+
+    },
+    "graphRoot": "/var/lib/containers/storage",
+    "graphRootAllocated": 541115342848,
+    "graphRootUsed": 359542784,
+    "graphStatus": {
+      "Backing Filesystem": "extfs",
+      "Native Overlay Diff": "false",
+      "Supports d_type": "true",
+      "Supports shifting": "true",
+      "Supports volatile": "true",
+      "Using metacopy": "true"
+    },
+    "imageCopyTmpDir": "/var/tmp",
+    "imageStore": {
+      "number": 2
+    },
+    "runRoot": "/run/containers/storage",
+    "volumePath": "/var/lib/containers/storage/volumes",
+    "transientStore": false
+  },
+  "registries": {
+
+  },
+  "plugins": {
+    "volume": [
+      "local"
+    ],
+    "network": [
+      "bridge",
+      "macvlan",
+      "ipvlan"
+    ],
+    "log": [
+      "k8s-file",
+      "none",
+      "passthrough",
+      "journald"
+    ],
+    "authorization": null
+  },
+  "version": {
+    "APIVersion": "4.9.3",
+    "Version": "4.9.3",
+    "GoVersion": "go1.22.2",
+    "GitCommit": "",
+    "BuiltTime": "Thu Jan  1 00:00:00 1970",
+    "Built": 0,
+    "OsArch": "linux/arm64",
+    "Os": "linux"
+  }
+}

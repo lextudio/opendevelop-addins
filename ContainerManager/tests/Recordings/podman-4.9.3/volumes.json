@@ -1,0 +1,19 @@
+[
+  {
+    "Name": "data",
+    "Driver": "local",
+    "Mountpoint": "/var/lib/containers/storage/volumes/data/_data",
+    "CreatedAt": "2026-12-25T01:00:30.005675512Z",
+    "Labels": {
+
+    },
+    "Scope": "local",
+    "Options": {
+
+    },
+    "MountCount": 0,
+    "NeedsCopyUp": true,
+    "NeedsChown": true,
+    "LockNumber": 3
+  }
+]
