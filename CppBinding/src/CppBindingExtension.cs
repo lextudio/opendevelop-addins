@@ -37,6 +37,10 @@ namespace ICSharpCode.CppBinding
 			},
 		};
 
+		/// <summary>The project templates of the New Project dialog, which does not read the .xpt above.</summary>
+		[Contribution]
+		public static Templates ProjectTemplates { get; } = new("ICSharpCode.CppBinding", "Templates");
+
 		[Contribution]
 		public static FileType CppFiles { get; } = new("CppBinding.C++", "C++ files", SourceExtensions) {
 			MimeType = "text/plain", TextMateLanguage = "cpp",

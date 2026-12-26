@@ -55,7 +55,12 @@ namespace ICSharpCode.CppBinding.Project
 		// Read by the base constructor already, so it must not depend on a field of this class.
 		public override IReadOnlyDictionary<string, string> ToolsetProperties
 		{
-			get { return CppBuildTools.Find()?.Properties ?? base.ToolsetProperties; }
+			get {
+				if (CppBuildTools.Find() is not { } tools)
+					return base.ToolsetProperties;
+				// The output folder is below $(SolutionDir) by default, as in the build.
+				return new Dictionary<string, string>(tools.Properties) { ["SolutionDir"] = ParentSolution.Directory.ToStringWithTrailingBackslash() };
+			}
 		}
 
 		public override bool IsBuiltByDotNet
@@ -80,30 +85,8 @@ namespace ICSharpCode.CppBinding.Project
 
 		public override FileName OutputAssemblyFullPath
 		{
-			/// <summary>
-			/// For vcxprojs the output assembly location is stored in OutDir property.
-			/// The path is relative to [Solution] folder, not [Solution]/[Project]
-			/// </summary>
-			get
-			{
-				string outputPath = GetEvaluatedProperty("OutDir") ?? "";
-				if (!Path.IsPathRooted(outputPath))
-					return FileName.Create(Path.Combine(ParentSolution.Directory, outputPath,
-					                                    AssemblyName + GetExtension(OutputType)));
-				else
-				{
-					// this will be valid if there is an explicit OutDir property in vcxproj file.
-					if ((GetUnevalatedProperty("OutDir") ?? "").StartsWith("$(SolutionDir)", StringComparison.OrdinalIgnoreCase)) {
-						// in #D every project is compiled by msbuild separately, this mean that SolutionDir will
-						// be equal to ProjectDir, so it has to be replaced with actual solution directory
-						string evaluatedSolutionDir = GetEvaluatedProperty("SolutionDir") ?? "";
-						outputPath = Path.Combine(ParentSolution.Directory, outputPath.Substring(evaluatedSolutionDir.Length));
-					}
-					return FileName.Create(Path.Combine(outputPath, AssemblyName + GetExtension(OutputType)));
-				}
-			}
+			get { return FileName.Create(Path.Combine(Directory, GetEvaluatedProperty("TargetPath") ?? AssemblyName + GetExtension(OutputType))); }
 		}
-
 
 		public const string DefaultTargetsFile = @"$(VCTargetsPath)\Microsoft.Cpp.Targets";
 		public const string DefaultPropsFile = @"$(VCTargetsPath)\Microsoft.Cpp.Default.props";

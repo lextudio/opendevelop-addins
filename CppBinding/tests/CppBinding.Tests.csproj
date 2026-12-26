@@ -10,5 +10,6 @@
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <Compile Include="..\src\Clangd\ClangdCompileCommands.cs" Link="ClangdCompileCommands.cs" />
     <Compile Include="..\src\Project\CppBuildOutput.cs" Link="CppBuildOutput.cs" />
+    <Compile Include="..\src\Project\CppPlatforms.cs" Link="CppPlatforms.cs" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "OpenDevelop",
+  "classifications": [
+    "C++"
+  ],
+  "identity": "ICSharpCode.CppBinding.CppConsole",
+  "name": "C++ Console Program",
+  "description": "A command line program in native code. Needs the C++ build tools of Visual Studio.",
+  "shortName": "od-cpp-console",
+  "sourceName": "CppConsole1",
+  "preferNameDirectory": true,
+  "guids": [
+    "8F0C5B0A-6A0B-4E8D-9C55-0B5B0F2E7A11"
+  ],
+  "tags": {
+    "language": "C++",
+    "type": "project"
+  },
+  "primaryOutputs": [
+    {
+      "path": "CppConsole1.vcxproj"
+    }
+  ]
+}
