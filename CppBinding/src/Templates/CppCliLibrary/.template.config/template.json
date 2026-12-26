@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "OpenDevelop",
+  "classifications": [
+    "C++"
+  ],
+  "identity": "ICSharpCode.CppBinding.CppCliLibrary",
+  "name": "C++/CLI Class Library",
+  "description": "A .NET class library in C++/CLI, to use native code from .NET. Needs the C++ build tools of Visual Studio with their C++/CLI support.",
+  "shortName": "od-cpp-cli",
+  "sourceName": "CppCliLibrary1",
+  "preferNameDirectory": true,
+  "guids": [
+    "5B7E9C31-2C1D-4F0A-A1B4-9D6C3E8F7B33"
+  ],
+  "tags": {
+    "language": "C++",
+    "type": "project"
+  },
+  "primaryOutputs": [
+    {
+      "path": "CppCliLibrary1.vcxproj"
+    }
+  ],
+  "forms": {
+    "cppNames": {
+      "identifier": "replace",
+      "pattern": "\\W",
+      "replacement": "_"
+    },
+    "noDigitFirst": {
+      "identifier": "replace",
+      "pattern": "^(?=\\d)",
+      "replacement": "_"
+    },
+    "cppNamespace": {
+      "identifier": "chain",
+      "steps": [
+        "cppNames",
+        "noDigitFirst"
+      ]
+    }
+  },
+  "symbols": {
+    "cppNamespace": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "cppNamespace",
+      "replaces": "CppCliNamespace"
+    }
+  }
+}

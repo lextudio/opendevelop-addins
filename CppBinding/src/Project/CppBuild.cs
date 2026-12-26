@@ -36,6 +36,18 @@ namespace ICSharpCode.CppBinding.Project
 			foreach (string argument in Arguments(projectFile, project.ParentSolution.FileName, options))
 				start.ArgumentList.Add(argument);
 
+			// The setup's component id is not reported by every installation that has it, so look for the file itself.
+			string clr = project.GetEvaluatedProperty("CLRSupport");
+			if (!string.IsNullOrEmpty(clr) && !clr.Equals("false", StringComparison.OrdinalIgnoreCase)) {
+				string compiler = project.GetEvaluatedProperty("VCToolsInstallDir");
+				string folder = options.Platform.Equals("Win32", StringComparison.OrdinalIgnoreCase) ? "x86" : options.Platform.ToLowerInvariant();
+				if (!string.IsNullOrEmpty(compiler) && !File.Exists(Path.Combine(compiler, "lib", folder, "msvcmrt.lib"))) {
+					feedbackSink.ReportError(new BuildError(projectFile, SD.ResourceService.GetString("ICSharpCode.CppBinding.CliSupportNotFound")));
+					return false;
+				}
+				start.ArgumentList.Add("-restore"); // Its .NET references come from the project.assets.json of a restore.
+			}
+
 			int errors = 0;
 			void Report(string line)
 			{
