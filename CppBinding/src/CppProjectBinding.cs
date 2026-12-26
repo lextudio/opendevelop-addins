@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using ICSharpCode.CppBinding.Project;
+using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Project;
 
 namespace ICSharpCode.CppBinding
@@ -37,10 +38,19 @@ namespace ICSharpCode.CppBinding
 //		public readonly static CppLanguageProperties LanguageProperties = new CppLanguageProperties();
 
 		public IProject LoadProject(ProjectLoadInformation info) {
+			RequireBuildTools();
 			return new CppProject(info);
 		}
 		
+		/// <summary>Without the C++ tools the project cannot even be read: its imports are theirs.</summary>
+		static void RequireBuildTools()
+		{
+			if (CppBuildTools.Find() == null)
+				throw new ProjectLoadException(SD.ResourceService.GetString("ICSharpCode.CppBinding.BuildToolsNotFound"));
+		}
+
 		public IProject CreateProject(ProjectCreateInformation info) {
+			RequireBuildTools();
 			info.ActiveProjectConfiguration = new ConfigurationAndPlatform("Debug", "Win32");
 			return new CppProject(info);
 		}

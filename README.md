@@ -14,7 +14,7 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | ResourceEditor | Editor for `.resx` / `.resources` files | All | ✅ Released |
 | SourceAnalysis | StyleCop code analysis integration | All | ✅ Released |
 | AddinScout | Browses the loaded add-in tree | All | ✅ Released |
-| CppBinding | C++ project support | Windows | ✅ Released |
+| CppBinding | C++ project support | Windows | 🧪 Not released yet |
 | FiletypeRegisterer | Registers OpenDevelop file type associations and icons | Windows | ✅ Released |
 | Reporting | Report designer | All | ✅ Released |
 | Workflow Designer | Visual designer for Windows Workflow Foundation (CoreWF) activities | All | ✅ Released |

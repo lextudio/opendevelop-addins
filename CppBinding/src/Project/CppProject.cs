@@ -20,8 +20,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using ICSharpCode.Core;
 using ICSharpCode.TypeSystem;
+using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Project;
 using Microsoft.Build.Construction;
 using Microsoft.Build.Exceptions;
@@ -48,6 +50,22 @@ namespace ICSharpCode.CppBinding.Project
 		public CppProject(ProjectLoadInformation info)
 			: base(info)
 		{
+		}
+
+		// Read by the base constructor already, so it must not depend on a field of this class.
+		public override IReadOnlyDictionary<string, string> ToolsetProperties
+		{
+			get { return CppBuildTools.Find()?.Properties ?? base.ToolsetProperties; }
+		}
+
+		public override bool IsBuiltByDotNet
+		{
+			get { return false; }
+		}
+
+		public override Task<bool> BuildAsync(ProjectBuildOptions options, IBuildFeedbackSink feedbackSink, IProgressMonitor progressMonitor)
+		{
+			return CppBuild.RunAsync(this, CppBuildTools.Find(), options, feedbackSink, progressMonitor.CancellationToken);
 		}
 
 		public override string Language

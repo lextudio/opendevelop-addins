@@ -1,0 +1,55 @@
+// Copyright (c) LeXtudio. Licensed under the MIT license.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using ICSharpCode.CppBinding.Clangd;
+
+namespace ICSharpCode.CppBinding.Project
+{
+	/// <summary>Visual Studio or its Build Tools with the C++ compiler: what a .vcxproj needs to be evaluated and built.</summary>
+	sealed class CppBuildTools
+	{
+		static CppBuildTools found;
+
+		CppBuildTools(string installation, string targets, string msBuild)
+		{
+			MSBuild = msBuild;
+			// With VCTargetsPath alone the .NET SDK's MSBuild evaluates the project without an error, but with an empty
+			// VCToolsInstallDir and a broken IncludePath. With these three it gets the same values as the MSBuild of the C++ tools.
+			Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+				["VCTargetsPath"] = targets + Path.DirectorySeparatorChar,
+				["VsInstallRoot"] = installation,
+				["VSInstallDir"] = installation + Path.DirectorySeparatorChar,
+			};
+		}
+
+		/// <summary>The MSBuild.exe that builds C++ projects; the .NET SDK's cannot run the C++ tasks.</summary>
+		public string MSBuild { get; }
+
+		/// <summary>What the .NET SDK's MSBuild must be told to evaluate a C++ project.</summary>
+		public IReadOnlyDictionary<string, string> Properties { get; }
+
+		/// <summary>The newest installation, or null. Looked for again until there is one, so that installing it needs no restart.</summary>
+		public static CppBuildTools Find()
+			=> found ??= VisualStudioInstallations.Find().Select(FromInstallation).FirstOrDefault(tools => tools != null);
+
+		internal static CppBuildTools FromInstallation(string installation)
+		{
+			installation = installation.TrimEnd('\\', '/');
+			if (!Directory.Exists(Path.Combine(installation, "VC", "Tools", "MSVC")))
+				return null;
+			string root = Path.Combine(installation, "MSBuild", "Microsoft", "VC");
+			string targets = !Directory.Exists(root) ? null : Directory.GetDirectories(root, "v*")
+				.Where(folder => File.Exists(Path.Combine(folder, "Microsoft.Cpp.Default.props")))
+				.OrderByDescending(folder => int.TryParse(Path.GetFileName(folder).AsSpan(1), out int version) ? version : 0)
+				.FirstOrDefault();
+			string bin = Path.Combine(installation, "MSBuild", "Current", "Bin");
+			string msBuild = new[] { Path.Combine(bin, RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "amd64", "MSBuild.exe"), Path.Combine(bin, "MSBuild.exe") }
+				.FirstOrDefault(File.Exists);
+			return targets == null || msBuild == null ? null : new CppBuildTools(installation, targets, msBuild);
+		}
+	}
+}
