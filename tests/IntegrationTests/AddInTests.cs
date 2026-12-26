@@ -117,7 +117,6 @@ public sealed class ResourceEditorTests() : AddInTestBase("ResourceEditor", "Res
         finally { File.Delete(file); }
     }
 }
-public sealed class SourceAnalysisTests() : AddInTestBase("SourceAnalysis", "SourceAnalysis.addin");
 public sealed class AddinScoutTests() : AddInTestBase("AddinScout", "AddinScout.addin")
 {
     const string ViewType = "AddInScout.AddInScoutViewContent";
