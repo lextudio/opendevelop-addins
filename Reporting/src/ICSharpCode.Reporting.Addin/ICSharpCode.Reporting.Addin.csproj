@@ -114,6 +114,8 @@
     <Compile Include="XML\ReportDesignerWriter.cs" />
     <Compile Include="XML\XmlHelper.cs" />
     <EmbeddedResource Include="Templates\EmptyReport.xft" />
+    <!-- The dotnet new template of the New File dialog, copied beside the add-in. -->
+    <None Include="Templates\Report\**" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Dialogs\EditorDialog.resx">
       <DependentUpon>EditorDialog.cs</DependentUpon>
     </EmbeddedResource>

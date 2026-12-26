@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Peter Forstmeier",
+  "classifications": [ "Reporting" ],
+  "identity": "ICSharpCode.Reporting.Addin.Report",
+  "name": "Report",
+  "description": "An empty report (.srd) to design: report header and footer, page header and footer, and the detail section.",
+  "shortName": "od-report",
+  "sourceName": "Report1",
+  "preferNameDirectory": false,
+  "tags": { "type": "item" },
+  "primaryOutputs": [ { "path": "Report1.srd" } ]
+}

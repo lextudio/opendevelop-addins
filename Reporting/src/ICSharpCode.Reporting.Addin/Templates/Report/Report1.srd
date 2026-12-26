@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ReportModel>
+    <ReportSettings>
+        <ReportSettings>
+            <ReportName>Report1</ReportName>
+            <DataModel>FormSheet</DataModel>
+            <BottomMargin>50</BottomMargin>
+            <TopMargin>50</TopMargin>
+            <LeftMargin>50</LeftMargin>
+            <RightMargin>50</RightMargin>
+            <Landscape>False</Landscape>
+            <ParameterCollection />
+            <SortColumnsCollection />
+            <GroupColumnsCollection />
+        </ReportSettings>
+    </ReportSettings>
+    <SectionCollection>
+        <BaseSection>
+            <Items />
+            <Name>ReportHeader</Name>
+            <Location>50, 50</Location>
+            <Size>727, 70</Size>
+            <ForeColor>Black</ForeColor>
+            <BackColor>White</BackColor>
+            <FrameColor>Black</FrameColor>
+            <CanGrow>False</CanGrow>
+            <DrawBorder>False</DrawBorder>
+        </BaseSection>
+        <BaseSection>
+            <Items />
+            <Name>ReportPageHeader</Name>
+            <Location>50, 135</Location>
+            <Size>727, 70</Size>
+            <ForeColor>Black</ForeColor>
+            <BackColor>White</BackColor>
+            <FrameColor>Black</FrameColor>
+            <CanGrow>False</CanGrow>
+            <DrawBorder>False</DrawBorder>
+        </BaseSection>
+        <BaseSection>
+            <Items />
+            <Name>ReportDetail</Name>
+            <Location>50, 220</Location>
+            <Size>727, 70</Size>
+            <ForeColor>Black</ForeColor>
+            <BackColor>White</BackColor>
+            <FrameColor>Black</FrameColor>
+            <CanGrow>False</CanGrow>
+            <DrawBorder>False</DrawBorder>
+        </BaseSection>
+        <BaseSection>
+            <Items />
+            <Name>ReportPageFooter</Name>
+            <Location>50, 305</Location>
+            <Size>727, 70</Size>
+            <ForeColor>Black</ForeColor>
+            <BackColor>White</BackColor>
+            <FrameColor>Black</FrameColor>
+            <CanGrow>False</CanGrow>
+            <DrawBorder>False</DrawBorder>
+        </BaseSection>
+        <BaseSection>
+            <Items />
+            <Name>ReportFooter</Name>
+            <Location>50, 390</Location>
+            <Size>727, 70</Size>
+            <ForeColor>Black</ForeColor>
+            <BackColor>White</BackColor>
+            <FrameColor>Black</FrameColor>
+            <CanGrow>False</CanGrow>
+            <DrawBorder>False</DrawBorder>
+        </BaseSection>
+    </SectionCollection>
+</ReportModel>

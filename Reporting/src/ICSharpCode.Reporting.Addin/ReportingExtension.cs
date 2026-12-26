@@ -33,6 +33,10 @@ namespace ICSharpCode.Reporting.Addin
 		[Contribution]
 		public static HostContribution Templates { get; } = HostContribution.EmbeddedTemplates(typeof(ReportingExtension), "ICSharpCode.Reporting.Addin.Templates");
 
+		/// <summary>The empty report of the New File dialog, which does not read the .xft above and so does not start its wizard.</summary>
+		[Contribution]
+		public static Templates FileTemplates { get; } = new("ICSharpCode.Reporting.Addin", "Templates");
+
 		/// <summary>Run by the report template (its RunCommand path).</summary>
 		[Contribution]
 		public static HostContribution ReportWizard { get; } = HostContribution.ProjectTemplateCommand(typeof(ReportWizardCommand),
