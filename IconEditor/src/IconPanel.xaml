@@ -20,4 +20,5 @@
             <MenuItem Header="Export _XOR image..." Click="ExportXORMaskToolStripMenuItemClick"/>
         </ContextMenu>
     </UserControl.ContextMenu>
+    <Image x:Name="picture" Stretch="Fill" />
 </UserControl>

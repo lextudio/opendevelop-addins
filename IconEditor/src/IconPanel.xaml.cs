@@ -13,7 +13,6 @@ namespace ICSharpCode.IconEditor
 		Size iconSize;
 		int colorDepth;
 		IconEntry entry;
-		BitmapSource bitmap;
 
 		public Size IconSize
 		{
@@ -30,14 +29,9 @@ namespace ICSharpCode.IconEditor
 			get { return entry; }
 			set
 			{
-				bitmap = null;
 				entry = value;
-				if (entry != null)
-				{
-					bitmap = entry.ExportArgbBitmap();
-				}
+				picture.Source = entry?.ExportArgbBitmap();
 				UpdateSize();
-				InvalidateVisual();
 			}
 		}
 
@@ -65,16 +59,6 @@ namespace ICSharpCode.IconEditor
 				return size;
 			else
 				return Math.Min(size, 32);
-		}
-
-		protected override void OnRender(DrawingContext dc)
-		{
-			base.OnRender(dc);
-			int drawOffset = 1;
-			if (bitmap != null)
-			{
-				dc.DrawImage(bitmap, new Rect(drawOffset, drawOffset, iconSize.Width, iconSize.Height));
-			}
 		}
 
 		void IconPanelContextMenuOpening(object sender, ContextMenuEventArgs e)

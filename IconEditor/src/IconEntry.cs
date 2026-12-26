@@ -202,19 +202,6 @@ namespace ICSharpCode.IconEditor
 			}
 		}
 
-		public BitmapSource GetMaskImage()
-		{
-			var stream = GetMaskImageData();
-			try
-			{
-				return BitmapFrame.Create(stream);
-			}
-			catch (ArgumentException)
-			{
-				return null;
-			}
-		}
-
 		public void SetEntryData(byte[] entryData)
 		{
 			if (entryData == null)
@@ -591,10 +578,22 @@ namespace ICSharpCode.IconEditor
 			}
 			else
 			{
-				BitmapSource mask = GetMaskImage();
-				BitmapSource image = GetImage();
-				AlphaTransparentBitmap.ConvertToAlphaTransparentBitmap(mask, image);
-				return image;
+				int stride = width * 4;
+				byte[] pixels = new byte[stride * height];
+				new FormatConvertedBitmap(GetImage(), PixelFormats.Bgra32, null, 0).CopyPixels(pixels, stride, 0);
+
+				// The mask is the end of the bitmap, one bit for each pixel, from the bottom row up. A set bit is transparent.
+				byte[] mask = ((MemoryStream)GetMaskImageData()).ToArray();
+				int maskStride = GetStride(width, 1);
+				for (int y = 0; y < height; y++)
+				{
+					for (int x = 0; x < width; x++)
+					{
+						if ((mask[mask.Length - (y + 1) * maskStride + (x >> 3)] & (0x80 >> (x & 7))) != 0)
+							Array.Clear(pixels, y * stride + x * 4, 4);
+					}
+				}
+				return BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
 			}
 		}
 
