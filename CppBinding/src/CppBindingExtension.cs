@@ -38,7 +38,9 @@ namespace ICSharpCode.CppBinding
 		};
 
 		[Contribution]
-		public static FileType CppFiles { get; } = new("CppBinding.C++", "C++ files", SourceExtensions) { MimeType = "text/plain" };
+		public static FileType CppFiles { get; } = new("CppBinding.C++", "C++ files", SourceExtensions) {
+			MimeType = "text/plain", TextMateLanguage = "cpp",
+		};
 
 		[Contribution]
 		public static HostContribution LanguageBinding { get; } = HostContribution.LanguageBinding(typeof(CppLanguageBinding), SourceExtensions);
