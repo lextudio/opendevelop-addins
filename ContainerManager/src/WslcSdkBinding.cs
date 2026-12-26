@@ -270,7 +270,11 @@ namespace ICSharpCode.ContainerManager
 			}
 		}
 
-		static ContainerOperationException Failure(int hr, string? text) =>
+		/// <summary>REGDB_E_CLASSNOTREG: the SDK library loads, but WSL has not registered its container service.</summary>
+		const int ClassNotRegistered = unchecked((int)0x80040154);
+
+		static ContainerOperationException Failure(int hr, string? text) => hr == ClassNotRegistered
+			? new("WSL containers are not installed on this computer. They come with a current WSL on Windows 11: install or update WSL, then try again.") :
 			new(string.IsNullOrWhiteSpace(text) ? $"WSL containers call failed (HRESULT 0x{hr:X8})." : $"{text.Trim()} (HRESULT 0x{hr:X8})");
 
 		/// <summary>Parsed form of a port spec, for tests and diagnostics: host port, container port, protocol (0 TCP, 1 UDP).</summary>
