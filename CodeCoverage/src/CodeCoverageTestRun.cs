@@ -122,6 +122,7 @@ namespace ICSharpCode.CodeCoverage
 			await SD.MainThread.InvokeAsync(() => {
 				foreach (ITest test in tests)
 					test.ResetTestResults();
+				var results = new List<TestResult>();
 				foreach (string line in outputLines) {
 					if (!TryParseTestResultLine(line, out string name, out TestResultType resultType))
 						continue;
@@ -129,7 +130,13 @@ namespace ICSharpCode.CodeCoverage
 						ResultType = resultType
 					};
 					testProject.UpdateTestResult(result);
+					results.Add(result);
 				}
+				// The totals below the tree, as a run without coverage sets them.
+				var pad = UnitTestsPadContent.For(SD.GetRequiredService<ITestService>());
+				pad.StartRunStatus(results.Count);
+				foreach (var result in results)
+					pad.RecordRunResult(result);
 			});
 		}
 
