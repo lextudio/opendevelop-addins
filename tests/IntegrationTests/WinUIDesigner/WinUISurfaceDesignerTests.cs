@@ -198,7 +198,7 @@ public sealed class WinUISurfaceDesignerTests : IDisposable
         var namesBefore = status.GetProperty("elementNames").EnumerateArray().Select(n => n.GetString()).ToList();
 
         // The shared ToolsPad realizes its rows only once it has been shown.
-        await _app.InvokeAsync("od.show-pad", "Tools");
+        await _app.InvokeAsync("od.show-pad", "ToolsPad");
         await _app.InvokeAsync("od.activate");
 
         var toolboxBounds = await _app.InvokeAsync("od.winui-designer.toolbox.query-item-bounds", "TextBlock");

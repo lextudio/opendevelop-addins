@@ -66,7 +66,7 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
             </Page>
             """);
         await OpenUnoDesignerAsync();
-        await _app.InvokeAsync("od.show-pad", "Tools");
+        await _app.InvokeAsync("od.show-pad", "ToolsPad");
         await _app.InvokeAsync("od.activate");
         await _app.InvokeAsync("od.winui-designer.view", "fit");
         await _app.InvokeAsync("od.winui-designer.toolbox.filter", "Button");
@@ -162,7 +162,7 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
     {
         var status = await OpenUnoDesignerAsync();
         RuntimeCell.AssertWinUIBackend(status, RuntimeCell.Uno);
-        await _app.InvokeAsync("od.show-pad", "Tools");
+        await _app.InvokeAsync("od.show-pad", "ToolsPad");
         var filtered = await _app.InvokeAsync("od.winui-designer.toolbox.filter", "button");
         var pad = await _app.InvokeAsync("od.tools-pad.status");
         Assert.Equal("button", pad.GetProperty("searchText").GetString());
@@ -1490,7 +1490,7 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
 
         // The shared ToolsPad only realizes its content the first time it is actually shown, so
         // without this the rows exist but have no containers to press on.
-        await _app.InvokeAsync("od.show-pad", "Tools");
+        await _app.InvokeAsync("od.show-pad", "ToolsPad");
         await _app.InvokeAsync("od.activate");
         await _app.InvokeAsync("od.winui-designer.toolbox.filter", "TextBlock");
 
@@ -1606,7 +1606,7 @@ public sealed class WinUIDesignerTests : ResizeDragTestBase, IAsyncDisposable
             // Realize the WinUI/Uno toolbox rows once (query-item-bounds needs a container to
             // press on) - this also confirms the Tools pad resolves to the *WinUI* toolbox, not
             // WPF's, via the design surface, before the source-view assertion below.
-            await _app.InvokeAsync("od.show-pad", "Tools");
+            await _app.InvokeAsync("od.show-pad", "ToolsPad");
             await _app.InvokeAsync("od.activate");
             // Showing a docked pad creates its visual tree asynchronously.  Keep querying the
             // action that verifies the live list-local hit target until it supplies fresh screen

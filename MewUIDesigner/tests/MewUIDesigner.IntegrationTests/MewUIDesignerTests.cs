@@ -1022,7 +1022,7 @@ public sealed class MewUIDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.True(status.GetProperty("active").GetBoolean(), status.ToString());
 		var elementCountBefore = status.GetProperty("elementCount").GetInt32();
 
-		await app.InvokeAsync("od.show-pad", "Tools");
+		await app.InvokeAsync("od.show-pad", "ToolsPad");
 		await app.InvokeAsync("od.activate");
 		// Fit first: the preview surface can be wider than the canvas viewport, and an element's
 		// PointToScreen still reports the off-screen part - which put an edge-relative drop point

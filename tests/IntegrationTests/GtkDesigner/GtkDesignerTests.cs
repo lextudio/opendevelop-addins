@@ -81,7 +81,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 		Assert.True((await app.InvokeAsync("od.open-file", uiPath)).GetProperty("opened").GetBoolean());
 		var status = await WaitAsync();
 		Assert.True(status.GetProperty("nativeFrame").GetBoolean(), status.ToString());
-		await app.InvokeAsync("od.show-pad", "Tools");
+		await app.InvokeAsync("od.show-pad", "ToolsPad");
 		var filtered = await app.InvokeAsync("od.gtk-designer.toolbox.filter", "button");
 		var pad = await app.InvokeAsync("od.tools-pad.status");
 		Assert.Equal("button", pad.GetProperty("searchText").GetString());
@@ -2558,7 +2558,7 @@ public sealed class GtkDesignerTests : IAsyncLifetime, IAsyncDisposable
 
 		// See DragToolboxItem_OntoDesignSurface_InsertsAndPersistsControl's own comment on why
 		// the Tools pad needs an explicit show first, and why activation is repeated per attempt.
-		await app.InvokeAsync("od.show-pad", "Tools");
+		await app.InvokeAsync("od.show-pad", "ToolsPad");
 		await app.InvokeAsync("od.activate");
 		await app.InvokeAsync("od.gtk-designer.fit");
 
