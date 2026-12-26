@@ -228,11 +228,8 @@ namespace ICSharpCode.Reporting.WpfReportViewer.Visitor
 		
 		public static Brush ConvertBrush(System.Drawing.Color color)
 		{
-			var b = new BrushConverter();
-			if (b.IsValid(color.Name)) {
-				return b.ConvertFromString(color.Name) as SolidColorBrush;
-			}
-			return b.ConvertFromString("Black") as SolidColorBrush;
+			// Not by name: a system color such as Window, or one without a name, has none in WPF.
+			return new SolidColorBrush(color.IsEmpty ? Colors.Black : color.ToWpf());
 		}
 		
 		
