@@ -55,7 +55,8 @@ namespace ICSharpCode.Reporting.Addin.Dialogs
 		/// <summary>Lets the user edit the list. The result is false after Cancel, or OK without a change.</summary>
 		protected virtual bool ShowDialog(List<T> columns, string title, Window owner)
 		{
-			var dialog = new Xceed.Wpf.Toolkit.CollectionControlDialog(typeof(List<T>), new[] { typeof(T) }) { ItemsSource = columns, Title = title };
+			var dialog = CreateDialog(columns);
+			dialog.Title = title;
 			if (owner != null) {
 				dialog.Owner = owner;
 				dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -64,6 +65,13 @@ namespace ICSharpCode.Reporting.Addin.Dialogs
 			dialog.CollectionControl.TypeSelectionLabel = ResourceService.GetString("MainWindow.Windows.Debug.LocalVariables.TypeColumn");
 			dialog.Loaded += delegate { DialogButtons.Translate(dialog, ResourceService.GetString); };
 			return dialog.ShowDialog() == true;
+		}
+
+
+		/// <summary>The dialog takes the types of new items only as a generic list: with an array its window cannot be drawn.</summary>
+		internal static Xceed.Wpf.Toolkit.CollectionControlDialog CreateDialog(List<T> columns)
+		{
+			return new Xceed.Wpf.Toolkit.CollectionControlDialog(typeof(List<T>), new List<System.Type> { typeof(T) }) { ItemsSource = columns };
 		}
 
 

@@ -79,9 +79,14 @@ public sealed class ReportPropertyEditorTests
     [Fact]
     public void CollectionDialog_HasTranslatedButtons() => MainThread.Run(() =>
     {
-        var content = (FrameworkElement)new Xceed.Wpf.Toolkit.CollectionControlDialog(typeof(List<SortColumn>), [typeof(SortColumn)]).Content;
+        var dialog = SortingCollectionEditor.CreateDialog([new SortColumn { ColumnName = "Name" }]);
+        var content = (FrameworkElement)dialog.Content;
         content.Measure(new System.Windows.Size(600, 400));
         content.Arrange(new Rect(0, 0, 600, 400));
+        System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
+        var types = (System.Windows.Controls.ComboBox)dialog.CollectionControl.Template.FindName("PART_NewItemTypesComboBox", dialog.CollectionControl);
+        Assert.Equal([typeof(SortColumn)], types.Items.Cast<Type>());
+        Assert.Equal("Name", ((SortColumn)Assert.Single(dialog.CollectionControl.Items)).ColumnName);
         DialogButtons.Translate(content, name => "&" + name);
         Assert.Equal(["_Global.AddButtonText", "_Global.CancelButtonText", "_Global.OKButtonText"], Buttons(content).Select(button => button.Content).OfType<string>().Order());
 
