@@ -77,6 +77,10 @@ namespace ICSharpCode.Reports.Addin.TypeProviders
 //			prop = props.Find("DataType",true);
 //			allProperties.Add(prop);
 			
+			// Only kept for the file, see BaseImageItem.
+			foreach (string name in new[] { "ImageFileName", "RelativeFileName", "ImageSource", "ColumnName", "BaseTableName", "DataType" })
+				allProperties.Add(props.Find(name,true));
+
 			return new PropertyDescriptorCollection(allProperties.ToArray());
 		}
 	}
