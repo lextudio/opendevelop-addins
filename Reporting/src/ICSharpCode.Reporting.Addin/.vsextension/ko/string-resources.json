@@ -1,3 +1,5 @@
 {
-  "SharpReport.ReportViewer.PdfFileMessage": "PDF 파일 만들기"
+  "SharpReport.ReportViewer.PdfFileMessage": "PDF 파일 만들기",
+  "SharpReport.ChoosePicture": "그림 선택...",
+  "SharpReport.PictureNotFound": "그림을 찾을 수 없음: {0}"
 }

@@ -68,6 +68,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 
 		public DesignerView(IDesignerGenerator generator)
 		{
+			PictureFile.NotFoundText = ResourceService.GetString("SharpReport.PictureNotFound");
 			this.generator = generator;
 			this.generator.Attach(this);
 
@@ -226,6 +227,9 @@ namespace ICSharpCode.Reporting.Addin.Views
 				LoggingService.Error("designer not loaded");
 			} else
 				surfaceInput = DesignSurfaceInput.Attach(designSurface);
+			// The report may have been moved since it was saved. Its pictures are found from here.
+			if (Host.Container.Components.OfType<DesignableItems.ReportSettings>().FirstOrDefault() is { } settings && !string.IsNullOrEmpty(FileName))
+				settings.FileName = FileName;
 			//-------------
 			
 			defaultServiceContainer.AddService(typeof(INameCreationService),new NameCreationService());
@@ -306,12 +310,6 @@ namespace ICSharpCode.Reporting.Addin.Views
 		
 		void OnComponentChanged (object sender, ComponentChangedEventArgs e)
 		{
-//			BaseImageItem item = e.Component as BaseImageItem;
-//			
-//			if (item != null) {
-//				item.ReportFileName = this.loader.ReportModel.ReportSettings.FileName;
-//			}
-			
 			bool loading = this.loader != null && this.loader.Loading;
 			LoggingService.Debug("ReportDesignerView: ComponentChanged: " + (e.Component == null ? "<null>" : e.Component.ToString()) + ", Member=" + (e.Member == null ? "<null>" : e.Member.Name) + ", OldValue=" + (e.OldValue == null ? "<null>" : e.OldValue.ToString()) + ", NewValue=" + (e.NewValue == null ? "<null>" : e.NewValue.ToString()) + "; Loading=" + loading + "; Unloading=" + this.unloading);
 			if (!loading && !unloading && ReportDesignerUndoEngine.ChangesReport(e.Member)) {
@@ -718,7 +716,14 @@ namespace ICSharpCode.Reporting.Addin.Views
 			FileName = fileName;
 			if (HasUnsavedChanges) {
 				if (Host.Container.Components.OfType<DesignableItems.ReportSettings>().FirstOrDefault() is { } settings && settings.FileName != fileName) {
+					var pictures = Host.Container.Components.OfType<DesignableItems.BaseImageItem>().Select(item => (item, item.AbsoluteFileName)).ToList();
 					settings.FileName = fileName;
+					foreach (var (item, picture) in pictures) {
+						if (File.Exists(picture)) {
+							item.ImageFileName = picture;
+							item.RelativeFileName = PictureFile.RelativeTo(fileName, picture);
+						}
+					}
 					hasUnmergedChanges = true;
 				}
 				var content = new MemoryStream();

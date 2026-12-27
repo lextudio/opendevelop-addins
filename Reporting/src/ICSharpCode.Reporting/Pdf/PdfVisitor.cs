@@ -124,13 +124,8 @@ namespace ICSharpCode.Reporting.Pdf
 				image = XImage.FromStream(new System.IO.MemoryStream(buffer.ToArray()));
 			}
 			var location = PdfHelper.LocationRelToParent(exportImage);
-			if (exportImage.ScaleImageToSize) {
-				xGraphics.DrawImage(image, location.X.ToPoint(), location.Y.ToPoint(), 
-				                    exportImage.Size.Width.ToPoint(),exportImage.Size.Height.ToPoint());
-			} else {
-				xGraphics.DrawImage(image, location.X.ToPoint(), location.Y.ToPoint(), 
-				                    exportImage.Image.Size.Width.ToPoint(),exportImage.Image.Size.Height.ToPoint());
-			}
+			var size = exportImage.ScaleImageToSize ? exportImage.Image.Size : exportImage.Size;
+			xGraphics.DrawImage(image, location.X.ToPoint(), location.Y.ToPoint(), size.Width.ToPoint(),size.Height.ToPoint());
 		}
 		
 		

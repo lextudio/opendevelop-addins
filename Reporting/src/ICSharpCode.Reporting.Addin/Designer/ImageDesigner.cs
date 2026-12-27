@@ -10,6 +10,8 @@ using System;
 using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Windows.Forms.Design;
+using ICSharpCode.Core;
+using ICSharpCode.Reporting.Addin.DesignableItems;
 using ICSharpCode.Reporting.Addin.TypeProvider;
 
 namespace ICSharpCode.Reporting.Addin.Designer
@@ -53,6 +55,38 @@ namespace ICSharpCode.Reporting.Addin.Designer
 			base.PostFilterProperties(properties);
 		}
 		
+		/// <summary>The Properties pad has no editor for files, so the choice is in the item's context menu.</summary>
+		public override DesignerVerbCollection Verbs {
+			get {
+				return new DesignerVerbCollection(new[] {
+					new DesignerVerb(ResourceService.GetString("SharpReport.ChoosePicture"),OnChoosePicture)
+				});
+			}
+		}
+
+
+		void OnChoosePicture (object sender,EventArgs e)
+		{
+			const string pictures = "*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.tif;*.tiff";
+			var current = ((BaseImageItem)Component).AbsoluteFileName;
+			var dialog = new Microsoft.Win32.OpenFileDialog { Filter = pictures + "|" + pictures, CheckFileExists = true };
+			if (System.IO.File.Exists(current))
+				dialog.InitialDirectory = System.IO.Path.GetDirectoryName(current);
+			if (dialog.ShowDialog() == true)
+				SetPicture(dialog.FileName);
+		}
+
+
+		internal void SetPicture (string fileName)
+		{
+			var host = (IDesignerHost)GetService(typeof(IDesignerHost));
+			using (var transaction = host.CreateTransaction("ImageFileName")) {
+				TypeDescriptor.GetProperties(Component)["ImageFileName"].SetValue(Component,fileName);
+				transaction.Commit();
+			}
+		}
+
+
 		void OnComponentChanging (object sender,ComponentChangingEventArgs e){
 		
 //			System.Console.WriteLine("changing");

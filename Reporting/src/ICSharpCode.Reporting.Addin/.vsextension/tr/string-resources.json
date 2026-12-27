@@ -1,3 +1,5 @@
 {
-  "SharpReport.ReportViewer.PdfFileMessage": "PDF dosyası oluştur"
+  "SharpReport.ReportViewer.PdfFileMessage": "PDF dosyası oluştur",
+  "SharpReport.ChoosePicture": "Resim seç...",
+  "SharpReport.PictureNotFound": "Resim bulunamadı: {0}"
 }

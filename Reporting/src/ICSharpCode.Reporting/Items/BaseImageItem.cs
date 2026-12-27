@@ -62,7 +62,12 @@ namespace ICSharpCode.Reporting.Items
 				
 				if (image == null) {
 					string text = "<Dummy Design Image>";
-					this.image = FakeImage(Size, text);
+					if (!String.IsNullOrEmpty(ImageFileName)) {
+						var fileName = PictureFile.AbsoluteFileName(ReportFileName,RelativeFileName,ImageFileName);
+						image = PictureFile.Load(fileName);
+						text = PictureFile.NotFound(fileName);
+					}
+					image ??= FakeImage(Size, text);
 				}
 				
 				return this.image;
@@ -74,5 +79,12 @@ namespace ICSharpCode.Reporting.Items
 		}
 		
 		public bool ScaleImageToSize {get;set;}
+
+		public string ImageFileName {get;set;}
+
+		public string RelativeFileName {get;set;}
+
+		/// <summary>The report's file. It is not part of the report, <see cref="ReportingFactory"/> sets it.</summary>
+		internal string ReportFileName {get;set;}
 	}
 }

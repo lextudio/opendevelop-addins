@@ -80,6 +80,7 @@
     <Compile Include="Items\BaseLineItem.cs" />
     <Compile Include="Items\BaseRectangleItem.cs" />
     <Compile Include="Items\GroupColumn.cs" />
+    <Compile Include="Items\PictureFile.cs" />
     <Compile Include="Items\PrintableItem.cs" />
     <Compile Include="Items\ReportContainer.cs" />
     <Compile Include="Items\ReportModel.cs" />

@@ -1,3 +1,5 @@
 {
-  "SharpReport.ReportViewer.PdfFileMessage": "PDF-fájl létrehozása"
+  "SharpReport.ReportViewer.PdfFileMessage": "PDF-fájl létrehozása",
+  "SharpReport.ChoosePicture": "Kép kiválasztása...",
+  "SharpReport.PictureNotFound": "A kép nem található: {0}"
 }

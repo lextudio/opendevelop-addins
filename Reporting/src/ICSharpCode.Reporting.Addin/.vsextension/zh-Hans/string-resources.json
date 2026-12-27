@@ -1,3 +1,5 @@
 {
-  "SharpReport.ReportViewer.PdfFileMessage": "生成 PDF 文件"
+  "SharpReport.ReportViewer.PdfFileMessage": "生成 PDF 文件",
+  "SharpReport.ChoosePicture": "选择图片...",
+  "SharpReport.PictureNotFound": "找不到图片：{0}"
 }

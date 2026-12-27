@@ -48,6 +48,9 @@ namespace ICSharpCode.Reporting
 			}
 			
 			ReportModel = LoadModel(doc);
+			// The report may have been moved since it was saved.
+			ReportModel.ReportSettings.FileName = fileName;
+			AdjustReportName(ReportModel);
 			var builder = new DataPageBuilder(ReportModel,list);
 			return builder;
 		}
@@ -70,6 +73,7 @@ namespace ICSharpCode.Reporting
 
 		public IReportCreator ReportCreator (IReportModel reportModel) {
 			ReportModel = reportModel;
+			AdjustReportName(reportModel);
 			var builder = new FormPageBuilder(ReportModel);
 			return builder;
 		}
@@ -80,10 +84,29 @@ namespace ICSharpCode.Reporting
 			var doc = new XmlDocument();
 			doc.Load(stream);
 			ReportModel = LoadModel(doc);
+			AdjustReportName(ReportModel);
 			return ReportModel;
 		}
 		
 		
+		static void AdjustReportName(IReportModel model)
+		{
+			foreach (var section in model.SectionCollection)
+				AdjustReportName(section,model.ReportSettings.FileName);
+		}
+
+
+		static void AdjustReportName(IReportContainer container,string fileName)
+		{
+			foreach (var item in container.Items) {
+				if (item is BaseImageItem image)
+					image.ReportFileName = fileName;
+				if (item is IReportContainer inner)
+					AdjustReportName(inner,fileName);
+			}
+		}
+
+
 		static IReportModel LoadModel(XmlDocument doc)
 		{
 			var loader = new ModelLoader();

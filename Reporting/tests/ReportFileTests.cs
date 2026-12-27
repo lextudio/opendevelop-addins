@@ -64,6 +64,69 @@ public class ReportFileTests
         });
     }
 
+    /// <summary>A chosen picture is saved with its path from the report, and the designer and the preview find it there in a moved report.</summary>
+    [Fact]
+    public void ChosenPicture_IsFoundInAMovedReport()
+    {
+        var folder = Directory.CreateTempSubdirectory("ReportPicture");
+        try
+        {
+            string first = Path.Combine(folder.FullName, "First"), second = Path.Combine(folder.FullName, "Second");
+            string picture = Path.Combine(first, "Logos", "Red.png");
+            Directory.CreateDirectory(Path.GetDirectoryName(picture)!);
+            MainThread.Run(() =>
+            {
+                using var red = new System.Drawing.Bitmap(8, 4);
+                using (var graphics = System.Drawing.Graphics.FromImage(red))
+                    graphics.Clear(System.Drawing.Color.Red);
+                red.Save(picture, System.Drawing.Imaging.ImageFormat.Png);
+            });
+            var report = Sample();
+            XElement? saved = null;
+            OnReport(report, (surface, undo, original) =>
+            {
+                surface.ComponentContainer.Components.OfType<DesignableItems.ReportSettings>().Single().FileName = Path.Combine(first, "Report.srd");
+                var item = Item<BaseImageItem>(surface, original, "BaseImageItem");
+                var before = Values(Save(surface), like: original);
+                Assert.NotEqual(new System.Drawing.Size(8, 4), item.Image.Size);
+                var host = (IDesignerHost)surface.GetService(typeof(IDesignerHost))!;
+                ((Designer.ImageDesigner)host.GetDesigner(item)!).SetPicture(picture);
+                Assert.Equal(new System.Drawing.Size(8, 4), item.Image.Size);
+                undo.Undo();
+                Assert.Equal(before, Values(Save(surface), like: original));
+                undo.Redo();
+                saved = Save(surface);
+                Assert.Equal(Path.Combine("Logos", "Red.png"), saved.Descendants("BaseImageItem").First().Element("RelativeFileName")!.Value);
+            });
+
+            Directory.Move(first, second);
+            Assert.Equal(new System.Drawing.Size(8, 4), Preview(saved!, Path.Combine(second, "Report.srd")).Size);
+            File.WriteAllText(Path.Combine(second, "Logos", "Red.png"), "Not a picture");
+            Assert.NotEqual(new System.Drawing.Size(8, 4), Preview(saved!, Path.Combine(second, "Report.srd")).Size);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>The first picture of the report in the preview.</summary>
+    static System.Drawing.Image Preview(XElement report, string fileName)
+    {
+        System.Drawing.Image? image = null;
+        MainThread.Run(() =>
+        {
+            var document = new XmlDocument();
+            document.LoadXml(report.ToString());
+            var model = (Reporting.Items.ReportModel)new Reporting.Xml.ModelLoader().Load(document.DocumentElement!);
+            model.ReportSettings.FileName = fileName;
+            var factory = new ReportingFactory();
+            factory.ReportCreator(model);
+            image = model.SectionCollection.SelectMany(section => section.Items).OfType<Reporting.Items.BaseImageItem>().First().Image;
+        });
+        return image!;
+    }
+
     static T Item<T>(DesignSurface surface, XElement report, string element) where T : AbstractItem
         => ReportDesignerUndoTests.Items(surface).OfType<T>().Single(item => item.Name == report.Descendants(element).First().Element("Name")!.Value);
 

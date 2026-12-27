@@ -1,3 +1,5 @@
 {
-  "SharpReport.ReportViewer.PdfFileMessage": "Crea file PDF"
+  "SharpReport.ReportViewer.PdfFileMessage": "Crea file PDF",
+  "SharpReport.ChoosePicture": "Scegli immagine...",
+  "SharpReport.PictureNotFound": "Immagine non trovata: {0}"
 }

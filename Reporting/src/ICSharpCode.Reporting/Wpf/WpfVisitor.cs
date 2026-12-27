@@ -153,8 +153,10 @@ namespace ICSharpCode.Reporting.WpfReportViewer.Visitor
 			var visual = new DrawingVisual();
 			using (var dc = visual.RenderOpen()){
 				var iss = ToBitmapSource(exportImage.Image);
+				// As in SharpDevelop 4, only this setting keeps the picture's own size.
+				var size = exportImage.ScaleImageToSize ? exportImage.Image.Size : exportImage.Size;
 				dc.DrawImage(iss,new Rect(exportImage.Location.ToWpf(),
-				                          new Size(exportImage.Size.Width,exportImage.Size.Height)));
+				                          new Size(size.Width,size.Height)));
 			}
 			var drawingElement = new DrawingElement(visual);
 			UIElement = drawingElement;

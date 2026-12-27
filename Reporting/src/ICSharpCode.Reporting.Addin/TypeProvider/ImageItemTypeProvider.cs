@@ -44,10 +44,9 @@ namespace ICSharpCode.Reports.Addin.TypeProviders
 			
 			TypeProviderHelper.AddDefaultProperties(allProperties,props);
 				
-//			PropertyDescriptor prop = prop = props.Find("imageFileName",true);
-//			allProperties.Add(prop);
+			PropertyDescriptor prop = props.Find("ImageFileName",true);
+			allProperties.Add(prop);
 			
-			PropertyDescriptor prop = prop = props.Find("Image",true);
 			prop = props.Find("Image",true);
 			allProperties.Add(prop);
 			
@@ -60,8 +59,8 @@ namespace ICSharpCode.Reports.Addin.TypeProviders
 //			prop = props.Find("ReportFileName",true);
 //			allProperties.Add(prop);
 			
-//			prop = props.Find("RelativeFileName",true);
-//			allProperties.Add(prop);
+			prop = props.Find("RelativeFileName",true);
+			allProperties.Add(prop);
 			
 //			prop = props.Find("AbsoluteFileName",true);
 //			allProperties.Add(prop);

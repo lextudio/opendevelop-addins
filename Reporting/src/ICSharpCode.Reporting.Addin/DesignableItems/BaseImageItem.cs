@@ -10,18 +10,23 @@
 using System;
 using System.ComponentModel;
 using System.Drawing;
+using System.Linq;
 using System.Xml.Serialization;
 
+using ICSharpCode.Reporting.Items;
 using ICSharpCode.Reports.Addin.TypeProviders;
 namespace ICSharpCode.Reporting.Addin.DesignableItems
 {
 	[Designer(typeof(ICSharpCode.Reporting.Addin.Designer.ImageDesigner))]
 	public class BaseImageItem:AbstractItem
 	{
-//		string imageFileName;
+		string imageFileName;
+		// The relative path of the file, and the file name it belongs to: Undo of another picture brings back the path of the old one.
+		string relativeFileName, relativeOf;
 		Image image;
 //		GlobalEnums.ImageSource imageSource;
-//		string reportFileName;
+		(string FileName, DateTime Written) loaded;
+		Image picture;
 		
 		public BaseImageItem(){
 			TypeDescriptor.AddProvider(new ImageItemTypeProvider(), typeof(BaseImageItem));
@@ -49,7 +54,7 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 
 			DrawControl(graphics,rect);
 			if (ScaleImageToSize) {
-				graphics.DrawImageUnscaled(Image, Location.X, Location.Y);
+				graphics.DrawImage(Image, new Rectangle(Point.Empty, Image.Size));
 			} else {
 				graphics.DrawImage(Image, ClientRectangle);
 			}
@@ -59,28 +64,15 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 		
 		#region Property's
 		
-//		[Category("Image")]
-//		[EditorAttribute ( typeof(FileNameEditor), typeof(UITypeEditor) ) ]
-//		public string ImageFileName {
-//			get { return imageFileName; }
-//			set { imageFileName = value;
-//				if (!String.IsNullOrEmpty(reportFileName)) {
-////					this.RelativeFileName = FileUtility.GetRelativePath(Path.GetFullPath(this.reportFileName),Path.GetFullPath(this.ImageFileName));
-//				}
-//			}
-//		}
-		
-		
-		static Bitmap ErrorBitmap(Size size){
-			var b = new Bitmap (size.Width,size.Height);
-			using (Graphics g = Graphics.FromImage (b)){
-				g.DrawRectangle (new Pen(Color.Black, 1),
-				                 1,1,size.Width -2,size.Height -2);
-				g.DrawString("Image",new Font("Microsoft Sans Serif", 8),
-				             new SolidBrush(Color.Gray),
-				             new RectangleF(1,1,size.Width,size.Height) );
+		[Category("Image")]
+		public string ImageFileName {
+			get { return imageFileName; }
+			set { imageFileName = value;
+				// Without a report the item is just being read, and the file has both paths, in any order.
+				if (ReportSettings == null)
+					relativeOf = value;
+				Invalidate();
 			}
-			return b;
 		}
 		
 		
@@ -103,29 +95,17 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 		}
 		
 		
-		/*
+		/// <summary>The picture of the file, read again only when the file was changed. Null if there is none.</summary>
 		Image LoadImage (){
-		
-			try {
-//				Image im = null;
-
-//		var im = FakeImage(new Size(200,20),"DummyDesignImage");
-				
-//				string absFileName = this.AbsoluteFileName;
-//				if (!String.IsNullOrEmpty(absFileName) && File.Exists(absFileName)){
-//					im = Image.FromFile (absFileName);
-//				} else {
-//					im = BaseImageItem.ErrorBitmap(base.Size);
-//				}
-				return (Image)im;
-				
-			} catch (System.OutOfMemoryException) {
-				throw;
-			} catch (System.IO.FileNotFoundException) {
-				throw;
+			var fileName = AbsoluteFileName;
+			var file = (fileName, System.IO.File.Exists(fileName) ? System.IO.File.GetLastWriteTimeUtc(fileName) : default);
+			if (loaded != file) {
+				picture?.Dispose();
+				picture = PictureFile.Load(fileName);
+				loaded = file;
 			}
+			return picture;
 		}
-		*/
 		
 		
 		// Drawn on every access. In the undo engine's record of the item, a bitmap would need the BinaryFormatter that .NET removed.
@@ -138,13 +118,11 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 //					text = "<Database>";
 //				}
 				
-//				if (!String.IsNullOrEmpty(imageFileName)) {
-//						this.image = this.LoadImage();
-//						return this.image;
-//				} else
-//				{
-//					this.image = FakeImage(base.Size,text);
-//				}
+				if (!String.IsNullOrEmpty(imageFileName)) {
+					if (LoadImage() is { } loadedPicture)
+						return loadedPicture;
+					text = PictureFile.NotFound(AbsoluteFileName);
+				}
 				this.image = FakeImage(Size, text);
 				return this.image;
 			}
@@ -179,49 +157,26 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 //		[Category("DataBinding")]
 //		public string DataType {get;set;}
 		
-	/*	
-		[XmlIgnoreAttribute]
-		[Category("Image")]
-		public string ReportFileName {
-			get { return Path.GetFullPath(reportFileName); }
-			set { reportFileName = value;}
+		ReportSettings ReportSettings {
+			get { return Site?.Container?.Components.OfType<ReportSettings>().FirstOrDefault(); }
 		}
 		
 		
-		[Category("Image")]
 		[Browsable(false)]
-		public string RelativeFileName {get;set;}
-			
-		
-		
-		[XmlIgnoreAttribute]
-		[Category("Image")]
-		[Browsable(false)]
-		public string AbsoluteFileName
-		{
-			get {
-				if (!string.IsNullOrEmpty(RelativeFileName)) {
-					Console.WriteLine("");
-					
-					string testFileName = String.Empty;
-					if (! String.IsNullOrEmpty(reportFileName)) {
-//						testFileName = FileUtility.NormalizePath(Path.Combine(Path.GetDirectoryName(this.reportFileName),this.RelativeFileName));
-					} 
-
-					if (File.Exists(testFileName)){
-						Console.WriteLine("Image found with Relative Filename");
-						return testFileName;
-					} else {
-						Console.WriteLine("AbsoluteFileName can't load image");
-						Console.WriteLine("Report Filename {0}",this.reportFileName);
-						Console.WriteLine("Relative Filename {0}",this.RelativeFileName);
-						Console.WriteLine("Image Filename {0}",this.ImageFileName);
-					}
-				}
-				return this.ImageFileName;
+		public string RelativeFileName {
+			get { return relativeOf == imageFileName ? relativeFileName : PictureFile.RelativeTo(ReportSettings?.FileName, imageFileName); }
+			set { relativeFileName = value;
+				relativeOf = imageFileName;
 			}
 		}
-		*/
+		
+		
+		[XmlIgnoreAttribute]
+		[Browsable(false)]
+		[DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+		public string AbsoluteFileName {
+			get { return PictureFile.AbsoluteFileName(ReportSettings?.FileName, RelativeFileName, ImageFileName); }
+		}
 //		public new string Name {get;set;}
 		
 		#endregion

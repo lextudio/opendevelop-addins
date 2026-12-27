@@ -1,3 +1,5 @@
 {
-  "SharpReport.ReportViewer.PdfFileMessage": "Skapa PDF-fil"
+  "SharpReport.ReportViewer.PdfFileMessage": "Skapa PDF-fil",
+  "SharpReport.ChoosePicture": "Välj bild...",
+  "SharpReport.PictureNotFound": "Bilden hittades inte: {0}"
 }

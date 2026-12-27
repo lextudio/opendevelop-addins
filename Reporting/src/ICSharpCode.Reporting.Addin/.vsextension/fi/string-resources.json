@@ -1,3 +1,5 @@
 {
-  "SharpReport.ReportViewer.PdfFileMessage": "Luo PDF-tiedosto"
+  "SharpReport.ReportViewer.PdfFileMessage": "Luo PDF-tiedosto",
+  "SharpReport.ChoosePicture": "Valitse kuva...",
+  "SharpReport.PictureNotFound": "Kuvaa ei löydy: {0}"
 }
