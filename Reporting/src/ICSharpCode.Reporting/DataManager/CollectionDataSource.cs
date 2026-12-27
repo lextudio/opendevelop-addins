@@ -144,11 +144,12 @@ namespace ICSharpCode.Reporting.DataManager.Listhandling
 		}
 	
 		
-		/// <summary>The first column makes the groups, the further ones only sort, as in SharpDevelop 4.</summary>
+		/// <summary>The first column makes the groups, the further ones only sort, as in SharpDevelop 4. The sort columns of the report order the rows in a group.</summary>
 		IEnumerable<IGrouping<object, object>> GroupInternal () {
 			var columns = reportSettings.GroupColumnsCollection.Cast<GroupColumn>().ToList();
 			var groupProperty = FindProperty(columns[0].ColumnName);
-			var sortColumns = columns.Cast<SortColumn>().Concat(columns.Select(column => column.GroupSortColumn).Where(column => column != null));
+			var sortColumns = columns.Cast<SortColumn>().Concat(columns.Select(column => column.GroupSortColumn).Where(column => column != null))
+				.Concat(reportSettings.SortColumnsCollection.Cast<SortColumn>());
 			return SortBy(sortColumns).GroupBy(o => groupProperty.GetValue(o)).ToList();
 		}
 		

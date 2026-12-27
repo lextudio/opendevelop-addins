@@ -35,6 +35,14 @@ public sealed class ReportGroupingTests
         Assert.Equal(["Berlin 4", "Carl", "Dora", "Emil", "Rome 8", "anna", "Bruno"], Lines(Pages(Group("City") + Group("Name"), "", Header + Row, sales)));
     });
 
+    [Fact]
+    public void SortColumns_OrderTheRowsInAGroup() => MainThread.Run(() =>
+    {
+        Assert.Equal(["Berlin 4", "Emil", "Dora", "Carl", "Rome 8", "Bruno", "anna"], Lines(Pages(Group("City"), Sort("Name", "Descending"), Header + Row, sales)));
+        // A sort column that is the group's column, too, leaves the groups in their own order.
+        Assert.Equal(["Rome 8", "anna", "Bruno", "Berlin 4", "Carl", "Dora", "Emil"], Lines(Pages(Group("City", "Descending"), Sort("City") + Sort("Name"), Header + Row, sales)));
+    });
+
     /// <summary>Texts, rows and lines in the detail section belong to every row, where they are in the designer.</summary>
     [Fact]
     public void Row_HasAllItsItems() => MainThread.Run(() =>
