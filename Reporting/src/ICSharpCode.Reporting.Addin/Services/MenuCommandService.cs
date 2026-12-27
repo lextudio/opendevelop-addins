@@ -71,14 +71,26 @@ namespace ICSharpCode.Reporting.Addin.Services
 				if (menuID == MenuCommands.TraySelectionMenu || selectionService.PrimarySelection is RootReportModel or BaseSection)
 					return;
 				// A menu of Windows Forms needs a form that owns it, and there is none around a design surface in the IDE.
-				var menu = new ContextMenu {
-					ItemsSource = Complete(MenuService.CreateMenuItems(null, this, ReportingExtension.SelectionMenu.AddInTreePath, "ContextMenu")),
-					PlacementTarget = host,
-					Placement = PlacementMode.MousePoint,
-				};
-				// Once the surface is done with the mouse: a menu closes when it loses the capture.
-				if (menu.HasItems)
-					host.Dispatcher.BeginInvoke(() => menu.IsOpen = true);
+				Try(() => {
+					var menu = new ContextMenu {
+						ItemsSource = Complete(MenuService.CreateMenuItems(null, this, ReportingExtension.SelectionMenu.AddInTreePath, "ContextMenu")),
+						PlacementTarget = host,
+						Placement = PlacementMode.MousePoint,
+					};
+					// Once the surface is done with the mouse: a menu closes when it loses the capture.
+					if (menu.HasItems)
+						host.Dispatcher.BeginInvoke(() => Try(() => menu.IsOpen = true));
+				});
+			}
+		}
+
+		/// <summary>A menu that cannot be shown must not end the IDE.</summary>
+		static void Try(Action show)
+		{
+			try {
+				show();
+			} catch (Exception ex) {
+				ICSharpCode.Core.LoggingService.Error("ReportDesigner: the context menu was not shown.", ex);
 			}
 		}
 

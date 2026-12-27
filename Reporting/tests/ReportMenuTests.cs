@@ -34,4 +34,14 @@ public sealed class ReportMenuTests
         Assert.True(ran);
         Assert.Equal(3, items.Length);
     });
+
+    [Fact]
+    public void FailureOfTheMenu_StaysInTheDesigner() => ReportDesignerUndoTests.OnSurface((surface, _) =>
+    {
+        ReportDesignerUndoTests.Select(surface, "Title1");
+        // Without a host the menu cannot open.
+        var service = new Services.MenuCommandService(null!, surface);
+        service.AddVerb(new DesignerVerb("Add Row", (_, _) => { }));
+        service.ShowContextMenu(System.Windows.Forms.Design.MenuCommands.SelectionMenu, 0, 0);
+    });
 }
