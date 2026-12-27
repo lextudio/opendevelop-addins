@@ -55,6 +55,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 		DesignSurface designSurface;
 		
 		readonly CustomWindowsFormsHost surfaceHost;
+		DesignSurfaceInput surfaceInput;
 		readonly RichTextBox xmlBox = new RichTextBox {
 			Dock = DockStyle.Fill, ReadOnly = true,
 		};
@@ -69,6 +70,9 @@ namespace ICSharpCode.Reporting.Addin.Views
 			// The design surface has no shortcuts of its own. The IDE's commands and their keys reach it through IClipboardHandler and IUndoHandler.
 			surfaceHost = SD.WinForms.CreateWindowsFormsHost(this, processShortcutsInWPF: true);
 			surfaceHost.Loaded += FocusSurfaceOnce;
+			surfaceHost.AllowDrop = true;
+			surfaceHost.DragOver += OnToolDragOver;
+			surfaceHost.Drop += OnToolDrop;
 			var xmlHost = SD.WinForms.CreateWindowsFormsHost(null, processShortcutsInWPF: true);
 			xmlHost.Child = xmlBox;
 			TabStripPlacement = System.Windows.Controls.Dock.Bottom;
@@ -82,6 +86,31 @@ namespace ICSharpCode.Reporting.Addin.Views
 		void FocusSurfaceOnce(object sender, System.Windows.RoutedEventArgs e)
 		{
 			surfaceHost.Loaded -= FocusSurfaceOnce;
+			surfaceHost.Focus();
+		}
+
+		/// <summary>The item from the Toolbox in the drag data, and the place on the screen as the design surface counts it.</summary>
+		ToolboxItem DraggedTool(System.Windows.DragEventArgs e, out System.Drawing.Point screen)
+		{
+			var at = e.GetPosition(surfaceHost);
+			var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(surfaceHost);
+			screen = panel == null ? default : panel.PointToScreen(new System.Drawing.Point((int)(at.X * dpi.DpiScaleX), (int)(at.Y * dpi.DpiScaleY)));
+			return surfaceInput != null && e.Data.GetDataPresent(ToolboxProvider.DragFormat) ? ToolboxProvider.DraggedItem : null;
+		}
+
+		void OnToolDragOver(object sender, System.Windows.DragEventArgs e)
+		{
+			e.Effects = DraggedTool(e, out var screen) != null && surfaceInput.CanDrop(screen) ? System.Windows.DragDropEffects.Copy : System.Windows.DragDropEffects.None;
+			e.Handled = true;
+		}
+
+		void OnToolDrop(object sender, System.Windows.DragEventArgs e)
+		{
+			e.Handled = true;
+			if (DraggedTool(e, out var screen) is not { } tool || !surfaceInput.Drop(tool, screen))
+				return;
+			SelectTool(null);
+			ToolboxProvider.ResetSelection();
 			surfaceHost.Focus();
 		}
 
@@ -157,7 +186,8 @@ namespace ICSharpCode.Reporting.Addin.Views
 			if (!designSurface.IsLoaded) {
 				//				throw new FormsDesignerLoadException(FormatLoadErrors(designSurface));
 				LoggingService.Error("designer not loaded");
-			}
+			} else
+				surfaceInput = DesignSurfaceInput.Attach(designSurface);
 			//-------------
 			
 			defaultServiceContainer.AddService(typeof(INameCreationService),new NameCreationService());
@@ -202,7 +232,10 @@ namespace ICSharpCode.Reporting.Addin.Views
 			var serviceContainer = new DefaultServiceContainer();
 			serviceContainer.AddService(typeof(System.Windows.Forms.Design.IUIService), new UIService());
 			var toolboxService = new ICSharpCode.Reporting.Addin.Services.ToolboxService();
-			toolboxService.SelectedItemUsed += delegate { ToolboxProvider.ResetSelection(); };
+			toolboxService.SelectedItemUsed += delegate {
+				toolboxService.SetSelectedToolboxItem(null);
+				ToolboxProvider.ResetSelection();
+			};
 			serviceContainer.AddService(typeof(IToolboxService), toolboxService);
 			serviceContainer.AddService(typeof(IHelpService), new HelpService());
 			return serviceContainer;
@@ -629,6 +662,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 			undoEngine?.Dispose();
 			undoEngine = null;
 			loader = null;
+			surfaceInput = null;
 			designSurface?.Dispose();
 			designSurface = null;
 			panel?.Dispose();

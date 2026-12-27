@@ -239,10 +239,6 @@ namespace ICSharpCode.Reporting.Addin.Designer
 			
 		
 		void OnComponentChanged(object sender, ComponentChangedEventArgs ce){
-			LoggingService.InfoFormatted("RootDesigner:OnComponentChanged");
-			var str = String.Format(CultureInfo.CurrentCulture,"RootDesigner:OnComponentChanged <{0}> from <{1}> to <{2}>",ce.Component.ToString(),ce.OldValue,ce.NewValue);
-			LoggingService.InfoFormatted(str);
-
 			var section = ce.Component as BaseSection;
 			if (section != null) {
 				foreach (BaseSection s in sections){

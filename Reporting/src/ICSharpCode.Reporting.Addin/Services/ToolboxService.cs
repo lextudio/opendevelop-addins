@@ -224,13 +224,8 @@ namespace ICSharpCode.Reporting.Addin.Services
 		
 		public bool SetCursor()
 		{
-			if (selectedItem == null) {
-				return false;
-			}
-			if (selectedItem.DisplayName == "Pointer") {
-				return false;
-			}
-			return true;
+			// DesignSurfaceInput shows the cross. The behavior service would ask Windows for the cursor that was set here, which fails elsewhere.
+			return false;
 		}
 		
 		public void SetSelectedToolboxItem(ToolboxItem toolboxItem)

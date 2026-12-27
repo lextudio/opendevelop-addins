@@ -8,6 +8,7 @@
  */
 using System;
 using System.ComponentModel;
+using System.ComponentModel.Design;
 using System.Drawing;
 using System.Windows.Forms;
 using ICSharpCode.Reporting.Addin.DesignableItems;
@@ -90,6 +91,11 @@ namespace ICSharpCode.Reporting.Addin.Designer
 		
 		#region Drag handling state and methods
 		
+		/// <summary>Whether the mouse moves an end of the line rather than the whole item.</summary>
+		internal bool MovesPoint => dragging;
+
+		Point oldPoint;
+
 		protected override void OnMouseDragBegin(int x, int y){
 			var point = this.baseLine.PointToClient(new Point(x, y));
 			overFromPoint = GetHandle(baseLine.FromPoint).Contains(point);
@@ -97,6 +103,7 @@ namespace ICSharpCode.Reporting.Addin.Designer
 			if (overFromPoint || overToPoint )
 			{
 				dragging = true;
+				oldPoint = overToPoint ? baseLine.ToPoint : baseLine.FromPoint;
 			}
 			else
 			{
@@ -152,6 +159,20 @@ namespace ICSharpCode.Reporting.Addin.Designer
 					pd.SetValue(label, o);
 				}
 				*/				
+				// The moves set the point only for the eye. The report and Undo learn of it now, as one change.
+				var point = overToPoint ? baseLine.ToPoint : baseLine.FromPoint;
+				if (point != oldPoint) {
+					string name = overToPoint ? "ToPoint" : "FromPoint";
+					var property = TypeDescriptor.GetProperties(baseLine)[name];
+					if (overToPoint)
+						baseLine.ToPoint = oldPoint;
+					else
+						baseLine.FromPoint = oldPoint;
+					using (var transaction = ((IDesignerHost)GetService(typeof(IDesignerHost))).CreateTransaction(name)) {
+						property.SetValue(baseLine, point);
+						transaction.Commit();
+					}
+				}
 				dragging = false;
 				baseLine.Invalidate();
 			}

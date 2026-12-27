@@ -69,6 +69,9 @@ namespace ICSharpCode.Reporting.Addin.Toolbox
 			return item.DisplayName;
 		}
 
+		/// <summary>The item that was dragged last. It counts only while the drag data has <see cref="DragFormat"/>.</summary>
+		internal static ToolboxItem DraggedItem => draggedItem;
+
 		/// <summary>The report item in the drag data, or null.</summary>
 		internal static ToolboxItem GetDraggedItem(System.Windows.Forms.IDataObject data)
 			=> data != null && data.GetDataPresent(DragFormat) ? draggedItem : null;
