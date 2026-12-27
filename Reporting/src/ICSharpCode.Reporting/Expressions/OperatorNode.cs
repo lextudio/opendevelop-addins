@@ -19,8 +19,10 @@
 using System;
 using System.Collections;
 using System.Linq.Expressions;
+using Irony.Ast;
 using Irony.Interpreter;
 using Irony.Interpreter.Ast;
+using Irony.Parsing;
 
 namespace ICSharpCode.Reporting.Expressions.Irony.Ast
 {
@@ -31,6 +33,36 @@ namespace ICSharpCode.Reporting.Expressions.Irony.Ast
 	public class OperatorNode: BinaryOperationNode
 	{
 		OperatorImplementation lastUsed;
+
+		public override void Init(AstContext context, ParseTreeNode treeNode)
+		{
+			base.Init(context, treeNode);
+			switch (OpSymbol.ToLowerInvariant()) {
+				case "=":
+				case "is":
+					Op = ExpressionType.Equal;
+					break;
+				case "<>":
+					Op = ExpressionType.NotEqual;
+					break;
+				case "and":
+					Op = ExpressionType.AndAlso;
+					break;
+				case "or":
+					Op = ExpressionType.OrElse;
+					break;
+				case "%":
+					Op = ExpressionType.Modulo;
+					break;
+				case "^":
+					Op = ExpressionType.Power;
+					break;
+				default:
+					return;
+			}
+			AsString = Op + "(operator)";
+		}
+
 
 		protected override object DoEvaluate(ScriptThread thread)
 		{

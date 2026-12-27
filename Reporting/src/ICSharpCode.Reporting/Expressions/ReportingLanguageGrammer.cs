@@ -50,7 +50,7 @@ bool operations &,&&, |, ||; ternary '?:' operator." ;
 
       //String literal with embedded expressions  ------------------------------------------------------------------
       var stringLit = new StringLiteral("string", "\"", StringOptions.AllowsAllEscapes | StringOptions.IsTemplate);
-      stringLit.AddStartEnd("'", StringOptions.AllowsAllEscapes | StringOptions.IsTemplate); 
+      stringLit.AddStartEnd("'", StringOptions.AllowsAllEscapes | StringOptions.IsTemplate | StringOptions.AllowsDoubledQuote);
       stringLit.AstConfig.NodeType = typeof(StringTemplateNode);
       var Expr = new NonTerminal("Expr"); //declare it here to use in template definition 
       var templateSettings = new StringTemplateSettings(); //by default set to Ruby-style settings 
@@ -65,6 +65,7 @@ bool operations &,&&, |, ||; ternary '?:' operator." ;
       var ParExpr = new NonTerminal("ParExsumpr");
       var UnExpr = new NonTerminal("UnExpr", typeof(UnaryOperationNode));
       var TernaryIfExpr = new NonTerminal("TernaryIf", typeof(IfNode));
+      var IfThenExpr = new NonTerminal("IfThen", typeof(IfNode));
       var ArgList = new NonTerminal("ArgList", typeof(ExpressionListNode));
       var FunctionCall = new NonTerminal("FunctionCall", typeof(FunctionCallNode));
       
@@ -92,7 +93,7 @@ bool operations &,&&, |, ||; ternary '?:' operator." ;
       var Program = new NonTerminal("Program", typeof(StatementListNode));
 
       // 3. BNF rules
-      Expr.Rule = Term | UnExpr | BinExpr | PrefixIncDec | PostfixIncDec | TernaryIfExpr  
+      Expr.Rule = Term | UnExpr | BinExpr | PrefixIncDec | PostfixIncDec | TernaryIfExpr | IfThenExpr
       			| ParametersSection
       			| GlobalSection
 				| UserSection
@@ -104,11 +105,15 @@ bool operations &,&&, |, ||; ternary '?:' operator." ;
       UnExpr.Rule = UnOp + Term + ReduceHere();
       UnOp.Rule = ToTerm("+") | "-" | "!"; 
       BinExpr.Rule = Expr + BinOp + Expr;
-      BinOp.Rule = ToTerm("+") | "-" | "*" | "/" | "**" | "==" | "<" | "<=" | ">" | ">=" | "!=" | "&&" | "||" | "&" | "|";
+      BinOp.Rule = ToTerm("+") | "-" | "*" | "/" | "**" | "==" | "<" | "<=" | ">" | ">=" | "!=" | "&&" | "||" | "&" | "|"
+            | "=" | "is" | "<>" | "and" | "or" | "%" | "^"; // as in SharpDevelop 4
       PrefixIncDec.Rule = IncDecOp + identifier;
       PostfixIncDec.Rule = identifier + PreferShiftHere() + IncDecOp;
       IncDecOp.Rule = ToTerm("++") | "--";
       TernaryIfExpr.Rule = Expr + "?" + Expr + ":" + Expr;
+      IfThenExpr.Rule = ToTerm("if") + "(" + Expr + ")" + "then" + Expr
+            | ToTerm("if") + "(" + Expr + ")" + "then" + Expr + PreferShiftHere() + "else" + Expr
+            | ToTerm("if") + "(" + Expr + ")" + "then" + Expr + PreferShiftHere() + "otherwise" + Expr;
       MemberAccess.Rule = Expr + PreferShiftHere() + "." + identifier; 
       AssignmentStmt.Rule = ObjectRef + AssignmentOp + Expr;
       AssignmentOp.Rule = ToTerm("=") | "+=" | "-=" | "*=" | "/=";
@@ -128,7 +133,8 @@ bool operations &,&&, |, ||; ternary '?:' operator." ;
       
       FunctionCall.NodeCaptionTemplate = "call #{0}(...)";
       
-      ObjectRef.Rule = identifier | MemberAccess | IndexedAccess;
+      // A "=" after a name at the start is an assignment; everywhere else it compares.
+      ObjectRef.Rule = identifier + ReduceHere() | MemberAccess + ReduceHere() | IndexedAccess + ReduceHere();
       IndexedAccess.Rule = Expr + PreferShiftHere() + "[" + Expr + "]";
 
       Program.Rule = MakePlusRule(Program, NewLine, Statement);
@@ -137,11 +143,11 @@ bool operations &,&&, |, ||; ternary '?:' operator." ;
 
       // 4. Operators precedence
       RegisterOperators(10, "?");
-      RegisterOperators(15, "&", "&&", "|", "||");
-      RegisterOperators(20, "==", "<", "<=", ">", ">=", "!=");
+      RegisterOperators(15, "&", "&&", "|", "||", "and", "or");
+      RegisterOperators(20, "==", "<", "<=", ">", ">=", "!=", "=", "is", "<>");
       RegisterOperators(30, "+", "-");
-      RegisterOperators(40, "*", "/");
-      RegisterOperators(50, Associativity.Right, "**");
+      RegisterOperators(40, "*", "/", "%");
+      RegisterOperators(50, Associativity.Right, "**", "^");
       RegisterOperators(60, "!");
       // For precedence to work, we need to take care of one more thing: BinOp. 
       //For BinOp which is or-combination of binary operators, we need to either 
@@ -149,7 +155,7 @@ bool operations &,&&, |, ||; ternary '?:' operator." ;
       // We use first option, making it Transient.  
 
       // 5. Punctuation and transient terms
-      MarkPunctuation("(", ")", "?", ":", "[", "]");
+      MarkPunctuation("(", ")", "?", ":", "[", "]", "if", "then", "else", "otherwise");
       RegisterBracePair("(", ")");
       RegisterBracePair("[", "]");
       MarkTransient(Term, Expr, Statement, BinOp, UnOp, IncDecOp, AssignmentOp, ParExpr, ObjectRef);

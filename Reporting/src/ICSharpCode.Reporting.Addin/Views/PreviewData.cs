@@ -24,8 +24,8 @@ namespace ICSharpCode.Reporting.Addin.Views
 		static readonly Regex aggregated = new Regex(@"\b(?:(count)|sum|avg|average|max|maximum|min|minimum)\s*\(\s*(?:['""](?<column>[^'""]+)['""]|(?<column>[^\W\d]\w*))\s*[,)]", RegexOptions.IgnoreCase);
 
 		static readonly Regex field = new Regex(@"\bfields\s*!\s*(\w+)", RegexOptions.IgnoreCase);
-		// A field that is multiplied, divided or subtracted is a number.
-		static readonly Regex number = new Regex(@"\bfields\s*!\s*(\w+)\b(?:(?=\s*[-*/])|(?<=[-*/]\s*fields\s*!\s*\w+))", RegexOptions.IgnoreCase);
+		// A field that is multiplied, divided, subtracted or raised is a number.
+		static readonly Regex number = new Regex(@"\bfields\s*!\s*(\w+)\b(?:(?=\s*[-*/%^])|(?<=[-*/%^]\s*fields\s*!\s*\w+))", RegexOptions.IgnoreCase);
 
 		/// <summary>Rows with a value of its type in each column. The column that makes the groups has a few values only.</summary>
 		public static DataTable Sample(IReportModel model)

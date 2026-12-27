@@ -111,6 +111,34 @@ public sealed class ReportExpressionTests
         Assert.Equal(result, Results([expression], rows).Single().Replace(separator, "."));
     });
 
+    /// <summary>The conditions and operators of SharpDevelop 4: its own tests of them. A name with "=" at the start is assigned to, as before.</summary>
+    [Theory]
+    [InlineData("if (true) then 1", "1")]
+    [InlineData("if (false) then 1", "")]
+    [InlineData("if (false) then 1 else 2 + 3", "5")]
+    [InlineData("IF (Amount > 100) THEN 'many' OTHERWISE 'few'", "few")]
+    [InlineData("if (Amount is 2) then 'two' else if (Amount = 3) then 'three' else 'more'", "three")]
+    [InlineData("iif(Name = 'bruno', 'yes', 'no')", "yes")]
+    [InlineData("1 = 1 and 1 <> 2", "True")]
+    [InlineData("1 is 2 or false", "False")]
+    [InlineData("Parameters!p1 = 'PV'", "True")]
+    [InlineData("Fields!Amount % 2", "1")]
+    [InlineData("2 * 3 ^ 2", "18")]
+    [InlineData("'it''s ' + '' + \"it's\"", "it's it's")]
+    [InlineData("-(Fields!Amount) + 1", "-2")]
+    [InlineData("x = 5", "5")]
+    [InlineData("1 + 2 * 3 == 7 ? 'a' : 'b'", "a")]
+    public void ConditionsAndOperatorsOfSharpDevelop4(string expression, string result) => MainThread.Run(()
+        => Assert.Equal(result, Results([expression], rows).Single()));
+
+    /// <summary>A name that is also a word of the language is still a name after Fields!.</summary>
+    [Fact]
+    public void WordsOfTheLanguage_CanBeColumns() => MainThread.Run(() =>
+    {
+        var table = new System.Data.DataTable { Columns = { "If", "Is", "And" }, Rows = { { "a", "b", "c" } } };
+        Assert.Equal(["abc"], Results(["Fields!If + Fields!Is + Fields!And"], table.DefaultView));
+    });
+
     [Fact]
     public void UserAndTime_AreThoseOfTheReport() => MainThread.Run(() =>
     {
