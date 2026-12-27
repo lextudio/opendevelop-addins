@@ -18,6 +18,7 @@
     <Compile Include="Collections.cs" />
     <Compile Include="Configuration\AssemblyInfo.cs" />
     <Compile Include="DataManager\DataCollection.cs" />
+    <Compile Include="DataManager\SortColumnComparer.cs" />
     <Compile Include="DataManager\CollectionDataSource.cs" />
     <Compile Include="DataSource\ExtendedPropertyDescriptor.cs" />
     <Compile Include="DataSource\ExtendedTypeDescriptor.cs" />

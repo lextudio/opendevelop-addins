@@ -1,0 +1,131 @@
+using System.Drawing;
+using System.Xml;
+using ICSharpCode.Reporting.Interfaces.Export;
+using ICSharpCode.Reporting.Items;
+using ICSharpCode.Reporting.PageBuilder;
+using ICSharpCode.Reporting.PageBuilder.ExportColumns;
+using ICSharpCode.Reporting.Xml;
+using Xunit;
+
+namespace ICSharpCode.Reporting.Addin.Tests;
+
+/// <summary>The pages of a report with groups or sorting, made from a list as a program does it.</summary>
+public sealed class ReportGroupingTests
+{
+    public sealed record Sale(string? City, string Name, int Amount);
+
+    static readonly Sale[] sales = [
+        new("Rome", "Bruno", 3), new("Berlin", "Dora", 1), new("Rome", "anna", 5), new("Berlin", "Carl", 1), new("Berlin", "Emil", 2)
+    ];
+
+    const string Header = "<GroupHeader><Location>10, 20</Location><Size>400, 30</Size><Items>"
+        + "<BaseDataItem><Location>5, 4</Location><Size>100, 20</Size><ColumnName>City</ColumnName><Name>City1</Name></BaseDataItem>"
+        + "<BaseTextItem><Location>200, 4</Location><Size>100, 20</Size><Text>= sum('Amount')</Text><Name>Sum1</Name></BaseTextItem>"
+        + "</Items>{0}<Name>GroupHeader1</Name></GroupHeader>";
+    const string Row = "<BaseDataItem><Location>40, 56</Location><Size>100, 20</Size><ColumnName>Name</ColumnName><Name>Name1</Name></BaseDataItem>";
+
+    [Fact]
+    public void EachGroup_HasItsHeaderAndItsRows() => MainThread.Run(()
+        => Assert.Equal(["Berlin 4", "Dora", "Carl", "Emil", "Rome 8", "Bruno", "anna"], Lines(Pages(Group("City"), "", Header + Row, sales))));
+
+    [Fact]
+    public void Groups_FollowTheDirectionAndTheFurtherColumns() => MainThread.Run(() =>
+    {
+        Assert.Equal(["Rome 8", "Bruno", "anna", "Berlin 4", "Dora", "Carl", "Emil"], Lines(Pages(Group("City", "Descending"), "", Header + Row, sales)));
+        Assert.Equal(["Berlin 4", "Carl", "Dora", "Emil", "Rome 8", "anna", "Bruno"], Lines(Pages(Group("City") + Group("Name"), "", Header + Row, sales)));
+    });
+
+    /// <summary>Texts, rows and lines in the detail section belong to every row, where they are in the designer.</summary>
+    [Fact]
+    public void Row_HasAllItsItems() => MainThread.Run(() =>
+    {
+        const string row = "<BaseRowItem><Location>30, 60</Location><Size>300, 40</Size><Items>"
+            + "<BaseTextItem><Location>5, 2</Location><Size>50, 20</Size><Text>Name:</Text><Name>Text1</Name></BaseTextItem>"
+            + "<BaseDataItem><Location>60, 12</Location><Size>100, 20</Size><ColumnName>Name</ColumnName><Name>Name1</Name></BaseDataItem></Items><Name>Row1</Name></BaseRowItem>";
+        var pages = Pages(Group("City"), "", Header + row, sales);
+        Assert.Equal(["Berlin 4", "Name: Dora", "Name: Carl", "Name: Emil", "Rome 8", "Name: Bruno", "Name: anna"], Lines(pages));
+        var texts = Texts(pages[0]).Where(item => item.Text is "Name:" or "Dora").ToList();
+        Assert.Equal(new Size(55, 10), new Size(texts[1].Location.X - texts[0].Location.X, texts[1].Location.Y - texts[0].Location.Y));
+    });
+
+    [Fact]
+    public void GroupWithoutAHeader_PrintsItsRows() => MainThread.Run(()
+        => Assert.Equal(["Dora", "Carl", "Emil", "Bruno", "anna"], Lines(Pages(Group("City"), "", Row, sales))));
+
+    [Fact]
+    public void HeaderWithoutRows_PrintsTheGroups() => MainThread.Run(()
+        => Assert.Equal(["Berlin 4", "Rome 8"], Lines(Pages(Group("City"), "", Header, sales))));
+
+    /// <summary>Every row is there once and nothing is below the end of the detail area or upon another row.</summary>
+    [Fact]
+    public void LongGroup_GoesOnOnTheNextPage() => MainThread.Run(() =>
+    {
+        var many = Enumerable.Range(0, 200).Select(index => new Sale(index < 120 ? "Berlin" : "Rome", "N" + index, 1)).ToList();
+        var pages = Pages(Group("City"), "", Header + Row, many);
+        Assert.Equal(new[] { "Berlin 120" }.Concat(many.Take(120).Select(sale => sale.Name)).Append("Rome 80").Concat(many.Skip(120).Select(sale => sale.Name)), Lines(pages));
+        Assert.InRange(pages.Count, 5, 8);
+        Assert.All(pages, page => {
+            var rows = Texts(page).Where(item => item.Text.StartsWith('N')).Select(item => item.Location.Y).ToList();
+            Assert.All(rows.Zip(rows.Skip(1)), pair => Assert.True(pair.Second >= pair.First + 20));
+            Assert.All(rows, y => Assert.InRange(y, 50, 1169 - 50 - 60 - 20));
+        });
+    });
+
+    [Fact]
+    public void PageBreakOnGroupChange_StartsAPage() => MainThread.Run(() =>
+    {
+        var pages = Pages(Group("City"), "", string.Format(Header, "<PageBreakOnGroupChange>True</PageBreakOnGroupChange>") + Row, sales);
+        Assert.Equal(["Berlin 4", "Dora", "Carl", "Emil"], Lines(pages.Take(1)));
+        Assert.Equal(["Rome 8", "Bruno", "anna"], Lines(pages.Skip(1)));
+        Assert.Equal(2, pages.Count);
+    });
+
+    [Fact]
+    public void Sorting_TakesAllColumnsAndTheirDirections() => MainThread.Run(() =>
+    {
+        Assert.Equal(["anna", "Bruno", "Carl", "Dora", "Emil"], Lines(Pages("", Sort("Name"), Row, sales)));
+        Assert.Equal(["Emil", "Dora", "Carl", "Bruno", "anna"], Lines(Pages("", Sort("Name", "Descending"), Row, sales)));
+        Assert.Equal(["anna", "Bruno", "Emil", "Carl", "Dora"], Lines(Pages("", Sort("Amount", "Descending") + Sort("Name"), Row, sales)));
+    });
+
+    [Fact]
+    public void MissingValues_ComeFirst() => MainThread.Run(()
+        => Assert.Equal([" 7", "Fritz", "Berlin 4", "Dora", "Carl", "Emil", "Rome 8", "Bruno", "anna"], Lines(Pages(Group("City"), "", Header + Row, [.. sales, new(null, "Fritz", 7)]))));
+
+    [Fact]
+    public void ColumnThatTheListDoesNotHave_IsNamed() => MainThread.Run(()
+        => Assert.Contains("'Country'", Assert.Throws<InvalidOperationException>(() => Pages(Group("Country"), "", Header + Row, sales)).Message));
+
+    static string Group(string column, string direction = "Ascending") => $"<GroupColumn><SortDirection>{direction}</SortDirection><ColumnName>{column}</ColumnName></GroupColumn>";
+
+    static string Sort(string column, string direction = "Ascending") => $"<SortColumn><SortDirection>{direction}</SortDirection><ColumnName>{column}</ColumnName></SortColumn>";
+
+    static IList<ExportPage> Pages(string groups, string sorting, string detail, IEnumerable<Sale> list)
+    {
+        var report = new XmlDocument();
+        report.LoadXml("<ReportModel><ReportSettings><ReportSettings><ReportName>Report1</ReportName><PageSize>827, 1169</PageSize>"
+            + "<TopMargin>50</TopMargin><BottomMargin>50</BottomMargin><LeftMargin>50</LeftMargin><RightMargin>50</RightMargin>"
+            + $"<SortColumnsCollection>{sorting}</SortColumnsCollection><GroupColumnsCollection>{groups}</GroupColumnsCollection></ReportSettings></ReportSettings><SectionCollection>"
+            + string.Concat(new[] { "ReportHeader", "ReportPageHeader", "ReportDetail", "ReportPageFooter", "ReportFooter" }.Select(name =>
+                $"<BaseSection><Location>50, 60</Location><Size>727, {(name == "ReportDetail" ? 100 : 60)}</Size><Name>{name}</Name><Items>{(name == "ReportDetail" ? detail.Replace("{0}", "") : "")}</Items></BaseSection>"))
+            + "</SectionCollection></ReportModel>");
+        var builder = new DataPageBuilder((ReportModel)new ModelLoader().Load(report.DocumentElement!), list);
+        builder.BuildExportList();
+        return builder.Pages;
+    }
+
+    /// <summary>The texts of the pages from top to bottom, those of a group's header or a row in one line.</summary>
+    static List<string> Lines(IEnumerable<ExportPage> pages) => pages.SelectMany(page => Texts(page).Where(item => item.Text != "Name:")
+        .GroupBy(item => item.Location.Y).Select(line => (Texts(page).Any(item => item.Text == "Name:") && line.Count() == 1 ? "Name: " : "") + string.Join(' ', line.Select(item => item.Text)))).ToList();
+
+    /// <summary>The texts of a page with their places on it.</summary>
+    static List<(string Text, Point Location)> Texts(ExportPage page) => page.ExportedItems.SelectMany(item => Texts(item, Point.Empty))
+        .OrderBy(item => item.Location.Y).ThenBy(item => item.Location.X).ToList();
+
+    static IEnumerable<(string Text, Point Location)> Texts(IExportColumn item, Point origin)
+    {
+        var location = new Point(origin.X + item.Location.X, origin.Y + item.Location.Y);
+        return item is IExportContainer container ? container.ExportedItems.SelectMany(child => Texts(child, location))
+            : item is ExportText text ? [(text.Text, location)] : [];
+    }
+}

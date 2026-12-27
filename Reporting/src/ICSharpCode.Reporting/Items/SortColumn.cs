@@ -27,8 +27,6 @@ namespace ICSharpCode.Reporting.Items
 	/// </summary>
 	public class SortColumn : AbstractColumn {
 		
-		private ListSortDirection sortDirection = ListSortDirection.Ascending;
-		
 		public SortColumn():this(String.Empty,ListSortDirection.Ascending,typeof(System.String),false)
 		{
 		}
@@ -42,7 +40,7 @@ namespace ICSharpCode.Reporting.Items
 		public SortColumn(string columnName, ListSortDirection sortDirection, Type type,bool caseSensitive  ):base (columnName,type)
 		{
 			CaseSensitive = caseSensitive;
-			this.sortDirection = sortDirection;
+			SortDirection = sortDirection;
 		}
 		
 		#region properties

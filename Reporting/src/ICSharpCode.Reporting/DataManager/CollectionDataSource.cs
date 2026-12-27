@@ -104,12 +104,30 @@ namespace ICSharpCode.Reporting.DataManager.Listhandling
 		
 		
 		IEnumerable<object> SortInternal (){
-			IEnumerable<object> sortedList = null;
-			var sortProperty = listProperties.Find(reportSettings.SortColumnsCollection[0].ColumnName,true);
-			if(reportSettings.SortColumnsCollection.Count == 1) {
-				sortedList = baseList.OrderBy(o => o.GetType().GetProperty(sortProperty.Name).GetValue(o, null) );
+			return SortBy(reportSettings.SortColumnsCollection.Cast<SortColumn>());
+		}
+
+
+		/// <summary>The list sorted by all the columns. Entries with the same values stay as they are in the list.</summary>
+		List<object> SortBy(IEnumerable<SortColumn> columns)
+		{
+			IOrderedEnumerable<object> sorted = null;
+			foreach (var column in columns) {
+				var property = FindProperty(column.ColumnName);
+				Func<object, object> value = o => property.GetValue(o);
+				var comparer = new SortColumnComparer(column);
+				sorted = sorted == null ? baseList.OrderBy(value, comparer) : sorted.ThenBy(value, comparer);
 			}
-			return sortedList;
+			return sorted == null ? baseList.ToList() : sorted.ToList();
+		}
+
+
+		PropertyDescriptor FindProperty(string columnName)
+		{
+			var property = listProperties.Find(columnName,true);
+			if (property == null)
+				throw new InvalidOperationException(String.Format("The report sorts or groups by the column '{0}', which its list does not have.",columnName));
+			return property;
 		}
 		
 		#endregion
@@ -124,22 +142,12 @@ namespace ICSharpCode.Reporting.DataManager.Listhandling
 		}
 	
 		
+		/// <summary>The first column makes the groups, the further ones only sort, as in SharpDevelop 4.</summary>
 		IEnumerable<IGrouping<object, object>> GroupInternal () {
-			PropertyDescriptor sortProperty = null;
-			var groupProperty = listProperties.Find(reportSettings.GroupColumnsCollection[0].ColumnName,true);
-			var groupColumn = (GroupColumn)reportSettings.GroupColumnsCollection[0];
-			
-			if (groupColumn.GroupSortColumn != null) {
-				sortProperty = listProperties.Find(groupColumn.GroupSortColumn.ColumnName,true);
-			}
-			IEnumerable<IGrouping<object, object>> groupedList;
-			if (sortProperty == null) {
-				groupedList = baseList.GroupBy(a => a.GetType().GetProperty(groupProperty.Name).GetValue(a, null)).OrderBy(c => c.Key);
-			} else {
-				groupedList = baseList.OrderBy(o => o.GetType().GetProperty(sortProperty.Name).GetValue(o, null) )
-					.GroupBy(a => a.GetType().GetProperty(groupProperty.Name).GetValue(a, null)).OrderBy(c => c.Key);
-			}
-			return groupedList;
+			var columns = reportSettings.GroupColumnsCollection.Cast<GroupColumn>().ToList();
+			var groupProperty = FindProperty(columns[0].ColumnName);
+			var sortColumns = columns.Cast<SortColumn>().Concat(columns.Select(column => column.GroupSortColumn).Where(column => column != null));
+			return SortBy(sortColumns).GroupBy(o => groupProperty.GetValue(o)).ToList();
 		}
 		
 		#endregion

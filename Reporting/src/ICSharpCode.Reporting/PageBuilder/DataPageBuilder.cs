@@ -73,110 +73,80 @@ namespace ICSharpCode.Reporting.PageBuilder
 			}
 		}
 
-		/*
-		void NewMethod(IContainerConverter converter, ref Point pagePosition, ref Point sectionPosition, IGrouping<object, object> grouping, ExportContainer sectionContainer)
-		{
-			foreach (var child in grouping) {
-				var dataItems = ExtractDataItems(CurrentSection.Items);
-				List<IExportColumn> convertedItems = FillAndConvert(sectionContainer, child, dataItems, converter);
-				AdjustLocationInSection(sectionPosition, convertedItems);
-				sectionContainer.ExportedItems.AddRange(convertedItems);
-				MeasureAndArrangeContainer(sectionContainer);
-				if (PageFull(sectionContainer)) {
-					PerformPageBreak();
-					InsertContainer(sectionContainer);
-					pagePosition = DetailStart;
-					sectionContainer.Location = DetailStart;
-				}
-				sectionPosition = new Point(CurrentSection.Location.X, sectionPosition.Y + convertedItems[0].DisplayRectangle.Size.Height + 5);
-				sectionContainer.Size = new Size(sectionContainer.Size.Width, sectionContainer.Size.Height + convertedItems[0].Size.Height);
-			}
-		}
-*/
-
 		void BuildGroupedDetails (IContainerConverter converter,Point startPosition) {
+			var groupHeader = CurrentSection.Items.OfType<GroupHeader>().FirstOrDefault();
+			if (groupHeader == null) {
+				BuildSortedDetails(converter,startPosition);
+				return;
+			}
+			
+			var rowItems = CurrentSection.Items.Where(item => !(item is GroupHeader)).ToList();
+			// The rows begin where they are in the designer, or below the header if they are beside it.
+			var headerBottom = groupHeader.Location.Y + groupHeader.Size.Height + 3;
+			var rowTop = rowItems.Any() ? rowItems.Min(item => item.Location.Y) : 0;
+			var headerHeight = Math.Max(headerBottom, rowTop);
+			var rowHeight = rowItems.Any() ? rowItems.Max(item => item.Location.Y + item.Size.Height) - rowTop + 5 : 0;
+
+			var exportRows = new List<IExportContainer>();
 			var pagePosition = startPosition;
-			var sectionPosition = pagePosition;
-			
-			foreach (IGrouping<object, object> grouping in DataSource.GroupedList) {
+			var groups = DataSource.GroupedList.ToList();
+			foreach (var grouping in groups) {
+				var headerContainer = CreateGroupHeaderContainer(converter,groupHeader,grouping,new Size(CurrentSection.Size.Width,headerHeight));
+				// A header does not stay alone at the end of a page.
+				if (exportRows.Any() && pagePosition.Y + headerContainer.DesiredSize.Height + rowHeight > DetailEnds.Y)
+					pagePosition = StartNextPage(exportRows);
+				pagePosition = AddToPage(exportRows,headerContainer,pagePosition);
 				
-//				var groupHeader = (BaseRowItem)CurrentSection.Items.Where(p => p.GetType() == typeof(GroupHeader)).FirstOrDefault();
-				var groupHeader = (BaseRowItem)CurrentSection
-					.Items.
-					FirstOrDefault(p => p.GetType() == typeof(GroupHeader));
-				
-				var sectionContainer = CreateContainerForSection(CurrentPage, pagePosition);
-				DataSource.Fill(groupHeader.Items,grouping.FirstOrDefault());
-				
-				var headerRow = converter.ConvertToExportContainer(groupHeader);
-				headerRow.Location = groupHeader.Location;
-
-				
-				var headerItems = converter.CreateConvertedList(groupHeader.Items);
-				converter.SetParent(sectionContainer, headerItems);
-				
-				headerRow.ExportedItems.AddRange(headerItems);
-				headerRow.Parent = sectionContainer;
-				sectionContainer.ExportedItems.Add(headerRow);
-				
-				EvaluateExpressionsInGroups(sectionContainer,grouping);
-				
-				pagePosition = new Point(CurrentSection.Location.X, pagePosition.Y + sectionContainer.DesiredSize.Height + 1);
-				
-				// Set Position Child Elements
-				
-				sectionPosition = new Point(pagePosition.X,headerRow.Location.Y + headerRow.Size.Height + 3);
-				
-				//Childs
-				foreach (var child in grouping) {
-					var dataItems = ExtractDataItems(CurrentSection.Items);
-
-					var convertedItems = FillAndConvert(sectionContainer, child, dataItems, converter)
-						.OrderBy(p => p.Location.X).ToList();
-					
-					var xx = convertedItems.FirstOrDefault().Location;
-					
-					Console.WriteLine(xx);
-					
-					AdjustLocationInSection(sectionPosition,  convertedItems);
-					
-					sectionContainer.ExportedItems.AddRange(convertedItems);
-					MeasureAndArrangeContainer(sectionContainer);
-					
-					if (PageFull(sectionContainer)) {
-						PerformPageBreak();
-						InsertContainer(sectionContainer);
-						pagePosition = DetailStart;
-						sectionContainer.Location = DetailStart;
+				if (rowItems.Any()) {
+					foreach (var child in grouping) {
+						var rowContainer = CreateContainerForSection(CurrentPage,pagePosition);
+						rowContainer.Size = new Size(CurrentSection.Size.Width,rowHeight);
+						var convertedItems = FillAndConvert(rowContainer,child,rowItems,converter);
+						convertedItems.ForEach(item => item.Location = new Point(item.Location.X,item.Location.Y - rowTop));
+						rowContainer.ExportedItems.AddRange(convertedItems);
+						MeasureAndArrangeContainer(rowContainer);
+						if (PageFull(rowContainer))
+							pagePosition = StartNextPage(exportRows);
+						pagePosition = AddToPage(exportRows,rowContainer,pagePosition);
 					}
-					
-					sectionPosition = new Point(CurrentSection.Location.X, sectionPosition.Y + convertedItems[0].DisplayRectangle.Size.Height + 5);
-					sectionContainer.Size = new Size(sectionContainer.Size.Width,sectionContainer.Size.Height + convertedItems[0].Size.Height);
 				}
-				MeasureAndArrangeContainer(sectionContainer);
-				InsertContainer(sectionContainer);
-				pagePosition = new Point(pagePosition.X,sectionContainer.DisplayRectangle.Bottom + 1);
-			}
-		}
 
+				if (groupHeader.PageBreakOnGroupChange && grouping != groups.Last())
+					pagePosition = StartNextPage(exportRows);
+			}
+			InsertExportRows(exportRows);
+		}
 		
-		List<IPrintableObject> ExtractDataItems (List<IPrintableObject> list) {
-			List<IPrintableObject> items = null;
-			foreach (var element in list) {
-				var gh = element as GroupHeader;
-				if (gh == null) {
-					var container = element as ReportContainer;
-					if (container == null) {
-						items = list.Where(p => p.GetType() == typeof(BaseDataItem)).ToList();
-					} else {
-						items = container.Items.Where(p => p.GetType() == typeof(BaseDataItem)).ToList();
-					}
-				}
-			}
-			return items;
+
+		ExportContainer CreateGroupHeaderContainer(IContainerConverter converter,GroupHeader groupHeader,IGrouping<object, object> grouping,Size size)
+		{
+			var headerContainer = CreateContainerForSection(CurrentPage,DetailStart);
+			headerContainer.Size = size;
+			headerContainer.ExportedItems.AddRange(FillAndConvert(headerContainer,grouping.First(),new List<IPrintableObject> { groupHeader },converter));
+			EvaluateExpressionsInGroups(headerContainer,grouping);
+			MeasureAndArrangeContainer(headerContainer);
+			return headerContainer;
 		}
-			
-		 
+
+
+		Point StartNextPage(List<IExportContainer> exportRows)
+		{
+			InsertExportRows(exportRows);
+			exportRows.Clear();
+			PerformPageBreak();
+			return DetailStart;
+		}
+
+
+		Point AddToPage(List<IExportContainer> exportRows,ExportContainer container,Point position)
+		{
+			container.Location = position;
+			container.Parent = CurrentPage;
+			exportRows.Add(container);
+			return new Point(position.X,container.DisplayRectangle.Bottom);
+		}
+
+
 		void EvaluateExpressionsInGroups(ExportContainer sectionContainer, IGrouping<object, object> grouping){
 			ExpressionRunner.Visitor.SetCurrentDataSource(grouping);
 			ExpressionRunner.Visitor.Visit(sectionContainer);
@@ -187,7 +157,7 @@ namespace ICSharpCode.Reporting.PageBuilder
 			
 			var exportRows = new List<IExportContainer>();
 			var pagePosition = startPosition;
-			foreach (var element in DataSource.SortedList) {
+			foreach (var element in IsGrouped() ? DataSource.GroupedList.SelectMany(grouping => grouping) : DataSource.SortedList) {
 				var sectionContainer = CreateContainerForSection(CurrentPage, pagePosition);
 				var convertedItems = FillAndConvert(sectionContainer,element,ReportModel.DetailSection.Items,converter);
 				
@@ -249,18 +219,6 @@ namespace ICSharpCode.Reporting.PageBuilder
 		}
 		
 		
-		static void AdjustLocationInSection(Point sectionPosition,List<IExportColumn> convertedItems){
-			
-			convertedItems.ForEach(element => {element.Location = new Point(element.Location.X,sectionPosition.Y); });
-			                       	
-			                      
-//			foreach (var element in convertedItems) {
-////				element.Location = new Point(element.Location.X + sectionPosition.X , sectionPosition.Y);
-//				element.Location = new Point(element.Location.X , sectionPosition.Y);
-//			}
-		}
-		
-		
 		void MeasureAndArrangeContainer(IExportContainer container){
 			container.DesiredSize = MeasureElement(container);
 			ArrangeContainer(container);
@@ -272,15 +230,6 @@ namespace ICSharpCode.Reporting.PageBuilder
 			detail.Location = location;
 			detail.Parent = parent;
 			return detail;
-		}
-		
-		
-		void InsertContainer(ExportContainer sectionContainer){
-			if (Pages.Count == 0) {
-				CurrentPage.ExportedItems.Insert(2, sectionContainer);
-			} else {
-				CurrentPage.ExportedItems.Insert(1, sectionContainer);
-			}
 		}
 		
 		
