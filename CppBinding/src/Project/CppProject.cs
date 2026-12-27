@@ -68,6 +68,12 @@ namespace ICSharpCode.CppBinding.Project
 			get { return false; }
 		}
 
+		// The IDE's upgrade view offers .NET compiler versions and target frameworks only, so it must not open for this project.
+		public override bool UpgradeDesired
+		{
+			get { return false; }
+		}
+
 		protected override Task<bool> BuildProjectAsync(MSBuildBasedProject project, ProjectBuildOptions options, IBuildFeedbackSink feedbackSink, IProgressMonitor progressMonitor)
 		{
 			// A .NET project that refers to this one is evaluated together with it, so it needs the same MSBuild.
