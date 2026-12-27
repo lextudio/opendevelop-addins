@@ -44,6 +44,8 @@ namespace ICSharpCode.Reporting.Pdf
 		
 		public override void Visit(ExportPage page){
 			PdfPage = pdfDocument.AddPage();
+			PdfPage.Width = XUnit.FromPoint(page.Size.Width.ToPoint());
+			PdfPage.Height = XUnit.FromPoint(page.Size.Height.ToPoint());
 			xGraphics = XGraphics.FromPdfPage(PdfPage);
 			textFormatter  = new XTextFormatter(xGraphics);
 			base.Visit(page);

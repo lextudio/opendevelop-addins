@@ -63,6 +63,24 @@ public sealed class ReportPreviewTests
         Assert.Equal(fromY == toY, Number(4) == Number(2));
     });
 
+    /// <summary>The fonts in the PDF file: the installed one, one with the characters that it does not have, and one for a font that is not installed.</summary>
+    [Fact]
+    public void PdfFile_HasTheFontsOfTheTexts() => MainThread.Run(() =>
+    {
+        string Text(string name, string font, string text, int y) =>
+            $"<BaseTextItem><Location>100, {y}</Location><Size>200, 20</Size><Font>{font}</Font><Text>{text}</Text><Name>{name}</Name></BaseTextItem>";
+        var (_, pages) = Show(WithItem(Text("A", "Arial, 12pt, style=Bold", "Bold text", 5) + Text("B", "Arial, 12pt", "\u62A5\u8868", 30) + Text("C", "No Such Font, 12pt", "Plain text", 60)));
+        using var file = new MemoryStream();
+        new Pdf.PdfExporter(pages).Run(file);
+        file.Position = 0;
+        var page = PdfSharp.Pdf.IO.PdfReader.Open(file, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import).Pages[0];
+        Assert.InRange(page.Height.Point, 840, 843);
+        var names = page.Resources.Elements.GetDictionary("/Font")!.Elements.Values
+            .Select(font => ((PdfSharp.Pdf.PdfDictionary)((PdfSharp.Pdf.Advanced.PdfReference)font!).Value).Elements.GetName("/BaseFont")).ToList();
+        Assert.True(names.Count >= 3, string.Join(' ', names));
+        Assert.Contains(names, name => name.Contains("Bold"));
+    });
+
     [Fact]
     public void TransparentPicture_StaysTransparent() => MainThread.Run(() =>
     {

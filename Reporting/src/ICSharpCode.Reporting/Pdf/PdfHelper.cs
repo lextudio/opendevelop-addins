@@ -47,7 +47,10 @@ namespace ICSharpCode.Reporting.Pdf
 		static XFont CreatePdfFont(IExportColumn exportColumn)
 		{
 			var textColumn = (ExportText)exportColumn;
-			return new XFont(textColumn.Font.FontFamily.Name, textColumn.Font.Size);
+			var font = textColumn.Font;
+			PdfFontResolver.Register();
+			// The styles have the same values in both.
+			return new XFont(PdfFontResolver.FamilyFor(font.FontFamily.Name, font.Bold, font.Italic, textColumn.Text), font.SizeInPoints, (XFontStyleEx)(int)font.Style);
 		}
 		
 		

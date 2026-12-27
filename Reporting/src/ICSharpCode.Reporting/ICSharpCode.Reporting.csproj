@@ -102,6 +102,7 @@
     <Compile Include="PageBuilder\FormPageBuilder.cs" />
     <Compile Include="Pdf\PdfExporter.cs" />
     <Compile Include="Pdf\PdfExtensions.cs" />
+    <Compile Include="Pdf\PdfFontResolver.cs" />
     <Compile Include="Pdf\PdfHelper.cs" />
     <Compile Include="Pdf\PdfVisitor.cs" />
     <Compile Include="ReportingFactory.cs" />

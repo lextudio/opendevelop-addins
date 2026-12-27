@@ -47,8 +47,8 @@ namespace ICSharpCode.Reporting.Pdf
 			ConvertPagesToPdf();
 			pdfDocument.Save(fileName);
 			if (show) {
-				Process.Start(fileName);	
-			}	
+				Show(fileName);
+			}
 			
 		}
 		
@@ -67,7 +67,13 @@ namespace ICSharpCode.Reporting.Pdf
 		{
 			var fileName = Pages[0].PageInfo.ReportName + ".pdf";
 			Run(fileName, false);
-			Process.Start(fileName);
+			Show(fileName);
+		}
+
+
+		static void Show(string fileName)
+		{
+			Process.Start(new ProcessStartInfo(fileName) { UseShellExecute = true });
 		}
 
 		
