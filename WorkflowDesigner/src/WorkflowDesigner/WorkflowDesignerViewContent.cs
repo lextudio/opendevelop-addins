@@ -141,8 +141,9 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		breadcrumbs.Children.Add(overview);
 		grid.Children.Add(canvas);
 		Grid.SetRow(canvas, 2);
-		Grid.SetRow(diagnostic, 3);
-		grid.Children.Add(diagnostic);
+		var messages = new LimitedHeightPane(diagnostic, grid);
+		Grid.SetRow(messages, 3);
+		grid.Children.Add(messages);
 		grid.CommandBindings.Add(new CommandBinding(ApplicationCommands.Delete, (_, _) => DeleteSelected()));
 		grid.CommandBindings.Add(new CommandBinding(ApplicationCommands.Undo, (_, _) => commands.Execute(DesignerCommandNames.Undo)));
 		grid.CommandBindings.Add(new CommandBinding(ApplicationCommands.Redo, (_, _) => commands.Execute(DesignerCommandNames.Redo)));
