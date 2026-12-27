@@ -1,0 +1,91 @@
+using System.ComponentModel;
+using System.ComponentModel.Design;
+using System.ComponentModel.Design.Serialization;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Xml;
+using System.Xml.Linq;
+using ICSharpCode.Reporting.Addin.DesignableItems;
+using ICSharpCode.Reporting.Addin.DesignerBinding;
+using ICSharpCode.Reporting.Addin.UndoRedo;
+using Xunit;
+
+namespace ICSharpCode.Reporting.Addin.Tests;
+
+/// <summary>Opening and saving a report of SharpDevelop 4 with much that this designer does not know: Samples/EventLog.srd, one of its samples.</summary>
+public class ReportFileTests
+{
+    [Fact]
+    public void SavingAfterOneChange_ChangesNothingElse() => OnReport(Sample(), (surface, undo, original) =>
+    {
+        var title = Item<BaseTextItem>(surface, original, "BaseTextItem");
+        TypeDescriptor.GetProperties(title)["Text"]!.SetValue(title, "Changed");
+        var changed = new XElement(original);
+        changed.Descendants("BaseTextItem").Single(item => item.Element("Name")!.Value == title.Name).Element("Text")!.Value = "Changed";
+        Assert.Equal(Values(changed), Values(Save(surface), like: changed));
+    });
+
+    /// <summary>Undo creates new items, which need what the old ones kept.</summary>
+    [Fact]
+    public void ItemsThatUndoBringsBack_AreSavedAsBefore() => OnReport(Sample(), (surface, undo, original) =>
+    {
+        var names = ReportDesignerUndoTests.Items(surface).Where(item => item.Parent is BaseSection).Select(item => item.Name).ToArray();
+        ReportDesignerUndoTests.Run(surface, StandardCommands.Delete, names);
+        Assert.Empty(Save(surface).Descendants("BaseImageItem"));
+        undo.Undo();
+        Assert.Equal(Values(original), Values(Save(surface), like: original));
+    });
+
+    /// <summary>The designer has no tables, and no type for parameters. It must keep the section and the settings around them, too.</summary>
+    [Fact]
+    public void ItemsOfAnUnknownType_StayInTheFile()
+    {
+        var report = Sample();
+        report.Descendants("Items").First().Add(XElement.Parse("<BaseTableItem><Name>Table1</Name><Items><BaseRowItem><Name>Row9</Name></BaseRowItem></Items></BaseTableItem>"));
+        report.Descendants("ParameterCollection").Single().Add(XElement.Parse("<BasicParameter><ParameterName>Year</ParameterName></BasicParameter>"));
+        OnReport(report, (surface, undo, original) => Assert.Equal(Values(original), Values(Save(surface), like: original)));
+    }
+
+    static T Item<T>(DesignSurface surface, XElement report, string element) where T : AbstractItem
+        => ReportDesignerUndoTests.Items(surface).OfType<T>().Single(item => item.Name == report.Descendants(element).First().Element("Name")!.Value);
+
+    static XElement Save(DesignSurface surface)
+        => XElement.Parse(DesignerGenerator.Write(((IDesignerHost)surface.GetService(typeof(IDesignerHost))!).Container).ToString().TrimStart('\uFEFF'));
+
+    /// <summary>
+    /// Every value with its place, sorted, since the designer writes in its own order. With <paramref name="like"/> without the properties that
+    /// this report does not have: the designer adds some with their defaults. An empty value is the same as none.
+    /// </summary>
+    static string[] Values(XElement report, XElement? like = null)
+    {
+        var known = like?.Descendants().Select(Place).ToHashSet();
+        return report.Descendants().Where(element => !element.HasElements && element.Value.Trim() != "" && known?.Contains(Place(element)) != false)
+            .Select(element => Place(element) + " = " + element.Value.Trim()).Order(StringComparer.Ordinal).ToArray();
+    }
+
+    static string Place(XElement element) => string.Join('/', element.AncestorsAndSelf().Reverse().Select(part => part.Name + " " + part.Element("Name")?.Value));
+
+    static XElement Sample([CallerFilePath] string path = "") => XElement.Load(Path.Combine(Path.GetDirectoryName(path)!, "Samples", "EventLog.srd"));
+
+    static void OnReport(XElement report, Action<DesignSurface, ReportDesignerUndoEngine, XElement> test)
+        => ReportDesignerUndoTests.OnSurface((surface, undo) => test(surface, undo, report), loader: new Loader(report));
+
+    sealed class Loader(XElement report) : BasicDesignerLoader
+    {
+        public override void BeginLoad(IDesignerLoaderHost host)
+        {
+            host.AddService(typeof(ComponentSerializationService), new CodeDomComponentSerializationService(host));
+            base.BeginLoad(host);
+        }
+
+        protected override void PerformFlush(IDesignerSerializationManager serializationManager) { }
+
+        protected override void PerformLoad(IDesignerSerializationManager serializationManager)
+        {
+            LoaderHost.CreateComponent(typeof(BaseTextItem).Assembly.GetType("ICSharpCode.Reporting.Addin.Designer.RootReportModel", true), "RootReportModel");
+            var document = new XmlDocument();
+            document.LoadXml(report.ToString());
+            new ReportDefinitionDeserializer().CreateModelFromXml(document.DocumentElement, LoaderHost);
+        }
+    }
+}

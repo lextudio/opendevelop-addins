@@ -110,6 +110,7 @@
     <Compile Include="UndoRedo\ReportDesignerUndoEngine.cs" />
     <Compile Include="Views\DesignerView.cs" />
     <Compile Include="Views\DesignSurfaceInput.cs" />
+    <Compile Include="XML\IKeepsUnknownElements.cs" />
     <Compile Include="XML\MycroWriter.cs" />
     <Compile Include="XML\ReportDefinitionParser.cs" />
     <Compile Include="XML\ReportDesignerWriter.cs" />

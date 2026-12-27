@@ -11,6 +11,7 @@ using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Drawing;
 using ICSharpCode.Reporting.Addin.TypeProvider;
+using ICSharpCode.Reporting.Addin.XML;
 using ICSharpCode.SharpDevelop.Designer.Shell;
 
 namespace ICSharpCode.Reporting.Addin.DesignableItems
@@ -19,7 +20,7 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 	/// Description of AbstractItem.
 	/// </summary>
 //	[TypeDescriptionProvider(typeof(AbstractItemTypeProvider))]
-	public abstract class AbstractItem:System.Windows.Forms.Control, IGroupedEdits
+	public abstract class AbstractItem:System.Windows.Forms.Control, IGroupedEdits, IKeepsUnknownElements
 	{
 		Color frameColor = Color.Black;
 		
@@ -70,6 +71,10 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 		
 	
 		protected new Size DefaultSize {get;set;}
+
+		[Browsable(false)]
+		[System.Xml.Serialization.XmlIgnore]
+		public string[] UnknownElements {get;set;}
 			
 		
 		#endregion

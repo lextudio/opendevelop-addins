@@ -79,6 +79,9 @@ namespace ICSharpCode.Reporting.Addin.TypeProvider
 			allProperties.Add(prop);
 			
 
+			// Undo needs it to bring an item back completely.
+			allProperties.Add(props.Find("UnknownElements",true));
+
 			// need this for Contextmenu's
 			prop = props.Find("ContextMenu",true);
 			allProperties.Add(prop);

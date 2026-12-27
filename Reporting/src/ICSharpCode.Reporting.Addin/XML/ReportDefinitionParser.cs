@@ -21,6 +21,7 @@ using System.Collections;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
 using System.Reflection;
 using System.Xml;
 using System.Xml.XPath;
@@ -102,6 +103,8 @@ namespace ICSharpCode.Reporting.Addin.XML
 		protected void ProcessChildProperties(XmlNode node, object parent)
 		{
 			Type t=parent.GetType();
+			var written = TypeDescriptor.GetProperties(parent);
+			var unknown = new XmlDocument().CreateElement("UnknownElements");
 
 			// children of a class must always be properties
 			foreach(XmlNode child in node.ChildNodes){
@@ -113,6 +116,10 @@ namespace ICSharpCode.Reporting.Addin.XML
 						pname = "Controls";
 					}
 					PropertyInfo pi=t.GetProperty(pname);
+
+					// The list of properties depends on the designer too, so only the writer knows which of these it needs.
+					if (pi==null || written[pname]==null || !typeof(ICollection).IsAssignableFrom(pi.PropertyType))
+						Keep(unknown,child);
 
 					if (pi==null)
 					{
@@ -130,6 +137,14 @@ namespace ICSharpCode.Reporting.Addin.XML
 						if (grandChild is XmlText) {
 							SetPropertyToString(parent, pi, child.InnerText);
 							break;
+						}
+						else if (grandChild is XmlElement && GetTypeByName(grandChild.Prefix,grandChild.LocalName) == null)
+						{
+							Console.WriteLine("Unsupported type: "+grandChild.LocalName);
+							if (written[pname]!=null) {
+								var list = unknown[child.LocalName] ?? unknown.AppendChild(unknown.OwnerDocument.CreateElement(child.LocalName));
+								Keep(list,grandChild);
+							}
 						}
 						else if (grandChild is XmlElement)
 						{
@@ -194,6 +209,14 @@ namespace ICSharpCode.Reporting.Addin.XML
 					}
 				}
 			}
+
+			if (unknown.HasChildNodes && parent is IKeepsUnknownElements keeper)
+				keeper.UnknownElements = unknown.OuterXml.Chunk(200).Select(part => new string(part)).ToArray();
+		}
+
+		static void Keep(XmlNode list, XmlNode element)
+		{
+			list.AppendChild(list.OwnerDocument.ImportNode(element,true));
 		}
 
 		protected void ProcessAttributes(XmlNode node, object ret, Type type)

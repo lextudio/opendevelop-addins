@@ -121,7 +121,7 @@ public sealed class ReportDesignerUndoTests
         public string Text = "";
     }
 
-    internal static void OnSurface(Action<DesignSurface, ReportDesignerUndoEngine> test, TestClipboard? clipboard = null)
+    internal static void OnSurface(Action<DesignSurface, ReportDesignerUndoEngine> test, TestClipboard? clipboard = null, DesignerLoader? loader = null)
     {
         clipboard ??= new TestClipboard();
         MainThread.Run(() =>
@@ -130,7 +130,7 @@ public sealed class ReportDesignerUndoTests
             using var surface = new DesignSurface(services);
             services.AddService(typeof(IMenuCommandService), new MenuCommandService(surface));
             services.AddService(typeof(System.Drawing.Design.IToolboxService), new Services.ToolboxService());
-            surface.BeginLoad(new Loader());
+            surface.BeginLoad(loader ?? new Loader());
             Assert.True(surface.IsLoaded, string.Join('\n', surface.LoadErrors.Cast<object>()));
             // The designer adds this after loading, too. Undo finds new items by their names.
             services.AddService(typeof(INameCreationService), new Services.NameCreationService());

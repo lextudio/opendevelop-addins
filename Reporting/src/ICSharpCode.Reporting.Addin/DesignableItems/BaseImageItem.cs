@@ -58,27 +58,6 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 		
 		
 		#region Property's
-
-		// Reports made with SharpDevelop 4 have these for their pictures. Neither the designer nor the preview uses them yet, so they
-		// are not in the Properties pad, but saving the report must not remove them.
-		[Browsable(false)]
-		public string ImageFileName {get;set;}
-
-		[Browsable(false)]
-		public string RelativeFileName {get;set;}
-
-		[Browsable(false)]
-		public string ImageSource {get;set;}
-
-		[Browsable(false)]
-		public string ColumnName {get;set;}
-
-		[Browsable(false)]
-		public string BaseTableName {get;set;}
-
-		[Browsable(false)]
-		public string DataType {get;set;}
-
 		
 //		[Category("Image")]
 //		[EditorAttribute ( typeof(FileNameEditor), typeof(UITypeEditor) ) ]

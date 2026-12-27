@@ -8,6 +8,7 @@
  */
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
@@ -35,6 +36,9 @@ namespace ICSharpCode.Reporting.Addin.XML
 			                        
 			writer.WriteStartElement(obj.GetType().Name);
 			
+			var unknown = UnknownElements(obj);
+			var written = new HashSet<string>();
+
 			PropertyDescriptorCollection properties = TypeDescriptor.GetProperties(obj);
 			PropertyInfo [] propertyInfos = new PropertyInfo[properties.Count];
 			
@@ -49,21 +53,26 @@ namespace ICSharpCode.Reporting.Addin.XML
 				if (!info.CanRead) continue;
 				
 				if (info.GetCustomAttributes(typeof(XmlIgnoreAttribute), true).Length != 0) continue;
+				string name = info.Name;
 				object val = info.GetValue(obj, null);
-				if (val == null) continue;
+				if (val == null) {
+					written.Add(name);
+					continue;
+				}
 				if (val is ICollection) {
 //					PropertyInfo pinfo = t.GetProperty(info.Name);
 //					Console.WriteLine("pinfo {0}",pinfo.Name);
 					if (info.Name.StartsWith("Contr",true,CultureInfo.CurrentCulture)) {
-						writer.WriteStartElement("Items");
-					} else {
-					writer.WriteStartElement(info.Name);
+						name = "Items";
 					}
+					writer.WriteStartElement(name);
 					foreach (object element in (ICollection)val) {
 						Save(element, writer);
 					}
-					
+					unknown?[name]?.WriteContentTo(writer);
+
 					writer.WriteEndElement();
+					written.Add(name);
 				} else {
 					if (!info.CanWrite) continue;
 				
@@ -71,6 +80,7 @@ namespace ICSharpCode.Reporting.Addin.XML
 					if (c.CanConvertFrom(typeof(string)) && c.CanConvertTo(typeof(string))) {
 						try {
 							writer.WriteElementString(info.Name, c.ConvertToInvariantString(val));
+							written.Add(name);
 						} catch (Exception ex) {
 							writer.WriteComment(ex.ToString());
 						}
@@ -84,7 +94,22 @@ namespace ICSharpCode.Reporting.Addin.XML
 					}
 				}
 			}
+			if (unknown != null) {
+				foreach (XmlNode element in unknown.ChildNodes) {
+					if (!written.Contains(element.LocalName))
+						element.WriteTo(writer);
+				}
+			}
 			writer.WriteEndElement();
+		}
+
+		static XmlElement UnknownElements(object obj)
+		{
+			if (!(obj is IKeepsUnknownElements keeper) || keeper.UnknownElements == null)
+				return null;
+			var document = new XmlDocument();
+			document.LoadXml(string.Concat(keeper.UnknownElements));
+			return document.DocumentElement;
 		}
 	}
 }

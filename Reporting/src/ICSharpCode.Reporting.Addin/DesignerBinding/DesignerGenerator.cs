@@ -56,12 +56,12 @@ namespace ICSharpCode.Reporting.Addin.DesignerBinding
 		
 		public void MergeFormChanges(System.CodeDom.CodeCompileUnit unit)
 		{
-			var writer = InternalMergeFormChanges();
+			var writer = Write(viewContent.Host.Container);
 			viewContent.ReportFileContent = writer.ToString();
 		}
 		
 		
-		StringWriter InternalMergeFormChanges()
+		internal static StringWriter Write(IContainer container)
 		{
 			var writer = new StringWriterWithEncoding(System.Text.Encoding.UTF8);
 			var xml = XmlHelper.CreatePropperWriter(writer);
@@ -69,7 +69,7 @@ namespace ICSharpCode.Reporting.Addin.DesignerBinding
 			var reportDesignerWriter = new ReportDesignerWriter();
 			XmlHelper.CreatePropperDocument(xml);
 			
-			foreach (IComponent component in viewContent.Host.Container.Components) {
+			foreach (IComponent component in container.Components) {
 				if (!(component is Control)) {
 					reportDesignerWriter.Save(component,xml);
 				}
@@ -78,7 +78,7 @@ namespace ICSharpCode.Reporting.Addin.DesignerBinding
 			xml.WriteStartElement("SectionCollection");
 			
 			// The sections from top to bottom: one that Undo brought back is the last one in the container.
-			foreach (var section in viewContent.Host.Container.Components.OfType<BaseSection>().OrderBy(s => s.Top)) {
+			foreach (var section in container.Components.OfType<BaseSection>().OrderBy(s => s.Top)) {
 				reportDesignerWriter.Save(section,xml);
 			}
 			//SectionCollection

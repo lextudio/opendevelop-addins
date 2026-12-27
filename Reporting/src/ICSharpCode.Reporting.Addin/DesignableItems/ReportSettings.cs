@@ -15,6 +15,7 @@ using System.IO;
 using ICSharpCode.Reporting.Globals;
 using ICSharpCode.Reporting.Interfaces;
 using ICSharpCode.Reporting.Addin.Dialogs;
+using ICSharpCode.Reporting.Addin.XML;
 
 namespace ICSharpCode.Reporting.Addin.DesignableItems
 {
@@ -31,7 +32,7 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 	
 	
 	[Designer(typeof(ReportSettingsDesigner))]
-	public class ReportSettings:Component,IReportSettings
+	public class ReportSettings:Component,IReportSettings,IKeepsUnknownElements
 	{
 		
 		public ReportSettings()
@@ -161,6 +162,10 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 		[Category("Sorting/Grouping")]
 		[EditorAttribute ( typeof(GroupingCollectionEditor), typeof(UITypeEditor) )]             
 		public GroupColumnCollection GroupColumnsCollection {get;private set;}
+
+		[Browsable(false)]
+		[System.Xml.Serialization.XmlIgnore]
+		public string[] UnknownElements {get;set;}
 		
 	}
 }
