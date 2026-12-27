@@ -1,17 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OpenDevelopRoot Condition="'$(OpenDevelopRoot)' == '' And '$(OPENDEVELOP_ROOT)' != ''">$([MSBuild]::EnsureTrailingSlash('$(OPENDEVELOP_ROOT)'))</OpenDevelopRoot>
-    <OpenDevelopRoot Condition="'$(OpenDevelopRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../../OpenDevelop/'))</OpenDevelopRoot>
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- The host's assemblies are marked as Windows ones, but run everywhere. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="3.2.1" />
     <ProjectReference Include="..\..\src\WorkflowDesigner.Host\WorkflowDesigner.Host.csproj" />
-    <ProjectReference Include="$(OpenDevelopRoot)src/Main/Designer/Designer.Remote/Designer.Remote.csproj" />
+    <Using Include="RehostedWorkflowDesigner.Engine.WorkflowDocument" Alias="WorkflowDocument" />
+    <Using Include="RehostedWorkflowDesigner.Engine.GenericActivityShapes" Alias="GenericActivityShapes" />
+    <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" />
   </ItemGroup>
 </Project>

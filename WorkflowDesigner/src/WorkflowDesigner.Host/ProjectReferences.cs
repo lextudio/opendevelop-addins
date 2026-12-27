@@ -23,6 +23,9 @@ sealed class ProjectReferences
 
 	public IEnumerable<MetadataReference> Metadata => assemblies.Values.Select(assembly => assembly.Reference);
 
+	/// <summary>The set of the document that is being checked, see <see cref="Use"/>.</summary>
+	public static ProjectReferences Current => current.Value ?? For(new DesignerDocumentSnapshot());
+
 	/// <summary>The folder of the reference pack in use, or empty when none is installed for the
 	/// target framework and the designer host's own framework is used instead.</summary>
 	public string FrameworkDirectory { get; private init; } = "";
@@ -48,7 +51,7 @@ sealed class ProjectReferences
 		return result;
 	}
 
-	/// <summary>Makes CoreWF's own validation use this set until the returned object is disposed. It
+	/// <summary>Makes the engine and CoreWF's own validation use this set until the returned object is disposed. It
 	/// flows with the execution context, so a workflow run at the same time is not affected.</summary>
 	public IDisposable Use()
 	{

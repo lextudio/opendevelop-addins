@@ -597,7 +597,7 @@ public sealed class WorkflowDocumentTests
 		Assert.DoesNotContain(state.Tree.Properties, property => property.Name == nameof(EnumActivity.HiddenImplementationDetail));
 		state = service.SetProperty("session", "document", state.Version, "", nameof(EnumActivity.Mode), nameof(EnumMode.Urgent));
 		Assert.Equal(nameof(EnumMode.Urgent), Assert.Single(state.Tree!.Properties, property => property.Name == nameof(EnumActivity.Mode)).Value);
-		Assert.Throws<ArgumentException>(() => service.SetProperty("session", "document", state.Version, "", nameof(EnumActivity.Mode), "NotARealMode"));
+		Assert.Throws<InvalidOperationException>(() => service.SetProperty("session", "document", state.Version, "", nameof(EnumActivity.Mode), "NotARealMode"));
 	}
 
 	[Fact]
@@ -1392,13 +1392,38 @@ public sealed class WorkflowDocumentTests
 		var document = Load(new Sequence());
 		Assert.Equal("0", document.AddChild("", "WriteLine"));
 		Assert.Equal("1", document.AddChild("", "WriteLine"));
-		Assert.Equal("2", document.AddChild("", "If"));
-		Assert.True(document.Copy(new[] { "0", "1" }));
+		Assert.Equal("2", document.AddChild("", "WriteLine"));
+		Assert.Equal("3", document.AddChild("", "If"));
+		Assert.True(document.Copy(new[] { "0", "1", "2" }));
 
-		Assert.Null(document.Paste("2"));
-		var conditional = Assert.IsType<If>(document.Find("2"));
+		Assert.Null(document.Paste("3"));
+		var conditional = Assert.IsType<If>(document.Find("3"));
 		Assert.Null(conditional.Then);
 		Assert.Null(conditional.Else);
+	}
+
+	[Fact]
+	public void Versions_continue_from_the_opened_text_and_breakpoints_survive_a_reload()
+	{
+		var service = new WorkflowDesignerHostService("aa");
+		service.Initialize("aa", DesignerProtocol.Version, "session");
+		DesignerDocumentSnapshot Text(long version, params string[] activities)
+		{
+			var document = Load(new Sequence());
+			foreach (var activity in activities) Assert.NotNull(document.AddChild("", activity));
+			return new() { SessionId = "session", DocumentId = "document", Version = version, Files = { new DesignerSourceFileSnapshot { Kind = "Designer", FileName = "workflow.xaml", Text = document.ToXaml() } } };
+		}
+		Assert.Equal(7, service.Open(Text(7, "WriteLine", "Delay")).Version);
+		Assert.Equal(8, service.SetProperty("session", "document", 7, "0", "$displayName", "First").Version);
+		Assert.Throws<InvalidOperationException>(() => service.Undo("session", "document", 7));
+		Assert.Equal(9, service.Undo("session", "document", 8).Version);
+		service.ToggleBreakpoint("session", "document", "0");
+		service.ToggleBreakpoint("session", "document", "1");
+
+		var state = service.Update(new DesignerDocumentRequest { Snapshot = Text(20, "WriteLine") });
+		Assert.Equal(20, state.Version);
+		Assert.False(state.CanUndo);
+		Assert.Equal(new[] { "0" }, service.GetDebugState("session", "document").BreakpointElementIds);
 	}
 
 	[Fact]

@@ -17,6 +17,7 @@
     <OpenDevelopDistributionBuild>true</OpenDevelopDistributionBuild>
   </PropertyGroup>
   <Import Project="..\..\AddInDeploy.props" />
+  <Import Project="..\..\WorkflowEngine.props" />
   <ItemGroup>
     <Compile Include="..\WorkflowDesigner.Host\*.cs" />
     <Compile Include="..\WorkflowDesigner.Host\Properties\*.cs" />

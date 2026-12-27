@@ -1,0 +1,16 @@
+<Project>
+  <!-- The workflow engine: Rehosted-Workflow-Designer by Andrei Oros (MIT), compiled into the design host from its sources, as
+       its own project targets another framework and takes CoreWF from a package. Imported by the two host projects.
+       WorkflowDesigner.Host/EngineExtensions.cs replaces its ExpressionReferences.cs. -->
+  <PropertyGroup>
+    <WorkflowEngineRoot>$(MSBuildThisFileDirectory)../externals/Rehosted-Workflow-Designer/</WorkflowEngineRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <WorkflowEngineSource Include="$(WorkflowEngineRoot)WorkflowDesigner.Engine/*.cs" Exclude="$(WorkflowEngineRoot)WorkflowDesigner.Engine/ExpressionReferences.cs" />
+    <Compile Include="@(WorkflowEngineSource)" Link="Engine/%(Filename)%(Extension)" />
+    <None Include="$(WorkflowEngineRoot)License.txt" Link="Rehosted-Workflow-Designer-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <Target Name="CheckWorkflowEngine" BeforeTargets="CoreCompile">
+    <Error Condition="'@(WorkflowEngineSource)' == ''" Text="The workflow engine is missing. Run: git submodule update --init externals/Rehosted-Workflow-Designer" />
+  </Target>
+</Project>

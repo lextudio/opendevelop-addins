@@ -11,5 +11,6 @@
 	<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Features" Version="$(RoslynPackageVersion)" />
 	<PackageReference Include="Microsoft.CodeAnalysis.VisualBasic.Workspaces" Version="$(RoslynPackageVersion)" />
   </ItemGroup>
+  <Import Project="..\..\WorkflowEngine.props" />
   <Target Name="DeployToAddIns" AfterTargets="Build"><ItemGroup><HostOutput Include="$(TargetDir)**" /></ItemGroup><Copy SourceFiles="@(HostOutput)" SkipUnchangedFiles="true" DestinationFiles="@(HostOutput->'$(WorkflowDesignerDeployDir)Host/%(RecursiveDir)%(Filename)%(Extension)')" /></Target>
 </Project>

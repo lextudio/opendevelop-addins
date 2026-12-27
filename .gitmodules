@@ -13,3 +13,6 @@
 [submodule "externals/winappvsce"]
 	path = externals/winappvsce
 	url = https://github.com/lextudio/WinAppVSCE.git
+[submodule "externals/Rehosted-Workflow-Designer"]
+	path = externals/Rehosted-Workflow-Designer
+	url = https://github.com/orosandrei/Rehosted-Workflow-Designer.git

@@ -56,7 +56,7 @@ integration tests that drive the IDE and their fixtures, and `externals/` the su
 
 | Add-in | Source | Submodule |
 |---|---|---|
-| Workflow Designer | `WorkflowDesigner/` | `externals/CoreWF` |
+| Workflow Designer | `WorkflowDesigner/` | `externals/CoreWF`, and `externals/Rehosted-Workflow-Designer` (MIT, by Andrei Oros) for its engine |
 | MAUI Designer | `MauiDesigner/` | `externals/MAUI-Designer`, for its design hosts |
 | CodeCoverage | `CodeCoverage/` | `externals/vsmac-codecoverage` |
 | WinUIXamlDesigner | `WinUIXamlDesigner/` | `externals/winappvsce`, for its language servers |
@@ -67,7 +67,7 @@ integration tests that drive the IDE and their fixtures, and `externals/` the su
 ## Build and pack
 
 ```bash
-git submodule update --init externals/CoreWF     # only for the Workflow Designer
+git submodule update --init externals/CoreWF externals/Rehosted-Workflow-Designer  # only for the Workflow Designer
 git submodule update --init externals/MAUI-Designer  # only for the MAUI Designer
 ./pack.sh                  # every add-in -> artifacts/odaddin/<package>.odaddin
 ./pack.sh HexEditor        # one add-in

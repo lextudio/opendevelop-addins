@@ -72,7 +72,7 @@ jobs:
             git -C externals/stride config lfs.fetchexclude samples
             git -C externals/stride lfs pull
           else
-            git submodule update --init --depth 1 externals/CoreWF externals/vsmac-codecoverage
+            git submodule update --init --depth 1 externals/CoreWF externals/Rehosted-Workflow-Designer externals/vsmac-codecoverage
           fi
 
       - uses: actions/setup-dotnet@v4
