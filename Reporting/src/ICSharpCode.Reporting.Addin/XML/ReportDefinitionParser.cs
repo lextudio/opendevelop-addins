@@ -21,7 +21,6 @@ using System.Collections;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
-using System.Linq;
 using System.Reflection;
 using System.Xml;
 using System.Xml.XPath;
@@ -211,7 +210,7 @@ namespace ICSharpCode.Reporting.Addin.XML
 			}
 
 			if (unknown.HasChildNodes && parent is IKeepsUnknownElements keeper)
-				keeper.UnknownElements = unknown.OuterXml.Chunk(200).Select(part => new string(part)).ToArray();
+				keeper.UnknownElements = unknown.OuterXml;
 		}
 
 		static void Keep(XmlNode list, XmlNode element)

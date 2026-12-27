@@ -57,6 +57,7 @@ namespace ICSharpCode.Reporting.Addin.DesignerBinding
 		
 		protected override void PerformLoad(IDesignerSerializationManager serializationManager){
 			LoggingService.Info("ReportDesignerLoader:PerformLoad"); 
+			serializationManager.AddSerializationProvider(TextSerializationProvider.Instance);
 			var internalLoader = new InternalReportLoader(host,generator, stream);
 			internalLoader.LoadOrCreateReport();
 		}

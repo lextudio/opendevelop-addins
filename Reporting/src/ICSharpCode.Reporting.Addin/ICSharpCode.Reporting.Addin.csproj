@@ -89,6 +89,7 @@
     <Compile Include="Services\DesignerSerializationService.cs" />
     <Compile Include="Services\MenuCommandService.cs" />
     <Compile Include="Services\NameCreationService.cs" />
+    <Compile Include="Services\TextSerializationProvider.cs" />
     <Compile Include="Services\TypeDiscoveryService.cs" />
     <Compile Include="Services\TypeResolutionService.cs" />
     <Compile Include="Services\DefaultServiceContainer.cs" />

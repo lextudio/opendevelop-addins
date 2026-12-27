@@ -124,7 +124,7 @@ namespace ICSharpCode.Reporting.Addin.XML
 			if (!(obj is IKeepsUnknownElements keeper) || keeper.UnknownElements == null)
 				return null;
 			var document = new XmlDocument();
-			document.LoadXml(string.Concat(keeper.UnknownElements));
+			document.LoadXml(keeper.UnknownElements);
 			return document.DocumentElement;
 		}
 	}

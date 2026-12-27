@@ -22,6 +22,22 @@ public sealed class ReportDesignerUndoTests
     [Fact]
     public void DeletedItems_ComeBackWithOneUndo() => OnSurface((surface, undo) => DeleteUndoRedo(surface, undo, "Title1", "Row1", "Total"));
 
+    /// <summary>The design surface keeps long texts as resources, for which .NET no longer has the formatter.</summary>
+    [Fact]
+    public void ItemWithALongText_ComesBack() => OnSurface((surface, undo) =>
+    {
+        var title = Items(surface).Single(item => item.Name == "Title1");
+        string text = string.Concat(Enumerable.Repeat("A text with \"quotes\", a \\ and\r\na second line. ", 20));
+        TypeDescriptor.GetProperties(title)["Text"]!.SetValue(title, text);
+        undo.Undo();
+        undo.Redo();
+        Assert.Equal(text, Items(surface).Single(item => item.Name == "Title1").Text);
+        string before = Describe(surface);
+        Delete(surface, "Title1");
+        undo.Undo();
+        Assert.Equal(before, Describe(surface));
+    });
+
     [Fact]
     public void Sections_CannotBeDeleted() => OnSurface((surface, undo) =>
     {
@@ -162,6 +178,7 @@ public sealed class ReportDesignerUndoTests
 
         protected override void PerformLoad(IDesignerSerializationManager serializationManager)
         {
+            serializationManager.AddSerializationProvider(Services.TextSerializationProvider.Instance);
             LoaderHost.CreateComponent(typeof(BaseTextItem).Assembly.GetType("ICSharpCode.Reporting.Addin.Designer.RootReportModel", true), "RootReportModel");
             LoaderHost.Container.Add(new DesignableItems.ReportSettings());
             var header = new BaseSection { Name = "ReportHeader", Size = new Size(700, 100) };

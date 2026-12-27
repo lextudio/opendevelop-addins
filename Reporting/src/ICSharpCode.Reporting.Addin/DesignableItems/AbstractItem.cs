@@ -74,7 +74,7 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 
 		[Browsable(false)]
 		[System.Xml.Serialization.XmlIgnore]
-		public string[] UnknownElements {get;set;}
+		public string UnknownElements {get;set;}
 			
 		
 		#endregion

@@ -100,6 +100,7 @@ public class ReportFileTests
 
         protected override void PerformLoad(IDesignerSerializationManager serializationManager)
         {
+            serializationManager.AddSerializationProvider(Services.TextSerializationProvider.Instance);
             LoaderHost.CreateComponent(typeof(BaseTextItem).Assembly.GetType("ICSharpCode.Reporting.Addin.Designer.RootReportModel", true), "RootReportModel");
             var document = new XmlDocument();
             document.LoadXml(report.ToString());
