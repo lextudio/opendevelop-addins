@@ -59,6 +59,8 @@ namespace ICSharpCode.IconEditor
 						}
 						linePtr -= stride / 4;
 					}
+					// Without this the bitmap keeps its empty front buffer, which is what WPF shows on Windows.
+					bmp.AddDirtyRect(new Int32Rect(0, 0, width, height));
 				}
 				finally
 				{
