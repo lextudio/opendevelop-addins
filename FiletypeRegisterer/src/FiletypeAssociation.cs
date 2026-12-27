@@ -69,9 +69,10 @@ namespace ICSharpCode.FiletypeRegisterer
 		{
 			return new List<FiletypeAssociation> {
 				Create("sln", "cmbx.ico", "${res:ICSharpCode.FiletypeRegisterer.SolutionFileAssozisation}"),
+				Create("slnx", "cmbx.ico", "${res:ICSharpCode.FiletypeRegisterer.SolutionFileAssozisation}"),
 				Create("csproj", "prjx.ico", "C# ${res:ICSharpCode.FiletypeRegisterer.Project}"),
 				Create("vbproj", "prjx.ico", "VB ${res:ICSharpCode.FiletypeRegisterer.Project}"),
-				Create("sdaddin", "addin.ico", "OpenDevelop ${res:AddInManager.FileAssociation}"),
+				Create("odaddin", "addin.ico", "OpenDevelop ${res:AddInManager.FileAssociation}"),
 				Create("cs", "cs.ico", "${res:ICSharpCode.FiletypeRegisterer.CSharpSourceFileAssozisation}"),
 				Create("vb", "vb.ico", "${res:ICSharpCode.FiletypeRegisterer.VBNetSourceFileAssozisation}"),
 				Create("resx", "resx.ico", "${res:ICSharpCode.FiletypeRegisterer.ResXResourceFilesFileAssozisation}"),
