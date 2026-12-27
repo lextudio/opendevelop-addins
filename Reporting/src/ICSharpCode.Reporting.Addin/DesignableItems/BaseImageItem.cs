@@ -13,8 +13,10 @@ using System.Drawing;
 using System.Linq;
 using System.Xml.Serialization;
 
+using ICSharpCode.Reporting.Addin.Dialogs;
 using ICSharpCode.Reporting.Items;
 using ICSharpCode.Reports.Addin.TypeProviders;
+using Xceed.Wpf.Toolkit.PropertyGrid.Editors;
 namespace ICSharpCode.Reporting.Addin.DesignableItems
 {
 	[Designer(typeof(ICSharpCode.Reporting.Addin.Designer.ImageDesigner))]
@@ -65,6 +67,7 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 		#region Property's
 		
 		[Category("Image")]
+		[EditorAttribute(typeof(PictureFileEditor), typeof(ITypeEditor))]
 		public string ImageFileName {
 			get { return imageFileName; }
 			set { imageFileName = value;

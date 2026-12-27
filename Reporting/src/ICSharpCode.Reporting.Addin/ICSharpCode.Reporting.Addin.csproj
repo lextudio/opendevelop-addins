@@ -49,6 +49,7 @@
     <Compile Include="Designer\TextItemDesigner.cs" />
     <Compile Include="Dialogs\DataTypeStringConverter.cs" />
     <Compile Include="Dialogs\DefaultTextEditor.cs" />
+    <Compile Include="Dialogs\DialogButtonEditor.cs" />
     <Compile Include="Dialogs\EditorDialog.cs" />
     <Compile Include="Dialogs\EditorDialog.Designer.cs">
       <DependentUpon>EditorDialog.cs</DependentUpon>
@@ -57,6 +58,7 @@
     <Compile Include="Dialogs\FormatStringConverter.cs" />
     <Compile Include="Dialogs\GroupingCollectionEditor.cs" />
     <Compile Include="Dialogs\IStringBasedEditorDialog.cs" />
+    <Compile Include="Dialogs\PictureFileEditor.cs" />
     <Compile Include="Factory\CreateFormSheetFromModel.cs" />
     <Compile Include="Globals\DesignerGlobals.cs" />
     <Compile Include="Globals\DesignerHelper.cs" />

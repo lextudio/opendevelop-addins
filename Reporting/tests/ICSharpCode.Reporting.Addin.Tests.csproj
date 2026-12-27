@@ -18,6 +18,7 @@
     <ProjectReference Include="..\src\ICSharpCode.Reporting.Addin\ICSharpCode.Reporting.Addin.csproj" />
     <Reference Include="ICSharpCode.Core" HintPath="$(OpenDevelopHostBin)ICSharpCode.Core.dll" />
     <Reference Include="ICSharpCode.SharpDevelop" HintPath="$(OpenDevelopHostBin)ICSharpCode.SharpDevelop.dll" />
+    <Reference Include="Xceed.Wpf.Toolkit" HintPath="$(OpenDevelopHostBin)Xceed.Wpf.Toolkit.dll" />
     <Reference Include="ICSharpCode.Designer.Shell" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Shell.dll" />
   </ItemGroup>
 </Project>

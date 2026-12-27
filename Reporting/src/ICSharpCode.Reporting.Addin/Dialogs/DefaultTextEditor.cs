@@ -6,38 +6,21 @@
  * 
  * To change this template use Tools | Options | Coding | Edit Standard Headers.
  */
-using System;
-using System.ComponentModel;
-using System.Drawing.Design;
 using System.Windows.Forms;
 using ICSharpCode.Reports.Core.Dialogs;
+using Xceed.Wpf.Toolkit.PropertyGrid;
 
 namespace ICSharpCode.Reporting.Addin.Dialogs
 {
 	/// <summary>
 	/// Description of DefaultTextEditor.
 	/// </summary>
-	public class DefaultTextEditor:UITypeEditor
+	public class DefaultTextEditor:DialogButtonEditor
 	{
-		const string textEditor = "TextEditor";
-
-		
-		public override object EditValue(ITypeDescriptorContext context, IServiceProvider provider, object value)
+		protected override string EditValue(PropertyItem propertyItem, string value)
 		{
-			string s = String.Empty;;
-			
-			if (value != null) {
-				s = value.ToString();
-			}
-
-			IStringBasedEditorDialog ed = new TextEditorDialog(s, textEditor);
-			return ed.ShowDialog() == DialogResult.OK ? ed.TextValue : s;
-		}
-		
-		
-		public override UITypeEditorEditStyle GetEditStyle(ITypeDescriptorContext context)
-		{
-			return  UITypeEditorEditStyle.Modal;
+			using var ed = new TextEditorDialog(value, propertyItem.DisplayName);
+			return ed.ShowDialog() == DialogResult.OK ? ed.TextValue : value;
 		}
 	}
 }

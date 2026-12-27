@@ -16,6 +16,7 @@ using ICSharpCode.Reporting.Globals;
 using ICSharpCode.Reporting.Addin.Designer;
 using ICSharpCode.Reporting.Addin.Dialogs;
 using ICSharpCode.Reporting.Addin.TypeProvider;
+using Xceed.Wpf.Toolkit.PropertyGrid.Editors;
 
 namespace ICSharpCode.Reporting.Addin.DesignableItems
 {
@@ -75,7 +76,7 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 		
 		
 		[EditorAttribute(typeof(DefaultTextEditor),
-		                 typeof(UITypeEditor) )]
+		                 typeof(ITypeEditor) )]
 		public override string Text {
 			get { return base.Text; }
 			set { base.Text = value;
@@ -158,7 +159,7 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 		 Category("Expression"),
 		 Description("Enter a valid Expression")]
 		[EditorAttribute(typeof(ExpressionEditor),
-		                 typeof(UITypeEditor) )]
+		                 typeof(ITypeEditor) )]
 		public string Expression {get;set;}
 		
 		#endregion
