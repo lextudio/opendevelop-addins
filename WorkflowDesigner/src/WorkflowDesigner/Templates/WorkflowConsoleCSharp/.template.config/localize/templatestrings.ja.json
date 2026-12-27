@@ -1,0 +1,5 @@
+{
+  "name": "ワークフロー コンソール アプリ",
+  "description": "CoreWF でワークフロー (.xaml) を実行するコマンド ライン プログラム。Windows、macOS、Linux で動作します。",
+  "symbols/Framework/displayName": "フレームワーク"
+}

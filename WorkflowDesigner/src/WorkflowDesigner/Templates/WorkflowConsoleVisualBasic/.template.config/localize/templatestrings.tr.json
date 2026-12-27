@@ -1,0 +1,5 @@
+{
+  "name": "İş Akışı Konsol Uygulaması",
+  "description": "Windows, macOS ve Linux'ta CoreWF ile bir iş akışını (.xaml) çalıştıran komut satırı programı.",
+  "symbols/Framework/displayName": "Çerçeve"
+}

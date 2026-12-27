@@ -1,0 +1,6 @@
+{
+  "name": "Työnkulku",
+  "description": "Työnkulku (.xaml), jossa on tyhjä Sequence työnkulun suunnittelussa muokattavaksi.",
+  "symbols/namespace/displayName": "Nimiavaruus",
+  "symbols/namespace/description": "Nimiavaruus x:Class-määritteessä. Tyhjä: projektin juurinimiavaruus, jos se tunnetaan."
+}

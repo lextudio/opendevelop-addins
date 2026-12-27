@@ -1,0 +1,6 @@
+{
+  "name": "Przepływ pracy",
+  "description": "Przepływ pracy (.xaml) z pustą aktywnością Sequence do edycji w projektancie przepływów pracy.",
+  "symbols/namespace/displayName": "Przestrzeń nazw",
+  "symbols/namespace/description": "Przestrzeń nazw w x:Class. Puste: główna przestrzeń nazw projektu, jeśli jest znana."
+}

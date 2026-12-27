@@ -1,0 +1,3 @@
+<Activity x:Class="WorkflowNamespace.Workflow__1" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Sequence />
+</Activity>

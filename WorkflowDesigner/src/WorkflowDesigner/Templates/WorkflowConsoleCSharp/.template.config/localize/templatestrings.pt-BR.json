@@ -1,0 +1,5 @@
+{
+  "name": "Aplicativo de console com fluxo de trabalho",
+  "description": "Um programa de linha de comando que executa um fluxo de trabalho (.xaml) com o CoreWF no Windows, macOS e Linux.",
+  "symbols/Framework/displayName": "Estrutura"
+}

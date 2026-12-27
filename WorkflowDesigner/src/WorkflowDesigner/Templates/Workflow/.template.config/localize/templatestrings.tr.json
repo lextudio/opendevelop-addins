@@ -1,0 +1,6 @@
+{
+  "name": "İş Akışı",
+  "description": "İş akışı tasarımcısında düzenlenecek, boş bir Sequence içeren iş akışı (.xaml).",
+  "symbols/namespace/displayName": "Ad alanı",
+  "symbols/namespace/description": "x:Class içindeki ad alanı. Boşsa: biliniyorsa projenin kök ad alanı."
+}

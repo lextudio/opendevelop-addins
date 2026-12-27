@@ -1,0 +1,5 @@
+{
+  "name": "工作流程主控台應用程式",
+  "description": "使用 CoreWF 執行工作流程 (.xaml) 的命令列程式，可在 Windows、macOS 和 Linux 上執行。",
+  "symbols/Framework/displayName": "架構"
+}

@@ -1,0 +1,5 @@
+{
+  "name": "Konzolová aplikace s pracovním postupem",
+  "description": "Program příkazového řádku, který spouští pracovní postup (.xaml) pomocí CoreWF ve Windows, macOS a Linuxu.",
+  "symbols/Framework/displayName": "Architektura"
+}

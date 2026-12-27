@@ -1,0 +1,5 @@
+{
+  "name": "App console con flusso di lavoro",
+  "description": "Un programma da riga di comando che esegue un flusso di lavoro (.xaml) con CoreWF, su Windows, macOS e Linux.",
+  "symbols/Framework/displayName": "Framework"
+}

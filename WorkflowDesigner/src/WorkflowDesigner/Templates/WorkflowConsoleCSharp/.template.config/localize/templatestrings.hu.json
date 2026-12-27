@@ -1,0 +1,5 @@
+{
+  "name": "Munkafolyamat-konzolalkalmazás",
+  "description": "Parancssori program, amely a CoreWF segítségével futtat egy munkafolyamatot (.xaml) Windowson, macOS-en és Linuxon.",
+  "symbols/Framework/displayName": "Keretrendszer"
+}

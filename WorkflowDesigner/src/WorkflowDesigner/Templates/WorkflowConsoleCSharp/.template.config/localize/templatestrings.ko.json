@@ -1,0 +1,5 @@
+{
+  "name": "워크플로 콘솔 앱",
+  "description": "Windows, macOS 및 Linux에서 CoreWF로 워크플로(.xaml)를 실행하는 명령줄 프로그램입니다.",
+  "symbols/Framework/displayName": "프레임워크"
+}

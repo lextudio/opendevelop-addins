@@ -1,0 +1,6 @@
+{
+  "name": "Workflow",
+  "description": "Een workflow (.xaml) met een lege Sequence, te bewerken in de workflowontwerper.",
+  "symbols/namespace/displayName": "Naamruimte",
+  "symbols/namespace/description": "De naamruimte in x:Class. Leeg: de hoofdnaamruimte van het project, indien bekend."
+}

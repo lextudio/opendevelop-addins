@@ -1,0 +1,5 @@
+<Activity x:Class="WorkflowConsole._1.Workflow1" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Sequence>
+    <WriteLine Text="Hello from a workflow." />
+  </Sequence>
+</Activity>

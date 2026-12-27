@@ -1,0 +1,6 @@
+{
+  "name": "Arbeidsflyt",
+  "description": "En arbeidsflyt (.xaml) med en tom Sequence som redigeres i arbeidsflytdesigneren.",
+  "symbols/namespace/displayName": "Navneområde",
+  "symbols/namespace/description": "Navneområdet i x:Class. Tomt: rotnavneområdet til prosjektet, hvis det er kjent."
+}

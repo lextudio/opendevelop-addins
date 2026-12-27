@@ -1,0 +1,5 @@
+{
+  "name": "工作流控制台应用",
+  "description": "使用 CoreWF 运行工作流 (.xaml) 的命令行程序，可在 Windows、macOS 和 Linux 上运行。",
+  "symbols/Framework/displayName": "框架"
+}

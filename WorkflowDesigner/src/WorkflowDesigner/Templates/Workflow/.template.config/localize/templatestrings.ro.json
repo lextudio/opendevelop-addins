@@ -1,0 +1,6 @@
+{
+  "name": "Flux de lucru",
+  "description": "Un flux de lucru (.xaml) cu o activitate Sequence goală, de editat în proiectantul de fluxuri de lucru.",
+  "symbols/namespace/displayName": "Spațiu de nume",
+  "symbols/namespace/description": "Spațiul de nume din x:Class. Gol: spațiul de nume rădăcină al proiectului, dacă este cunoscut."
+}

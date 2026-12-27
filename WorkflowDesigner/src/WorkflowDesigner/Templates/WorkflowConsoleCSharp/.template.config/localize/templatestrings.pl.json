@@ -1,0 +1,5 @@
+{
+  "name": "Aplikacja konsolowa z przepływem pracy",
+  "description": "Program wiersza polecenia, który uruchamia przepływ pracy (.xaml) za pomocą CoreWF w systemach Windows, macOS i Linux.",
+  "symbols/Framework/displayName": "Platforma"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "工作流程",
+  "description": "包含空白 Sequence 的工作流程 (.xaml)，可在工作流程設計工具中編輯。",
+  "symbols/namespace/displayName": "命名空間",
+  "symbols/namespace/description": "x:Class 中的命名空間。留空：使用專案的根命名空間（如果已知）。"
+}

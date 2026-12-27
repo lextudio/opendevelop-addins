@@ -1,0 +1,6 @@
+{
+  "name": "工作流",
+  "description": "包含空 Sequence 的工作流 (.xaml)，可在工作流设计器中编辑。",
+  "symbols/namespace/displayName": "命名空间",
+  "symbols/namespace/description": "x:Class 中的命名空间。留空：使用项目的根命名空间（如果已知）。"
+}

@@ -1,0 +1,5 @@
+{
+  "name": "Työnkulun konsolisovellus",
+  "description": "Komentoriviohjelma, joka suorittaa työnkulun (.xaml) CoreWF:llä Windowsissa, macOS:ssä ja Linuxissa.",
+  "symbols/Framework/displayName": "Sovelluskehys"
+}

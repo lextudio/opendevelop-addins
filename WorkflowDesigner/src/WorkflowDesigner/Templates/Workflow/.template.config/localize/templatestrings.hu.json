@@ -1,0 +1,6 @@
+{
+  "name": "Munkafolyamat",
+  "description": "Munkafolyamat (.xaml) üres Sequence tevékenységgel, amely a munkafolyamat-tervezőben szerkeszthető.",
+  "symbols/namespace/displayName": "Névtér",
+  "symbols/namespace/description": "Az x:Class névtere. Üresen: a projekt gyökérnévtere, ha ismert."
+}

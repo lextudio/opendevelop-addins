@@ -1,0 +1,6 @@
+{
+  "name": "Fluxo de trabalho",
+  "description": "Um fluxo de trabalho (.xaml) com uma Sequence vazia, para editar no designer de fluxo de trabalho.",
+  "symbols/namespace/displayName": "Namespace",
+  "symbols/namespace/description": "O namespace em x:Class. Vazio: o namespace raiz do projeto, se conhecido."
+}

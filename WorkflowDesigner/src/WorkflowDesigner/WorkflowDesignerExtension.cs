@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
 using OpenDevelop.Extensibility.Designers;
+using OpenDevelop.Extensibility.Documents;
 
 namespace ICSharpCode.WorkflowDesigner;
 
@@ -43,6 +44,10 @@ public sealed class WorkflowDesignerExtension : Extension
 		Host = DesignerHost.Bundled("Host/WorkflowDesigner.Host.dll").WithPoolKey("workflow"),
 		View = typeof(WorkflowDesignerViewContent),
 	};
+
+	/// <summary>The <c>dotnet new</c> templates: a console program that runs a workflow (C# and VB), and a workflow file.</summary>
+	[Contribution]
+	public static Templates WorkflowTemplates { get; } = new("ICSharpCode.WorkflowDesigner", "Templates");
 }
 
 /// <summary>Loads this extension's assembly at startup, so DevFlow's one-time action discovery finds its

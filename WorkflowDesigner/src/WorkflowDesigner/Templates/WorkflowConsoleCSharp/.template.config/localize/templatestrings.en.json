@@ -1,0 +1,5 @@
+{
+  "name": "Workflow Console App",
+  "description": "A command line program that runs a workflow (.xaml) with CoreWF, on Windows, macOS and Linux.",
+  "symbols/Framework/displayName": "Framework"
+}

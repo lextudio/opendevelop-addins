@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "OpenDevelop",
+  "classifications": [
+    "Workflow"
+  ],
+  "identity": "ICSharpCode.WorkflowDesigner.Workflow",
+  "name": "Workflow",
+  "description": "A workflow (.xaml) with an empty Sequence, to be edited in the workflow designer.",
+  "shortName": "od-workflow",
+  "sourceName": "Workflow.1",
+  "defaultName": "Workflow1",
+  "preferNameDirectory": false,
+  "tags": {
+    "type": "item"
+  },
+  "symbols": {
+    "namespace": {
+      "type": "parameter",
+      "datatype": "string",
+      "displayName": "Namespace",
+      "description": "The namespace in x:Class. Empty: the root namespace of the project, if it is known.",
+      "defaultValue": ""
+    },
+    "rootNamespace": {
+      "type": "bind",
+      "binding": "msbuild:RootNamespace",
+      "defaultValue": "MyApplication"
+    },
+    "givenNamespace": {
+      "type": "generated",
+      "generator": "coalesce",
+      "parameters": {
+        "sourceVariableName": "namespace",
+        "fallbackVariableName": "rootNamespace"
+      }
+    },
+    "classNamespace": {
+      "type": "generated",
+      "generator": "regex",
+      "dataType": "string",
+      "parameters": {
+        "source": "givenNamespace",
+        "steps": [
+          {
+            "regex": "[^\\w.]",
+            "replacement": "_"
+          }
+        ]
+      },
+      "replaces": "WorkflowNamespace"
+    }
+  },
+  "constraints": {
+    "dotnet-language": {
+      "type": "project-capability",
+      "args": "CSharp | VB"
+    }
+  },
+  "primaryOutputs": [
+    {
+      "path": "Workflow.1.xaml"
+    }
+  ]
+}

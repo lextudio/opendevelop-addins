@@ -1,0 +1,5 @@
+{
+  "name": "Aplicație consolă cu flux de lucru",
+  "description": "Un program în linia de comandă care rulează un flux de lucru (.xaml) cu CoreWF pe Windows, macOS și Linux.",
+  "symbols/Framework/displayName": "Framework"
+}

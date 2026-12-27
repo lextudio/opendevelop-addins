@@ -1,0 +1,6 @@
+{
+  "name": "워크플로",
+  "description": "빈 Sequence가 있는 워크플로(.xaml)이며 워크플로 디자이너에서 편집합니다.",
+  "symbols/namespace/displayName": "네임스페이스",
+  "symbols/namespace/description": "x:Class의 네임스페이스입니다. 비워 두면 알 수 있는 경우 프로젝트의 루트 네임스페이스를 사용합니다."
+}

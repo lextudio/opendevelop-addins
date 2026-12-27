@@ -1,0 +1,5 @@
+{
+  "name": "Konsollapp med arbeidsflyt",
+  "description": "Et kommandolinjeprogram som kjører en arbeidsflyt (.xaml) med CoreWF på Windows, macOS og Linux.",
+  "symbols/Framework/displayName": "Rammeverk"
+}

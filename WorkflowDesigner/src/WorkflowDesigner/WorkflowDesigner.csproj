@@ -6,8 +6,9 @@
     <!-- An in-process OpenDevelop.Extensibility extension: the Addin SDK generates ICSharpCode.WorkflowDesigner.addin from
          the [Contribution] classes (WorkflowDesignerExtension). -->
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
-    <!-- The designer API, which is outside the API's compatibility promise (OpenDevelop.Extensibility.Designers). -->
-    <NoWarn>$(NoWarn);ODEXT001</NoWarn>
+    <!-- The designer API, which is outside the API's compatibility promise (OpenDevelop.Extensibility.Designers), and the
+         templates, an evaluation API of OpenDevelop 6.0 (ODEXT003). -->
+    <NoWarn>$(NoWarn);ODEXT001;ODEXT003</NoWarn>
     <TargetFramework>net11.0-windows</TargetFramework>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <UseWPF>true</UseWPF>
@@ -50,6 +51,13 @@
          neither carry them nor be rebuilt to add one. Same arrangement ILSpyAddIn uses for its
          member icons - see its Icons/ folder and VsIconLoader.cs, which WorkflowIcons mirrors. -->
     <EmbeddedResource Include="Icons\*.xaml" LogicalName="Icons.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The dotnet new templates the Templates contribution installs, copied beside the add-in. -->
+    <Compile Remove="Templates\**" />
+    <Page Remove="Templates\**" />
+    <None Remove="Templates\**" />
+    <None Include="Templates\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The referenced OpenDevelop projects drag the host's own payload into this output: native
        runtimes, satellite resources, symbols and tools. The host process already provides all of it

@@ -1,0 +1,6 @@
+{
+  "name": "Arbetsflöde",
+  "description": "Ett arbetsflöde (.xaml) med en tom Sequence som redigeras i arbetsflödesdesignern.",
+  "symbols/namespace/displayName": "Namnområde",
+  "symbols/namespace/description": "Namnområdet i x:Class. Tomt: projektets rotnamnområde, om det är känt."
+}

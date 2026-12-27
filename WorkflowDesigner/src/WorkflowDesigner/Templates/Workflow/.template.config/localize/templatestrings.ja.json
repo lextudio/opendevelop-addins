@@ -1,0 +1,6 @@
+{
+  "name": "ワークフロー",
+  "description": "空の Sequence を含むワークフロー (.xaml)。ワークフロー デザイナーで編集します。",
+  "symbols/namespace/displayName": "名前空間",
+  "symbols/namespace/description": "x:Class の名前空間。空の場合は、わかればプロジェクトのルート名前空間。"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Pracovní postup",
+  "description": "Pracovní postup (.xaml) s prázdnou aktivitou Sequence k úpravám v návrháři pracovních postupů.",
+  "symbols/namespace/displayName": "Obor názvů",
+  "symbols/namespace/description": "Obor názvů v x:Class. Prázdné: kořenový obor názvů projektu, pokud je znám."
+}

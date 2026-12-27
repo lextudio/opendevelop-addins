@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- CoreWF, the workflow engine for .NET. -->
+    <PackageReference Include="UiPath.Workflow" Version="6.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Each workflow is a resource of the program, under its file name. -->
+    <None Remove="**\*.xaml" />
+    <EmbeddedResource Include="**\*.xaml" Exclude="$(DefaultItemExcludes)" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

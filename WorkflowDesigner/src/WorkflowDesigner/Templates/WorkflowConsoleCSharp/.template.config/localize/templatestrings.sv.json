@@ -1,0 +1,5 @@
+{
+  "name": "Konsolapp med arbetsflöde",
+  "description": "Ett kommandoradsprogram som kör ett arbetsflöde (.xaml) med CoreWF i Windows, macOS och Linux.",
+  "symbols/Framework/displayName": "Ramverk"
+}

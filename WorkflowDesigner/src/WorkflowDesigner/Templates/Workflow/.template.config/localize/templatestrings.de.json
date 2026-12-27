@@ -1,0 +1,6 @@
+{
+  "name": "Workflow",
+  "description": "Ein Workflow (.xaml) mit einer leeren Sequence zum Bearbeiten im Workflow-Designer.",
+  "symbols/namespace/displayName": "Namespace",
+  "symbols/namespace/description": "Der Namespace in x:Class. Leer: der Stammnamespace des Projekts, falls bekannt."
+}

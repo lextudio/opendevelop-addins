@@ -1,0 +1,6 @@
+{
+  "name": "Workflow",
+  "description": "Un workflow (.xaml) avec une Sequence vide, à modifier dans le concepteur de workflow.",
+  "symbols/namespace/displayName": "Espace de noms",
+  "symbols/namespace/description": "L'espace de noms dans x:Class. Vide : l'espace de noms racine du projet, s'il est connu."
+}

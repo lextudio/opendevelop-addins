@@ -1,0 +1,5 @@
+{
+  "name": "Консольное приложение с рабочим процессом",
+  "description": "Программа командной строки, выполняющая рабочий процесс (.xaml) с помощью CoreWF в Windows, macOS и Linux.",
+  "symbols/Framework/displayName": "Платформа"
+}
