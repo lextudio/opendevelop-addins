@@ -66,6 +66,7 @@ namespace ICSharpCode.Reporting.Addin.Services
 				// Only report items have a menu: the report itself, its sections and the tray have none.
 				if (menuID == MenuCommands.TraySelectionMenu || selectionService.PrimarySelection is RootReportModel or BaseSection)
 					return;
+				RunCommands();
 				var menu = MenuService.CreateContextMenu(this, ReportingExtension.SelectionMenu.AddInTreePath);
 				if (menu == null)
 					return;
@@ -74,6 +75,27 @@ namespace ICSharpCode.Reporting.Addin.Services
 				menu.Show(panel, panel.PointToClient(new Point(x, y)));
 			}
 		}
+
+		/// <summary>OpenDevelop 6.0.0-rc12 leaves it to nobody to run the commands of a Windows Forms menu, which then fails as it opens.</summary>
+		internal static void RunCommands()
+		{
+			MenuService.CanExecuteCommand ??= CanExecute;
+			MenuService.ExecuteCommand ??= (command, caller) => {
+				if (!CanExecute(command, caller))
+					return;
+				if (command is System.Windows.Input.RoutedCommand routed)
+					routed.Execute(caller, FocusedElement);
+				else
+					command.Execute(caller);
+			};
+		}
+
+		static bool CanExecute(System.Windows.Input.ICommand command, object caller)
+			=> command is System.Windows.Input.RoutedCommand routed ? routed.CanExecute(caller, FocusedElement) : command.CanExecute(caller);
+
+		/// <summary>What has the focus in the main window, where Cut, Copy, Paste and Delete find the report.</summary>
+		static System.Windows.IInputElement FocusedElement
+			=> System.Windows.Application.Current?.MainWindow is { } window ? System.Windows.Input.FocusManager.GetFocusedElement(window) : null;
 
 		/// <summary>The designer verbs of the selected item, a group of their own at the menu's end.</summary>
 		void AddVerbs(ToolStripItemCollection items)
