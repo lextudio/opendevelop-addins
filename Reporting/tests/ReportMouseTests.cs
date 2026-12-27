@@ -31,11 +31,24 @@ public sealed class ReportMouseTests
     {
         view.Click(view.At("Title1", 20, 10));
         Point corner = view.At("Title1", 202, 22);
-        using var bitmap = new Bitmap(900, 700);
-        using (var graphics = Graphics.FromImage(bitmap))
-            LibreControlHosting.Paint(view.Root, graphics, new Rectangle(0, 0, 900, 700));
         // The handle at the lower right corner is a small square with a black border.
-        Assert.Contains(Enumerable.Range(-6, 13), offset => bitmap.GetPixel(corner.X + offset, corner.Y).ToArgb() == Color.Black.ToArgb());
+        Assert.True(view.HasBlackNear(corner));
+    });
+
+    [Fact]
+    public void SelectedLine_HasHandlesAtItsEnds() => OnView(view =>
+    {
+        view.Input.Drop(ToolboxProvider.Items.Single(tool => tool.Item.DisplayName == "Line").Item, view.Item("ReportDetail").PointToScreen(new Point(300, 30)));
+        var line = Surface.Items(view.Surface).OfType<BaseLineItem>().Single();
+        line.Size = new Size(200, 40);
+        line.ToPoint = new Point(150, 20);
+        line.ForeColor = Color.Red;
+        Point end = view.At(line.Name, 150, 20);
+        view.Click(view.At("Title1", 20, 10));
+        Assert.False(view.HasBlackNear(end));
+        view.Click(view.At(line.Name, 100, 12));
+        Assert.Same(line, Assert.Single(view.Selected));
+        Assert.True(view.HasBlackNear(end));
     });
 
     [Fact]
@@ -163,6 +176,14 @@ public sealed class ReportMouseTests
 
         /// <summary>A point of an item, as the root control counts it.</summary>
         public Point At(string name, int x, int y) => Root.PointToClient(Item(name).PointToScreen(new Point(x, y)));
+
+        public bool HasBlackNear(Point at)
+        {
+            using var bitmap = new Bitmap(900, 700);
+            using (var graphics = Graphics.FromImage(bitmap))
+                LibreControlHosting.Paint(Root, graphics, new Rectangle(0, 0, 900, 700));
+            return Enumerable.Range(-6, 13).Any(offset => bitmap.GetPixel(at.X + offset, at.Y).ToArgb() == Color.Black.ToArgb());
+        }
 
         public void Click(Point at) => Drag(at, at);
 

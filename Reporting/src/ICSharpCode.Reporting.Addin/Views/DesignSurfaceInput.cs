@@ -18,9 +18,9 @@ namespace ICSharpCode.Reporting.Addin.Views
 	/// Brings the mouse to the designers and paints the selection frames.
 	/// The behavior service covers the whole design surface with a transparent window. On Microsoft's Windows Forms a mouse hook
 	/// takes the input before that window gets it, window messages carry the rest to the designers, and a drag is an OLE drag.
-	/// OpenAvalon's Windows Forms has none of these: it calls OnMouseDown and OnPaint of the window that covers the surface,
-	/// which does nothing with them. This class does that work from the window's events. If the window handles its input itself
-	/// one day, it no longer raises these events, and nothing happens twice.
+	/// OpenAvalon's Windows Forms up to 12.0.0-preview.230 has none of these: it calls OnMouseDown and OnPaint of the window that
+	/// covers the surface, which does nothing with them. This class does that work from the window's events. Later versions do it
+	/// themselves; then only the drop from the Toolbox, which comes from WPF, is left for this class.
 	/// </summary>
 	public sealed class DesignSurfaceInput
 	{
@@ -63,14 +63,34 @@ namespace ICSharpCode.Reporting.Addin.Views
 			downOnHandle = Method<Func<MouseButtons, Point, bool>>(service, typeof(BehaviorService), "OnMouseDown");
 			moveOnHandle = Method<Func<MouseButtons, Point, bool>>(service, typeof(BehaviorService), "OnMouseMove");
 			upOnHandle = Method<Func<MouseButtons, bool>>(service, typeof(BehaviorService), "OnMouseUp");
+			if (HandlesItsInput(cover))
+				return;
 			var paintHandles = Method<Action<PaintEventArgs>>(service, typeof(BehaviorService), "PropagatePaint");
 			cover.MouseDown += (sender, e) => Press(e);
 			cover.MouseMove += (sender, e) => Move(e);
 			cover.MouseUp += (sender, e) => Release(e);
 			cover.Paint += (sender, e) => {
 				paintHandles(e);
+				PaintLineEnds(e);
 				PaintDrag(e.Graphics);
 			};
+		}
+
+		/// <summary>Whether the library brings the mouse to the designers itself: its cover then is one of the windows that are asked first.</summary>
+		static bool HandlesItsInput(Control cover) => cover.GetType().GetInterface("Windows.Win32.IPortableMouseOverlay") != null;
+
+		/// <summary>The handles at the ends of a selected line, which its designer paints over the line.</summary>
+		void PaintLineEnds(PaintEventArgs e)
+		{
+			foreach (var line in selection.GetSelectedComponents().OfType<Control>()) {
+				if (host.GetDesigner(line) is not LineDesigner designer)
+					continue;
+				var state = e.Graphics.Save();
+				var at = service.ControlRectInAdornerWindow(line).Location;
+				e.Graphics.TranslateTransform(at.X, at.Y);
+				Method<Action<PaintEventArgs>>(designer, typeof(ControlDesigner), "OnPaintAdornments")(e);
+				e.Graphics.Restore(state);
+			}
 		}
 
 		/// <summary>Connects a loaded design surface.</summary>
