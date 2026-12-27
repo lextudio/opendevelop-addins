@@ -54,6 +54,9 @@ namespace ICSharpCode.Reporting.Items
 		
 		public string Text {get;set;}
 		
+		/// <summary>Printed in place of the text. What is behind the first "=" is calculated.</summary>
+		public string Expression {get;set;}
+
 		public string FormatString {get;set;}
 		
 		[Obsolete ("Use TextAlignment")]
@@ -84,6 +87,7 @@ namespace ICSharpCode.Reporting.Items
 			export.ToExportItem(this);
 			export.Font = Font;
 			export.Text = Text;
+			export.Expression = Expression;
 			export.FormatString = FormatString;
 			export.ContentAlignment = ContentAlignment;
 			export.TextAlignment = BaseClasses.TextDrawer.Alignment(TextAlignment,ContentAlignment);

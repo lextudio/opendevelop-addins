@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System.Linq;
+using ICSharpCode.Reporting.DataSource;
 using ICSharpCode.Reporting.PageBuilder.ExportColumns;
 using Irony.Ast;
 using Irony.Interpreter;
@@ -43,6 +44,11 @@ namespace ICSharpCode.Reporting.Expressions.Irony.Ast
 		protected override object DoEvaluate(ScriptThread thread)
 		{
 			thread.CurrentNode = this;  //standard prolog
+			var row = thread.GetCurrentRow();
+			var field = row.ParsePropertyPath(fieldNode.AsString);
+			if (field != null) {
+				return field.Evaluate(row);
+			}
 			var container = thread.GetCurrentContainer();
 			var column = (ExportText)container.ExportedItems.Where(x => x.Name == fieldNode.AsString).FirstOrDefault();
 			if (column == null) {

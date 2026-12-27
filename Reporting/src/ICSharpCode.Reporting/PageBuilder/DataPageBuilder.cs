@@ -107,6 +107,7 @@ namespace ICSharpCode.Reporting.PageBuilder
 						var convertedItems = FillAndConvert(rowContainer,child,rowItems,converter);
 						convertedItems.ForEach(item => item.Location = new Point(item.Location.X,item.Location.Y - rowTop));
 						rowContainer.ExportedItems.AddRange(convertedItems);
+						EvaluateExpressionsInRow(rowContainer);
 						MeasureAndArrangeContainer(rowContainer);
 						if (PageFull(rowContainer))
 							pagePosition = StartNextPage(exportRows);
@@ -156,6 +157,13 @@ namespace ICSharpCode.Reporting.PageBuilder
 		}
 
 		
+		// An aggregate function in a row is that of all the rows, as it is for the text of an item.
+		void EvaluateExpressionsInRow(ExportContainer rowContainer){
+			ExpressionRunner.Visitor.SetCurrentDataSource(IsGrouped() ? DataSource.GroupedList : DataSource.SortedList);
+			ExpressionRunner.Visitor.EvaluateRow(rowContainer);
+		}
+
+
 		void BuildSortedDetails(IContainerConverter converter,Point startPosition){
 			
 			var exportRows = new List<IExportContainer>();
@@ -165,6 +173,7 @@ namespace ICSharpCode.Reporting.PageBuilder
 				var convertedItems = FillAndConvert(sectionContainer,element,ReportModel.DetailSection.Items,converter);
 				
 				sectionContainer.ExportedItems.AddRange(convertedItems);
+				EvaluateExpressionsInRow(sectionContainer);
 				MeasureAndArrangeContainer(sectionContainer);
 				
 				if (PageFull(sectionContainer)) {
@@ -202,10 +211,24 @@ namespace ICSharpCode.Reporting.PageBuilder
 			DataSource.Fill(dataItems, current);
 			var convertedItems = converter.CreateConvertedList(dataItems.ToList());
 			converter.SetParent(parent, convertedItems);
+			SetRow(convertedItems, current);
 			return convertedItems;
 		}
 		
 		
+		static void SetRow(IEnumerable<IExportColumn> items, object row)
+		{
+			foreach (var item in items) {
+				var container = item as IExportContainer;
+				if (container != null)
+					SetRow(container.ExportedItems, row);
+				var text = item as ExportText;
+				if (text != null)
+					text.Row = row;
+			}
+		}
+
+
 		void CreateDataSource(){
 			DataSource = new CollectionDataSource(List, ReportModel.ReportSettings);
 			if (DataSourceContainsData()) {

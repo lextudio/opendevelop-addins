@@ -86,6 +86,20 @@ namespace ICSharpCode.Reporting.Expressions.Irony.Ast
 		
 		#endregion
 		
+		#region current Row
+
+		/// <summary>The row of the list whose fields an expression means, or null outside of the rows.</summary>
+		public static void SetCurrentRow (this ReportingExpressionEvaluator app,object row){
+			app.Globals["CurrentRow"] = row;
+		}
+
+		public static object GetCurrentRow (this ScriptThread thread){
+			object row;
+			return thread.App.Globals.TryGetValue("CurrentRow",out row) ? row : null;
+		}
+
+		#endregion
+
 		#region DataSource
 		
 		public static void SetCurrentDataSource (this ReportingExpressionEvaluator app,IEnumerable<object> dataSource){

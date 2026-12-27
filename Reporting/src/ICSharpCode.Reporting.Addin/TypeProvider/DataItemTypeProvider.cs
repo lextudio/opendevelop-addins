@@ -83,8 +83,8 @@ namespace ICSharpCode.Reporting.Addin.TypeProvider
 			prop = props.Find("NullValue",true);
 			allProperties.Add(prop);
 			
-//			prop = props.Find("Expression",true);
-//			allProperties.Add(prop);
+			prop = props.Find("Expression",true);
+			allProperties.Add(prop);
 			
 			return new PropertyDescriptorCollection(allProperties.ToArray());
 		}

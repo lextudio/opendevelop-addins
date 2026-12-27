@@ -48,8 +48,19 @@ namespace ICSharpCode.Reporting.Exporter.Visitors
 		public override void Visit(ExportText exportColumn)
 		{
 			Console.WriteLine(exportColumn.Text);
-			if (!String.IsNullOrEmpty(exportColumn.FormatString)) {
+			if (String.IsNullOrEmpty(exportColumn.FormatString)) {
+				return;
+			}
+			if (String.IsNullOrEmpty(exportColumn.Expression)) {
 				StandardFormatter.FormatOutput(exportColumn);
+			} else if (exportColumn.IsEvaluated) {
+				// The result of an expression need not be of the item's type.
+				var result = exportColumn.Text;
+				try {
+					StandardFormatter.FormatOutput(exportColumn);
+				} catch (Exception e) when (e is FormatException || e is OverflowException) {
+					exportColumn.Text = result;
+				}
 			}
 		}
 	}

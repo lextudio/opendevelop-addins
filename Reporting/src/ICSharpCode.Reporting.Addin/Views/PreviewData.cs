@@ -23,6 +23,10 @@ namespace ICSharpCode.Reporting.Addin.Views
 		// The only aggregate function that the expressions of a report know.
 		static readonly Regex summed = new Regex(@"\bsum\s*\(\s*['""]([^'""]+)['""]", RegexOptions.IgnoreCase);
 
+		static readonly Regex field = new Regex(@"\bfields\s*!\s*(\w+)", RegexOptions.IgnoreCase);
+		// A field that is multiplied, divided or subtracted is a number.
+		static readonly Regex number = new Regex(@"\bfields\s*!\s*(\w+)\b(?:(?=\s*[-*/])|(?<=[-*/]\s*fields\s*!\s*\w+))", RegexOptions.IgnoreCase);
+
 		/// <summary>Rows with a value of its type in each column. The column that makes the groups has a few values only.</summary>
 		public static DataTable Sample(IReportModel model)
 		{
@@ -66,11 +70,16 @@ namespace ICSharpCode.Reporting.Addin.Views
 			var settings = model.ReportSettings;
 			var ordering = settings.GroupColumnsCollection.OfType<SortColumn>().Concat(settings.SortColumnsCollection.OfType<SortColumn>())
 				.Concat(settings.GroupColumnsCollection.OfType<GroupColumn>().Select(column => column.GroupSortColumn).OfType<SortColumn>());
-			var sums = items.OfType<BaseTextItem>().SelectMany(item => summed.Matches(item.Text ?? "")).Select(match => match.Groups[1].Value).ToList();
+			var texts = items.OfType<BaseTextItem>().Select(item => string.IsNullOrEmpty(item.Expression) ? item.Text ?? "" : item.Expression).ToList();
+			var sums = texts.SelectMany(text => summed.Matches(text)).Select(match => match.Groups[1].Value).ToList();
+			var expressions = items.OfType<BaseTextItem>().Select(item => item.Expression ?? "").ToList();
+			var numbers = expressions.SelectMany(expression => number.Matches(expression)).Select(match => match.Groups[1].Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
+			var fields = expressions.SelectMany(expression => field.Matches(expression)).Select(match => match.Groups[1].Value)
+				.Select(name => (name, numbers.Contains(name) ? "System.Decimal" : "System.String"));
 
 			// The report's items come first, since the wizard writes their types; a column for sorting often says only String.
 			foreach (var (name, type) in items.OfType<IDataItem>().Select(item => (item.ColumnName, item.DataType))
-				.Concat(ordering.Cast<AbstractColumn>().Select(column => (column.ColumnName, column.DataTypeName))).Concat(sums.Select(sum => (sum, "System.Decimal")))) {
+				.Concat(ordering.Cast<AbstractColumn>().Select(column => (column.ColumnName, column.DataTypeName))).Concat(sums.Select(sum => (sum, "System.Decimal"))).Concat(fields)) {
 				if (string.IsNullOrEmpty(name))
 					continue;
 				var column = table.Columns[name] ?? table.Columns.Add(name, typeof(string));

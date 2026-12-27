@@ -62,8 +62,29 @@ namespace ICSharpCode.Reporting.Exporter.Visitors
 		}
 		
 		
+		/// <summary>Calculates the items of a row that have an expression, so that they are measured with their result.</summary>
+		public void EvaluateRow(ExportContainer exportContainer)
+		{
+			evaluator.AddCurrentContainer(exportContainer);
+			foreach (var element in exportContainer.ExportedItems) {
+				var container = element as ExportContainer;
+				var text = element as ExportText;
+				if (container != null) {
+					EvaluateRow(container);
+					evaluator.AddCurrentContainer(exportContainer);
+				} else if (text != null && !String.IsNullOrEmpty(text.Expression)) {
+					EvaluateExpression(text);
+				}
+			}
+		}
+
+
 		public override void Visit(ExportText exportColumn)
 		{
+			if (!String.IsNullOrEmpty(exportColumn.Expression)) {
+				EvaluateExpression(exportColumn);
+				return;
+			}
 			if (ExpressionHelper.CanEvaluate(exportColumn.Text)) {
 				try {
 					object result = Evaluate(exportColumn);
@@ -74,6 +95,31 @@ namespace ICSharpCode.Reporting.Exporter.Visitors
 				}
 			}
 		}
+
+
+		/// <summary>The expression comes before the text and shows its error, as in SharpDevelop 4.</summary>
+		void EvaluateExpression(ExportText exportColumn)
+		{
+			if (exportColumn.IsEvaluated)
+				return;
+			var expression = ExpressionHelper.ExtractExpressionPart(exportColumn.Expression);
+			if (expression.Length == 0) {
+				exportColumn.Text = exportColumn.Expression;
+				exportColumn.IsEvaluated = true;
+				return;
+			}
+			evaluator.SetCurrentRow(exportColumn.Row);
+			try {
+				var result = evaluator.Evaluate(expression);
+				exportColumn.Text = result == null ? String.Empty : result.ToString();
+				exportColumn.IsEvaluated = true;
+			} catch (Exception e) {
+				exportColumn.Text = e.Message;
+			} finally {
+				evaluator.SetCurrentRow(null);
+			}
+		}
+
 
 		public override void Visit(ExportLine exportGraphics)
 		{

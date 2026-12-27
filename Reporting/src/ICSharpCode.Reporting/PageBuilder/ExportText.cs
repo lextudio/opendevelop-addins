@@ -58,6 +58,14 @@ namespace ICSharpCode.Reporting.PageBuilder.ExportColumns
 		
 		public string Text {get;set;}
 		
+		public string Expression {get;set;}
+
+		/// <summary>The row of the list that the item shows, if it belongs to one. An expression gets its fields from there.</summary>
+		internal object Row {get;set;}
+
+		/// <summary>The text is the result of the expression. Until the pages are complete, an expression may have to wait for what it needs.</summary>
+		internal bool IsEvaluated {get;set;}
+
 		public string FormatString {get;set;}
 		
 		[Obsolete ("Use TextAlignment")]
