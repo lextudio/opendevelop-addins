@@ -6,8 +6,7 @@
 HexEditor|HexEditor/src/HexEditor.csproj|-|linux|
 ResourceEditor|ResourceEditor/src/ResourceEditor.csproj|-|linux|
 AddinScout|AddinScout/src/AddinScout.csproj|-|linux|
-# C++ projects need an OpenDevelop after v6.0.0-rc11 (OpenDevelop commit 9138041b64); back to linux when the add-ins move to rc12.
-CppBinding|CppBinding/src/CppBinding.csproj|-|none|
+CppBinding|CppBinding/src/CppBinding.csproj|-|linux|
 FiletypeRegisterer|FiletypeRegisterer/src/FiletypeRegisterer.csproj|-|linux|
 Reporting|Reporting/src/ICSharpCode.Reporting.Addin/ICSharpCode.Reporting.Addin.csproj|-|linux|
 WorkflowDesigner|WorkflowDesigner/src/WorkflowDesigner.Release/WorkflowDesigner.Release.csproj|-|linux|

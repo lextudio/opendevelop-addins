@@ -13,7 +13,7 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | HexEditor | Hex view and editor for binary files | All | ✅ Released |
 | ResourceEditor | Editor for `.resx` / `.resources` files | All | ✅ Released |
 | AddinScout | Browses the loaded add-in tree | All | ✅ Released |
-| CppBinding | C++ project support | Windows | 🧪 Not released yet |
+| CppBinding | C++ project support | Windows | ✅ Released |
 | FiletypeRegisterer | Registers OpenDevelop file type associations and icons | Windows | ✅ Released |
 | Reporting | Report designer | All | ✅ Released |
 | Workflow Designer | Visual designer for Windows Workflow Foundation (CoreWF) activities | All | ✅ Released |
@@ -105,7 +105,7 @@ journey that opens a file (for example `.resx` for the ResourceEditor).
 ## Release
 
 Push a tag `vX.Y.Z`: `.github/workflows/release-odaddins.yml` builds every add-in against an OpenDevelop release
-(`OPENDEVELOP_TAG`, default `v6.0.0-rc11`) and attaches all `.odaddin` files to one GitHub release. A manual run is a rehearsal
+(`OPENDEVELOP_TAG`, default `v6.0.0-rc12`) and attaches all `.odaddin` files to one GitHub release. A manual run is a rehearsal
 that only uploads the packages as a run artifact.
 
 ## MAUI Designer: what the package contains

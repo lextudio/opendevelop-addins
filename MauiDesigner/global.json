@@ -10,6 +10,6 @@
   // Deliberately no "sdk" section: pinning the .NET SDK version here would constrain every other
   // project in this repository, which this entry has no business doing.
   "msbuild-sdks": {
-    "OpenAvalon.Sdk": "12.0.0-preview.225"
+    "OpenAvalon.Sdk": "12.0.0-preview.230"
   }
 }

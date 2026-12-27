@@ -15,7 +15,7 @@ namespace ICSharpCode.CppBinding
 	{
 		public override ExtensionConfiguration ExtensionConfiguration => new() {
 			Metadata = new ExtensionMetadata("ICSharpCode.CppBinding", new Version(1, 0), "Tomasz Tretkowski", "Cpp Binding",
-				"Backing binding for C++") {
+				"C++ projects and C and C++ files, for Windows only") {
 				// .vcxproj projects import $(VCTargetsPath)\Microsoft.Cpp.*, which only Visual Studio's C++ build tools provide.
 				InstallationTargetOperatingSystems = OperatingSystems.Windows,
 			},
