@@ -26,6 +26,7 @@ using ICSharpCode.Reporting.Items;
 using ICSharpCode.Reporting.WpfReportViewer;
 using ICSharpCode.Reporting.Xml;
 using ICSharpCode.SharpDevelop;
+using ICSharpCode.SharpDevelop.Designer.Shell;
 using ICSharpCode.SharpDevelop.Extensibility;
 using ICSharpCode.SharpDevelop.Workbench;
 using ICSharpCode.ILSpy.Util;
@@ -276,8 +277,10 @@ namespace ICSharpCode.Reporting.Addin.Views
 			
 			bool loading = this.loader != null && this.loader.Loading;
 			LoggingService.Debug("ReportDesignerView: ComponentChanged: " + (e.Component == null ? "<null>" : e.Component.ToString()) + ", Member=" + (e.Member == null ? "<null>" : e.Member.Name) + ", OldValue=" + (e.OldValue == null ? "<null>" : e.OldValue.ToString()) + ", NewValue=" + (e.NewValue == null ? "<null>" : e.NewValue.ToString()) + "; Loading=" + loading + "; Unloading=" + this.unloading);
-			if (!loading && !unloading) {
+			if (!loading && !unloading && ReportDesignerUndoEngine.ChangesReport(e.Member)) {
 				this.MakeDirty();
+				if (!PadKeepsItsRows())
+					RefreshPropertyPad();
 			}
 //			MergeFormChanges();
 		}
@@ -368,16 +371,51 @@ namespace ICSharpCode.Reporting.Addin.Views
 		}
 		
 		
+		bool refreshing;
+
+		/// <summary>Shows the values anew. The rows do not notice a change of the report by themselves.</summary>
+		void RefreshPropertyPad()
+		{
+			if (refreshing)
+				return;
+			refreshing = true;
+			// Once, after all changes of a drag or of an Undo.
+			Dispatcher.BeginInvoke(() => {
+				refreshing = false;
+				if (designSurface?.GetService(typeof(ISelectionService)) is not ISelectionService { SelectionCount: > 0 } selectionService)
+					return;
+				// The same object again would change nothing.
+				propertyContainer.SelectedObject = null;
+				UpdatePropertyPadSelection(selectionService);
+			}, System.Windows.Threading.DispatcherPriority.Background);
+		}
+
+		/// <summary>Whether the user changes a value in the Properties pad and is in another row by now, which must not go. After Enter the
+		/// pad goes on in the new row, and Undo is that of the report then, no longer that of the box.</summary>
+		static bool PadKeepsItsRows()
+		{
+			if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.Enter))
+				return false;
+			for (var element = System.Windows.Input.Keyboard.FocusedElement as System.Windows.DependencyObject; element is System.Windows.Media.Visual;
+					element = System.Windows.Media.VisualTreeHelper.GetParent(element)) {
+				if (element.GetType().Name == "PropertyGrid")
+					return true;
+			}
+			return false;
+		}
+
+
 		void UpdatePropertyPadSelection(ISelectionService selectionService)
 		{
 			ICollection selection = selectionService.GetSelectedComponents();
 			var selArray = new object[selection.Count];
 			selection.CopyTo(selArray, 0);
-			// The Properties pad shows a list of objects as the list itself.
-			if (selArray.Length == 1)
-				propertyContainer.SelectedObject = selArray[0];
-			else
-				propertyContainer.SelectedObjects = selArray;
+			// The Properties pad of OpenDevelop 6.0.0-rc12 shows a list of objects as the list itself, so it gets what they have in common.
+			propertyContainer.SelectedObject = selArray.Length switch {
+				0 => null,
+				1 => selArray[0],
+				_ => new DesignerMultiPropertyAdapter(selArray),
+			};
 		}
 		
 		
@@ -474,6 +512,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 		{
 			if (undoEngine != null) {
 				undoEngine.Undo();
+				RefreshPropertyPad();
 			}
 		}
 		
@@ -482,6 +521,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 		{
 			if (undoEngine != null) {
 				undoEngine.Redo();
+				RefreshPropertyPad();
 			}
 		}
 		

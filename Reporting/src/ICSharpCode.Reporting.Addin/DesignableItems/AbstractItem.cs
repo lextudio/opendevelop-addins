@@ -8,8 +8,10 @@
  */
 using System;
 using System.ComponentModel;
+using System.ComponentModel.Design;
 using System.Drawing;
 using ICSharpCode.Reporting.Addin.TypeProvider;
+using ICSharpCode.SharpDevelop.Designer.Shell;
 
 namespace ICSharpCode.Reporting.Addin.DesignableItems
 {
@@ -17,7 +19,7 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 	/// Description of AbstractItem.
 	/// </summary>
 //	[TypeDescriptionProvider(typeof(AbstractItemTypeProvider))]
-	public abstract class AbstractItem:System.Windows.Forms.Control
+	public abstract class AbstractItem:System.Windows.Forms.Control, IGroupedEdits
 	{
 		Color frameColor = Color.Black;
 		
@@ -73,6 +75,15 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 		#endregion
 		
 		
+		/// <summary>One value for several items is one step for Undo.</summary>
+		IDisposable IGroupedEdits.BeginGroup()
+			=> Site?.GetService(typeof(IDesignerHost)) is IDesignerHost host ? new Group(host.CreateTransaction("Properties")) : null;
+
+		sealed class Group(DesignerTransaction transaction) : IDisposable
+		{
+			public void Dispose() => transaction.Commit();
+		}
+
 		public abstract void Draw(Graphics graphics);
 		
 		private void InitializeComponent()

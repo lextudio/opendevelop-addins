@@ -62,6 +62,13 @@ public sealed class ReportDesignerUndoTests
         undo.Undo();
         Assert.Equal(before, surface.ComponentContainer.Components.OfType<DesignableItems.ReportSettings>().Single().LeftMargin);
         Assert.All(Items(surface).OfType<BaseSection>(), section => Assert.Equal(before, section.Left));
+
+        // The rows of the pad set a value without a transaction.
+        settings = surface.ComponentContainer.Components.OfType<DesignableItems.ReportSettings>().Single();
+        TypeDescriptor.GetProperties(settings)["LeftMargin"]!.SetValue(settings, before + 30);
+        Assert.All(Items(surface).OfType<BaseSection>(), section => Assert.Equal(before + 30, section.Left));
+        undo.Undo();
+        Assert.All(Items(surface).OfType<BaseSection>(), section => Assert.Equal(before, section.Left));
     });
 
     static void DeleteUndoRedo(DesignSurface surface, ReportDesignerUndoEngine undo, params string[] names)

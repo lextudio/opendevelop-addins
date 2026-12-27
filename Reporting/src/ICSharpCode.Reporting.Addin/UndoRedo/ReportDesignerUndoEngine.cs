@@ -58,6 +58,27 @@ namespace ICSharpCode.Reporting.Addin.UndoRedo
 		}
 		#endregion
 		
+		protected override UndoUnit CreateUndoUnit(string name, bool primary) => new ReportUndoUnit(this, name);
+
+		/// <summary>Whether a change is one of the report. The Properties pad listens to the events of the items it shows, and in a designer
+		/// each new listener counts as a change of the item.</summary>
+		internal static bool ChangesReport(System.ComponentModel.MemberDescriptor member) => member is not System.ComponentModel.EventDescriptor;
+
+		sealed class ReportUndoUnit(UndoEngine engine, string name) : UndoUnit(engine, name)
+		{
+			public override void ComponentChanging(ComponentChangingEventArgs e)
+			{
+				if (ChangesReport(e.Member))
+					base.ComponentChanging(e);
+			}
+
+			public override void ComponentChanged(ComponentChangedEventArgs e)
+			{
+				if (ChangesReport(e.Member))
+					base.ComponentChanged(e);
+			}
+		}
+
 		protected override void AddUndoUnit(UndoEngine.UndoUnit unit)
 		{
 			undoStack.Push(unit);

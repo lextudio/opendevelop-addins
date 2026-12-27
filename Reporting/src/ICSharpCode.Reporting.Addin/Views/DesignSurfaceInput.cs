@@ -63,6 +63,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 			downOnHandle = Method<Func<MouseButtons, Point, bool>>(service, typeof(BehaviorService), "OnMouseDown");
 			moveOnHandle = Method<Func<MouseButtons, Point, bool>>(service, typeof(BehaviorService), "OnMouseMove");
 			upOnHandle = Method<Func<MouseButtons, bool>>(service, typeof(BehaviorService), "OnMouseUp");
+			CoverTray();
 			if (HandlesItsInput(cover))
 				return;
 			var paintHandles = Method<Action<PaintEventArgs>>(service, typeof(BehaviorService), "PropagatePaint");
@@ -74,6 +75,20 @@ namespace ICSharpCode.Reporting.Addin.Views
 				PaintLineEnds(e);
 				PaintDrag(e.Graphics);
 			};
+		}
+
+		/// <summary>A press on the empty part of the tray would keep the mouse pointer inside it, which OpenAvalon's Windows Forms cannot do and
+		/// fails. A control behind the icons takes the press and does what a click there does: it selects the report.</summary>
+		void CoverTray()
+		{
+			if (host.GetService(typeof(ComponentTray)) is not ComponentTray tray)
+				return;
+			var back = new Control { BackColor = tray.BackColor, Bounds = tray.ClientRectangle };
+			tray.BackColorChanged += (sender, e) => back.BackColor = tray.BackColor;
+			tray.SizeChanged += (sender, e) => back.Bounds = tray.ClientRectangle;
+			back.MouseDown += (sender, e) => selection.SetSelectedComponents(new[] { host.RootComponent });
+			tray.Controls.Add(back);
+			back.SendToBack();
 		}
 
 		/// <summary>Whether the library brings the mouse to the designers itself: its cover then is one of the windows that are asked first.</summary>

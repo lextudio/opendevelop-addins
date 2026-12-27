@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Drawing;
 using System.Drawing.Design;
@@ -6,6 +7,7 @@ using ICSharpCode.Reporting.Addin.DesignableItems;
 using ICSharpCode.Reporting.Addin.Toolbox;
 using ICSharpCode.Reporting.Addin.UndoRedo;
 using ICSharpCode.Reporting.Addin.Views;
+using ICSharpCode.SharpDevelop.Designer.Shell;
 using LibreWinForms.Platform;
 using Xunit;
 using Surface = ICSharpCode.Reporting.Addin.Tests.ReportDesignerUndoTests;
@@ -154,6 +156,56 @@ public sealed class ReportMouseTests
         Assert.Equal(new Point(300, 30), Line().Location);
         view.Undo.Undo();
         Assert.Equal(before, Line().FromPoint);
+    });
+
+    /// <summary>The Properties pad listens to the events of the items it shows. That is no change of the report.</summary>
+    [Fact]
+    public void ItemsInTheProperties_ChangeNothing() => OnView(view =>
+    {
+        foreach (string name in new[] { "ReportDetail", "Title1" })
+        {
+            var item = view.Item(name);
+            EventHandler listener = (_, _) => { };
+            TypeDescriptor.GetProperties(item)["BackColor"]!.AddValueChanged(item, listener);
+            Assert.False(view.Undo.EnableUndo);
+            TypeDescriptor.GetProperties(item)["BackColor"]!.RemoveValueChanged(item, listener);
+            Assert.False(view.Undo.EnableUndo);
+        }
+        var changed = view.Item("Title1");
+        TypeDescriptor.GetProperties(changed)["BackColor"]!.SetValue(changed, Color.Blue);
+        Assert.True(view.Undo.EnableUndo);
+        view.Undo.Undo();
+        Assert.NotEqual(Color.Blue, changed.BackColor);
+        Assert.False(view.Undo.EnableUndo, "One change is one step.");
+    });
+
+    [Fact]
+    public void TextRectangleAndImage_HaveCommonProperties() => OnView(view =>
+    {
+        foreach (string tool in new[] { "Rectangle", "Image" })
+            view.Input.Drop(ToolboxProvider.Items.Single(item => item.Item.DisplayName == tool).Item, view.Item("ReportDetail").PointToScreen(new Point(300, tool == "Image" ? 80 : 30)));
+        var items = Surface.Items(view.Surface).Where(item => item.Name is "Title1" or "BaseRectangleItem1" or "BaseImageItem1").ToArray<object>();
+        Assert.Equal(3, items.Length);
+        var common = TypeDescriptor.GetProperties(new DesignerMultiPropertyAdapter(items));
+        Assert.NotNull(common["Size"]);
+        // One value for all three is one step.
+        var before = items.Cast<Control>().Select(item => item.BackColor).ToArray();
+        common["BackColor"]!.SetValue(null, Color.Blue);
+        Assert.All(items.Cast<Control>(), item => Assert.Equal(Color.Blue.ToArgb(), item.BackColor.ToArgb()));
+        view.Undo.Undo();
+        Assert.Equal(before, items.Cast<Control>().Select(item => item.BackColor));
+    });
+
+    [Fact]
+    public void ClickOnTheEmptyTray_SelectsTheReport() => OnView(view =>
+    {
+        var host = (IDesignerHost)view.Surface.GetService(typeof(IDesignerHost));
+        var tray = (Control)host.GetService(typeof(System.Windows.Forms.Design.ComponentTray));
+        view.Click(view.At("Title1", 20, 10));
+        var empty = new Point(tray.Width - 20, tray.Height - 8);
+        Assert.NotNull(tray.GetChildAtPoint(empty));
+        view.Click(view.Root.PointToClient(tray.PointToScreen(empty)));
+        Assert.Same(host.RootComponent, Assert.Single(view.Selected));
     });
 
     static void OnView(Action<View> test) => Surface.OnSurface((surface, undo) => test(new View(surface, undo)));

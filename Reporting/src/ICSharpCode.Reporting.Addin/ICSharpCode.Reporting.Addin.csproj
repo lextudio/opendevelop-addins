@@ -134,5 +134,6 @@
   </ItemGroup>
   <ItemGroup>
     <OpenDevelopHostReference Include="ICSharpCode.Designer.Remote" />
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Shell" />
   </ItemGroup>
 </Project>

@@ -72,8 +72,7 @@ namespace ICSharpCode.Reports.Addin.TypeProviders
 //			prop = props.Find("BaseTableName",true);
 //			allProperties.Add(prop);
 			
-			prop = props.Find("Name",true);
-			allProperties.Add(prop);
+			// The designer adds the name, as it does for the other items.
 			
 //			prop = props.Find("DataType",true);
 //			allProperties.Add(prop);
