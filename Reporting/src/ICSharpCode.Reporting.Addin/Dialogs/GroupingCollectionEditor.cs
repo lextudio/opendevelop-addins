@@ -1,7 +1,8 @@
-/*
+﻿/*
  * Created by SharpDevelop.
  * User: Peter Forstmeier
- * Date: 29.06.2014
+ * Date: 29.05.2015
+ * Time: 19:24
  * 
  * To change this template use Tools | Options | Coding | Edit Standard Headers.
  */
