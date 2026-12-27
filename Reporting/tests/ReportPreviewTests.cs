@@ -81,6 +81,37 @@ public sealed class ReportPreviewTests
         Assert.Contains(names, name => name.Contains("Bold"));
     });
 
+    /// <summary>Reports of SharpDevelop 4 have no TextAlignment.</summary>
+    [Theory]
+    [InlineData("<ContentAlignment>TopCenter</ContentAlignment>", System.Windows.TextAlignment.Center)]
+    [InlineData("<ContentAlignment>MiddleRight</ContentAlignment>", System.Windows.TextAlignment.Right)]
+    [InlineData("<ContentAlignment>TopCenter</ContentAlignment><TextAlignment>Right</TextAlignment>", System.Windows.TextAlignment.Right)]
+    [InlineData("", System.Windows.TextAlignment.Left)]
+    public void Text_HasTheSideOfItsContentAlignment(string written, System.Windows.TextAlignment shown) => MainThread.Run(() =>
+    {
+        const string text = "<Location>100, 20</Location><Size>200, 20</Size><Font>Arial, 12pt</Font><Text>Title</Text><Name>Text1</Name>";
+        var (_, pages) = Show(WithItem($"<BaseTextItem>{text}{written}</BaseTextItem>"));
+        var column = Assert.Single(pages[0].ExportedItems.OfType<PageBuilder.ExportColumns.ExportContainer>().SelectMany(section => section.ExportedItems).OfType<PageBuilder.ExportColumns.ExportText>());
+        Assert.Equal(shown, column.TextAlignment);
+    });
+
+    /// <summary>The designer draws a centered text away from the left edge.</summary>
+    [Fact]
+    public void Designer_CentersTheText() => MainThread.Run(() =>
+    {
+        using var item = new DesignableItems.BaseTextItem { Size = new System.Drawing.Size(200, 20), Text = "Title" };
+        bool HasInkAtTheLeft()
+        {
+            using var bitmap = new System.Drawing.Bitmap(200, 20);
+            using (var graphics = System.Drawing.Graphics.FromImage(bitmap))
+                item.Draw(graphics);
+            return Enumerable.Range(3, 40).Any(x => Enumerable.Range(3, 14).Any(y => bitmap.GetPixel(x, y).GetBrightness() < 0.5));
+        }
+        Assert.True(HasInkAtTheLeft());
+        item.ContentAlignment = System.Drawing.ContentAlignment.TopCenter;
+        Assert.False(HasInkAtTheLeft());
+    });
+
     [Fact]
     public void TransparentPicture_StaysTransparent() => MainThread.Run(() =>
     {

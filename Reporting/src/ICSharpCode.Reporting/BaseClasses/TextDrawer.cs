@@ -34,6 +34,26 @@ namespace ICSharpCode.Reporting.BaseClasses
 			                    format);
 		}
 	
+		/// <summary>
+		/// The alignment a text is drawn with. Reports of SharpDevelop 4 have only a ContentAlignment; its side counts where
+		/// TextAlignment is not set, which is the same as Left.
+		/// </summary>
+		public static TextAlignment Alignment(TextAlignment textAlignment,ContentAlignment contentAlignment){
+			if (textAlignment != TextAlignment.Left)
+				return textAlignment;
+			switch (contentAlignment) {
+				case ContentAlignment.TopCenter:
+				case ContentAlignment.MiddleCenter:
+				case ContentAlignment.BottomCenter:
+					return TextAlignment.Center;
+				case ContentAlignment.TopRight:
+				case ContentAlignment.MiddleRight:
+				case ContentAlignment.BottomRight:
+					return TextAlignment.Right;
+			}
+			return TextAlignment.Left;
+		}
+
 //	http://stackoverflow.com/questions/14932063/convert-code-of-a-user-control-from-vb-net-to-c-sharp
 //https://mightycoco.wordpress.com/2009/09/22/getstringformatfromcontentallignment-converting-contentallignment-data-into-stringformat-data/		
 		public static StringFormat BuildStringFormat(StringTrimming stringTrimming,TextAlignment alignment){

@@ -86,7 +86,7 @@ namespace ICSharpCode.Reporting.Items
 			export.Text = Text;
 			export.FormatString = FormatString;
 			export.ContentAlignment = ContentAlignment;
-			export.TextAlignment = TextAlignment;
+			export.TextAlignment = BaseClasses.TextDrawer.Alignment(TextAlignment,ContentAlignment);
 			export.DataType = DataType;
 			return export;
 		}	
