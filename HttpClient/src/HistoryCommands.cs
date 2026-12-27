@@ -11,8 +11,6 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("View HTTP Request History") {
             ItemId = "ViewHttpHistory",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
-            Order = 2,
         };
 
         protected override void Run(IClientContext context)
@@ -32,8 +30,6 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("Clear HTTP Request History") {
             ItemId = "ClearHttpHistory",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
-            Order = 3,
         };
 
         protected override void Run(IClientContext context)

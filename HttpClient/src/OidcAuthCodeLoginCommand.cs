@@ -12,8 +12,6 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("OIDC Browser Login") {
             ItemId = "OidcAuthCodeLogin",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
-            Order = 12,
         };
 
         protected override void Run(IClientContext context)

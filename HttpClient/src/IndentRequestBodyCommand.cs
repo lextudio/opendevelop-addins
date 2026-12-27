@@ -15,9 +15,7 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("Indent HTTP Request Body") {
             ItemId = "IndentHttpBody",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
             EnabledWhen = HttpClientExtension.HttpFileActive,
-            Order = 16,
         };
 
         protected override void Run(IClientContext context)

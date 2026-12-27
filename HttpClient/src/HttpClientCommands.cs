@@ -22,7 +22,6 @@ namespace OpenDevelop.HttpClient
         public override CommandConfiguration CommandConfiguration => new("Send HTTP Request") {
             ItemId = "SendHttpRequest",
             Placements = [
-                CommandPlacement.KnownPlacements.ToolsMenu,
                 CommandPlacement.KnownPlacements.TextEditorContextMenu.WithVisibleWhen(HttpClientExtension.HttpFileActive),
             ],
             EnabledWhen = HttpClientExtension.HttpFileActive,

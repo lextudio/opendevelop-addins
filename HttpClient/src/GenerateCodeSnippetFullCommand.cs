@@ -17,9 +17,7 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("Generate Code Snippet (Full)") {
             ItemId = "GenerateCodeSnippetFull",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
             EnabledWhen = HttpClientExtension.HttpFileActive,
-            Order = 14,
         };
 
         protected override void Run(IClientContext context)

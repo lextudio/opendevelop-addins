@@ -14,8 +14,6 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("Show HTTP History Window") {
             ItemId = "ShowHttpHistoryPad",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
-            Order = 10,
         };
 
         protected override void Run(IClientContext context)

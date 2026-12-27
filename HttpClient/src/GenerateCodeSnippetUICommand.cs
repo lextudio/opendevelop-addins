@@ -15,8 +15,6 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("Generate Code Snippet (UI)") {
             ItemId = "GenerateCodeSnippetUI",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
-            Order = 13,
         };
 
         protected override void Run(IClientContext context)

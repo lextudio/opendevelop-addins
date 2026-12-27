@@ -21,8 +21,6 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("Preview HTTP Response") {
             ItemId = "PreviewHttpResponse",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
-            Order = 17,
         };
 
         protected override void Run(IClientContext context)

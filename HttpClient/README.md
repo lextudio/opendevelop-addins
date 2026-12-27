@@ -46,7 +46,7 @@ Content-Type: application/json
 }
 ```
 
-3. Place cursor on a request and press **Tools > Send HTTP Request** (or right-click > Send HTTP Request)
+3. Place cursor on a request and press **Tools > HTTP Client > Send HTTP Request** (or right-click > Send HTTP Request)
 4. View the response in a new document tab
 
 ### Variables
@@ -76,7 +76,7 @@ Create `http-client.env.json` beside the `.http` file:
 }
 ```
 
-Switch environments via **Tools > Switch HTTP Environment**.
+Switch environments via **Tools > HTTP Client > Switch HTTP Environment**.
 
 ### Authentication
 

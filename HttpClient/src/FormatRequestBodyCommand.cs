@@ -14,9 +14,7 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("Format HTTP Request Body") {
             ItemId = "FormatHttpBody",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
             EnabledWhen = HttpClientExtension.HttpFileActive,
-            Order = 15,
         };
 
         protected override void Run(IClientContext context)

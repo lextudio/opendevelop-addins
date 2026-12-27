@@ -8,7 +8,7 @@ namespace OpenDevelopAddIns.IntegrationTests;
 
 public sealed class HttpClientTests() : AddInTestBase("HttpClient", "OpenDevelop.HttpClient.addin")
 {
-    const string ToolsMenu = "/SharpDevelop/Workbench/MainMenu/Tools";
+    const string ToolsMenu = "/SharpDevelop/Workbench/MainMenu/Tools/OpenDevelop.HttpClient.HttpClientExtension.ToolsMenu";
     const string EditorMenu = "/SharpDevelop/ViewContent/TextEditor/ContextMenu";
 
     readonly string folder = Directory.CreateTempSubdirectory("od-it-").FullName;

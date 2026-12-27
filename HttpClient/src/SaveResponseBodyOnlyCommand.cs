@@ -14,8 +14,6 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("Save HTTP Response Body Only") {
             ItemId = "SaveHttpResponseBodyOnly",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
-            Order = 6,
         };
 
         protected override void Run(IClientContext context)

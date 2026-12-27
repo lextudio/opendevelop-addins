@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using ICSharpCode.AvalonEdit.AddIn;
 using OpenDevelop.Extensibility;
+using OpenDevelop.Extensibility.Commands;
 using OpenDevelop.Extensibility.Documents;
 
 namespace OpenDevelop.HttpClient
@@ -28,6 +29,31 @@ namespace OpenDevelop.HttpClient
         [Contribution]
         public static FileType HttpFiles { get; } = new("OpenDevelop.HttpClient.Http", "HTTP Request Files", ".http", ".rest") {
             MimeType = "text/plain",
+        };
+
+        /// <summary>Tools &gt; HTTP Client: every command of the extension.</summary>
+        [Contribution]
+        public static MenuConfiguration ToolsMenu { get; } = new("HTTP Client") {
+            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
+            Children = [
+                MenuChild.Command<SendRequestCommand>(),
+                MenuChild.Command<ViewHistoryCommand>(),
+                MenuChild.Command<ClearHistoryCommand>(),
+                MenuChild.Command<SwitchEnvironmentCommand>(),
+                MenuChild.Command<SaveResponseBodyCommand>(),
+                MenuChild.Command<SaveResponseBodyOnlyCommand>(),
+                MenuChild.Command<ShowResponseRichCommand>(),
+                MenuChild.Command<ResponseViewerWindowCommand>(),
+                MenuChild.Command<ViewImageResponseCommand>(),
+                MenuChild.Command<ShowHistoryPadCommand>(),
+                MenuChild.Command<OidcLoginCommand>(),
+                MenuChild.Command<OidcAuthCodeLoginCommand>(),
+                MenuChild.Command<GenerateCodeSnippetUICommand>(),
+                MenuChild.Command<GenerateCodeSnippetFullCommand>(),
+                MenuChild.Command<FormatRequestBodyCommand>(),
+                MenuChild.Command<IndentRequestBodyCommand>(),
+                MenuChild.Command<PreviewResponseCommand>(),
+            ],
         };
 
         [Contribution]

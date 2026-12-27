@@ -13,8 +13,6 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("OIDC Device Code Login") {
             ItemId = "OidcLogin",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
-            Order = 11,
         };
 
         protected override void Run(IClientContext context)

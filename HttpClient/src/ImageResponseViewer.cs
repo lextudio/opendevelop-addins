@@ -64,8 +64,6 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("View Image Response") {
             ItemId = "ViewImageResponse",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
-            Order = 9,
         };
 
         protected override void Run(IClientContext context)

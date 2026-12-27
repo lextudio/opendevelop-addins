@@ -17,8 +17,6 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("Show HTTP Response Viewer") {
             ItemId = "ShowResponseViewer",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
-            Order = 8,
         };
 
         protected override void Run(IClientContext context)

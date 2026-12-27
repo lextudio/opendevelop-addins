@@ -16,8 +16,6 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("Show HTTP Response (Rich View)") {
             ItemId = "ShowHttpResponseRich",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
-            Order = 7,
         };
 
         protected override void Run(IClientContext context)

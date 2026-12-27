@@ -11,8 +11,6 @@ namespace OpenDevelop.HttpClient
     {
         public override CommandConfiguration CommandConfiguration => new("Switch HTTP Environment") {
             ItemId = "SwitchHttpEnvironment",
-            Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
-            Order = 4,
         };
 
         protected override void Run(IClientContext context)
