@@ -79,7 +79,7 @@ namespace ICSharpCode.Reporting.Addin.XML
 					TypeConverter c = TypeDescriptor.GetConverter(info.PropertyType);
 					if (c.CanConvertFrom(typeof(string)) && c.CanConvertTo(typeof(string))) {
 						try {
-							writer.WriteElementString(info.Name, c.ConvertToInvariantString(val));
+							writer.WriteElementString(info.Name, TextInFile(unknown?[name], c, val) ?? c.ConvertToInvariantString(val));
 							written.Add(name);
 						} catch (Exception ex) {
 							writer.WriteComment(ex.ToString());
@@ -101,6 +101,22 @@ namespace ICSharpCode.Reporting.Addin.XML
 				}
 			}
 			writer.WriteEndElement();
+		}
+
+		/// <summary>
+		/// What the file had for a value that is still the same, otherwise null. A font that this computer does not have is replaced when it
+		/// is read, so its own name is only there.
+		/// </summary>
+		static string TextInFile(XmlElement element, TypeConverter converter, object value)
+		{
+			if (!(element?.FirstChild is XmlText))
+				return null;
+			try {
+				return value.Equals(converter.ConvertFromInvariantString(element.InnerText)) ? element.InnerText : null;
+			} catch (Exception) {
+				// The reader ignored it too.
+				return null;
+			}
 		}
 
 		static XmlElement UnknownElements(object obj)

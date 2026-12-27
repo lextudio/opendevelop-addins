@@ -46,6 +46,24 @@ public class ReportFileTests
         OnReport(report, (surface, undo, original) => Assert.Equal(Values(original), Values(Save(surface), like: original)));
     }
 
+    /// <summary>A font that this computer does not have is drawn with another one, but the report goes back to one that has it.</summary>
+    [Fact]
+    public void AFontThatIsNotInstalled_StaysInTheFile()
+    {
+        var report = Sample();
+        foreach (var font in report.Descendants("BaseTextItem").Take(2).Select(item => item.Element("Font")!))
+            font.Value = "No Such Font, 11pt, style=Bold";
+        OnReport(report, (surface, undo, original) =>
+        {
+            Assert.Equal(Values(original), Values(Save(surface), like: original));
+            var title = Item<BaseTextItem>(surface, original, "BaseTextItem");
+            TypeDescriptor.GetProperties(title)["Font"]!.SetValue(title, new System.Drawing.Font(title.Font.FontFamily, 20));
+            var fonts = Save(surface).Descendants("BaseTextItem").Select(item => item.Element("Font")!.Value).ToArray();
+            Assert.Single(fonts, "No Such Font, 11pt, style=Bold");
+            Assert.Contains(title.Font.Name + ", 20pt", fonts);
+        });
+    }
+
     static T Item<T>(DesignSurface surface, XElement report, string element) where T : AbstractItem
         => ReportDesignerUndoTests.Items(surface).OfType<T>().Single(item => item.Name == report.Descendants(element).First().Element("Name")!.Value);
 
