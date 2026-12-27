@@ -49,6 +49,9 @@ namespace ICSharpCode.Reporting.PageBuilder
 			base.BuildExportList();
 			BuildDetail();
 			ExpressionRunner.Visitor.SetCurrentDataSource(DataSource.CurrentList);
+			// Without room below the rows the footer gets a page of its own, as in SharpDevelop 4.
+			if (ReportModel.ReportFooter.Items.Any() && detailBottom > ReportFooterTop)
+				PerformPageBreak();
 			BuildReportFooter();
 			AddPage(CurrentPage);
 			UpdatePageInfo();
@@ -233,7 +236,11 @@ namespace ICSharpCode.Reporting.PageBuilder
 		}
 		
 		
+		/// <summary>Where the rows of the current page end.</summary>
+		int detailBottom;
+
 		void InsertExportRows(List<IExportContainer> list){
+			detailBottom = list.Any() ? list.Max(row => row.DisplayRectangle.Bottom) : 0;
 			if (Pages.Count == 0) {
 				CurrentPage.ExportedItems.InsertRange(2, list);
 			} else {

@@ -91,11 +91,15 @@ namespace ICSharpCode.Reporting.PageBuilder
 		}
 		
 		
+		/// <summary>The footer of the report is above that of the page, which is the last section of the page until then.</summary>
+		protected int ReportFooterTop {
+			get { return CurrentPage.ExportedItems.Last().Location.Y - ReportModel.ReportFooter.Size.Height - 2; }
+		}
+
+
 		protected void BuildReportFooter(){
 		
-			var lastSection = CurrentPage.ExportedItems.Last();
-			CurrentLocation = new Point(ReportModel.ReportSettings.LeftMargin,
-			                            lastSection.Location.Y - ReportModel.ReportFooter.Size.Height - 2);
+			CurrentLocation = new Point(ReportModel.ReportSettings.LeftMargin,ReportFooterTop);
 			var reportFooter = CreateSection(ReportModel.ReportFooter,CurrentLocation);
 			if (reportFooter.ExportedItems.Any()) {
 				AddSectionToPage(reportFooter);

@@ -71,6 +71,29 @@ public sealed class ReportGroupingTests
         });
     });
 
+    /// <summary>The footer of the report is there once, on the last page. Without room below the rows it gets a page of its own.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("City")]
+    public void ReportFooter_DoesNotCoverTheRows(string group) => MainThread.Run(() =>
+    {
+        const string footer = "<BaseTextItem><Location>10, 4</Location><Size>100, 20</Size><Text>End</Text><Name>Text9</Name></BaseTextItem>";
+        var covered = new List<int>();
+        bool own = false;
+        for (int count = 1; count <= 45; count++) {
+            var many = Enumerable.Range(0, count).Select(index => new Sale("Berlin", "N" + index, 1)).ToList();
+            var pages = Pages(group == "" ? "" : Group(group), "", (group == "" ? "" : Header) + Row, many, footer);
+            Assert.Equal(count, pages.SelectMany(Texts).Count(item => item.Text.StartsWith('N')));
+            Assert.Single(pages.SelectMany(Texts), item => item.Text == "End");
+            int end = Texts(pages[^1]).Single(item => item.Text == "End").Location.Y;
+            if (Texts(pages[^1]).Any(item => item.Text.StartsWith('N') && item.Location.Y + 20 > end))
+                covered.Add(count);
+            own |= Texts(pages[^1]).Count == 1;
+        }
+        Assert.Empty(covered);
+        Assert.True(own);
+    });
+
     [Fact]
     public void PageBreakOnGroupChange_StartsAPage() => MainThread.Run(() =>
     {
@@ -100,14 +123,14 @@ public sealed class ReportGroupingTests
 
     static string Sort(string column, string direction = "Ascending") => $"<SortColumn><SortDirection>{direction}</SortDirection><ColumnName>{column}</ColumnName></SortColumn>";
 
-    static IList<ExportPage> Pages(string groups, string sorting, string detail, IEnumerable<Sale> list)
+    static IList<ExportPage> Pages(string groups, string sorting, string detail, IEnumerable<Sale> list, string footer = "")
     {
         var report = new XmlDocument();
         report.LoadXml("<ReportModel><ReportSettings><ReportSettings><ReportName>Report1</ReportName><PageSize>827, 1169</PageSize>"
             + "<TopMargin>50</TopMargin><BottomMargin>50</BottomMargin><LeftMargin>50</LeftMargin><RightMargin>50</RightMargin>"
             + $"<SortColumnsCollection>{sorting}</SortColumnsCollection><GroupColumnsCollection>{groups}</GroupColumnsCollection></ReportSettings></ReportSettings><SectionCollection>"
             + string.Concat(new[] { "ReportHeader", "ReportPageHeader", "ReportDetail", "ReportPageFooter", "ReportFooter" }.Select(name =>
-                $"<BaseSection><Location>50, 60</Location><Size>727, {(name == "ReportDetail" ? 100 : 60)}</Size><Name>{name}</Name><Items>{(name == "ReportDetail" ? detail.Replace("{0}", "") : "")}</Items></BaseSection>"))
+                $"<BaseSection><Location>50, 60</Location><Size>727, {(name == "ReportDetail" ? 100 : name == "ReportFooter" ? 120 : 60)}</Size><Name>{name}</Name><Items>{(name == "ReportDetail" ? detail.Replace("{0}", "") : name == "ReportFooter" ? footer : "")}</Items></BaseSection>"))
             + "</SectionCollection></ReportModel>");
         var builder = new DataPageBuilder((ReportModel)new ModelLoader().Load(report.DocumentElement!), list);
         builder.BuildExportList();
