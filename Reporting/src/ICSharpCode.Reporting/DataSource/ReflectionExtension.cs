@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using System.ComponentModel;
 using System.Reflection;
 
 
@@ -29,6 +30,12 @@ namespace ICSharpCode.Reporting.DataSource
 		{
 			if (target == null || String.IsNullOrEmpty(propertyPath))
 				return null;
+
+			// The row of a DataView has its columns as properties that only its descriptor knows.
+			var row = target as ICustomTypeDescriptor;
+			var column = row == null ? null : row.GetProperties().Find(propertyPath, true);
+			if (column != null)
+				return PropertyPath.FromColumn(target.GetType(), column);
 
 			return PropertyPath.Parse(target.GetType(), propertyPath);
 		}

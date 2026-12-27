@@ -163,7 +163,7 @@ public class ReportFileTests
 
     static string Place(XElement element) => string.Join('/', element.AncestorsAndSelf().Reverse().Select(part => part.Name + " " + part.Element("Name")?.Value));
 
-    static XElement Sample([CallerFilePath] string path = "") => XElement.Load(Path.Combine(Path.GetDirectoryName(path)!, "Samples", "EventLog.srd"));
+    internal static XElement Sample([CallerFilePath] string path = "") => XElement.Load(Path.Combine(Path.GetDirectoryName(path)!, "Samples", "EventLog.srd"));
 
     static void OnReport(XElement report, Action<DesignSurface, ReportDesignerUndoEngine, XElement> test)
         => ReportDesignerUndoTests.OnSurface((surface, undo) => test(surface, undo, report), loader: new Loader(report));

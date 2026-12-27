@@ -1,5 +1,10 @@
 {
   "SharpReport.ReportViewer.PdfFileMessage": "Crea file PDF",
   "SharpReport.ChoosePicture": "Scegli immagine...",
-  "SharpReport.PictureNotFound": "Immagine non trovata: {0}"
+  "SharpReport.PictureNotFound": "Immagine non trovata: {0}",
+  "SharpReport.Preview.ChooseFile": "Anteprima con i dati di un file...",
+  "SharpReport.Preview.SampleData": "Dati di esempio",
+  "SharpReport.Preview.MissingColumns": "non presente nel file: {0}",
+  "SharpReport.Preview.WrongValue": "Colonna {0}: \"{1}\" non è un valore di tipo {2}.",
+  "SharpReport.Preview.NoRows": "Il file non contiene un elenco di righe."
 }

@@ -65,6 +65,11 @@ namespace ICSharpCode.Reporting.Addin.Views
 		readonly WpfReportViewer.WpfReportViewer viewer = new WpfReportViewer.WpfReportViewer();
 		readonly System.Windows.Controls.TabItem xmlTab, previewTab;
 		System.Collections.ObjectModel.Collection<ExportPage> previewPages;
+		// What a report with data is shown with: a file of the user's, or sample rows when there is none.
+		string previewFile;
+		readonly System.Windows.Controls.StackPanel previewSource = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+		readonly System.Windows.Controls.TextBlock previewSourceText = new System.Windows.Controls.TextBlock { VerticalAlignment = System.Windows.VerticalAlignment.Center, Margin = new System.Windows.Thickness(4, 0, 4, 0) };
+		readonly System.Windows.Controls.Button previewSampleButton = new System.Windows.Controls.Button { Content = ResourceService.GetString("SharpReport.Preview.SampleData") };
 
 		public DesignerView(IDesignerGenerator generator)
 		{
@@ -163,9 +168,56 @@ namespace ICSharpCode.Reporting.Addin.Views
 			item.Click += (sender, e) => CreatePdfFile();
 			viewer.ContextMenu = new System.Windows.Controls.ContextMenu { Items = { item } };
 
-			var toolBar = new System.Windows.Controls.ToolBar { Items = { button } };
+			var toolBar = new System.Windows.Controls.ToolBar { Items = { button, CreatePreviewSource() } };
 			System.Windows.Controls.DockPanel.SetDock(toolBar, System.Windows.Controls.Dock.Top);
 			return new System.Windows.Controls.DockPanel { Children = { toolBar, viewer } };
+		}
+
+		/// <summary>Where the rows come from, and a button for a file of the user's.</summary>
+		System.Windows.UIElement CreatePreviewSource()
+		{
+			string text = ResourceService.GetString("SharpReport.Preview.ChooseFile");
+			var button = new System.Windows.Controls.Button { ToolTip = text, Content = new System.Windows.Controls.Image { Source = PresentationResourceService.GetBitmapSource("Icons.16x16.OpenFileIcon"), Width = 16, Height = 16 } };
+			System.Windows.Automation.AutomationProperties.SetName(button, text);
+			button.Click += (sender, e) => {
+				var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "JSON, CSV (*.json;*.csv)|*.json;*.csv", CheckFileExists = true };
+				if (dialog.ShowDialog() == true)
+					ShowPreviewWith(dialog.FileName);
+			};
+			previewSampleButton.Click += (sender, e) => ShowPreviewWith(null);
+			foreach (var part in new[] { button, previewSampleButton })
+				part.SetResourceReference(StyleProperty, System.Windows.Controls.ToolBar.ButtonStyleKey);
+			previewSource.Children.Add(button);
+			previewSource.Children.Add(previewSourceText);
+			previewSource.Children.Add(previewSampleButton);
+			return previewSource;
+		}
+
+		void ShowPreviewWith(string file)
+		{
+			previewFile = file;
+			ShowPreview();
+		}
+
+		/// <summary>The rows for a report with data. A file that cannot be read is reported once; sample rows take its place.</summary>
+		System.Data.DataView PreviewRows(ReportModel model)
+		{
+			System.Collections.Generic.IReadOnlyList<string> missing = Array.Empty<string>();
+			System.Data.DataTable rows = null;
+			if (previewFile != null) {
+				try {
+					rows = PreviewData.Load(model, previewFile, ResourceService.GetString, out missing);
+				} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or Microsoft.VisualBasic.FileIO.MalformedLineException) {
+					string file = previewFile;
+					previewFile = null;
+					MessageService.ShowError(file + Environment.NewLine + Environment.NewLine + ex.Message);
+				}
+			}
+			previewSampleButton.Visibility = previewFile == null ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+			previewSourceText.Text = previewFile == null ? ResourceService.GetString("SharpReport.Preview.SampleData") : Path.GetFileName(previewFile)
+				+ (missing.Count == 0 ? "" : " - " + string.Format(ResourceService.GetString("SharpReport.Preview.MissingColumns"), string.Join(", ", missing)));
+			previewSourceText.ToolTip = previewFile;
+			return (rows ?? PreviewData.Sample(model)).DefaultView;
 		}
 
 		void CreatePdfFile()
@@ -188,7 +240,10 @@ namespace ICSharpCode.Reporting.Addin.Views
 		{
 			var model = new ModelLoader().Load(loader.SerializeModel().DocumentElement) as ReportModel;
 			var factory = new ReportingFactory();
-			var creator = factory.ReportCreator(model);
+			// The report says whether a program gives it rows. The pages are then made as in that program.
+			bool hasData = model.ReportSettings.DataModel != ICSharpCode.Reporting.Globals.PushPullModel.FormSheet;
+			previewSource.Visibility = hasData ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+			var creator = hasData ? factory.ReportCreator(model, PreviewRows(model)) : factory.ReportCreator(model);
 			creator.BuildExportList();
 			previewPages = creator.Pages;
 			viewer.SetBinding(new PreviewViewModel(factory.ReportModel.ReportSettings, previewPages));

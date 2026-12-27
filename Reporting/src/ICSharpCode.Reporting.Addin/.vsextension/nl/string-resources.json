@@ -1,5 +1,10 @@
 {
   "SharpReport.ReportViewer.PdfFileMessage": "PDF-bestand maken",
   "SharpReport.ChoosePicture": "Afbeelding kiezen...",
-  "SharpReport.PictureNotFound": "Afbeelding niet gevonden: {0}"
+  "SharpReport.PictureNotFound": "Afbeelding niet gevonden: {0}",
+  "SharpReport.Preview.ChooseFile": "Voorbeeld met gegevens uit een bestand...",
+  "SharpReport.Preview.SampleData": "Voorbeeldgegevens",
+  "SharpReport.Preview.MissingColumns": "niet in het bestand: {0}",
+  "SharpReport.Preview.WrongValue": "Kolom {0}: \"{1}\" is geen waarde van het type {2}.",
+  "SharpReport.Preview.NoRows": "Het bestand bevat geen lijst met rijen."
 }

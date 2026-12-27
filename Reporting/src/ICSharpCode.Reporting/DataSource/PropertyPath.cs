@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using System.ComponentModel;
 using System.Text;
 
 namespace ICSharpCode.Reporting.DataSource
@@ -67,6 +68,11 @@ namespace ICSharpCode.Reporting.DataSource
             
         }
 
+        public static PropertyPath FromColumn(Type rowType, PropertyDescriptor column)
+        {
+            return new PropertyPath(rowType, new IMemberAccessor[] { new ColumnAccessor(column) });
+        }
+
         public static PropertyPath Compile(Type targetType,string[] pathParts)
         {
             var accessors = new IMemberAccessor[pathParts.Length];
@@ -99,6 +105,26 @@ namespace ICSharpCode.Reporting.DataSource
 
         
 
+        /// <summary>A column that a row has only at run time. The missing value of a database is null here.</summary>
+        sealed class ColumnAccessor : IMemberAccessor
+        {
+            readonly PropertyDescriptor column;
+
+            public ColumnAccessor(PropertyDescriptor column)
+            {
+                this.column = column;
+            }
+
+            public object GetValue(object target)
+            {
+                var value = column.GetValue(target);
+                return value == DBNull.Value ? null : value;
+            }
+
+            public bool IsStatic { get { return false; } }
+
+            public Type MemberType { get { return column.PropertyType; } }
+        }
     }
 
 }

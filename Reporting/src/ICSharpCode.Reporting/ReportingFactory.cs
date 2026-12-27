@@ -79,6 +79,14 @@ namespace ICSharpCode.Reporting
 		}
 		
 		
+		/// <summary>A report with the rows of a list: objects with properties, or a DataView with the columns of its table.</summary>
+		public IReportCreator ReportCreator (IReportModel reportModel,IEnumerable list) {
+			ReportModel = reportModel;
+			AdjustReportName(reportModel);
+			return new DataPageBuilder(ReportModel,list);
+		}
+
+
 		internal IReportModel LoadReportModel (Stream stream)
 		{
 			var doc = new XmlDocument();

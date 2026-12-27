@@ -1,5 +1,10 @@
 {
   "SharpReport.ReportViewer.PdfFileMessage": "PDF dosyası oluştur",
   "SharpReport.ChoosePicture": "Resim seç...",
-  "SharpReport.PictureNotFound": "Resim bulunamadı: {0}"
+  "SharpReport.PictureNotFound": "Resim bulunamadı: {0}",
+  "SharpReport.Preview.ChooseFile": "Dosyadaki verilerle önizleme...",
+  "SharpReport.Preview.SampleData": "Örnek veriler",
+  "SharpReport.Preview.MissingColumns": "dosyada yok: {0}",
+  "SharpReport.Preview.WrongValue": "{0} sütunu: \"{1}\", {2} türünde bir değer değil.",
+  "SharpReport.Preview.NoRows": "Dosyada satır listesi yok."
 }

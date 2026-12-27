@@ -1,5 +1,10 @@
 {
   "SharpReport.ReportViewer.PdfFileMessage": "PDF-fájl létrehozása",
   "SharpReport.ChoosePicture": "Kép kiválasztása...",
-  "SharpReport.PictureNotFound": "A kép nem található: {0}"
+  "SharpReport.PictureNotFound": "A kép nem található: {0}",
+  "SharpReport.Preview.ChooseFile": "Előnézet fájlból vett adatokkal...",
+  "SharpReport.Preview.SampleData": "Mintaadatok",
+  "SharpReport.Preview.MissingColumns": "nincs a fájlban: {0}",
+  "SharpReport.Preview.WrongValue": "{0} oszlop: „{1}” nem {2} típusú érték.",
+  "SharpReport.Preview.NoRows": "A fájl nem tartalmaz sorlistát."
 }

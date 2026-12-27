@@ -1,5 +1,10 @@
 {
   "SharpReport.ReportViewer.PdfFileMessage": "PDF ファイルを作成",
   "SharpReport.ChoosePicture": "画像を選択...",
-  "SharpReport.PictureNotFound": "画像が見つかりません: {0}"
+  "SharpReport.PictureNotFound": "画像が見つかりません: {0}",
+  "SharpReport.Preview.ChooseFile": "ファイルのデータでプレビュー...",
+  "SharpReport.Preview.SampleData": "サンプル データ",
+  "SharpReport.Preview.MissingColumns": "ファイルにない列: {0}",
+  "SharpReport.Preview.WrongValue": "列 {0}: \"{1}\" は {2} 型の値ではありません。",
+  "SharpReport.Preview.NoRows": "ファイルに行の一覧がありません。"
 }

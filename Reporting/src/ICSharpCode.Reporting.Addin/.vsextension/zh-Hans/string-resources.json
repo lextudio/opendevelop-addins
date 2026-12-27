@@ -1,5 +1,10 @@
 {
   "SharpReport.ReportViewer.PdfFileMessage": "生成 PDF 文件",
   "SharpReport.ChoosePicture": "选择图片...",
-  "SharpReport.PictureNotFound": "找不到图片：{0}"
+  "SharpReport.PictureNotFound": "找不到图片：{0}",
+  "SharpReport.Preview.ChooseFile": "用文件中的数据预览...",
+  "SharpReport.Preview.SampleData": "示例数据",
+  "SharpReport.Preview.MissingColumns": "文件中没有：{0}",
+  "SharpReport.Preview.WrongValue": "列 {0}：“{1}”不是 {2} 类型的值。",
+  "SharpReport.Preview.NoRows": "文件中没有数据行列表。"
 }

@@ -18,11 +18,11 @@ public sealed class ReportGroupingTests
         new("Rome", "Bruno", 3), new("Berlin", "Dora", 1), new("Rome", "anna", 5), new("Berlin", "Carl", 1), new("Berlin", "Emil", 2)
     ];
 
-    const string Header = "<GroupHeader><Location>10, 20</Location><Size>400, 30</Size><Items>"
+    internal const string Header = "<GroupHeader><Location>10, 20</Location><Size>400, 30</Size><Items>"
         + "<BaseDataItem><Location>5, 4</Location><Size>100, 20</Size><ColumnName>City</ColumnName><Name>City1</Name></BaseDataItem>"
         + "<BaseTextItem><Location>200, 4</Location><Size>100, 20</Size><Text>= sum('Amount')</Text><Name>Sum1</Name></BaseTextItem>"
         + "</Items>{0}<Name>GroupHeader1</Name></GroupHeader>";
-    const string Row = "<BaseDataItem><Location>40, 56</Location><Size>100, 20</Size><ColumnName>Name</ColumnName><Name>Name1</Name></BaseDataItem>";
+    internal const string Row = "<BaseDataItem><Location>40, 56</Location><Size>100, 20</Size><ColumnName>Name</ColumnName><Name>Name1</Name></BaseDataItem>";
 
     [Fact]
     public void EachGroup_HasItsHeaderAndItsRows() => MainThread.Run(()
@@ -113,17 +113,24 @@ public sealed class ReportGroupingTests
 
     [Fact]
     public void MissingValues_ComeFirst() => MainThread.Run(()
-        => Assert.Equal([" 7", "Fritz", "Berlin 4", "Dora", "Carl", "Emil", "Rome 8", "Bruno", "anna"], Lines(Pages(Group("City"), "", Header + Row, [.. sales, new(null, "Fritz", 7)]))));
+        => Assert.Equal([" 7", "Fritz", "Berlin 4", "Dora", "Carl", "Emil", "Rome 8", "Bruno", "anna"], Lines(Pages(Group("City"), "", Header + Row, new List<Sale>(sales) { new(null, "Fritz", 7) }))));
 
     [Fact]
     public void ColumnThatTheListDoesNotHave_IsNamed() => MainThread.Run(()
         => Assert.Contains("'Country'", Assert.Throws<InvalidOperationException>(() => Pages(Group("Country"), "", Header + Row, sales)).Message));
 
-    static string Group(string column, string direction = "Ascending") => $"<GroupColumn><SortDirection>{direction}</SortDirection><ColumnName>{column}</ColumnName></GroupColumn>";
+    internal static string Group(string column, string direction = "Ascending") => $"<GroupColumn><SortDirection>{direction}</SortDirection><ColumnName>{column}</ColumnName></GroupColumn>";
 
     static string Sort(string column, string direction = "Ascending") => $"<SortColumn><SortDirection>{direction}</SortDirection><ColumnName>{column}</ColumnName></SortColumn>";
 
-    static IList<ExportPage> Pages(string groups, string sorting, string detail, IEnumerable<Sale> list, string footer = "")
+    internal static IList<ExportPage> Pages(string groups, string sorting, string detail, System.Collections.IEnumerable list, string footer = "")
+    {
+        var builder = new DataPageBuilder(Model(groups, sorting, detail, footer), list);
+        builder.BuildExportList();
+        return builder.Pages;
+    }
+
+    internal static ReportModel Model(string groups, string sorting, string detail, string footer = "")
     {
         var report = new XmlDocument();
         report.LoadXml("<ReportModel><ReportSettings><ReportSettings><ReportName>Report1</ReportName><PageSize>827, 1169</PageSize>"
@@ -132,13 +139,11 @@ public sealed class ReportGroupingTests
             + string.Concat(new[] { "ReportHeader", "ReportPageHeader", "ReportDetail", "ReportPageFooter", "ReportFooter" }.Select(name =>
                 $"<BaseSection><Location>50, 60</Location><Size>727, {(name == "ReportDetail" ? 100 : name == "ReportFooter" ? 120 : 60)}</Size><Name>{name}</Name><Items>{(name == "ReportDetail" ? detail.Replace("{0}", "") : name == "ReportFooter" ? footer : "")}</Items></BaseSection>"))
             + "</SectionCollection></ReportModel>");
-        var builder = new DataPageBuilder((ReportModel)new ModelLoader().Load(report.DocumentElement!), list);
-        builder.BuildExportList();
-        return builder.Pages;
+        return (ReportModel)new ModelLoader().Load(report.DocumentElement!);
     }
 
     /// <summary>The texts of the pages from top to bottom, those of a group's header or a row in one line.</summary>
-    static List<string> Lines(IEnumerable<ExportPage> pages) => pages.SelectMany(page => Texts(page).Where(item => item.Text != "Name:")
+    internal static List<string> Lines(IEnumerable<ExportPage> pages) => pages.SelectMany(page => Texts(page).Where(item => item.Text != "Name:")
         .GroupBy(item => item.Location.Y).Select(line => (Texts(page).Any(item => item.Text == "Name:") && line.Count() == 1 ? "Name: " : "") + string.Join(' ', line.Select(item => item.Text)))).ToList();
 
     /// <summary>The texts of a page with their places on it.</summary>

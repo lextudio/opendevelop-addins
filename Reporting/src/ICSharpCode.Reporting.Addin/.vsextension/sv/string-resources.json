@@ -1,5 +1,10 @@
 {
   "SharpReport.ReportViewer.PdfFileMessage": "Skapa PDF-fil",
   "SharpReport.ChoosePicture": "Välj bild...",
-  "SharpReport.PictureNotFound": "Bilden hittades inte: {0}"
+  "SharpReport.PictureNotFound": "Bilden hittades inte: {0}",
+  "SharpReport.Preview.ChooseFile": "Förhandsgranska med data från en fil...",
+  "SharpReport.Preview.SampleData": "Exempeldata",
+  "SharpReport.Preview.MissingColumns": "finns inte i filen: {0}",
+  "SharpReport.Preview.WrongValue": "Kolumn {0}: ”{1}” är inte ett värde av typen {2}.",
+  "SharpReport.Preview.NoRows": "Filen innehåller ingen lista med rader."
 }

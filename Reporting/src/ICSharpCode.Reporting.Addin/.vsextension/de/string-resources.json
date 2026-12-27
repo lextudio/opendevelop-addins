@@ -1,5 +1,10 @@
 {
   "SharpReport.ReportViewer.PdfFileMessage": "PDF-Datei erzeugen",
   "SharpReport.ChoosePicture": "Bild auswählen...",
-  "SharpReport.PictureNotFound": "Bild nicht gefunden: {0}"
+  "SharpReport.PictureNotFound": "Bild nicht gefunden: {0}",
+  "SharpReport.Preview.ChooseFile": "Vorschau mit Daten aus einer Datei...",
+  "SharpReport.Preview.SampleData": "Beispieldaten",
+  "SharpReport.Preview.MissingColumns": "nicht in der Datei: {0}",
+  "SharpReport.Preview.WrongValue": "Spalte {0}: „{1}“ ist kein Wert vom Typ {2}.",
+  "SharpReport.Preview.NoRows": "Die Datei enthält keine Liste von Zeilen."
 }

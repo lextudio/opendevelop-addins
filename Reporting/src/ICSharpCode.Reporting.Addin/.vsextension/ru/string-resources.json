@@ -1,5 +1,10 @@
 {
   "SharpReport.ReportViewer.PdfFileMessage": "Создать файл PDF",
   "SharpReport.ChoosePicture": "Выбрать рисунок...",
-  "SharpReport.PictureNotFound": "Рисунок не найден: {0}"
+  "SharpReport.PictureNotFound": "Рисунок не найден: {0}",
+  "SharpReport.Preview.ChooseFile": "Предварительный просмотр с данными из файла...",
+  "SharpReport.Preview.SampleData": "Примерные данные",
+  "SharpReport.Preview.MissingColumns": "нет в файле: {0}",
+  "SharpReport.Preview.WrongValue": "Столбец {0}: «{1}» не является значением типа {2}.",
+  "SharpReport.Preview.NoRows": "В файле нет списка строк."
 }

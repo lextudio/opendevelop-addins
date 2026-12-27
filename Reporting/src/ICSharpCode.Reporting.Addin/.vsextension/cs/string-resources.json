@@ -1,5 +1,10 @@
 {
   "SharpReport.ReportViewer.PdfFileMessage": "Vytvořit soubor PDF",
   "SharpReport.ChoosePicture": "Vybrat obrázek...",
-  "SharpReport.PictureNotFound": "Obrázek nenalezen: {0}"
+  "SharpReport.PictureNotFound": "Obrázek nenalezen: {0}",
+  "SharpReport.Preview.ChooseFile": "Náhled s daty ze souboru...",
+  "SharpReport.Preview.SampleData": "Ukázková data",
+  "SharpReport.Preview.MissingColumns": "není v souboru: {0}",
+  "SharpReport.Preview.WrongValue": "Sloupec {0}: „{1}“ není hodnota typu {2}.",
+  "SharpReport.Preview.NoRows": "Soubor neobsahuje seznam řádků."
 }

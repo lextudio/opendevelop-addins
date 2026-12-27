@@ -57,7 +57,9 @@ namespace ICSharpCode.Reporting.DataManager.Listhandling
 			CurrentList = baseList;
 			
 			this.reportSettings = reportSettings;
-			this.listProperties = this.baseList.GetItemProperties(null);
+			// The columns of a DataView are known only at run time.
+			var typedList = list as ITypedList;
+			this.listProperties = typedList != null ? typedList.GetItemProperties(null) : this.baseList.GetItemProperties(null);
 			OrderGroup = OrderGroup.AsIs;
 		}
 	
@@ -204,7 +206,7 @@ namespace ICSharpCode.Reporting.DataManager.Listhandling
 			var propertyPath = Current.ParsePropertyPath(columnName);
 			try {
 				var val = propertyPath.Evaluate(Current);
-					return val.ToString();
+					return val == null ? String.Empty : val.ToString();
 			} catch (Exception e) {
 				Console.WriteLine(" Cant' find <{0}>",columnName);
 //				throw e;
@@ -215,7 +217,7 @@ namespace ICSharpCode.Reporting.DataManager.Listhandling
 		
 		Type SetTypeFromProperty (string columnName) {
 			var p = listProperties.Find(columnName,true);
-			return p.PropertyType;
+			return p == null ? typeof(string) : p.PropertyType;
 		}
 		
 		#endregion
@@ -223,7 +225,7 @@ namespace ICSharpCode.Reporting.DataManager.Listhandling
 		
 		static DataCollection<object> CreateBaseList(IEnumerable source)
 		{
-			Type elementType = source.AsQueryable().ElementType;
+			Type elementType = source is ITypedList ? typeof(object) : source.AsQueryable().ElementType;
 			var list = new DataCollection<object>(elementType);
 			list.AddRange(source);
 			return list;
