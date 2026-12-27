@@ -104,6 +104,8 @@ namespace ICSharpCode.Reporting.Addin.Designer
 			{
 				dragging = true;
 				oldPoint = overToPoint ? baseLine.ToPoint : baseLine.FromPoint;
+				// As the base class does: without it the moves and the release go to what lies below the mouse.
+				baseLine.Capture = true;
 			}
 			else
 			{
