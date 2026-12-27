@@ -85,8 +85,37 @@ public sealed partial class WorkflowDesignerViewContent
 		}
 	}
 
+	/// <summary>The stop whose activity was brought into view: the state is read again and again while the workflow is
+	/// paused, and the user may scroll away meanwhile.</summary>
+	(string ElementId, int TraceCount)? shownStop;
+
+	void ShowStop(string elementId, int traceCount)
+	{
+		if (shownStop == (elementId, traceCount)) return;
+		shownStop = (elementId, traceCount);
+		if (!boxesById.ContainsKey(elementId)) {
+			// Not drawn: inside a collapsed activity, or outside the part of the workflow that is shown.
+			drillRootId = "";
+			collapsed.RemoveWhere(id => id.Length == 0 || elementId.StartsWith(id + ".", StringComparison.Ordinal));
+			Rebuild();
+		}
+		if (!boxesById.TryGetValue(elementId, out var box)) return;
+		surface.UpdateLayout();
+		if (!scroller.IsAncestorOf(box)) return;
+		// The top of a box that is higher than the view matters more than its end.
+		var bounds = box.TransformToAncestor(scroller).TransformBounds(new Rect(box.RenderSize));
+		if (bounds.Top < 0 || bounds.Bottom > scroller.ViewportHeight)
+			scroller.ScrollToVerticalOffset(scroller.VerticalOffset + bounds.Top - 24);
+		if (bounds.Left < 0 || bounds.Right > scroller.ViewportWidth)
+			scroller.ScrollToHorizontalOffset(scroller.HorizontalOffset + bounds.Left - 24);
+	}
+
 	void ApplyDebugState(WorkflowDebugState debug)
 	{
+		var currentNode = debug.IsPaused && !string.IsNullOrEmpty(debug.CurrentElementId) && state.Tree != null ? Find(state.Tree, debug.CurrentElementId) : null;
+		// Before the rest: drawing the workflow again also resets the line below it.
+		if (currentNode != null) ShowStop(currentNode.Id, debug.Trace.Count);
+		else if (!debug.IsPaused) shownStop = null;
 		breakpoints.Clear();
 		foreach (var id in debug.BreakpointElementIds) breakpoints.Add(id);
 		HighlightSelection();
@@ -98,8 +127,7 @@ public sealed partial class WorkflowDesignerViewContent
 			var trace = debug.Trace.Count == 0 ? "" : " Trace: " + debug.Trace[^1] + ".";
 			var inputs = debug.Inputs.Count == 0 ? "" : " Inputs: " + string.Join(", ", debug.Inputs.Select(input => input.Key + "=" + input.Value)) + ".";
 			diagnostic.Text = "Paused at " + location + "." + stack + inputs + trace + " Continue or Step to resume.";
-			if (!string.IsNullOrEmpty(debug.CurrentElementId) && state.Tree != null && Find(state.Tree, debug.CurrentElementId) is { } node)
-				selection.Select(node);
+			if (currentNode != null) selection.Select(currentNode);
 		} else if (debug.IsIdle) {
 			diagnostic.Foreground = Brushes.DodgerBlue;
 			diagnostic.Text = debug.Bookmarks.Count == 0 ? "Workflow is idle." : "Workflow is waiting for Bookmark: " + string.Join(", ", debug.Bookmarks.Select(bookmark => bookmark.Name)) + ". Use Resume Bookmark or Stop.";

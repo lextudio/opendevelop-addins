@@ -358,7 +358,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		try {
 			Mutate(() => host.AddElementAsync(state.Version, parentId, new DesignerToolboxItemInfo { Name = type, TypeName = type }, "", 0, 0).GetAwaiter().GetResult());
 		} catch (Exception exception) {
-			diagnostic.Text = $"Cannot insert {DescribeInsertedType(type)}: {exception.Message}";
+			ShowError($"Cannot insert {DescribeInsertedType(type)}: {exception.Message}");
 			return false;
 		}
 		// The host is authoritative about the inserted structural ID. Collection edits can
@@ -370,7 +370,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		// projected, so retain the before/after fallback rather than losing a successful drop.
 		added ??= state.Tree == null ? null : Flatten(state.Tree).FirstOrDefault(n => !before.Contains(n.Id));
 		if (added != null) selection.Select(added);
-		else diagnostic.Text = $"Cannot insert {type}: the selected activity does not accept another child.";
+		else ShowError($"Cannot insert {type}: the selected activity does not accept another child.");
 		return added != null;
 	}
 
@@ -399,7 +399,12 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 	{
 		if (selection.SelectedIds.Count == 0 || host == null) return false;
 		var copied = host.CopyElementsAsync(selection.SelectedIds.ToArray()).GetAwaiter().GetResult();
-		diagnostic.Text = copied ? $"Copied {selection.SelectedIds.Count} workflow item(s)." : "The selected item cannot be copied.";
+		if (copied) {
+			diagnostic.Foreground = Brushes.DodgerBlue;
+			diagnostic.Text = $"Copied {selection.SelectedIds.Count} workflow item(s).";
+		} else {
+			ShowError("The selected item cannot be copied.");
+		}
 		return copied;
 	}
 
@@ -410,7 +415,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 			Mutate(() => host.CutElementsAsync(state.Version, selection.SelectedIds.ToArray()).GetAwaiter().GetResult());
 			return true;
 		} catch (Exception exception) {
-			diagnostic.Text = "Cannot cut the selected workflow item: " + exception.Message;
+			ShowError("Cannot cut the selected workflow item: " + exception.Message);
 			return false;
 		}
 	}
@@ -423,7 +428,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 			if (state.CreatedElementId is { } id && selection.Find(id) is { } pasted) selection.Select(pasted);
 			return true;
 		} catch (Exception exception) {
-			diagnostic.Text = "Cannot paste into the selected activity: " + exception.Message;
+			ShowError("Cannot paste into the selected activity: " + exception.Message);
 			return false;
 		}
 	}
@@ -445,7 +450,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 			if (state.CreatedElementId is { } id && selection.Find(id) is { } duplicate) selection.Select(duplicate);
 			return true;
 		} catch (Exception exception) {
-			diagnostic.Text = "Cannot duplicate the selected activity: " + exception.Message;
+			ShowError("Cannot duplicate the selected activity: " + exception.Message);
 			return false;
 		}
 	}
@@ -501,7 +506,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 			if (state.CreatedElementId is { } id && selection.Find(id) is { } moved) selection.Select(moved);
 			return true;
 		} catch (Exception exception) {
-			diagnostic.Text = "Cannot move the activity there: " + exception.Message;
+			ShowError("Cannot move the activity there: " + exception.Message);
 			return false;
 		}
 	}
@@ -519,7 +524,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 			if (state.CreatedElementId is { } id && selection.Find(id) is { } moved) selection.Select(moved);
 			return true;
 		} catch (Exception exception) {
-			diagnostic.Text = "Cannot move the selected activity: " + exception.Message;
+			ShowError("Cannot move the selected activity: " + exception.Message);
 			return false;
 		}
 	}
@@ -538,6 +543,12 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		return true;
 	}
 
+	void ShowError(string message)
+	{
+		diagnostic.Foreground = Brushes.OrangeRed;
+		diagnostic.Text = message;
+	}
+
 	void Mutate(Func<DesignerSessionState> action)
 	{
 		state = action();
@@ -551,6 +562,8 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 
 	void Rebuild()
 	{
+		// Also after an error: the state shown now is a new one.
+		diagnostic.Foreground = state.Accepted ? Brushes.DodgerBlue : Brushes.OrangeRed;
 		diagnostic.Text = Status;
 		pads.UpdateTree(state.Tree);
 		boxesById.Clear();
@@ -1349,7 +1362,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 			foreach (var item in layout.Nodes) flowNodePositions[item.Key] = item.Value;
 			foreach (var id in layout.BreakpointElementIds) breakpoints.Add(id);
 		} catch (Exception exception) {
-			diagnostic.Text = "Workflow layout could not be read: " + exception.Message;
+			ShowError("Workflow layout could not be read: " + exception.Message);
 		}
 	}
 
@@ -1361,7 +1374,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 				BreakpointElementIds = breakpoints.OrderBy(id => id, StringComparer.Ordinal).ToList()
 			}, new JsonSerializerOptions { WriteIndented = true }));
 		} catch (Exception exception) {
-			diagnostic.Text = "Workflow layout could not be saved: " + exception.Message;
+			ShowError("Workflow layout could not be saved: " + exception.Message);
 		}
 	}
 
@@ -1382,7 +1395,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 			var capabilities = host.GetCapabilitiesAsync().GetAwaiter().GetResult();
 			if (capabilities.Toolbox.Count > 0) toolboxModel.SetItems(capabilities.Toolbox);
 		} catch (Exception exception) {
-			diagnostic.Text = "Using fallback toolbox: " + exception.Message;
+			ShowError("Using fallback toolbox: " + exception.Message);
 		}
 		Rebuild();
 		DesignerOutput.AppendLine(DesignerOutput.Channel("Workflow Designer"), $"Host started (PID {host.ProcessId}) for {xamlFile.FileName}");
