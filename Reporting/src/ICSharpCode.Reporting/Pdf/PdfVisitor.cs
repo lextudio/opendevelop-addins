@@ -134,8 +134,12 @@ namespace ICSharpCode.Reporting.Pdf
 		
 		public override void Visit(ExportLine element){
 			var pen = PdfHelper.CreatePen(element);
-			var fromPoint = PdfHelper.LocationRelToParent(element);
-			var toPoint = new Point(fromPoint.X + element.Size.Width,fromPoint.Y);
+			var location = PdfHelper.LocationRelToParent(element);
+			var fromPoint = new Point(location.X + element.FromPoint.X,location.Y + element.FromPoint.Y);
+			var toPoint = new Point(location.X + element.ToPoint.X,location.Y + element.ToPoint.Y);
+			// A report without the ends of the line has a horizontal one as wide as the item.
+			if (element.FromPoint == element.ToPoint)
+				toPoint = new Point(fromPoint.X + element.Size.Width,fromPoint.Y);
 			xGraphics.DrawLine(pen,fromPoint.ToXPoints(),toPoint.ToXPoints());
 		}
 		

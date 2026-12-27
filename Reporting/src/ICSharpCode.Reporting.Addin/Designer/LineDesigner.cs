@@ -36,6 +36,16 @@ namespace ICSharpCode.Reporting.Addin.Designer
 		}
 		
 		
+		/// <summary>A new line has its ends where one of the first size has them: in the middle, 10 from the sides, where the frame leaves them
+		/// to the mouse.</summary>
+		public override void InitializeNewComponent(System.Collections.IDictionary defaultValues){
+			base.InitializeNewComponent(defaultValues);
+			var properties = TypeDescriptor.GetProperties(baseLine);
+			properties["FromPoint"].SetValue(baseLine, new Point(10, baseLine.Height / 2));
+			properties["ToPoint"].SetValue(baseLine, new Point(Math.Max(10, baseLine.Width - 10), baseLine.Height / 2));
+		}
+
+
 		protected override void PostFilterProperties(System.Collections.IDictionary properties){
 			TypeProviderHelper.RemoveProperties(properties);
 			base.PostFilterProperties(properties);

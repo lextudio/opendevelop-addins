@@ -1,12 +1,21 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Xml;
 using ICSharpCode.Reporting.Factories;
 using ICSharpCode.Reporting.Items;
+using ICSharpCode.Reporting.PageBuilder.ExportColumns;
 using ICSharpCode.Reporting.WpfReportViewer;
 using ICSharpCode.Reporting.Xml;
 using Xunit;
+using Point = System.Windows.Point;
 
 namespace ICSharpCode.Reporting.Addin.Tests;
 
@@ -24,12 +33,67 @@ public sealed class ReportPreviewTests
             + string.Concat(new[] { "ReportHeader", "ReportPageHeader", "ReportDetail", "ReportPageFooter", "ReportFooter" }.Select(name =>
                 $"<BaseSection><Location>50, 60</Location><Size>727, 100</Size><BackColor>{written}</BackColor><Name>{name}</Name><Items /></BaseSection>"))
             + "</SectionCollection></ReportModel>");
-        var factory = new ReportingFactory();
-        var creator = factory.ReportCreator((ReportModel)new ModelLoader().Load(report.DocumentElement!));
-        creator.BuildExportList();
-        var page = new PreviewViewModel(factory.ReportModel.ReportSettings, creator.Pages).Document.Pages[0].GetPageRoot(false);
+        var (page, _) = Show(report);
         var sections = page.Children.OfType<Canvas>().ToList();
         Assert.NotEmpty(sections);
         Assert.All(sections, section => Assert.Equal(shown, ((SolidColorBrush)section.Background).Color.ToString()));
     });
+
+    /// <summary>The preview and the PDF file draw a line between its two ends, as the designer does.</summary>
+    [Theory]
+    [InlineData(5, 5)]
+    [InlineData(5, 35)]
+    [InlineData(35, 5)]
+    public void Line_GoesFromOneEndToTheOther(int fromY, int toY) => MainThread.Run(() =>
+    {
+        var (page, pages) = Show(WithItem($"<BaseLineItem><Location>100, 20</Location><Size>200, 40</Size><FromPoint>10, {fromY}</FromPoint><ToPoint>190, {toY}</ToPoint><Name>Line1</Name></BaseLineItem>"));
+        var line = Assert.IsType<LineGeometry>(Assert.Single(Drawings(page).OfType<GeometryDrawing>()).Geometry);
+        Assert.Equal((new Point(110, 20 + fromY), new Point(290, 20 + toY)), (line.StartPoint, line.EndPoint));
+
+        using var file = new MemoryStream();
+        var pdf = new Pdf.PdfExporter(pages);
+        pdf.Run(file);
+        string content = Encoding.ASCII.GetString(PdfSharp.Pdf.IO.PdfReader.Open(file, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import).Pages[0].Contents.CreateSingleContent().Stream.UnfilteredValue);
+        var ends = Regex.Match(content, @"([\d.]+) ([\d.]+) m\s+([\d.]+) ([\d.]+) l");
+        Assert.True(ends.Success, content);
+        double Number(int group) => double.Parse(ends.Groups[group].Value, CultureInfo.InvariantCulture);
+        Assert.InRange(Number(3) - Number(1), 128, 131);
+        // The y axis of the file goes up or down; only the slope counts.
+        Assert.InRange(Math.Abs(Number(4) - Number(2)), Math.Abs(toY - fromY) * 0.72 - 1, Math.Abs(toY - fromY) * 0.72 + 1);
+        Assert.Equal(fromY == toY, Number(4) == Number(2));
+    });
+
+    [Fact]
+    public void TransparentPicture_StaysTransparent() => MainThread.Run(() =>
+    {
+        var (page, _) = Show(WithItem("<BaseImageItem><Location>100, 20</Location><Size>200, 40</Size><Name>Image1</Name></BaseImageItem>"));
+        var source = Assert.IsAssignableFrom<BitmapSource>(Assert.Single(Drawings(page).OfType<ImageDrawing>()).ImageSource);
+        var pixels = new byte[source.PixelWidth * source.PixelHeight * 4];
+        new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0).CopyPixels(pixels, source.PixelWidth * 4, 0);
+        // The corner is outside the frame of the placeholder; the frame itself is black.
+        Assert.Equal(0, pixels[3]);
+        Assert.Equal(255, pixels[(source.PixelWidth * 10 + 1) * 4 + 3]);
+    });
+
+    static XmlDocument WithItem(string item)
+    {
+        var report = new XmlDocument();
+        report.LoadXml("<ReportModel><ReportSettings><ReportSettings><ReportName>Report1</ReportName></ReportSettings></ReportSettings><SectionCollection>"
+            + string.Concat(new[] { "ReportHeader", "ReportPageHeader", "ReportDetail", "ReportPageFooter", "ReportFooter" }.Select(name =>
+                $"<BaseSection><Location>50, 60</Location><Size>727, 100</Size><Name>{name}</Name><Items>{(name == "ReportHeader" ? item : "")}</Items></BaseSection>"))
+            + "</SectionCollection></ReportModel>");
+        return report;
+    }
+
+    static (FixedPage Page, Collection<ExportPage> Pages) Show(XmlDocument report)
+    {
+        var factory = new ReportingFactory();
+        var creator = factory.ReportCreator((ReportModel)new ModelLoader().Load(report.DocumentElement!));
+        creator.BuildExportList();
+        return (new PreviewViewModel(factory.ReportModel.ReportSettings, creator.Pages).Document.Pages[0].GetPageRoot(false), creator.Pages);
+    }
+
+    static IEnumerable<Drawing> Drawings(DependencyObject parent)
+        => Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(parent)).Select(index => VisualTreeHelper.GetChild(parent, index))
+            .SelectMany(child => (child is DrawingVisual visual ? VisualTreeHelper.GetDrawing(visual)?.Children.AsEnumerable() ?? [] : []).Concat(Drawings(child)));
 }

@@ -158,6 +158,27 @@ public sealed class ReportMouseTests
         Assert.Equal(before, Line().FromPoint);
     });
 
+    [Fact]
+    public void DrawnLine_HasTheSizeItWasDrawnWith_AndItsEndsFollowTheMouse() => OnView(view =>
+    {
+        var toolbox = (IToolboxService)view.Surface.GetService(typeof(IToolboxService));
+        toolbox.SetSelectedToolboxItem(ToolboxProvider.Items.Single(tool => tool.Item.DisplayName == "Line").Item);
+        view.Drag(view.At("ReportDetail", 300, 20), view.At("ReportDetail", 440, 70));
+        toolbox.SetSelectedToolboxItem(null);
+        BaseLineItem Line() => Surface.Items(view.Surface).OfType<BaseLineItem>().Single();
+        Assert.Equal(new Rectangle(300, 20, 140, 50), Line().Bounds);
+        Assert.Equal((new Point(10, 25), new Point(130, 25)), (Line().FromPoint, Line().ToPoint));
+
+        view.Drag(view.At(Line().Name, 130, 25), view.At(Line().Name, 120, 40));
+        Assert.Equal(new Rectangle(300, 20, 140, 50), Line().Bounds);
+        Assert.Equal(new Point(120, 40), Line().ToPoint);
+        view.Undo.Undo();
+        Assert.Equal(new Point(130, 25), Line().ToPoint);
+        view.Undo.Undo();
+        Assert.Empty(Surface.Items(view.Surface).OfType<BaseLineItem>());
+        Assert.False(view.Undo.EnableUndo, "Drawing a line is one step.");
+    });
+
     /// <summary>The Properties pad listens to the events of the items it shows. That is no change of the report.</summary>
     [Fact]
     public void ItemsInTheProperties_ChangeNothing() => OnView(view =>

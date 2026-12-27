@@ -163,7 +163,8 @@ namespace ICSharpCode.Reporting.WpfReportViewer.Visitor
 		
 		static BitmapSource ToBitmapSource(System.Drawing.Image source){
 			using (MemoryStream stream = new MemoryStream()) {
-				source.Save(stream, ImageFormat.Bmp);
+				// Not as a bitmap file, which has no transparency: Windows shows black there.
+				source.Save(stream, ImageFormat.Png);
 
 				stream.Position = 0;
 				BitmapImage result = new BitmapImage();
@@ -213,7 +214,7 @@ namespace ICSharpCode.Reporting.WpfReportViewer.Visitor
 				dc.DrawLine(pen,
 				            new Point(exportLine.Location.X + exportLine.FromPoint.X, exportLine.Location.Y + exportLine.FromPoint.Y),
 				            new Point(exportLine.Location.X + exportLine.ToPoint.X ,
-				                      exportLine.Location.Y + exportLine.FromPoint.Y));
+				                      exportLine.Location.Y + exportLine.ToPoint.Y));
 			}
 			var dragingElement = new DrawingElement(visual);
 			UIElement = dragingElement;
