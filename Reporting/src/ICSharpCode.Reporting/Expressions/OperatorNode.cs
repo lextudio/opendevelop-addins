@@ -19,6 +19,7 @@
 using System;
 using System.Collections;
 using System.Linq.Expressions;
+using System.Numerics;
 using Irony.Ast;
 using Irony.Interpreter;
 using Irony.Interpreter.Ast;
@@ -82,10 +83,20 @@ namespace ICSharpCode.Reporting.Expressions.Irony.Ast
 		{
 			if (left == null || right == null)
 				return false;
+			// Irony divides whole numbers without their remainder; 5 / 2 is 2.5.
+			if (Op == ExpressionType.Divide && IsWhole(left) && IsWhole(right))
+				return false;
 			// Irony says that it can add a text and a double, and fails.
 			if (Op == ExpressionType.AddChecked && left is string != right is string)
 				return false;
 			return runtime.OperatorImplementations.ContainsKey(new OperatorDispatchKey(Op, left.GetType(), right.GetType()));
+		}
+
+
+		static bool IsWhole(object value)
+		{
+			var type = Type.GetTypeCode(value.GetType());
+			return type >= TypeCode.SByte && type <= TypeCode.UInt64 || value is BigInteger;
 		}
 
 
@@ -101,7 +112,7 @@ namespace ICSharpCode.Reporting.Expressions.Irony.Ast
 				case ExpressionType.MultiplyChecked:
 					return Number(left) * Number(right);
 				case ExpressionType.Divide:
-					return Number(left) / Number(right);
+					return (left is BigInteger ? (double)(BigInteger)left : Number(left)) / (right is BigInteger ? (double)(BigInteger)right : Number(right));
 				case ExpressionType.Modulo:
 					return Number(left) % Number(right);
 				case ExpressionType.Power:

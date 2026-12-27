@@ -131,6 +131,20 @@ public sealed class ReportExpressionTests
     public void ConditionsAndOperatorsOfSharpDevelop4(string expression, string result) => MainThread.Run(()
         => Assert.Equal(result, Results([expression], rows).Single()));
 
+    /// <summary>A division keeps its decimals, as in SharpDevelop 4, also when both numbers are whole. Amount is a whole number, Price a decimal.</summary>
+    [Theory]
+    [InlineData("5 / 2", "2.5")]
+    [InlineData("6 / 2", "3")]
+    [InlineData("7 / 2 * 2", "7")]
+    [InlineData("5.0 / 2", "2.5")]
+    [InlineData("1.5 / 0.5", "3")]
+    [InlineData("Fields!Amount / 2", "1.5")]
+    [InlineData("Fields!Price / 4", "0.375")]
+    [InlineData("count() / 2", "1.5")]
+    [InlineData("10000000000000000000000 / 4", "2.5E+21")]
+    public void Division_KeepsItsDecimals(string expression, string result) => MainThread.Run(()
+        => Assert.Equal(result, Results([expression], rows).Single().Replace(NumberFormatInfo.CurrentInfo.NumberDecimalSeparator, ".")));
+
     /// <summary>A name that is also a word of the language is still a name after Fields!.</summary>
     [Fact]
     public void WordsOfTheLanguage_CanBeColumns() => MainThread.Run(() =>
