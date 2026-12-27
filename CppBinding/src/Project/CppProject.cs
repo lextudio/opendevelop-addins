@@ -68,8 +68,11 @@ namespace ICSharpCode.CppBinding.Project
 			get { return false; }
 		}
 
-		public override Task<bool> BuildAsync(ProjectBuildOptions options, IBuildFeedbackSink feedbackSink, IProgressMonitor progressMonitor)
+		protected override Task<bool> BuildProjectAsync(MSBuildBasedProject project, ProjectBuildOptions options, IBuildFeedbackSink feedbackSink, IProgressMonitor progressMonitor)
 		{
+			// A .NET project that refers to this one is evaluated together with it, so it needs the same MSBuild.
+			if (project != this)
+				return CppBuild.RunDependentAsync(project, ActiveConfiguration.Platform, CppBuildTools.Find(), options, feedbackSink, progressMonitor.CancellationToken);
 			return CppBuild.RunAsync(this, CppBuildTools.Find(), options, feedbackSink, progressMonitor.CancellationToken);
 		}
 

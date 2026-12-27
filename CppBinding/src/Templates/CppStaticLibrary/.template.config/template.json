@@ -20,6 +20,9 @@
   "primaryOutputs": [
     {
       "path": "CppStaticLibrary1.vcxproj"
+    },
+    {
+      "path": "MyClass.cpp"
     }
   ]
 }

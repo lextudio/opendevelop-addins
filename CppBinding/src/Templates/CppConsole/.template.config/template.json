@@ -20,6 +20,9 @@
   "primaryOutputs": [
     {
       "path": "CppConsole1.vcxproj"
+    },
+    {
+      "path": "main.cpp"
     }
   ]
 }

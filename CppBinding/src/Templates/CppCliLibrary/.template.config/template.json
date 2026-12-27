@@ -20,6 +20,9 @@
   "primaryOutputs": [
     {
       "path": "CppCliLibrary1.vcxproj"
+    },
+    {
+      "path": "MyClass.cpp"
     }
   ],
   "forms": {

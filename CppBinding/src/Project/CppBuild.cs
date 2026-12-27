@@ -14,12 +14,42 @@ using ICSharpCode.SharpDevelop.Project;
 
 namespace ICSharpCode.CppBinding.Project
 {
-	/// <summary>Builds a C++ project with the MSBuild of the C++ build tools.</summary>
+	/// <summary>Builds a C++ project, or a .NET project that refers to one, with the MSBuild of the C++ build tools.</summary>
 	static class CppBuild
 	{
 		public static async Task<bool> RunAsync(CppProject project, CppBuildTools tools, ProjectBuildOptions options, IBuildFeedbackSink feedbackSink, CancellationToken cancellationToken)
 		{
 			string projectFile = project.FileName;
+			var arguments = Arguments(projectFile, project.ParentSolution.FileName, options).ToList();
+
+			// The setup's component id is not reported by every installation that has it, so look for the file itself.
+			string clr = project.GetEvaluatedProperty("CLRSupport");
+			if (!string.IsNullOrEmpty(clr) && !clr.Equals("false", StringComparison.OrdinalIgnoreCase)) {
+				string compiler = project.GetEvaluatedProperty("VCToolsInstallDir");
+				string folder = options.Platform.Equals("Win32", StringComparison.OrdinalIgnoreCase) ? "x86" : options.Platform.ToLowerInvariant();
+				if (!string.IsNullOrEmpty(compiler) && !File.Exists(Path.Combine(compiler, "lib", folder, "msvcmrt.lib"))) {
+					feedbackSink.ReportError(new BuildError(projectFile, SD.ResourceService.GetString("ICSharpCode.CppBinding.CliSupportNotFound")));
+					return false;
+				}
+				arguments.Add("-restore"); // Its .NET references come from the project.assets.json of a restore.
+			}
+			return await StartAsync(projectFile, tools, arguments, feedbackSink, cancellationToken).ConfigureAwait(false);
+		}
+
+		/// <param name="platform">The platform the C++ project is built for.</param>
+		public static async Task<bool> RunDependentAsync(IProject project, string platform, CppBuildTools tools, ProjectBuildOptions options, IBuildFeedbackSink feedbackSink, CancellationToken cancellationToken)
+		{
+			// A restore evaluates the projects it reaches with its own properties only. Without a platform the C++ project is one for
+			// Win32, for which the .NET SDK has no apphost pack (NETSDK1145).
+			if (options.Target != BuildTarget.Clean
+				&& !await StartAsync(project.FileName, tools, DependentArguments(project.FileName, "Restore", options, platform), feedbackSink, cancellationToken).ConfigureAwait(false))
+				return false;
+			// The build itself reads each project's platform from the table of the solution's configurations.
+			return await StartAsync(project.FileName, tools, DependentArguments(project.FileName, options.Target.TargetName, options, options.Platform), feedbackSink, cancellationToken).ConfigureAwait(false);
+		}
+
+		static async Task<bool> StartAsync(string projectFile, CppBuildTools tools, IEnumerable<string> arguments, IBuildFeedbackSink feedbackSink, CancellationToken cancellationToken)
+		{
 			string directory = Path.GetDirectoryName(projectFile);
 			var start = new ProcessStartInfo(tools.MSBuild) {
 				WorkingDirectory = directory,
@@ -33,20 +63,8 @@ namespace ICSharpCode.CppBinding.Project
 			// The IDE points its own MSBuild and dotnet at the .NET SDK with these; MSBuild.exe finds its own files.
 			foreach (string name in start.Environment.Keys.Where(IsOfTheDotNetSdk).ToList())
 				start.Environment.Remove(name);
-			foreach (string argument in Arguments(projectFile, project.ParentSolution.FileName, options))
+			foreach (string argument in arguments)
 				start.ArgumentList.Add(argument);
-
-			// The setup's component id is not reported by every installation that has it, so look for the file itself.
-			string clr = project.GetEvaluatedProperty("CLRSupport");
-			if (!string.IsNullOrEmpty(clr) && !clr.Equals("false", StringComparison.OrdinalIgnoreCase)) {
-				string compiler = project.GetEvaluatedProperty("VCToolsInstallDir");
-				string folder = options.Platform.Equals("Win32", StringComparison.OrdinalIgnoreCase) ? "x86" : options.Platform.ToLowerInvariant();
-				if (!string.IsNullOrEmpty(compiler) && !File.Exists(Path.Combine(compiler, "lib", folder, "msvcmrt.lib"))) {
-					feedbackSink.ReportError(new BuildError(projectFile, SD.ResourceService.GetString("ICSharpCode.CppBinding.CliSupportNotFound")));
-					return false;
-				}
-				start.ArgumentList.Add("-restore"); // Its .NET references come from the project.assets.json of a restore.
-			}
 
 			int errors = 0;
 			void Report(string line)
@@ -82,6 +100,25 @@ namespace ICSharpCode.CppBinding.Project
 				feedbackSink.ReportError(new BuildError(projectFile, tools.MSBuild + ": " + ex.Message));
 				return false;
 			}
+		}
+
+		static IEnumerable<string> DependentArguments(string projectFile, string target, ProjectBuildOptions options, string platform)
+		{
+			yield return projectFile;
+			yield return "-nologo";
+			yield return "-verbosity:minimal";
+			yield return "-maxCpuCount";
+			yield return "-nodeReuse:false";
+			yield return "-target:" + target;
+			// As the IDE builds every .NET project: only this one, the projects it refers to are built already.
+			yield return "-property:BuildingInsideVisualStudio=true";
+			yield return "-property:UseHostCompilerIfAvailable=false";
+			yield return "-property:Configuration=" + options.Configuration;
+			if (!string.IsNullOrEmpty(platform) && platform != "AnyCPU")
+				yield return "-property:Platform=" + platform;
+			// The folder and name of the solution, and the configuration of each project in it.
+			foreach (var property in options.Properties)
+				yield return property.Key == SolutionConfigurationContents.PropertyName ? SolutionConfigurationContents.ToArgument(property.Value) : "-property:" + property.Key + "=" + property.Value;
 		}
 
 		static bool IsOfTheDotNetSdk(string variable)
