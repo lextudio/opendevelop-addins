@@ -23,6 +23,8 @@ using ICSharpCode.SharpDevelop.Gui;
 using ICSharpCode.SharpDevelop.WinForms;
 using ICSharpCode.Reporting.Factories;
 using ICSharpCode.Reporting.Items;
+using ICSharpCode.Reporting.PageBuilder.ExportColumns;
+using ICSharpCode.Reporting.Pdf;
 using ICSharpCode.Reporting.WpfReportViewer;
 using ICSharpCode.Reporting.Xml;
 using ICSharpCode.SharpDevelop;
@@ -62,6 +64,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 		};
 		readonly WpfReportViewer.WpfReportViewer viewer = new WpfReportViewer.WpfReportViewer();
 		readonly System.Windows.Controls.TabItem xmlTab, previewTab;
+		System.Collections.ObjectModel.Collection<ExportPage> previewPages;
 
 		public DesignerView(IDesignerGenerator generator)
 		{
@@ -79,7 +82,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 			TabStripPlacement = System.Windows.Controls.Dock.Bottom;
 			Items.Add(new System.Windows.Controls.TabItem { Header = ResourceService.GetString("SharpReport.Design"), Content = surfaceHost });
 			Items.Add(xmlTab = new System.Windows.Controls.TabItem { Header = "XmlView", Content = xmlHost });
-			Items.Add(previewTab = new System.Windows.Controls.TabItem { Header = "WpfPreview", Content = viewer });
+			Items.Add(previewTab = new System.Windows.Controls.TabItem { Header = "WpfPreview", Content = CreatePreview() });
 			SelectedIndex = 0;
 		}
 
@@ -147,13 +150,47 @@ namespace ICSharpCode.Reporting.Addin.Views
 			=> ThemeBrush.Get(brushKey) is System.Windows.Media.SolidColorBrush { Color: var color }
 				? System.Drawing.Color.FromArgb(color.R, color.G, color.B) : fallback;
 
+		/// <summary>The preview with the PDF export of SharpDevelop 4: a button and an item of the context menu.</summary>
+		System.Windows.UIElement CreatePreview()
+		{
+			string text = ResourceService.GetString("SharpReport.ReportViewer.PdfFileMessage");
+			var icon = PresentationResourceService.GetBitmapSource("Icons.16x16.Export");
+			var button = new System.Windows.Controls.Button { ToolTip = text, Content = new System.Windows.Controls.Image { Source = icon, Width = 16, Height = 16 } };
+			System.Windows.Automation.AutomationProperties.SetName(button, text);
+			button.Click += (sender, e) => CreatePdfFile();
+			var item = new System.Windows.Controls.MenuItem { Header = text, Icon = new System.Windows.Controls.Image { Source = icon, Width = 16, Height = 16 } };
+			item.Click += (sender, e) => CreatePdfFile();
+			viewer.ContextMenu = new System.Windows.Controls.ContextMenu { Items = { item } };
+
+			var toolBar = new System.Windows.Controls.ToolBar { Items = { button } };
+			System.Windows.Controls.DockPanel.SetDock(toolBar, System.Windows.Controls.Dock.Top);
+			return new System.Windows.Controls.DockPanel { Children = { toolBar, viewer } };
+		}
+
+		void CreatePdfFile()
+		{
+			if (previewPages == null || previewPages.Count == 0)
+				return;
+			var dialog = new Microsoft.Win32.SaveFileDialog {
+				FileName = previewPages[0].PageInfo.ReportName, DefaultExt = ".pdf", Filter = "PDF (*.pdf)|*.pdf", InitialDirectory = Path.GetDirectoryName(FileName),
+			};
+			if (dialog.ShowDialog() != true)
+				return;
+			try {
+				new PdfExporter(previewPages).Run(dialog.FileName, true);
+			} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) {
+				MessageService.ShowError(ex.Message);
+			}
+		}
+
 		void ShowPreview()
 		{
 			var model = new ModelLoader().Load(loader.SerializeModel().DocumentElement) as ReportModel;
 			var factory = new ReportingFactory();
 			var creator = factory.ReportCreator(model);
 			creator.BuildExportList();
-			viewer.SetBinding(new PreviewViewModel(factory.ReportModel.ReportSettings, creator.Pages));
+			previewPages = creator.Pages;
+			viewer.SetBinding(new PreviewViewModel(factory.ReportModel.ReportSettings, previewPages));
 		}
 
 		void LoadDesigner (Stream stream) {
