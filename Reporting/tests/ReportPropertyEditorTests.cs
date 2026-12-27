@@ -76,6 +76,19 @@ public sealed class ReportPropertyEditorTests
         Assert.Equal(states[0], Columns());
     });
 
+    [Fact]
+    public void CollectionDialog_HasTranslatedButtons() => MainThread.Run(() =>
+    {
+        var content = (FrameworkElement)new Xceed.Wpf.Toolkit.CollectionControlDialog(typeof(List<SortColumn>), [typeof(SortColumn)]).Content;
+        content.Measure(new System.Windows.Size(600, 400));
+        content.Arrange(new Rect(0, 0, 600, 400));
+        DialogButtons.Translate(content, name => "&" + name);
+        Assert.Equal(["_Global.AddButtonText", "_Global.CancelButtonText", "_Global.OKButtonText"], Buttons(content).Select(button => button.Content).OfType<string>().Order());
+
+        static IEnumerable<Button> Buttons(DependencyObject element) => Enumerable.Range(0, System.Windows.Media.VisualTreeHelper.GetChildrenCount(element))
+            .Select(index => System.Windows.Media.VisualTreeHelper.GetChild(element, index)).SelectMany(child => child is Button button ? [button] : Buttons(child));
+    });
+
     static BaseTextItem Title(System.ComponentModel.Design.DesignSurface surface)
         => (BaseTextItem)ReportDesignerUndoTests.Items(surface).Single(item => item.Name == "Title1");
 

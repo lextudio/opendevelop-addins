@@ -12,6 +12,8 @@ using System.ComponentModel.Design;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using ICSharpCode.Core;
 using ICSharpCode.Reporting.Addin.DesignableItems;
 using ICSharpCode.Reporting.Addin.XML;
 using Xceed.Wpf.Toolkit.PropertyGrid;
@@ -58,6 +60,9 @@ namespace ICSharpCode.Reporting.Addin.Dialogs
 				dialog.Owner = owner;
 				dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
 			}
+			dialog.CollectionControl.PropertiesLabel = ResourceService.GetString("MainWindow.Windows.PropertiesScoutLabel");
+			dialog.CollectionControl.TypeSelectionLabel = ResourceService.GetString("MainWindow.Windows.Debug.LocalVariables.TypeColumn");
+			dialog.Loaded += delegate { DialogButtons.Translate(dialog, ResourceService.GetString); };
 			return dialog.ShowDialog() == true;
 		}
 
@@ -94,6 +99,19 @@ namespace ICSharpCode.Reporting.Addin.Dialogs
 			collection.Clear();
 			columns.ForEach(collection.Add);
 			changes?.OnComponentChanged(settings, property, null, null);
+		}
+	}
+
+
+	/// <summary>The dialog of the property grid has its texts in English only.</summary>
+	static class DialogButtons
+	{
+		internal static void Translate(DependencyObject element, System.Func<string, string> getString)
+		{
+			if (element is Button { Content: "Add" or "OK" or "Cancel" } button)
+				button.Content = getString("Global." + button.Content + "ButtonText").Replace('&', '_');
+			for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+				Translate(VisualTreeHelper.GetChild(element, i), getString);
 		}
 	}
 }
