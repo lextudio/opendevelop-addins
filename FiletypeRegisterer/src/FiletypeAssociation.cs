@@ -18,6 +18,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using ICSharpCode.Core;
 
@@ -65,9 +66,16 @@ namespace ICSharpCode.FiletypeRegisterer
 			                               StringParser.Parse("${AddInPath:ICSharpCode.FiletypeRegisterer}/filetypes/" + icon),
 			                               StringParser.Parse(text));
 		
+		/// <summary>
+		/// Whether this IDE opens an add-in package: older versions have no opener for it, and a file type that opens with
+		/// nothing must not be offered. The AddIn Manager contributes its opener under this id.
+		/// </summary>
+		static bool OpensAddInPackages
+			=> AddInTree.GetTreeNode("/SharpDevelop/Workbench/DisplayBindings", false)?.Codons.Any(c => c.Id == "AddInManager") == true;
+
 		public static List<FiletypeAssociation> GetList()
 		{
-			return new List<FiletypeAssociation> {
+			var list = new List<FiletypeAssociation> {
 				Create("sln", "cmbx.ico", "${res:ICSharpCode.FiletypeRegisterer.SolutionFileAssozisation}"),
 				Create("slnx", "cmbx.ico", "${res:ICSharpCode.FiletypeRegisterer.SolutionFileAssozisation}"),
 				Create("csproj", "prjx.ico", "C# ${res:ICSharpCode.FiletypeRegisterer.Project}"),
@@ -79,6 +87,9 @@ namespace ICSharpCode.FiletypeRegisterer
 				Create("resources", "resx.ico", "${res:ICSharpCode.FiletypeRegisterer.BinaryResourceFilesFileAssozisation}"),
 				Create("xml", "xml.ico", "${res:ICSharpCode.FiletypeRegisterer.XmlFileAssozisation}"),
 			};
+			if (!OpensAddInPackages)
+				list.RemoveAll(type => type.Extension == "odaddin");
+			return list;
 		}
 	}
 }
