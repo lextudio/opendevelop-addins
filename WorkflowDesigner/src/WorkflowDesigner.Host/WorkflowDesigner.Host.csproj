@@ -3,7 +3,7 @@
   <Import Project="..\..\AddInDeploy.props" />
   <ItemGroup>
     <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" />
-    <Reference Include="ICSharpCode.Designer.Server" HintPath="$(OpenDevelopHostBin)AddIns/DisplayBindings/WpfDesign/Host/ICSharpCode.Designer.Server.dll" />
+    <Reference Include="ICSharpCode.Designer.Server" HintPath="$(OpenDevelopProtocolDir)ICSharpCode.Designer.Server.dll" />
     <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
     <PackageReference Include="MessagePack" Version="3.1.12" />
     <ProjectReference Include="../../../externals/CoreWF/src/UiPath.Workflow/UiPath.Workflow.csproj" />

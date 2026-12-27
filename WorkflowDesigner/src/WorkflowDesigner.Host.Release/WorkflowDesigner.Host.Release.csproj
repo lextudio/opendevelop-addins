@@ -22,12 +22,9 @@
     <Compile Include="..\WorkflowDesigner.Host\*.cs" />
     <Compile Include="..\WorkflowDesigner.Host\Properties\*.cs" />
   </ItemGroup>
-  <PropertyGroup>
-    <_ReleaseProtocolDir>$(OpenDevelopHostBin)AddIns/DisplayBindings/WpfDesign/Host/</_ReleaseProtocolDir>
-  </PropertyGroup>
   <ItemGroup>
-    <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(_ReleaseProtocolDir)ICSharpCode.Designer.Remote.dll" />
-    <Reference Include="ICSharpCode.Designer.Server" HintPath="$(_ReleaseProtocolDir)ICSharpCode.Designer.Server.dll" />
+    <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopProtocolDir)ICSharpCode.Designer.Remote.dll" />
+    <Reference Include="ICSharpCode.Designer.Server" HintPath="$(OpenDevelopProtocolDir)ICSharpCode.Designer.Server.dll" />
     <ProjectReference Include="../../../externals/CoreWF/src/UiPath.Workflow/UiPath.Workflow.csproj" />
     <!-- What the two protocol libraries need at run time, at the versions that release was built with. -->
     <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
@@ -37,8 +34,8 @@
     <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic.Workspaces" Version="$(RoslynPackageVersion)" />
   </ItemGroup>
   <Target Name="WorkflowDesignerRequireHost" BeforeTargets="ResolveAssemblyReferences">
-    <Error Condition="!Exists('$(_ReleaseProtocolDir)ICSharpCode.Designer.Server.dll')"
-           Text="Set OpenDevelopHostBin (with a trailing slash) to an OpenDevelop release or installation: '$(_ReleaseProtocolDir)ICSharpCode.Designer.Server.dll' was not found." />
+    <Error Condition="!Exists('$(OpenDevelopProtocolDir)ICSharpCode.Designer.Server.dll')"
+           Text="Set OpenDevelopHostBin (with a trailing slash) to an OpenDevelop release or installation: '$(OpenDevelopProtocolDir)ICSharpCode.Designer.Server.dll' was not found." />
   </Target>
   <Target Name="DeployToAddIns" AfterTargets="Build">
     <ItemGroup><HostOutput Include="$(TargetDir)**" /></ItemGroup>

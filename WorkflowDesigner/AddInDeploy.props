@@ -15,4 +15,9 @@
   <PropertyGroup>
     <OpenDevelopHostManifest Condition="'$(OpenDevelopHostManifest)' == '' And '$(OpenDevelopHostBin)' != '' And !Exists('$(OpenDevelopHostBin)OpenDevelop.host-assemblies.txt')">$(MSBuildThisFileDirectory)OpenDevelop.host-assemblies.txt</OpenDevelopHostManifest>
   </PropertyGroup>
+  <!-- The host's designer protocol libraries. A source build of OpenDevelop has its add-ins outside its bin folder, but the same libraries in DesignerProtocol. -->
+  <PropertyGroup>
+    <OpenDevelopProtocolDir>$(OpenDevelopHostBin)AddIns/DisplayBindings/WpfDesign/Host/</OpenDevelopProtocolDir>
+    <OpenDevelopProtocolDir Condition="!Exists('$(OpenDevelopProtocolDir)ICSharpCode.Designer.Server.dll') And Exists('$(OpenDevelopHostBin)DesignerProtocol/net11.0/ICSharpCode.Designer.Server.dll')">$(OpenDevelopHostBin)DesignerProtocol/net11.0/</OpenDevelopProtocolDir>
+  </PropertyGroup>
 </Project>
