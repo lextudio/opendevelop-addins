@@ -43,7 +43,9 @@ namespace ICSharpCode.CppBinding.Clangd
 		{
 			string clangd = await Task.Run(ClangdLocator.Find, cancellationToken);
 			if (clangd == null) {
-				Log.Info("No clangd: C and C++ files get no language server. Install Visual Studio's \"C++ Clang tools for Windows\" or LLVM.");
+				const string message = "No clangd: C and C++ files get no language server. Install Visual Studio's \"C++ Clang tools for Windows\" or LLVM.";
+				Log.Info(message);
+				await SD.MainThread.InvokeAsync(() => MissingClangdNotice.Start(message));
 				return;
 			}
 			string directory = PrepareDirectory();
