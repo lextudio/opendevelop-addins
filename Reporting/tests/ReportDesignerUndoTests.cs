@@ -22,9 +22,18 @@ public sealed class ReportDesignerUndoTests
     [Fact]
     public void DeletedItems_ComeBackWithOneUndo() => OnSurface((surface, undo) => DeleteUndoRedo(surface, undo, "Title1", "Row1", "Total"));
 
-    /// <summary>Also to its place above the other section.</summary>
     [Fact]
-    public void DeletedSection_ComesBackWithItsContent() => OnSurface((surface, undo) => DeleteUndoRedo(surface, undo, "ReportHeader"));
+    public void Sections_CannotBeDeleted() => OnSurface((surface, undo) =>
+    {
+        string before = Describe(surface);
+        foreach (var command in new[] { StandardCommands.Delete, StandardCommands.Cut }) {
+            Run(surface, command, "ReportHeader");
+            Run(surface, command, "Total", "ReportHeader");
+            Assert.False(((IMenuCommandService)surface.GetService(typeof(IMenuCommandService))).FindCommand(command)!.Enabled);
+        }
+        Assert.Equal(before, Describe(surface));
+        Assert.False(undo.EnableUndo);
+    });
 
     [Fact]
     public void ItemsWithoutANameOfTheirOwn_GetOne_AndComeBack() => OnSurface((surface, undo) =>

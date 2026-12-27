@@ -17,7 +17,7 @@ namespace ICSharpCode.Reporting.Addin.Designer
 {
 	/// <summary>
 	/// Cut, Copy, Paste, Delete and Select All of the report designer, in place of the design surface's own: those copy with BinaryFormatter,
-	/// which .NET no longer has, and Delete would also take the report's settings away. The clipboard holds text, the items as a report's file
+	/// which .NET no longer has, and Delete would also take the report's settings and sections away. The clipboard holds text, the items as a report's file
 	/// has them, so they can be pasted into any report.
 	/// </summary>
 	sealed class ReportEditCommands
@@ -43,12 +43,12 @@ namespace ICSharpCode.Reporting.Addin.Designer
 			selection = (ISelectionService)host.GetService(typeof(ISelectionService));
 			commands = (IMenuCommandService)host.GetService(typeof(IMenuCommandService));
 			var delete = commands.FindCommand(StandardCommands.Delete);
-			Replace(StandardCommands.Cut, Cut, CanCopy);
-			Replace(StandardCommands.Copy, () => Copy(), CanCopy);
+			Replace(StandardCommands.Cut, Cut, OnlyItems);
+			Replace(StandardCommands.Copy, () => Copy(), OnlyItems);
 			Replace(StandardCommands.Paste, Paste, CanPaste);
 			Replace(StandardCommands.SelectAll, SelectAll, () => true);
 			if (delete != null)
-				Replace(StandardCommands.Delete, delete.Invoke, () => delete.Enabled && !selection.GetSelectedComponents().OfType<ReportSettings>().Any());
+				Replace(StandardCommands.Delete, delete.Invoke, () => delete.Enabled && OnlyItems());
 		}
 
 		void Replace(CommandID id, Action execute, Func<bool> canExecute)
@@ -78,7 +78,7 @@ namespace ICSharpCode.Reporting.Addin.Designer
 			}
 		}
 
-		/// <summary>The selected items without those inside of another selected one. Sections are fixed parts of a report and are not copied.</summary>
+		/// <summary>The selected items without those inside of another selected one.</summary>
 		List<AbstractItem> SelectedItems()
 		{
 			var selected = selection.GetSelectedComponents().OfType<AbstractItem>().ToHashSet();
@@ -93,7 +93,8 @@ namespace ICSharpCode.Reporting.Addin.Designer
 			}
 		}
 
-		bool CanCopy()
+		/// <summary>The report's settings and its sections are fixed parts of it: they cannot be cut, copied or deleted.</summary>
+		bool OnlyItems()
 		{
 			var selected = selection.GetSelectedComponents();
 			return selected.Count > 0 && selected.Cast<object>().All(item => item is AbstractItem and not BaseSection);

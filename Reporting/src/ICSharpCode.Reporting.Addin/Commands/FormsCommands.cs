@@ -21,7 +21,7 @@ namespace ICSharpCode.Reporting.Addin.Commands
 	{
 		public override CommandConfiguration CommandConfiguration => new("${res:SharpDevelop.FormsDesigner.ContextMenus.ViewCodeCommand}") {
 			Placements = [ReportingExtension.SelectionMenu],
-			Icon = "Icons.16x16.FormsDesigner.ViewCode",
+			Icon = "Icons.16x16.Code",
 			Order = 10,
 		};
 

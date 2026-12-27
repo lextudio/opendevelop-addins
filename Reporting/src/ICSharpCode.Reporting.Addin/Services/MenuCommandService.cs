@@ -26,7 +26,6 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Forms.Design;
 
 using ICSharpCode.Core.Presentation;
-using ICSharpCode.Reporting.Items;
 using ICSharpCode.Reporting.Addin.Designer;
 using CommandID = System.ComponentModel.Design.CommandID;
 
@@ -67,8 +66,8 @@ namespace ICSharpCode.Reporting.Addin.Services
 			var selectionService = (ISelectionService)base.GetService(typeof(ISelectionService));
 			
 			if (selectionService != null) {
-				// Only report items have a menu: the report itself, its sections and the tray have none.
-				if (menuID == MenuCommands.TraySelectionMenu || selectionService.PrimarySelection is RootReportModel or BaseSection)
+				// The report itself and the tray have no menu. That of a section is for Paste.
+				if (menuID == MenuCommands.TraySelectionMenu || selectionService.PrimarySelection is RootReportModel)
 					return;
 				// A menu of Windows Forms needs a form that owns it, and there is none around a design surface in the IDE.
 				Try(() => {
