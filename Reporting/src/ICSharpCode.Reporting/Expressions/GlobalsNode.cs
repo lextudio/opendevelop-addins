@@ -53,7 +53,7 @@ namespace ICSharpCode.Reporting.Expressions.Irony.Ast
 			}
 			if ( test == "pagenumber") {
 				return pi.PageNumber;
-			} else if (test == "pages") {
+			} else if (test == "pages" || test == "totalpages") {
 				return pi.TotalPages;
 			} else if (test == "reportname") {
 				return pi.ReportName;

@@ -54,7 +54,7 @@ public sealed class ReportExpressionTests
     [Fact]
     public void TextItem_ShowsTheExpression() => MainThread.Run(() =>
     {
-        Assert.Equal(["10", "7", "plain", "1 of 1"], new[] { "=sum('Amount')", "=5 + 2", "plain", "=Globals!PageNumber + ' of ' + Globals!Pages" }
+        Assert.Equal(["10", "7", "plain", "1 of 1", "(1)"], new[] { "=sum('Amount')", "=5 + 2", "plain", "=Globals!PageNumber + ' of ' + Globals!Pages", "='(' + Globals!TotalPages + ')'" }
             .Select(expression => Lines(Pages("", "", "", rows, Text("old", expression))).Single()));
         Assert.Equal(["Berlin 2", "Dora", "Rome 8", "Bruno", "anna"],
             Lines(Pages(Group("City"), "", Header.Replace("<Text>= sum('Amount')</Text>", "<Text>old</Text><Expression>= sum('Amount')</Expression>") + Row, rows)));

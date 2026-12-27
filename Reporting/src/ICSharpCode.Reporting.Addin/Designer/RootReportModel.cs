@@ -23,19 +23,22 @@ namespace ICSharpCode.Reporting.Addin.Designer
 	
 	class RootReportModel:RootDesignedComponent
 	{
-		
+		// The notes of the designer are easy to read on white; its border does not compete with the lines of the report.
+		static readonly Color noteColor = Color.FromArgb(0x70, 0x70, 0x70);
+		static readonly Color borderColor = Color.FromArgb(0xA8, 0xA8, 0xA8);
 		
 		[EditorBrowsableAttribute()]
 		protected override void OnPaint(System.Windows.Forms.PaintEventArgs pea)
 		{
 			base.OnPaint(pea);
 			PrintMargin(pea.Graphics);
+			using (var brush = new SolidBrush(noteColor))
 			using (Font font = DesignerGlobals.DesignerFont) {
 				foreach(System.Windows.Forms.Control ctrl in this.Controls)
 				{
 					pea.Graphics.DrawString(ctrl.Name,
 					                        font,
-					                        Brushes.LightGray,
+					                        brush,
 					                        ctrl.Location.X,ctrl.Location.Y - (int)font.GetHeight() - 3);
 				}
 			}
@@ -47,10 +50,12 @@ namespace ICSharpCode.Reporting.Addin.Designer
 			var header = String.Format(System.Globalization.CultureInfo.CurrentCulture,
 				"[Size : {0}] [Landscape : {1}]  [Bounds : {2}]",
 				Page.Size, Landscape, PageMargin);
+			using (var brush = new SolidBrush(noteColor))
+			using (var pen = new Pen(borderColor,1))
 			using (var font = DesignerGlobals.DesignerFont){
 				SizeF size = graphics.MeasureString(header,font);
 				graphics.DrawString(header,font,
-					new SolidBrush(Color.LightGray),
+					brush,
 					new Rectangle(
 						3,
 						3 + (int)font.GetHeight(),
@@ -60,7 +65,7 @@ namespace ICSharpCode.Reporting.Addin.Designer
 				var rect = new Rectangle(PageMargin.Left - 2,PageMargin.Top - 2,
 					Page.Width - PageMargin.Left - PageMargin.Right + 2,
 					Size.Height - PageMargin.Top - PageMargin.Bottom + 2);
-				graphics.DrawRectangle(new Pen(Color.LightGray,1),rect);
+				graphics.DrawRectangle(pen,rect);
 				//				e.FillRectangle(new SolidBrush(SystemColors.Window),rect);
 			}
 		}
