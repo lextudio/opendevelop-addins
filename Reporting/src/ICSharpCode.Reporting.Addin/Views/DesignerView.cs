@@ -231,7 +231,9 @@ namespace ICSharpCode.Reporting.Addin.Views
 				return;
 			try {
 				new PdfExporter(previewPages).Run(dialog.FileName, true);
-			} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) {
+			} catch (Exception ex) {
+				// Whatever a report holds, it must not end in the IDE's window for unhandled exceptions.
+				LoggingService.Error("Report " + FileName + ": the PDF file could not be written", ex);
 				MessageService.ShowError(ex.Message);
 			}
 		}

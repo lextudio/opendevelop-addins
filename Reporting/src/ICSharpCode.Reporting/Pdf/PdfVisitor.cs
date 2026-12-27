@@ -102,8 +102,14 @@ namespace ICSharpCode.Reporting.Pdf
 		}
 		
 		
+		/// <summary>The place on the page. An item in a row or a rectangle has no parent; the place of its container is known here.</summary>
+		Point LocationOf(IExportColumn column){
+			return new Point(containerLocation.X + column.Location.X,containerLocation.Y + column.Location.Y);
+		}
+
+
 		public override void Visit(ExportText exportText){
-			var columnLocation = new Point(containerLocation.X + exportText.Location.X,containerLocation.Y + exportText.Location.Y);
+			var columnLocation = LocationOf(exportText);
 			var columnRect = new Rectangle(columnLocation,exportText.DisplayRectangle.Size).ToXRect();
 			if (ShouldSetBackcolor(exportText)) {
 				PdfHelper.FillRectangle(columnRect,exportText.BackColor,xGraphics);
@@ -123,7 +129,7 @@ namespace ICSharpCode.Reporting.Pdf
 				exportImage.Image.Save(buffer, System.Drawing.Imaging.ImageFormat.Png);
 				image = XImage.FromStream(new System.IO.MemoryStream(buffer.ToArray()));
 			}
-			var location = PdfHelper.LocationRelToParent(exportImage);
+			var location = LocationOf(exportImage);
 			var size = exportImage.ScaleImageToSize ? exportImage.Image.Size : exportImage.Size;
 			xGraphics.DrawImage(image, location.X.ToPoint(), location.Y.ToPoint(), size.Width.ToPoint(),size.Height.ToPoint());
 		}
@@ -131,7 +137,7 @@ namespace ICSharpCode.Reporting.Pdf
 		
 		public override void Visit(ExportLine element){
 			var pen = PdfHelper.CreatePen(element);
-			var location = PdfHelper.LocationRelToParent(element);
+			var location = LocationOf(element);
 			var fromPoint = new Point(location.X + element.FromPoint.X,location.Y + element.FromPoint.Y);
 			var toPoint = new Point(location.X + element.ToPoint.X,location.Y + element.ToPoint.Y);
 			// A report without the ends of the line has a horizontal one as wide as the item.

@@ -48,6 +48,27 @@ public sealed class ReportGroupingTests
         Assert.Equal(new Size(55, 10), new Size(texts[1].Location.X - texts[0].Location.X, texts[1].Location.Y - texts[0].Location.Y));
     });
 
+    /// <summary>A picture and a line in a row are beside the row's text in the PDF file, too.</summary>
+    [Fact]
+    public void PdfFile_HasThePictureAndTheLineOfARow() => MainThread.Run(() =>
+    {
+        const string row = "<BaseRowItem><Location>30, 10</Location><Size>300, 40</Size><Items>"
+            + "<BaseImageItem><Location>100, 10</Location><Size>50, 20</Size><Name>Image1</Name></BaseImageItem>"
+            + "<BaseLineItem><Location>100, 10</Location><Size>50, 5</Size><FromPoint>0, 0</FromPoint><ToPoint>50, 0</ToPoint><Name>Line1</Name></BaseLineItem></Items><Name>Row1</Name></BaseRowItem>";
+        var pages = Pages("", "", row, sales[..2]);
+        using var file = new System.IO.MemoryStream();
+        new Pdf.PdfExporter(new System.Collections.ObjectModel.Collection<ExportPage>(pages)).Run(file);
+        string content = System.Text.Encoding.ASCII.GetString(PdfSharp.Pdf.IO.PdfReader.Open(file, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import).Pages[0].Contents.CreateSingleContent().Stream.UnfilteredValue);
+        double[] Numbers(System.Text.RegularExpressions.Match match) => match.Groups.Values.Skip(1).Select(group => double.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        var pictures = System.Text.RegularExpressions.Regex.Matches(content, @"([\d.]+) 0 0 -?([\d.]+) ([\d.]+) ([\d.]+) cm\s+/\S+ Do").Select(Numbers).ToList();
+        var lines = System.Text.RegularExpressions.Regex.Matches(content, @"([\d.]+) ([\d.]+) m\s+([\d.]+) ([\d.]+) l").Select(Numbers).ToList();
+        Assert.True(pictures.Count == 2 && lines.Count == 2, content);
+        // The section is at 50, the row at 30, both items at 100, in hundredths of an inch.
+        Assert.All(pictures, picture => Assert.InRange(picture[2], 129, 130.5));
+        Assert.All(lines, line => Assert.InRange(line[0], 129, 130.5));
+        Assert.NotEqual(pictures[0][3], pictures[1][3]);
+    });
+
     [Fact]
     public void GroupWithoutAHeader_PrintsItsRows() => MainThread.Run(()
         => Assert.Equal(["Dora", "Carl", "Emil", "Bruno", "anna"], Lines(Pages(Group("City"), "", Row, sales))));
