@@ -124,6 +124,20 @@ public sealed class ReportPreviewTests
         Assert.Equal(255, pixels[(source.PixelWidth * 10 + 1) * 4 + 3]);
     });
 
+    /// <summary>The right-click menu is that of the document viewer, whose own commands stay.</summary>
+    [Fact]
+    public void AddedMenuItem_IsInTheMenuOfThePages() => MainThread.Run(() =>
+    {
+        var viewer = new WpfReportViewer.WpfReportViewer();
+        var item = new System.Windows.Controls.MenuItem { Header = "PDF" };
+        viewer.AddMenuItem(item);
+        viewer.Measure(new System.Windows.Size(600, 400));
+        viewer.Arrange(new Rect(0, 0, 600, 400));
+        var menu = ((DocumentViewer)viewer.FindName("DocumentViewer")).ContextMenu;
+        Assert.Equal(["Copy", "Find", "IncreaseZoom", "DecreaseZoom"], menu.Items.OfType<System.Windows.Controls.MenuItem>().Select(entry => entry.Command).OfType<System.Windows.Input.RoutedCommand>().Select(command => command.Name));
+        Assert.Same(item, menu.Items[^1]);
+    });
+
     static XmlDocument WithItem(string item)
     {
         var report = new XmlDocument();

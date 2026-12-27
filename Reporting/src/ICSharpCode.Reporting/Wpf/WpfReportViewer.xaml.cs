@@ -19,6 +19,7 @@
 using System;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 
 
 namespace ICSharpCode.Reporting.WpfReportViewer
@@ -43,6 +44,19 @@ namespace ICSharpCode.Reporting.WpfReportViewer
 		public void SetBinding (PreviewViewModel model)
 		{
 			this.DataContext = model;
+		}
+
+
+		/// <summary>Adds a command to the menu of the pages. The document viewer has a menu of its own, which a menu of this control would not replace.</summary>
+		public void AddMenuItem (MenuItem item)
+		{
+			if (DocumentViewer.ReadLocalValue(ContextMenuProperty) == System.Windows.DependencyProperty.UnsetValue) {
+				DocumentViewer.ContextMenu = new ContextMenu();
+				foreach (var command in new[] { ApplicationCommands.Copy, ApplicationCommands.Find, NavigationCommands.IncreaseZoom, NavigationCommands.DecreaseZoom })
+					DocumentViewer.ContextMenu.Items.Add(new MenuItem { Command = command, CommandTarget = DocumentViewer });
+				DocumentViewer.ContextMenu.Items.Add(new Separator());
+			}
+			DocumentViewer.ContextMenu.Items.Add(item);
 		}
 		
 		

@@ -166,7 +166,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 			button.Click += (sender, e) => CreatePdfFile();
 			var item = new System.Windows.Controls.MenuItem { Header = text, Icon = new System.Windows.Controls.Image { Source = icon, Width = 16, Height = 16 } };
 			item.Click += (sender, e) => CreatePdfFile();
-			viewer.ContextMenu = new System.Windows.Controls.ContextMenu { Items = { item } };
+			viewer.AddMenuItem(item);
 
 			var toolBar = new System.Windows.Controls.ToolBar { Items = { button, CreatePreviewSource() } };
 			System.Windows.Controls.DockPanel.SetDock(toolBar, System.Windows.Controls.Dock.Top);
