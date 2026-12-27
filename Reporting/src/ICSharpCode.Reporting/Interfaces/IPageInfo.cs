@@ -30,5 +30,7 @@ namespace ICSharpCode.Reporting.Interfaces.Export
 		string ReportName {get;set;}
 		string ReportFileName {get;set;}
 		string ReportFolder {get;}
+		/// <summary>When the report was made, the same on every page.</summary>
+		DateTime ExecutionTime {get;}
 	}
 }

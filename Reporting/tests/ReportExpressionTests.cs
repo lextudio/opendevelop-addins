@@ -60,6 +60,102 @@ public sealed class ReportExpressionTests
             Lines(Pages(Group("City"), "", Header.Replace("<Text>= sum('Amount')</Text>", "<Text>old</Text><Expression>= sum('Amount')</Expression>") + Row, rows)));
     });
 
+    static Items.ReportModel Parameterized()
+    {
+        var model = Model("", "", "");
+        model.ReportSettings.ParameterCollection.Add(new BasicParameter("p1", "PV"));
+        model.ReportSettings.ParameterCollection.Add(new BasicParameter("City", "Paris"));
+        model.ReportSettings.ParameterCollection.Add(new BasicParameter("factor", "3"));
+        return model;
+    }
+
+    static string[] Results(IEnumerable<string> expressions, System.Collections.IEnumerable list) => expressions.Select(expression =>
+    {
+        var model = Parameterized();
+        model.DetailSection.Items.Add(new Items.BaseTextItem { Name = "Text1", Expression = "=" + expression, Location = new(40, 56), Size = new(400, 20) });
+        var builder = new PageBuilder.DataPageBuilder(model, list);
+        builder.BuildExportList();
+        return Lines(builder.Pages).First();
+    }).ToArray();
+
+    /// <summary>The names and functions of SharpDevelop 4: its own tests of them, and its sample reports. A parameter comes before a column.</summary>
+    [Theory]
+    [InlineData("'Report with Parameter : ' + p1", "Report with Parameter : PV")]
+    [InlineData("'This Report contains : ' + count() + ' DataRows'", "This Report contains : 3 DataRows")]
+    [InlineData("Name + ', ' + City + ', ' + Fields!City", "Bruno, Paris, Rome")]
+    [InlineData("factor * 2", "6")]
+    [InlineData("count(Amount)", "3")]
+    [InlineData("count(Amount, current > 2)", "2")]
+    [InlineData("count('City', current == 'rome')", "2")]
+    [InlineData("sum(Amount) + '/' + sum('Amount')", "10/10")]
+    [InlineData("sum(Amount, current * 2)", "20")]
+    [InlineData("'Average ' + avg(Price)", "Average 4.5")]
+    [InlineData("average('Price')", "4.5")]
+    [InlineData("max(Price) + min(Amount)", "12")]
+    [InlineData("maximum(Amount) - minimum(Amount)", "3")]
+    [InlineData("max(3, 5) + Max(Fields!Amount, 1)", "8")]
+    [InlineData("iif(true, 'yes', 'no') + iif(false, 1, 2)", "yes2")]
+    [InlineData("null == nothing", "True")]
+    [InlineData("p1 == 'pv' && Name != 'Dora' && 'b' > 'A'", "True")]
+    [InlineData("Substring('SharpDevelop',0,5) + '-' + Substring('SharpDevelop',5)", "Sharp-Develop")]
+    [InlineData("ToString('{0}: {1:000}', p1, Amount)", "PV: 003")]
+    [InlineData("dateAdd(today(),d,1) == dateAdd(today(),'D',1) && dateAdd(today(),w,1) > today()", "True")]
+    [InlineData("dateSubtract(dateAdd(today(),d,1),today())", "1.00:00:00")]
+    [InlineData("PageNumber() + ' of ' + TotalPages() + ' ' + ReportName()", "1 of 1 Report1")]
+    [InlineData("Nobody", "Unknown symbol 'Nobody'.")]
+    [InlineData("sum(Nobody)", "<Nobody> not found")]
+    [InlineData("today(1)", "Wrong number of Arguments in today")]
+    public void NamesAndFunctionsOfSharpDevelop4(string expression, string result) => MainThread.Run(() =>
+    {
+        var separator = NumberFormatInfo.CurrentInfo.NumberDecimalSeparator;
+        Assert.Equal(result, Results([expression], rows).Single().Replace(separator, "."));
+    });
+
+    [Fact]
+    public void UserAndTime_AreThoseOfTheReport() => MainThread.Run(() =>
+    {
+        Assert.Equal([Environment.UserName, CultureInfo.CurrentCulture.ThreeLetterISOLanguageName], Results(["User!UserId", "User!Language"], rows));
+        var before = DateTime.Now;
+        var pages = Pages("", "", Data("=Globals!ExecutionTime"), Enumerable.Repeat(rows[0], 200));
+        Assert.True(pages.Count > 1);
+        var time = Assert.Single(pages.Select(page => page.PageInfo.ExecutionTime).Distinct());
+        Assert.InRange(time, before, DateTime.Now);
+        Assert.Equal($"{time}", Assert.Single(Lines(pages).Distinct()));
+    });
+
+    /// <summary>A header of a page counts all rows, also when the page begins within a group.</summary>
+    [Fact]
+    public void PageHeader_IsForAllRows() => MainThread.Run(() =>
+    {
+        var model = Model(Group("City"), "", Header + Row);
+        model.PageHeader.Items.Add(new Items.BaseTextItem { Name = "Text1", Text = "='All ' + count() + ' ' + sum('Amount')", Location = new(300, 5), Size = new(200, 20) });
+        var many = Enumerable.Range(0, 150).Select(index => new Line($"City {index / 5:00}", "Name", 1, 1)).ToList();
+        var builder = new PageBuilder.DataPageBuilder(model, many);
+        builder.BuildExportList();
+        var headers = Lines(builder.Pages).Where(line => line.StartsWith("All", StringComparison.Ordinal)).ToList();
+        Assert.True(headers.Count > 3);
+        Assert.Equal("All 150 150", Assert.Single(headers.Distinct()));
+    });
+
+    /// <summary>The preview makes up the columns of the functions too.</summary>
+    [Fact]
+    public void SampleRows_HaveTheColumnsOfTheFunctions() => MainThread.Run(() =>
+    {
+        var sample = PreviewData.Sample(Model("", "", Text("", "=count(City) + avg(Amount) + max('Price') + max(3, 5)")));
+        Assert.Equal(["Amount Decimal", "City String", "Price Decimal"], sample.Columns.Cast<System.Data.DataColumn>().Select(column => $"{column.ColumnName} {column.DataType.Name}").Order());
+        Assert.Equal(["30"], Results(["count(City)"], sample.DefaultView));
+    });
+
+    [Fact]
+    public void ReportWithoutRows_CountsNone() => MainThread.Run(() =>
+    {
+        var model = Model("", "", "");
+        model.PageHeader.Items.Add(new Items.BaseTextItem { Name = "Text1", Text = "=count() + ' ' + avg(Amount)", Location = new(300, 5), Size = new(200, 20) });
+        var builder = new PageBuilder.DataPageBuilder(model, Array.Empty<Line>());
+        builder.BuildExportList();
+        Assert.Equal(["0 0"], Lines(builder.Pages));
+    });
+
     [Theory]
     [InlineData("=5 +", "")]
     [InlineData("=Unknown(3)", "")]

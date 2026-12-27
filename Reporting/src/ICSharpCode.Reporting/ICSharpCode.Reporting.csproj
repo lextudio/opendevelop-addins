@@ -42,6 +42,9 @@
     <Compile Include="Expressions\FieldsNode.cs" />
     <Compile Include="Expressions\GlobalsNode.cs" />
     <Compile Include="Expressions\ParametersCallNode.cs" />
+    <Compile Include="Expressions\UserNode.cs" />
+    <Compile Include="Expressions\OperatorNode.cs" />
+    <Compile Include="Expressions\ReportFunctions.cs" />
     <Compile Include="Expressions\ExpressionEvaluator.cs" />
     <Compile Include="Expressions\ImportAggregates.cs" />
     <Compile Include="Expressions\ReportingLanguageGrammer.cs" />

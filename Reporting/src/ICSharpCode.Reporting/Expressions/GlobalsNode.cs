@@ -61,6 +61,8 @@ namespace ICSharpCode.Reporting.Expressions.Irony.Ast
 				return pi.ReportFolder;
 			} else if (test == "reportfilename") {
 				return pi.ReportFileName;
+			} else if (test == "executiontime") {
+				return pi.ExecutionTime;
 			} 
 			
 			else {

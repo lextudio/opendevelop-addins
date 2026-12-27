@@ -160,11 +160,14 @@ namespace ICSharpCode.Reporting.PageBuilder
 		
 		#region Pagehandling
 		
+		DateTime executionTime;
+
 		IPageInfo CreatePageInfo(){
 			var pi = new PageInfo();
 			pi.PageNumber = Pages.Count +1;
 			pi.ReportName = ReportModel.ReportSettings.ReportName;
 			pi.ReportFileName = ReportModel.ReportSettings.FileName;
+			pi.ExecutionTime = executionTime;
 			return pi;
 		}
 		
@@ -190,6 +193,7 @@ namespace ICSharpCode.Reporting.PageBuilder
 		
 		public virtual void BuildExportList(){
 			Pages.Clear();
+			executionTime = DateTime.Now;
 			CurrentPage = CreateNewPage ();
 			WriteStandardSections();
 			CurrentLocation = DetailStart;

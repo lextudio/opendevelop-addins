@@ -22,6 +22,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using ICSharpCode.Reporting.Expressions.Irony.Imports;
 using Irony.Interpreter;
+using Irony.Interpreter.Ast;
 using Irony.Parsing;
 
 namespace ICSharpCode.Reporting.Expressions.Irony
@@ -45,9 +46,27 @@ namespace ICSharpCode.Reporting.Expressions.Irony
 			BuiltIns.ImportStaticMembers(typeof(System.Math));
 			BuiltIns.ImportStaticMembers(typeof(Environment));
 			BuiltIns.ImportStaticMembers(typeof(System.DateTime));
-			//Aggregates
-			BuiltIns.AddSpecialForm(ImportAggregates.Sum,"sum",1,1);
+			functions = new BindingSourceTable(Language.Grammar.CaseSensitive);
+			ReportFunctions.AddTo(functions, BuiltIns);
 		}
+
+		#region Names of SharpDevelop 4
+
+		BindingSourceTable functions;
+
+		public override Binding BindSymbolForRead(BindingRequest request)
+		{
+			var isCalled = request.FromNode.UseType == NodeUseType.CallTarget;
+			if (isCalled && functions.ContainsKey(request.Symbol))
+				return functions.Bind(request);
+			var known = base.BindSymbolForRead(request);
+			// A function that is not called has no value, so the name can be that of a parameter or a column.
+			if (isCalled || known != null && !(known.TargetInfo is ICallTarget) && !(known.TargetInfo is SpecialFormBindingInfo))
+				return known;
+			return ReportFunctions.BindName(request) ?? known;
+		}
+
+		#endregion
 		
 		#region Decimal
 

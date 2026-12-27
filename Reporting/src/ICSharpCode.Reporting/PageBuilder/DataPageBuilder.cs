@@ -159,8 +159,13 @@ namespace ICSharpCode.Reporting.PageBuilder
 		
 		// An aggregate function in a row is that of all the rows, as it is for the text of an item.
 		void EvaluateExpressionsInRow(ExportContainer rowContainer){
-			ExpressionRunner.Visitor.SetCurrentDataSource(IsGrouped() ? DataSource.GroupedList : DataSource.SortedList);
+			SetAllRows();
 			ExpressionRunner.Visitor.EvaluateRow(rowContainer);
+		}
+
+
+		void SetAllRows(){
+			ExpressionRunner.Visitor.SetCurrentDataSource(IsGrouped() ? DataSource.GroupedList : DataSource.SortedList);
 		}
 
 
@@ -196,6 +201,8 @@ namespace ICSharpCode.Reporting.PageBuilder
 			CurrentPage.PageInfo.PageNumber = Pages.Count + 1;
 			Pages.Add(CurrentPage);
 			CurrentPage = CreateNewPage();
+			// The page may begin with the header of a group, whose rows are not those of the page's sections.
+			SetAllRows();
 			WriteStandardSections();
 			CurrentLocation = DetailStart;
 		}

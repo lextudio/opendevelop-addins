@@ -20,8 +20,8 @@ namespace ICSharpCode.Reporting.Addin.Views
 	{
 		internal const int SampleRows = 30;
 
-		// The only aggregate function that the expressions of a report know.
-		static readonly Regex summed = new Regex(@"\bsum\s*\(\s*['""]([^'""]+)['""]", RegexOptions.IgnoreCase);
+		// The column of an aggregate function, with or without quotes. count takes any column, the others calculate with it.
+		static readonly Regex aggregated = new Regex(@"\b(?:(count)|sum|avg|average|max|maximum|min|minimum)\s*\(\s*(?:['""](?<column>[^'""]+)['""]|(?<column>[^\W\d]\w*))\s*[,)]", RegexOptions.IgnoreCase);
 
 		static readonly Regex field = new Regex(@"\bfields\s*!\s*(\w+)", RegexOptions.IgnoreCase);
 		// A field that is multiplied, divided or subtracted is a number.
@@ -71,7 +71,8 @@ namespace ICSharpCode.Reporting.Addin.Views
 			var ordering = settings.GroupColumnsCollection.OfType<SortColumn>().Concat(settings.SortColumnsCollection.OfType<SortColumn>())
 				.Concat(settings.GroupColumnsCollection.OfType<GroupColumn>().Select(column => column.GroupSortColumn).OfType<SortColumn>());
 			var texts = items.OfType<BaseTextItem>().Select(item => string.IsNullOrEmpty(item.Expression) ? item.Text ?? "" : item.Expression).ToList();
-			var sums = texts.SelectMany(text => summed.Matches(text)).Select(match => match.Groups[1].Value).ToList();
+			var aggregates = texts.SelectMany(text => aggregated.Matches(text)).Select(match => (match.Groups["column"].Value, match.Groups[1].Success ? "System.String" : "System.Decimal"))
+				.Where(aggregate => settings.ParameterCollection.Find(aggregate.Value) == null).ToList();
 			var expressions = items.OfType<BaseTextItem>().Select(item => item.Expression ?? "").ToList();
 			var numbers = expressions.SelectMany(expression => number.Matches(expression)).Select(match => match.Groups[1].Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
 			var fields = expressions.SelectMany(expression => field.Matches(expression)).Select(match => match.Groups[1].Value)
@@ -79,7 +80,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 
 			// The report's items come first, since the wizard writes their types; a column for sorting often says only String.
 			foreach (var (name, type) in items.OfType<IDataItem>().Select(item => (item.ColumnName, item.DataType))
-				.Concat(ordering.Cast<AbstractColumn>().Select(column => (column.ColumnName, column.DataTypeName))).Concat(sums.Select(sum => (sum, "System.Decimal"))).Concat(fields)) {
+				.Concat(ordering.Cast<AbstractColumn>().Select(column => (column.ColumnName, column.DataTypeName))).Concat(aggregates).Concat(fields)) {
 				if (string.IsNullOrEmpty(name))
 					continue;
 				var column = table.Columns[name] ?? table.Columns.Add(name, typeof(string));

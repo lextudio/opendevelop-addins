@@ -22,6 +22,7 @@ using System.Globalization;
 using ICSharpCode.Reporting.Expressions;
 using ICSharpCode.Reporting.Expressions.Irony;
 using ICSharpCode.Reporting.Expressions.Irony.Ast;
+using ICSharpCode.Reporting.Expressions.Irony.Imports;
 using ICSharpCode.Reporting.Interfaces;
 using ICSharpCode.Reporting.Items;
 using ICSharpCode.Reporting.PageBuilder.ExportColumns;
@@ -86,9 +87,10 @@ namespace ICSharpCode.Reporting.Exporter.Visitors
 				return;
 			}
 			if (ExpressionHelper.CanEvaluate(exportColumn.Text)) {
+				evaluator.SetRowOfNames(exportColumn.Row);
 				try {
 					object result = Evaluate(exportColumn);
-					exportColumn.Text = result.ToString();
+					exportColumn.Text = result == null ? String.Empty : result.ToString();
 				} catch (Exception e) {
 					var s = String.Format(CultureInfo.CurrentCulture,"SharpReport.Expressions -> {0} for {1}",e.Message,exportColumn.Text);
 					Console.WriteLine(s);
@@ -109,6 +111,7 @@ namespace ICSharpCode.Reporting.Exporter.Visitors
 				return;
 			}
 			evaluator.SetCurrentRow(exportColumn.Row);
+			evaluator.SetRowOfNames(exportColumn.Row);
 			try {
 				var result = evaluator.Evaluate(expression);
 				exportColumn.Text = result == null ? String.Empty : result.ToString();

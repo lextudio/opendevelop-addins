@@ -59,11 +59,13 @@ namespace ICSharpCode.Reporting.Expressions.Irony.Imports
 	public static class ImportAggregates
 	{
 		public static object Sum(ScriptThread thread, AstNode[] childNodes) {
+			if (childNodes.Length > 1)
+				return ReportFunctions.Numbers(thread, childNodes).Sum().ToString();
 			double sum =  0;
 			object firstItem = null;
 			bool isTimeSpan;
 			
-			var fieldName = childNodes[0].Evaluate(thread).ToString();
+			var fieldName = ReportFunctions.ColumnName(thread, childNodes[0]);
 			var dataSource = thread.GetDataSource();
 			var grouped = ImportAggregateHelper.IsGrouped(dataSource);
 			

@@ -61,7 +61,7 @@ bool operations &,&&, |, ||; ternary '?:' operator." ;
 
       // 2. Non-terminals
       var Term = new NonTerminal("Term");
-      var BinExpr = new NonTerminal("BinExpr", typeof(BinaryOperationNode));
+      var BinExpr = new NonTerminal("BinExpr", typeof(OperatorNode));
       var ParExpr = new NonTerminal("ParExsumpr");
       var UnExpr = new NonTerminal("UnExpr", typeof(UnaryOperationNode));
       var TernaryIfExpr = new NonTerminal("TernaryIf", typeof(IfNode));
@@ -72,6 +72,7 @@ bool operations &,&&, |, ||; ternary '?:' operator." ;
       var ParametersSection = new NonTerminal("ParametersCall",typeof(ParametersCallNode));
       var FieldsSection  = new NonTerminal("FieldsCall",typeof(FieldsNode));
       var GlobalSection = new NonTerminal("GlobalCall",typeof(GlobalsNode));
+      var UserSection = new NonTerminal("UserCall",typeof(UserNode));
       
       // end of SharpReporting
       
@@ -94,6 +95,7 @@ bool operations &,&&, |, ||; ternary '?:' operator." ;
       Expr.Rule = Term | UnExpr | BinExpr | PrefixIncDec | PostfixIncDec | TernaryIfExpr  
       			| ParametersSection
       			| GlobalSection
+				| UserSection
       			| FieldsSection;
       
       Term.Rule = number | ParExpr | stringLit | FunctionCall | identifier | MemberAccess | IndexedAccess;
@@ -120,6 +122,7 @@ bool operations &,&&, |, ||; ternary '?:' operator." ;
       FieldsSection.Rule  = ToTerm("Fields") + exclamationMark + identifier;
       
       GlobalSection.Rule = ToTerm("Globals") + exclamationMark + identifier;
+      UserSection.Rule = ToTerm("User") + exclamationMark + identifier;
 
       // end of SharpReporting
       
