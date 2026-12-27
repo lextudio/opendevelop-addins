@@ -11,6 +11,7 @@ using System.Collections;
 using System.ComponentModel.Design;
 using System.Drawing.Design;
 using ICSharpCode.Core;
+using ICSharpCode.Reporting.Addin.Toolbox;
 
 namespace ICSharpCode.Reporting.Addin.Services
 {
@@ -124,8 +125,7 @@ namespace ICSharpCode.Reporting.Addin.Services
 		
 		public ToolboxItem DeserializeToolboxItem(object serializedObject, IDesignerHost host)
 		{
-			ToolboxItem item = (ToolboxItem) ((System.Windows.Forms.IDataObject)serializedObject).GetData(typeof(ToolboxItem));
-			return item;
+			return ToolboxProvider.GetDraggedItem(serializedObject as System.Windows.Forms.IDataObject);
 		}
 		
 		public ToolboxItem GetSelectedToolboxItem()
@@ -173,28 +173,13 @@ namespace ICSharpCode.Reporting.Addin.Services
 		
 		public bool IsToolboxItem(object serializedObject)
 		{
-			System.Console.WriteLine("gggggg");
-			if (serializedObject is System.Windows.Forms.IDataObject) {
-				if (((System.Windows.Forms.IDataObject)serializedObject).GetDataPresent(typeof(ToolboxItem))) {
-					return true;
-				}
-			}
-			return false;
+			return ToolboxProvider.GetDraggedItem(serializedObject as System.Windows.Forms.IDataObject) != null;
 		}
 		
 		public bool IsToolboxItem(object serializedObject, IDesignerHost host)
 		{
-			System.Console.WriteLine("Toolbox:IsToolboxItem");
 			// needed for Toolbox drag & drop
-			if (serializedObject is System.Windows.Forms.IDataObject) {
-				if (((System.Windows.Forms.IDataObject)serializedObject).GetDataPresent(typeof(ToolboxItem))) {
-					var item = (ToolboxItem) ((System.Windows.Forms.IDataObject)serializedObject).GetData(typeof(ToolboxItem));
-					return true;
-//						}
-//					}
-				}
-			}
-			return false;
+			return IsToolboxItem(serializedObject);
 		}
 		
 		public void Refresh()

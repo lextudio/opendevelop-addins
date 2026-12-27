@@ -59,13 +59,18 @@ namespace ICSharpCode.Reporting.Addin.DesignerBinding
 		public ReportModel LoadOrCreateReport()
 		{
 			Application.UseWaitCursor = true;
-			var rootComponent = host.CreateComponent(typeof(RootReportModel),"RootReportModel");
-			var rootControl = rootComponent as RootReportModel;
-			UpdateStatusbar();
-			var reportModel = CreateNamedSurface();
-			rootControl.Size = reportModel.ReportSettings.PageSize;
-			Application.UseWaitCursor = false;
-			return reportModel;
+			try {
+				var rootComponent = host.CreateComponent(typeof(RootReportModel),"RootReportModel");
+				var rootControl = rootComponent as RootReportModel;
+				UpdateStatusbar();
+				var reportModel = CreateNamedSurface();
+				reportModel.ReportSettings.FileName = generator.ViewContent.FileName;
+				rootControl.Size = reportModel.ReportSettings.PageSize;
+				return reportModel;
+			} finally {
+				Application.UseWaitCursor = false;
+				SD.StatusBar.SetMessage("${res:MainWindow.StatusBar.ReadyMessage}");
+			}
 		}
 		
 		

@@ -18,6 +18,7 @@ using System.Linq;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
 using ICSharpCode.Core;
+using ICSharpCode.Core.Presentation;
 using ICSharpCode.SharpDevelop.Gui;
 using ICSharpCode.SharpDevelop.WinForms;
 using ICSharpCode.Reporting.Factories;
@@ -26,6 +27,8 @@ using ICSharpCode.Reporting.WpfReportViewer;
 using ICSharpCode.Reporting.Xml;
 using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Extensibility;
+using ICSharpCode.SharpDevelop.Workbench;
+using ICSharpCode.ILSpy.Util;
 using ICSharpCode.Reporting.Addin.Designer;
 using ICSharpCode.Reporting.Addin.DesignerBinding;
 using ICSharpCode.Reporting.Addin.Services;
@@ -53,7 +56,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 		
 		readonly CustomWindowsFormsHost surfaceHost;
 		readonly RichTextBox xmlBox = new RichTextBox {
-			Dock = DockStyle.Fill, ReadOnly = true, BackColor = System.Drawing.SystemColors.Desktop, ForeColor = System.Drawing.Color.White,
+			Dock = DockStyle.Fill, ReadOnly = true,
 		};
 		readonly WpfReportViewer.WpfReportViewer viewer = new WpfReportViewer.WpfReportViewer();
 		readonly System.Windows.Controls.TabItem xmlTab, previewTab;
@@ -62,7 +65,6 @@ namespace ICSharpCode.Reporting.Addin.Views
 		{
 			this.generator = generator;
 			this.generator.Attach(this);
-			ToolboxProvider.AddViewContent(this);
 
 			// The design surface has no shortcuts of its own. The IDE's commands and their keys reach it through IClipboardHandler and IUndoHandler.
 			surfaceHost = SD.WinForms.CreateWindowsFormsHost(this, processShortcutsInWPF: true);
@@ -103,11 +105,17 @@ namespace ICSharpCode.Reporting.Addin.Views
 			base.OnSelectionChanged(e);
 			if (!ReferenceEquals(e.OriginalSource, this) || loader == null)
 				return;
-			if (SelectedItem == xmlTab)
+			if (SelectedItem == xmlTab) {
+				xmlBox.BackColor = ThemeColor(System.Windows.SystemColors.WindowBrushKey, System.Drawing.SystemColors.Window);
+				xmlBox.ForeColor = ThemeColor(System.Windows.SystemColors.WindowTextBrushKey, System.Drawing.SystemColors.WindowText);
 				xmlBox.Text = ReportFileContent;
-			else if (SelectedItem == previewTab)
+			} else if (SelectedItem == previewTab)
 				ShowPreview();
 		}
+
+		static System.Drawing.Color ThemeColor(System.Windows.ResourceKey brushKey, System.Drawing.Color fallback)
+			=> ThemeBrush.Get(brushKey) is System.Windows.Media.SolidColorBrush { Color: var color }
+				? System.Drawing.Color.FromArgb(color.R, color.G, color.B) : fallback;
 
 		void ShowPreview()
 		{
@@ -193,7 +201,9 @@ namespace ICSharpCode.Reporting.Addin.Views
 			LoggingService.Debug("ReportDesigner: CreateAndInitServiceContainer...");
 			var serviceContainer = new DefaultServiceContainer();
 			serviceContainer.AddService(typeof(System.Windows.Forms.Design.IUIService), new UIService());
-			serviceContainer.AddService(typeof(IToolboxService),new ICSharpCode.Reporting.Addin.Services.ToolboxService());
+			var toolboxService = new ICSharpCode.Reporting.Addin.Services.ToolboxService();
+			toolboxService.SelectedItemUsed += delegate { ToolboxProvider.ResetSelection(); };
+			serviceContainer.AddService(typeof(IToolboxService), toolboxService);
 			serviceContainer.AddService(typeof(IHelpService), new HelpService());
 			return serviceContainer;
 		}
@@ -288,8 +298,14 @@ namespace ICSharpCode.Reporting.Addin.Views
 		
 		object IToolsHost.ToolsContent {
 			get {
-				return ToolboxProvider.ReportingSideBar;
+				return ToolboxProvider.ShowFor(this);
 			}
+		}
+
+		/// <summary>The tool the next click or drag on the surface creates an item with; null selects items instead.</summary>
+		internal void SelectTool(ToolboxItem tool)
+		{
+			((IToolboxService)designSurface?.GetService(typeof(IToolboxService)))?.SetSelectedToolboxItem(tool);
 		}
 		
 		#endregion
@@ -324,7 +340,11 @@ namespace ICSharpCode.Reporting.Addin.Views
 			ICollection selection = selectionService.GetSelectedComponents();
 			var selArray = new object[selection.Count];
 			selection.CopyTo(selArray, 0);
-			propertyContainer.SelectedObjects = selArray;
+			// The Properties pad shows a list of objects as the list itself.
+			if (selArray.Length == 1)
+				propertyContainer.SelectedObject = selArray[0];
+			else
+				propertyContainer.SelectedObjects = selArray;
 		}
 		
 		
@@ -566,6 +586,20 @@ namespace ICSharpCode.Reporting.Addin.Views
 			surfaceHost.Child = panel;
 			HasUnsavedChanges = false;
 			SelectedIndex = 0;
+			Dispatcher.BeginInvoke(UpdatePads);
+		}
+
+		/// <summary>
+		/// The IDE makes the document active before it has created this view, and the Properties and Toolbox pads only look at a
+		/// document when it becomes active. So they are told again once the report is there.
+		/// </summary>
+		void UpdatePads()
+		{
+			var workbench = SD.Workbench;
+			if (designSurface == null || workbench?.ActiveViewContent?.GetService(typeof(DesignerView)) != this)
+				return;
+			MessageBus.Send(workbench, new WorkbenchContextChangedEventArgs(workbench.ActiveWorkbenchWindow, workbench.ActiveViewContent,
+				workbench.ActiveContent, workbench.ActiveDockContent, WorkbenchContextChangeReason.ViewActivation, 0));
 		}
 
 		/// <summary>Writes the report: as it was read while it is unchanged, so a designer round trip does not reformat it.</summary>
@@ -573,6 +607,10 @@ namespace ICSharpCode.Reporting.Addin.Views
 		{
 			FileName = fileName;
 			if (HasUnsavedChanges) {
+				if (Host.Container.Components.OfType<DesignableItems.ReportSettings>().FirstOrDefault() is { } settings && settings.FileName != fileName) {
+					settings.FileName = fileName;
+					hasUnmergedChanges = true;
+				}
 				var content = new MemoryStream();
 				using (var writer = new StreamWriter(content, leaveOpen: true))
 					writer.Write(ReportFileContent);

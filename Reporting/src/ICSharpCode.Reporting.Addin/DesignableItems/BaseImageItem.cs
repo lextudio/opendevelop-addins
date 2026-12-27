@@ -128,6 +128,8 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 		*/
 		
 		
+		// Drawn on every access. In the undo engine's record of the item, a bitmap would need the BinaryFormatter that .NET removed.
+		[DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
 		[XmlIgnoreAttribute]
 		public Image Image {
 			get {

@@ -95,7 +95,7 @@
     <Compile Include="Services\HelpService.cs" />
     <Compile Include="Services\ToolboxService.cs" />
     <Compile Include="Services\UIService.cs" />
-    <Compile Include="Toolbox\ToolboxProviderStub.cs" />
+    <Compile Include="Toolbox\ToolboxProvider.cs" />
     <Compile Include="TypeProvider\AbstractItemTypeProvider.cs" />
     <Compile Include="TypeProvider\CircleItemTypeProvider.cs" />
     <Compile Include="TypeProvider\DataItemTypeProvider.cs" />
@@ -132,5 +132,6 @@
     <Reference Include="Xceed.Wpf.Toolkit" HintPath="$(OpenDevelopHostBin)Xceed.Wpf.Toolkit.dll" Private="false" />
   </ItemGroup>
   <ItemGroup>
+    <OpenDevelopHostReference Include="ICSharpCode.Designer.Remote" />
   </ItemGroup>
 </Project>

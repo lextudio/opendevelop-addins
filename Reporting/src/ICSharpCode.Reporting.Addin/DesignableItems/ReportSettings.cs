@@ -99,7 +99,8 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 				if (String.IsNullOrEmpty(fileName)) {
 					fileName = GlobalValues.PlainFileName;
 				}
-				return Path.GetFullPath(fileName);
+				// A report that was not saved yet has a name only, and is in no folder.
+				return Path.IsPathRooted(fileName) ? Path.GetFullPath(fileName) : fileName;
 			}
 			set {
 				fileName = value;
