@@ -769,18 +769,13 @@ namespace ICSharpCode.Reporting.Addin.Views
 		public void Save(string fileName, Stream stream)
 		{
 			FileName = fileName;
+			if (Host.Container.Components.OfType<DesignableItems.ReportSettings>().FirstOrDefault() is { } settings && settings.FileName != fileName) {
+				// Elsewhere the report needs other paths of its pictures, also when nothing else was changed.
+				if (MoveTo(fileName, settings, Host.Container.Components))
+					HasUnsavedChanges = true;
+				hasUnmergedChanges |= HasUnsavedChanges;
+			}
 			if (HasUnsavedChanges) {
-				if (Host.Container.Components.OfType<DesignableItems.ReportSettings>().FirstOrDefault() is { } settings && settings.FileName != fileName) {
-					var pictures = Host.Container.Components.OfType<DesignableItems.BaseImageItem>().Select(item => (item, item.AbsoluteFileName)).ToList();
-					settings.FileName = fileName;
-					foreach (var (item, picture) in pictures) {
-						if (File.Exists(picture)) {
-							item.ImageFileName = picture;
-							item.RelativeFileName = PictureFile.RelativeTo(fileName, picture);
-						}
-					}
-					hasUnmergedChanges = true;
-				}
 				var content = new MemoryStream();
 				using (var writer = new StreamWriter(content, leaveOpen: true))
 					writer.Write(ReportFileContent);
@@ -788,6 +783,21 @@ namespace ICSharpCode.Reporting.Addin.Views
 				HasUnsavedChanges = false;
 			}
 			stream.Write(loaded, 0, loaded.Length);
+		}
+
+		/// <summary>Gives the pictures their paths from the report's new place. The result is false if those in the file lead to them from there as well.</summary>
+		internal static bool MoveTo(string fileName, DesignableItems.ReportSettings settings, System.ComponentModel.ComponentCollection components)
+		{
+			var pictures = components.OfType<DesignableItems.BaseImageItem>().Select(item => (item, item.AbsoluteFileName)).Where(entry => File.Exists(entry.AbsoluteFileName)).ToList();
+			settings.FileName = fileName;
+			bool changed = false;
+			foreach (var (item, picture) in pictures) {
+				string relative = PictureFile.RelativeTo(fileName, picture);
+				changed |= item.RelativeFileName != relative || item.AbsoluteFileName != picture;
+				item.ImageFileName = picture;
+				item.RelativeFileName = relative;
+			}
+			return changed;
 		}
 
 		void DisposeSurface()

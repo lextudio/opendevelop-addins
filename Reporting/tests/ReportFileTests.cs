@@ -110,6 +110,38 @@ public class ReportFileTests
         }
     }
 
+    /// <summary>Save As of a report that was moved with its picture before, so its full path leads nowhere.</summary>
+    [Fact]
+    public void ReportSavedElsewhere_FindsItsPicture()
+    {
+        var folder = Directory.CreateTempSubdirectory("ReportSaveAs");
+        try
+        {
+            string deep = Path.Combine(folder.FullName, "sub", "deep", "Report.srd"), picture = Path.Combine(folder.FullName, "logo.png");
+            using (var logo = new System.Drawing.Bitmap(8, 4))
+                logo.Save(picture, System.Drawing.Imaging.ImageFormat.Png);
+            var report = Sample();
+            var image = report.Descendants("BaseImageItem").First();
+            image.SetElementValue("ImageFileName", Path.Combine(folder.FullName, "Before", "logo.png"));
+            image.SetElementValue("RelativeFileName", "logo.png");
+            OnReport(report, (surface, undo, original) =>
+            {
+                var components = surface.ComponentContainer.Components;
+                var settings = components.OfType<DesignableItems.ReportSettings>().Single();
+                settings.FileName = Path.Combine(folder.FullName, "Report.srd");
+                // Another name in the same folder needs no other paths, so the file can stay as it is.
+                Assert.False(Views.DesignerView.MoveTo(Path.Combine(folder.FullName, "Copy.srd"), settings, components));
+                Assert.True(Views.DesignerView.MoveTo(deep, settings, components));
+                Assert.Equal(Path.Combine("..", "..", "logo.png"), Save(surface).Descendants("BaseImageItem").First().Element("RelativeFileName")!.Value);
+                Assert.Equal(picture, Item<BaseImageItem>(surface, original, "BaseImageItem").AbsoluteFileName);
+            });
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     /// <summary>The library that prints the report reads the groups and the sorting from the file.</summary>
     [Fact]
     public void GroupsAndSorting_ReachThePrintedReport() => OnReport(Sample(), (surface, undo, original) =>
