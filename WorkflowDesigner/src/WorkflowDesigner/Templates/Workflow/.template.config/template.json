@@ -61,5 +61,22 @@
     {
       "path": "Workflow.1.xaml"
     }
+  ],
+  "postActions": [
+    {
+      "id": "build-action",
+      "description": "Sets the build action of the workflow. A WPF project would compile it as a window.",
+      "actionId": "C2A0E5B4-7E0B-4C47-8B0A-6B0F4D1E93A7",
+      "args": {
+        "itemType": "EmbeddedResource"
+      },
+      "manualInstructions": [
+        {
+          "id": "default",
+          "text": "Give the workflow the build action EmbeddedResource, if the project does not do so already."
+        }
+      ],
+      "continueOnError": true
+    }
   ]
 }
