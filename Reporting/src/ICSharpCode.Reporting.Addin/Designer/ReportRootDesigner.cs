@@ -253,6 +253,13 @@ namespace ICSharpCode.Reporting.Addin.Designer
 				}
 				RecalculateSections();
 			}
+
+			// The page and its sections follow the margins and the page size at once. While the report loads, InitializeGUI does this.
+			if (rootReportModel != null && ce.Component is ReportSettings settings) {
+				reportSettings = settings;
+				InitializeRootReportModel();
+				RecalculateSections();
+			}
 		}
 		
 		

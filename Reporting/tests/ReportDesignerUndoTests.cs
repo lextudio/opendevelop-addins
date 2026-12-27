@@ -46,6 +46,24 @@ public sealed class ReportDesignerUndoTests
         Assert.False(undo.EnableRedo);
     });
 
+    /// <summary>What the Properties pad does with a margin: the sections move at once, and Undo moves them back.</summary>
+    [Fact]
+    public void ChangedMargin_MovesTheSections() => OnSurface((surface, undo) =>
+    {
+        var settings = surface.ComponentContainer.Components.OfType<DesignableItems.ReportSettings>().Single();
+        int before = settings.LeftMargin;
+        Assert.All(Items(surface).OfType<BaseSection>(), section => Assert.Equal(before, section.Left));
+        var host = (IDesignerHost)surface.GetService(typeof(IDesignerHost));
+        using (var transaction = host.CreateTransaction("LeftMargin")) {
+            TypeDescriptor.GetProperties(settings)["LeftMargin"]!.SetValue(settings, before + 30);
+            transaction.Commit();
+        }
+        Assert.All(Items(surface).OfType<BaseSection>(), section => Assert.Equal(before + 30, section.Left));
+        undo.Undo();
+        Assert.Equal(before, surface.ComponentContainer.Components.OfType<DesignableItems.ReportSettings>().Single().LeftMargin);
+        Assert.All(Items(surface).OfType<BaseSection>(), section => Assert.Equal(before, section.Left));
+    });
+
     static void DeleteUndoRedo(DesignSurface surface, ReportDesignerUndoEngine undo, params string[] names)
     {
         string before = Describe(surface);

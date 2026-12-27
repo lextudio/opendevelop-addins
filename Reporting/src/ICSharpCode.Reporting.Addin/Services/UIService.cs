@@ -32,6 +32,8 @@ namespace ICSharpCode.Reporting.Addin.Services
 		{
 			styles["DialogFont"]     = Control.DefaultFont;
 			styles["HighlightColor"] = Color.LightYellow;
+			// The tray stays light yellow in every theme, so its text must stay dark.
+			styles["VsColorPanelText"] = Color.Black;
 		}
 		
 		public void SetUIDirty()
