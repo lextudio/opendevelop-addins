@@ -16,6 +16,7 @@ using ICSharpCode.Reporting.Globals;
 using ICSharpCode.Reporting.Interfaces;
 using ICSharpCode.Reporting.Addin.Dialogs;
 using ICSharpCode.Reporting.Addin.XML;
+using Xceed.Wpf.Toolkit.PropertyGrid.Editors;
 
 namespace ICSharpCode.Reporting.Addin.DesignableItems
 {
@@ -157,10 +158,12 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 		
 		public ParameterCollection ParameterCollection {get; private set;}
 	
+		[Category("Sorting/Grouping")]
+		[EditorAttribute(typeof(SortingCollectionEditor), typeof(ITypeEditor))]
 		public SortColumnCollection SortColumnsCollection {get;private set;}
 		
 		[Category("Sorting/Grouping")]
-		[EditorAttribute ( typeof(GroupingCollectionEditor), typeof(UITypeEditor) )]             
+		[EditorAttribute(typeof(GroupingCollectionEditor), typeof(ITypeEditor))]
 		public GroupColumnCollection GroupColumnsCollection {get;private set;}
 
 		[Browsable(false)]

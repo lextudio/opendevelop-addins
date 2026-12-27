@@ -48,6 +48,34 @@ public sealed class ReportPropertyEditorTests
         Assert.False(undo.EnableUndo);
     });
 
+    [Fact]
+    public void GroupsAndSorting_AreEditedWithUndoAndRedo() => ReportDesignerUndoTests.OnSurface((surface, undo) =>
+    {
+        ReportSettings Settings() => surface.ComponentContainer.Components.OfType<ReportSettings>().Single();
+        string Columns() => string.Join(", ", Settings().GroupColumnsCollection.Concat(Settings().SortColumnsCollection).Select(column =>
+            column.GetType().Name + " " + column.ColumnName + " " + ((ICSharpCode.Reporting.Items.SortColumn)column).SortDirection));
+        void Edit<T>(string property, Func<List<T>, bool> dialog) where T : ICSharpCode.Reporting.Items.SortColumn, new()
+            => ButtonOf(new TestColumnEditor<T>(dialog).ResolveEditor(Row(Settings(), property)))!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        Assert.NotNull(ButtonOf(EditorOf(Settings(), "GroupColumnsCollection")));
+        Assert.NotNull(ButtonOf(EditorOf(Settings(), "SortColumnsCollection")));
+        Edit<GroupColumn>("GroupColumnsCollection", columns => { columns.Add(new GroupColumn { ColumnName = "City", SortDirection = ListSortDirection.Descending }); return true; });
+        Edit<SortColumn>("SortColumnsCollection", columns => { columns.Add(new SortColumn { ColumnName = "Name" }); return true; });
+        Edit<GroupColumn>("GroupColumnsCollection", columns => { columns[0].ColumnName = "Country"; return true; });
+        Assert.Equal("Country", ((DockPanel)EditorOf(Settings(), "GroupColumnsCollection")).Children.OfType<TextBlock>().Single().Text);
+        // Closed without OK.
+        Edit<GroupColumn>("GroupColumnsCollection", columns => { columns[0].ColumnName = "Continent"; return false; });
+        var states = new List<string> { Columns() };
+        while (undo.EnableUndo) {
+            undo.Undo();
+            states.Add(Columns());
+        }
+        Assert.Equal(["GroupColumn Country Descending, SortColumn Name Ascending", "GroupColumn City Descending, SortColumn Name Ascending", "GroupColumn City Descending", ""], states);
+        while (undo.EnableRedo)
+            undo.Redo();
+        Assert.Equal(states[0], Columns());
+    });
+
     static BaseTextItem Title(System.ComponentModel.Design.DesignSurface surface)
         => (BaseTextItem)ReportDesignerUndoTests.Items(surface).Single(item => item.Name == "Title1");
 
@@ -70,5 +98,10 @@ public sealed class ReportPropertyEditorTests
     sealed class TestEditor(Func<string, string> dialog) : DialogButtonEditor
     {
         protected override string EditValue(PropertyItem propertyItem, string value) => dialog(value);
+    }
+
+    sealed class TestColumnEditor<T>(Func<List<T>, bool> dialog) : ColumnCollectionEditor<T> where T : ICSharpCode.Reporting.Items.SortColumn, new()
+    {
+        protected override bool ShowDialog(List<T> columns, string title, Window owner) => dialog(columns);
     }
 }

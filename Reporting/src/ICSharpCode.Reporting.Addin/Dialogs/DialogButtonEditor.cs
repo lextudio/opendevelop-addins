@@ -15,17 +15,23 @@ namespace ICSharpCode.Reporting.Addin.Dialogs
 	{
 		public FrameworkElement ResolveEditor(PropertyItem propertyItem)
 		{
-			var button = new Button { Content = "…", MinWidth = 22, Padding = new Thickness(3, 0, 3, 0), IsEnabled = !propertyItem.IsReadOnly };
-			AutomationProperties.SetName(button, propertyItem.DisplayName + "…");
-			button.Click += delegate {
+			return WithButton(propertyItem, new TextBoxEditor().ResolveEditor(propertyItem), !propertyItem.IsReadOnly, _ => {
 				var before = propertyItem.Value as string ?? String.Empty;
 				var after = EditValue(propertyItem, before);
 				// As if it was typed, so Undo and saving are the same. The dialog may write line ends in another way.
 				if (after.ReplaceLineEndings() != before.ReplaceLineEndings())
 					propertyItem.Value = after;
-			};
+			});
+		}
+
+
+		internal static FrameworkElement WithButton(PropertyItem propertyItem, FrameworkElement box, bool enabled, Action<Button> open)
+		{
+			var button = new Button { Content = "…", MinWidth = 22, Padding = new Thickness(3, 0, 3, 0), IsEnabled = enabled };
+			AutomationProperties.SetName(button, propertyItem.DisplayName + "…");
+			button.Click += delegate { open(button); };
 			DockPanel.SetDock(button, Dock.Right);
-			return new DockPanel { Children = { button, new TextBoxEditor().ResolveEditor(propertyItem) } };
+			return new DockPanel { Children = { button, box } };
 		}
 
 

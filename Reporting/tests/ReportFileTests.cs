@@ -110,6 +110,23 @@ public class ReportFileTests
         }
     }
 
+    /// <summary>The library that prints the report reads the groups and the sorting from the file.</summary>
+    [Fact]
+    public void GroupsAndSorting_ReachThePrintedReport() => OnReport(Sample(), (surface, undo, original) =>
+    {
+        var settings = surface.ComponentContainer.Components.OfType<DesignableItems.ReportSettings>().Single();
+        settings.GroupColumnsCollection.Clear();
+        settings.GroupColumnsCollection.Add(new GroupColumn { ColumnName = "City", SortDirection = ListSortDirection.Descending });
+        settings.SortColumnsCollection.Clear();
+        settings.SortColumnsCollection.Add(new SortColumn { ColumnName = "Name" });
+        var document = new XmlDocument();
+        document.LoadXml(Save(surface).ToString());
+        var printed = ((Reporting.Items.ReportModel)new Reporting.Xml.ModelLoader().Load(document.DocumentElement!)).ReportSettings;
+        var group = Assert.IsType<Reporting.Items.GroupColumn>(Assert.Single(printed.GroupColumnsCollection));
+        Assert.Equal(("City", ListSortDirection.Descending), (group.ColumnName, group.SortDirection));
+        Assert.Equal("Name", Assert.IsType<Reporting.Items.SortColumn>(Assert.Single(printed.SortColumnsCollection)).ColumnName);
+    });
+
     /// <summary>The first picture of the report in the preview.</summary>
     static System.Drawing.Image Preview(XElement report, string fileName)
     {

@@ -8,7 +8,10 @@
  */
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.ComponentModel.Design;
+using System.Linq;
+using ICSharpCode.Reporting.BaseClasses;
 using ICSharpCode.SharpDevelop.Gui;
 using ICSharpCode.SharpDevelop.WinForms;
 
@@ -66,16 +69,41 @@ namespace ICSharpCode.Reporting.Addin.UndoRedo
 
 		sealed class ReportUndoUnit(UndoEngine engine, string name) : UndoUnit(engine, name)
 		{
+			// The base class has no record of what is in a list, so the columns that group and sort the report are kept here.
+			readonly List<(object Component, PropertyDescriptor Property, AbstractColumn[] Columns)> changedColumns = [];
+
+			public override bool IsEmpty => changedColumns.Count == 0 && base.IsEmpty;
+
 			public override void ComponentChanging(ComponentChangingEventArgs e)
 			{
-				if (ChangesReport(e.Member))
+				if (e.Member is PropertyDescriptor property && property.GetValue(e.Component) is SortColumnCollection columns)
+					changedColumns.Add((e.Component, property, columns.ToArray()));
+				else if (ChangesReport(e.Member))
 					base.ComponentChanging(e);
 			}
 
 			public override void ComponentChanged(ComponentChangedEventArgs e)
 			{
-				if (ChangesReport(e.Member))
+				if (ChangesReport(e.Member) && !changedColumns.Any(change => change.Property == e.Member))
 					base.ComponentChanged(e);
+			}
+
+			protected override void UndoCore()
+			{
+				base.UndoCore();
+				// The next call goes the other way, from the columns that are there now.
+				changedColumns.Reverse();
+				for (int i = 0; i < changedColumns.Count; i++) {
+					var (component, property, columns) = changedColumns[i];
+					var collection = (SortColumnCollection)property.GetValue(component);
+					changedColumns[i] = (component, property, collection.ToArray());
+					var changes = (component as IComponent)?.Site?.GetService(typeof(IComponentChangeService)) as IComponentChangeService;
+					changes?.OnComponentChanging(component, property);
+					collection.Clear();
+					foreach (var column in columns)
+						collection.Add(column);
+					changes?.OnComponentChanged(component, property, null, null);
+				}
 			}
 		}
 
