@@ -172,7 +172,7 @@ namespace ICSharpCode.Reporting.Addin.Views
 			defaultServiceContainer.AddService(typeof(ITypeDiscoveryService),new TypeDiscoveryService());
 			                                   
 			defaultServiceContainer.AddService(typeof(IMenuCommandService),
-				new ICSharpCode.Reporting.Addin.Services.MenuCommandService(panel, designSurface));
+				new ICSharpCode.Reporting.Addin.Services.MenuCommandService(surfaceHost, designSurface));
 			
 			defaultServiceContainer.AddService(typeof(MemberRelationshipService),new DefaultMemberRelationshipService());
 			

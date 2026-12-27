@@ -17,12 +17,15 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using System.Collections;
 using System.ComponentModel.Design;
-using System.Drawing;
-using System.Windows.Forms;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Forms.Design;
 
-using ICSharpCode.Core.WinForms;
+using ICSharpCode.Core.Presentation;
 using ICSharpCode.Reporting.Items;
 using ICSharpCode.Reporting.Addin.Designer;
 using CommandID = System.ComponentModel.Design.CommandID;
@@ -32,11 +35,12 @@ namespace ICSharpCode.Reporting.Addin.Services
 	class MenuCommandService : System.ComponentModel.Design.MenuCommandService
 	{
 		
-		Control panel;
+		/// <summary>Shows the design surface, and has the IDE's Cut, Copy, Paste and Delete for it.</summary>
+		readonly UIElement host;
 		
-		public MenuCommandService(Control panel, IServiceProvider serviceProvider) : base(serviceProvider)
+		public MenuCommandService(UIElement host, IServiceProvider serviceProvider) : base(serviceProvider)
 		{
-			this.panel = panel;
+			this.host = host;
 //			this.InitializeGlobalCommands( );
 		}
 		
@@ -66,44 +70,28 @@ namespace ICSharpCode.Reporting.Addin.Services
 				// Only report items have a menu: the report itself, its sections and the tray have none.
 				if (menuID == MenuCommands.TraySelectionMenu || selectionService.PrimarySelection is RootReportModel or BaseSection)
 					return;
-				RunCommands();
-				var menu = MenuService.CreateContextMenu(this, ReportingExtension.SelectionMenu.AddInTreePath);
-				if (menu == null)
-					return;
-				// After the menu service's own handler, which fills the menu each time it opens.
-				menu.Opening += delegate { AddVerbs(menu.Items); };
-				menu.Show(panel, panel.PointToClient(new Point(x, y)));
+				// A menu of Windows Forms needs a form that owns it, and there is none around a design surface in the IDE.
+				var menu = new ContextMenu {
+					ItemsSource = Complete(MenuService.CreateMenuItems(null, this, ReportingExtension.SelectionMenu.AddInTreePath, "ContextMenu")),
+					PlacementTarget = host,
+					Placement = PlacementMode.MousePoint,
+				};
+				// Once the surface is done with the mouse: a menu closes when it loses the capture.
+				if (menu.HasItems)
+					host.Dispatcher.BeginInvoke(() => menu.IsOpen = true);
 			}
 		}
 
-		/// <summary>OpenDevelop 6.0.0-rc12 leaves it to nobody to run the commands of a Windows Forms menu, which then fails as it opens.</summary>
-		internal static void RunCommands()
+		/// <summary>Gives the commands their target, and adds the verbs of the selected item as a group of their own at the menu's end.</summary>
+		internal IList Complete(IList commands)
 		{
-			MenuService.CanExecuteCommand ??= CanExecute;
-			MenuService.ExecuteCommand ??= (command, caller) => {
-				if (!CanExecute(command, caller))
-					return;
-				if (command is System.Windows.Input.RoutedCommand routed)
-					routed.Execute(caller, FocusedElement);
-				else
-					command.Execute(caller);
-			};
-		}
-
-		static bool CanExecute(System.Windows.Input.ICommand command, object caller)
-			=> command is System.Windows.Input.RoutedCommand routed ? routed.CanExecute(caller, FocusedElement) : command.CanExecute(caller);
-
-		/// <summary>What has the focus in the main window, where Cut, Copy, Paste and Delete find the report.</summary>
-		static System.Windows.IInputElement FocusedElement
-			=> System.Windows.Application.Current?.MainWindow is { } window ? System.Windows.Input.FocusManager.GetFocusedElement(window) : null;
-
-		/// <summary>The designer verbs of the selected item, a group of their own at the menu's end.</summary>
-		void AddVerbs(ToolStripItemCollection items)
-		{
-			if (Verbs.Count > 0)
-				items.Add(new ToolStripSeparator());
+			var items = commands.Cast<object>().ToList();
+			foreach (var item in items.OfType<MenuItem>())
+				item.CommandTarget = host;
+			if (Verbs.Count > 0 && items.Count > 0)
+				items.Add(new Separator());
 			foreach (DesignerVerb verb in Verbs) {
-				var item = new ToolStripMenuItem(verb.Text) { Enabled = verb.Enabled };
+				var item = new MenuItem { Header = MenuService.ConvertLabel(verb.Text), IsEnabled = verb.Enabled };
 				item.Click += delegate {
 					try {
 						verb.Invoke();
@@ -113,6 +101,7 @@ namespace ICSharpCode.Reporting.Addin.Services
 				};
 				items.Add(item);
 			}
+			return items;
 		}
 	}
 }
