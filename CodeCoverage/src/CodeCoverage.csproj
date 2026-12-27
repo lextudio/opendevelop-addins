@@ -67,7 +67,8 @@
   <!-- The coverage tools ship inside the add-in, in Tools/AltCover and Tools/Coverlet beside CodeCoverage.dll, where
        AltCoverApplication and CoverletCoverageRunner look for them. -->
   <PropertyGroup>
-    <CoverletConsolePackageRoot>$(NuGetPackageRoot)coverlet.console/6.0.4/</CoverletConsolePackageRoot>
+    <!-- NuGetPackageRoot has no slash at its end when the folder comes from a NuGet.config. -->
+    <CoverletConsolePackageRoot>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))coverlet.console/6.0.4/</CoverletConsolePackageRoot>
   </PropertyGroup>
   <Target Name="DeployCoverageTools" AfterTargets="Build" BeforeTargets="PackOdAddin" Condition="'$(PkgAltCover)' != ''">
     <ItemGroup>
