@@ -68,6 +68,9 @@ namespace ICSharpCode.Reporting.Addin.Designer
 		void InitializeRootReportModel (){
 			rootReportModel = host.Container.Components[0] as RootReportModel;
 			rootReportModel.PageMargin = CalculateMargins();
+			// Only a new page size: the user can drag the lower edge of the page.
+			if (rootReportModel.Page.Size != reportSettings.PageSize)
+				rootReportModel.Size = reportSettings.PageSize;
 			rootReportModel.Page = new Rectangle(new Point(0,0), reportSettings.PageSize);
 			rootReportModel.Landscape = this.reportSettings.Landscape;
 			rootReportModel.Invalidate();

@@ -96,6 +96,40 @@ public sealed class ReportDesignerUndoTests
         Assert.All(Items(surface).OfType<BaseSection>(), section => Assert.Equal(before, section.Left));
     });
 
+    /// <summary>The page and the row of PageSize in the Properties pad follow Landscape and PageSize at once, and Undo too.</summary>
+    [Fact]
+    public void ChangedPage_IsShownAtOnce() => OnSurface((surface, undo) =>
+    {
+        var settings = surface.ComponentContainer.Components.OfType<DesignableItems.ReportSettings>().Single();
+        var page = (System.Windows.Forms.Control)((IDesignerHost)surface.GetService(typeof(IDesignerHost))).RootComponent;
+        // The rows of the pad are bound like this.
+        var row = new System.Windows.Controls.TextBlock();
+        row.SetBinding(System.Windows.FrameworkElement.TagProperty, new System.Windows.Data.Binding("PageSize") { Source = settings });
+        void Shows(System.Drawing.Size size)
+        {
+            Assert.Equal(size, settings.PageSize);
+            Assert.Equal(size, page.Size);
+            Assert.Equal(size, row.Tag);
+        }
+        void Set(string name, object value) => TypeDescriptor.GetProperties(settings)[name]!.SetValue(settings, value);
+
+        Set("Landscape", false);
+        Set("PageSize", new System.Drawing.Size(850, 1100));
+        Shows(new(850, 1100));
+        Set("Landscape", true);
+        Shows(new(1100, 850));
+        undo.Undo();
+        Shows(new(850, 1100));
+        undo.Redo();
+        Shows(new(1100, 850));
+        Set("Landscape", false);
+        Shows(new(850, 1100));
+        // A new margin does not take back the height that the user gave the page.
+        page.Height = 700;
+        Set("TopMargin", settings.TopMargin + 10);
+        Assert.Equal(700, page.Height);
+    });
+
     static void DeleteUndoRedo(DesignSurface surface, ReportDesignerUndoEngine undo, params string[] names)
     {
         string before = Describe(surface);
