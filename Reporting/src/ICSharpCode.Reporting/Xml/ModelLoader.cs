@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using ICSharpCode.Reporting.BaseClasses;
 using ICSharpCode.Reporting.Items;
 
 namespace ICSharpCode.Reporting.Xml
@@ -30,7 +31,13 @@ namespace ICSharpCode.Reporting.Xml
 		}
 		protected override Type GetTypeByName(string ns, string name)
 		{
-			return typeof(BaseSection).Assembly.GetType(typeof(BaseSection).Namespace + "." + name);
+			// Parameters and plain columns are not in the namespace of the items.
+			foreach (var type in new[] { typeof(BaseSection), typeof(BasicParameter), typeof(AbstractColumn) }) {
+				var found = type.Assembly.GetType(type.Namespace + "." + name);
+				if (found != null)
+					return found;
+			}
+			return null;
 		}
 	}
 }

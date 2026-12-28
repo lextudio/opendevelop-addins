@@ -159,6 +159,43 @@ public class ReportFileTests
         Assert.Equal("Name", Assert.IsType<Reporting.Items.SortColumn>(Assert.Single(printed.SortColumnsCollection)).ColumnName);
     });
 
+    /// <summary>Two samples of SharpDevelop 4 with a parameter, which the library reads from what the designer writes.</summary>
+    [Theory]
+    [InlineData("NoConnectionReport", "Im a aaaaa Report")]
+    [InlineData("Parameter_Aggregate", "Report with Parameter : aaaaa")]
+    public void AReportWithAParameter_IsPrinted(string name, string expected) => OnReport(Sample(name), (surface, undo, original) =>
+    {
+        var document = new XmlDocument();
+        document.LoadXml(Save(surface).ToString());
+        var loader = new Reporting.Xml.ModelLoader();
+        var model = (Reporting.Items.ReportModel)loader.Load(document.DocumentElement!);
+        Assert.Empty(loader.SkippedElements);
+        Assert.Equal(("p1", "aaaaa"), Assert.Single(model.ReportSettings.ParameterCollection) is var parameter ? (parameter.ParameterName, parameter.ParameterValue) : default);
+        var creator = new ReportingFactory().ReportCreator(model);
+        creator.BuildExportList();
+        Assert.Contains(expected, creator.Pages.SelectMany(page => Texts(page.ExportedItems)));
+    });
+
+    /// <summary>What the library does not know is left out and named, and the rest of the report is printed.</summary>
+    [Fact]
+    public void UnknownElements_AreLeftOut()
+    {
+        var report = Sample("NoConnectionReport");
+        report.Descendants("Items").First().Add(XElement.Parse("<BaseTableItem><Name>Table1</Name></BaseTableItem>"));
+        report.Descendants("ParameterCollection").Single().Add(XElement.Parse("<SqlParameter><ParameterName>Year</ParameterName></SqlParameter>"));
+        var document = new XmlDocument();
+        document.LoadXml(report.ToString());
+        var loader = new Reporting.Xml.ModelLoader();
+        var model = (Reporting.Items.ReportModel)loader.Load(document.DocumentElement!);
+        Assert.Equal(["BaseTableItem", "SqlParameter"], loader.SkippedElements);
+        Assert.Equal(5, model.SectionCollection.Count);
+        document.LoadXml("<Project />");
+        Assert.Contains("<Project>", Assert.Throws<XmlException>(() => new Reporting.Xml.ModelLoader().Load(document.DocumentElement!)).Message);
+    }
+
+    static IEnumerable<string> Texts(IEnumerable<Reporting.Interfaces.Export.IExportColumn> items)
+        => items.SelectMany(item => item is Reporting.Interfaces.Export.IExportContainer container ? Texts(container.ExportedItems) : item is Reporting.PageBuilder.ExportColumns.IExportText text ? [text.Text] : []);
+
     /// <summary>The first picture of the report in the preview.</summary>
     static System.Drawing.Image Preview(XElement report, string fileName)
     {
@@ -195,7 +232,7 @@ public class ReportFileTests
 
     static string Place(XElement element) => string.Join('/', element.AncestorsAndSelf().Reverse().Select(part => part.Name + " " + part.Element("Name")?.Value));
 
-    internal static XElement Sample([CallerFilePath] string path = "") => XElement.Load(Path.Combine(Path.GetDirectoryName(path)!, "Samples", "EventLog.srd"));
+    internal static XElement Sample(string name = "EventLog", [CallerFilePath] string path = "") => XElement.Load(Path.Combine(Path.GetDirectoryName(path)!, "Samples", name + ".srd"));
 
     static void OnReport(XElement report, Action<DesignSurface, ReportDesignerUndoEngine, XElement> test)
         => ReportDesignerUndoTests.OnSurface((surface, undo) => test(surface, undo, report), loader: new Loader(report));

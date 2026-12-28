@@ -240,7 +240,10 @@ namespace ICSharpCode.Reporting.Addin.Views
 
 		void ShowPreview()
 		{
-			var model = new ModelLoader().Load(loader.SerializeModel().DocumentElement) as ReportModel;
+			var modelLoader = new ModelLoader();
+			var model = modelLoader.Load(loader.SerializeModel().DocumentElement) as ReportModel;
+			if (modelLoader.SkippedElements.Count > 0)
+				LoggingService.Warn("Report " + FileName + ": the preview leaves out elements it does not know: " + string.Join(", ", modelLoader.SkippedElements));
 			var factory = new ReportingFactory();
 			// The report says whether a program gives it rows. The pages are then made as in that program.
 			bool hasData = model.ReportSettings.DataModel != ICSharpCode.Reporting.Globals.PushPullModel.FormSheet;

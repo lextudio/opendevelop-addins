@@ -48,9 +48,14 @@ namespace ICSharpCode.Reporting.Xml
 		}
 		
 		
+		/// <summary>The elements whose class is not known here. They are left out, with what they hold.</summary>
+		public IReadOnlyCollection<string> SkippedElements { get { return skipped; } }
+
+		readonly SortedSet<string> skipped = new SortedSet<string>(StringComparer.Ordinal);
+
 		public object Load(XmlElement element)
 		{
-			return ProcessNode(element, null);
+			return ProcessNode(element, null) ?? throw new XmlException("<" + element.LocalName + "> is not an element of a report.");
 		}
 
 		protected abstract Type GetTypeByName(string ns, string name);
@@ -65,6 +70,10 @@ namespace ICSharpCode.Reporting.Xml
 				string cname=node.LocalName;
 				
 				Type t=GetTypeByName(ns, cname);
+				if (t == null) {
+					skipped.Add(cname);
+					return null;
+				}
 				
 //				Trace.Assert(t != null, "Type "+cname+" could not be determined.");
 //				Debug.WriteLine("Looking for " + cname + " and got " + t.FullName);
