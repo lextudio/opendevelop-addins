@@ -157,6 +157,25 @@ public sealed class ReportDesignerUndoTests
         Assert.True(undo.EnableUndo);
     });
 
+    /// <summary>The border of the design view is behind the text, which begins at the left edge.</summary>
+    [Fact]
+    public void Border_DoesNotCoverTheText() => MainThread.Run(() =>
+    {
+        using var item = new DesignableItems.BaseTextItem { Text = "EEE", Size = new(100, 24), Font = new("Arial", 12) };
+        using var picture = new System.Drawing.Bitmap(100, 24);
+        using (var graphics = System.Drawing.Graphics.FromImage(picture))
+            item.Draw(graphics);
+        using var text = new System.Drawing.Bitmap(100, 24);
+        using (var graphics = System.Drawing.Graphics.FromImage(text)) {
+            graphics.Clear(System.Drawing.Color.White);
+            using var format = BaseClasses.TextDrawer.BuildStringFormat(System.Drawing.StringTrimming.EllipsisCharacter, System.Windows.TextAlignment.Left);
+            BaseClasses.TextDrawer.DrawString(graphics, item.Text, item.Font, System.Drawing.Brushes.Black, new System.Drawing.Rectangle(0, 0, 100, 24), format);
+        }
+        var stem = (from x in Enumerable.Range(0, 100) from y in Enumerable.Range(0, 24) where text.GetPixel(x, y).GetBrightness() < 0.2 select (x, y)).ToList();
+        Assert.NotEmpty(stem);
+        Assert.All(stem, point => Assert.True(picture.GetPixel(point.x, point.y).GetBrightness() < 0.3, $"{point}"));
+    });
+
     static void DeleteUndoRedo(DesignSurface surface, ReportDesignerUndoEngine undo, params string[] names)
     {
         string before = Describe(surface);

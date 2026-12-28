@@ -59,6 +59,8 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 			using (var backgroundBrush = new SolidBrush(this.BackColor)){
 				graphics.FillRectangle(backgroundBrush, base.DrawingRectangle);
 			}
+			// Before the text, which begins at the left edge, as in the printed report.
+			DrawControl(graphics, base.DrawingRectangle);
 			
 			var designTrimmimg = StringTrimming.EllipsisCharacter;
 			
@@ -69,8 +71,7 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 			stringFormat = TextDrawer.BuildStringFormat(designTrimmimg, TextDrawer.Alignment(textAlignment, contentAlignment));
 			using (var textBrush = new SolidBrush(ForeColor)) {
 				TextDrawer.DrawString(graphics, Text, Font, textBrush, ClientRectangle, stringFormat);
-			}		
-			DrawControl(graphics, base.DrawingRectangle);
+			}
 		}
 		
 		
