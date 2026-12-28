@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="2.1" srcLang="en" trgLang="de" xmlns="urn:oasis:names:tc:xliff:document:2.0" xmlns:its="http://www.w3.org/2005/11/its" xmlns:lx="urn:lextudio:translation:1" its:version="2.0" xml:space="preserve">
+  <file id="f-31c89e869c0b" original="../../PowerShellBinding/src/.vsextension/string-resources.json">
+    <unit id="u-6b4f04300e50" name="Walkthrough.PowerShell.Title" lx:written="9d669e349737" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Write PowerShell scripts</source>
+        <target>PowerShell-Skripte schreiben</target>
+      </segment>
+    </unit>
+    <unit id="u-3a9891933cbc" name="Walkthrough.PowerShell.Description" lx:written="00435b2a6e3e" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Write, run, debug and test a script.</source>
+        <target>Ein Skript schreiben, ausführen, debuggen und testen.</target>
+      </segment>
+    </unit>
+    <unit id="u-13a9b960e044" name="Walkthrough.PowerShell.Install.Title" lx:written="d74de9f0cd9d" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Install PowerShell 7</source>
+        <target>PowerShell 7 installieren</target>
+      </segment>
+    </unit>
+    <unit id="u-dba48d23af28" name="Walkthrough.PowerShell.Install.Text" lx:written="9700315e4b77" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>You need PowerShell <mrk id="m1" translate="no">7.4.6</mrk> or later. Windows PowerShell <mrk id="m2" translate="no">5.1</mrk>, which comes with Windows, is not enough. If PowerShell is installed already, mark this step as done.</source>
+        <target>Sie benötigen PowerShell <mrk id="m1" translate="no">7.4.6</mrk> oder neuer. Windows PowerShell <mrk id="m2" translate="no">5.1</mrk>, das mit Windows ausgeliefert wird, reicht nicht aus. Wenn PowerShell bereits installiert ist, markieren Sie diesen Schritt als erledigt.</target>
+      </segment>
+    </unit>
+    <unit id="u-87d11bba83ef" name="Walkthrough.PowerShell.Install.Button" lx:written="6610b5b55c85" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>How to install PowerShell</source>
+        <target>So installieren Sie PowerShell</target>
+      </segment>
+    </unit>
+    <unit id="u-b916b5d0e132" name="Walkthrough.PowerShell.Create.Title" lx:written="ce6b336cab3b" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Create a script</source>
+        <target>Skript erstellen</target>
+      </segment>
+    </unit>
+    <unit id="u-ba3c43fb45f1" name="Walkthrough.PowerShell.Create.Text" lx:written="bc917b8efcc5" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Choose <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> &gt; New &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> and then PowerShell Script. Save it as <mrk id="m3" translate="no">hello.ps1</mrk> in an empty <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk>.</source>
+        <target>Wählen Sie <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Datei</mrk> &gt; Neu &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Datei</mrk> und dann „PowerShell Script“. Speichern Sie es als <mrk id="m3" translate="no">hello.ps1</mrk> in einem leeren <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">Ordner</mrk>.</target>
+      </segment>
+    </unit>
+    <unit id="u-bc54686f2b54" name="Walkthrough.PowerShell.Write.Title" lx:written="2f623cf2927d" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Write some <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk></source>
+        <target>Einige <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">Zeile</mrk>n schreiben</target>
+      </segment>
+    </unit>
+    <unit id="u-7b61f7e374ed" name="Walkthrough.PowerShell.Write.Text" lx:written="850f785dac6e" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>The script has a parameter with the name Name. Add these <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> at the end and save the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>:
+
+<mrk id="m3" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
+    Write-Output "$i Hello, $Name!"
+<mrk id="m4" translate="no">}</mrk>
+
+While you type, the editor suggests <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> and marks mistakes.</source>
+        <target>Das Skript hat einen Parameter mit dem Namen Name. Fügen Sie diese <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">Zeile</mrk>n am Ende hinzu und speichern Sie die <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Datei</mrk>:
+
+<mrk id="m3" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
+    Write-Output "$i Hello, $Name!"
+<mrk id="m4" translate="no">}</mrk>
+
+Während Sie tippen, schlägt der Editor <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">Befehl</mrk>e vor und markiert Fehler.</target>
+      </segment>
+    </unit>
+    <unit id="u-9fc982c8fd32" name="Walkthrough.PowerShell.Run.Title" lx:written="e8a9c7dd73bc" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Run it</source>
+        <target>Ausführen</target>
+      </segment>
+    </unit>
+    <unit id="u-2916aee22dd9" name="Walkthrough.PowerShell.Run.Text" lx:written="87bdd61117ef" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Use this <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>, or right-click in the editor and choose Run PowerShell Script. The output is in the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad.</source>
+        <target>Verwenden Sie diese Schaltfläche, oder klicken Sie mit der rechten Maustaste in den Editor und wählen Sie „Run PowerShell Script“. Die Ausgabe erscheint im Bereich „<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk>“.</target>
+      </segment>
+    </unit>
+    <unit id="u-2503055cb32a" name="Walkthrough.PowerShell.Selection.Title" lx:written="68b60bd61773" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Run a part of it</source>
+        <target>Einen Teil ausführen</target>
+      </segment>
+    </unit>
+    <unit id="u-cecdde6b4046" name="Walkthrough.PowerShell.Selection.Text" lx:written="2c07725261e4" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Select some <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> and press F8. Only these run, in a PowerShell in the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad.</source>
+        <target>Markieren Sie einige <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">Zeile</mrk>n und drücken Sie F8. Nur diese werden ausgeführt, in einer PowerShell im Bereich „<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk>“.</target>
+      </segment>
+    </unit>
+    <unit id="u-4d6191b7a392" name="Walkthrough.PowerShell.Debug.Title" lx:written="55ab4aca1da3" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Stop at a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">breakpoint</mrk></source>
+        <target>An einem <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">Haltepunkt</mrk> anhalten</target>
+      </segment>
+    </unit>
+    <unit id="u-3935dc9de4c8" name="Walkthrough.PowerShell.Debug.Text" lx:written="d996bd9fb626" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Click in the margin to the left of the last Write-Output to set a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">breakpoint</mrk>, then start the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-debugger">debugger</mrk> with this <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>. When the script stops, look at $i and $Name in the Local <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk> pad (View &gt; Debug &gt; Local <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk>). F10 goes to the next <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk>, F5 continues. You can also enter <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> in the <mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad while the script is stopped.</source>
+        <target>Klicken Sie in den Rand links neben dem letzten Write-Output, um einen <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">Haltepunkt</mrk> zu setzen, und starten Sie dann den <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-debugger">Debugger</mrk> mit dieser Schaltfläche. Wenn das Skript anhält, sehen Sie sich $i und $Name im Bereich „Lokale <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">Variable</mrk>n“ (Ansicht &gt; Debug &gt; Lokale <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">Variable</mrk>n) an. F10 geht zur nächsten <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">Zeile</mrk>, F5 setzt fort. Sie können auch <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">Befehl</mrk>e im Bereich „<mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk>“ eingeben, während das Skript angehalten ist.</target>
+      </segment>
+    </unit>
+    <unit id="u-915fd415c80b" name="Walkthrough.PowerShell.Arguments.Title" lx:written="7ddeabcded70" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Give it an argument</source>
+        <target>Ein Argument übergeben</target>
+      </segment>
+    </unit>
+    <unit id="u-0bda8ae2382d" name="Walkthrough.PowerShell.Arguments.Text" lx:written="956b2f49f794" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Choose Debug &gt; <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk>-Based App Launch <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-setting">Settings</mrk>. In the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> that opens, set the arguments, save it and run the script again:
+
+"<mrk id="m4" translate="no">commandLineArgs</mrk>": "<mrk id="m5" translate="no">-Name</mrk> Ada"</source>
+        <target>Wählen Sie Debuggen &gt; Starteinstellungen der <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">datei</mrk>basierten App. Legen Sie in der geöffneten <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Datei</mrk> die Argumente fest, speichern Sie sie und führen Sie das Skript erneut aus:
+
+"<mrk id="m4" translate="no">commandLineArgs</mrk>": "<mrk id="m5" translate="no">-Name</mrk> Ada"</target>
+      </segment>
+    </unit>
+    <unit id="u-dc57dfc7c1e5" name="Walkthrough.PowerShell.Test.Title" lx:written="91101af83f89" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Test it with Pester</source>
+        <target>Mit Pester testen</target>
+      </segment>
+    </unit>
+    <unit id="u-9bc8d037df44" name="Walkthrough.PowerShell.Test.Text" lx:written="5f6300000a9a" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Save a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> with these <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> as <mrk id="m3" translate="no">hello.Tests.ps1</mrk> beside your script:
+
+<mrk id="m4" translate="no">Describe 'hello' {</mrk>
+    <mrk id="m5" translate="no">It 'greets by name' {</mrk>
+        &amp; "<mrk id="m6" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m7" translate="no">-Name</mrk> '<mrk id="m8" translate="no">Ada</mrk>' | Select-<mrk id="m9" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-object">Object</mrk> <mrk id="m10" translate="no">-Last</mrk> 1 | Should <mrk id="m11" translate="no">-Be</mrk> '3 Hello, Ada!'
+    <mrk id="m12" translate="no">}</mrk>
+<mrk id="m13" translate="no">}</mrk>
+
+Press this <mrk id="m14" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk> to run the test. If Pester is missing, run this <mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk> in the <mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad first:
+
+Install-<mrk id="m17" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-module">Module</mrk> Pester <mrk id="m18" translate="no">-Scope</mrk> CurrentUser</source>
+        <target>Speichern Sie eine <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Datei</mrk> mit diesen <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">Zeile</mrk>n als <mrk id="m3" translate="no">hello.Tests.ps1</mrk> neben Ihrem Skript:
+
+<mrk id="m4" translate="no">Describe 'hello' {</mrk>
+    <mrk id="m5" translate="no">It 'greets by name' {</mrk>
+        &amp; "<mrk id="m6" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m7" translate="no">-Name</mrk> '<mrk id="m8" translate="no">Ada</mrk>' | Select-<mrk id="m9" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-object">Obje</mrk>ct <mrk id="m10" translate="no">-Last</mrk> 1 | Should <mrk id="m11" translate="no">-Be</mrk> '3 Hello, Ada!'
+    <mrk id="m12" translate="no">}</mrk>
+<mrk id="m13" translate="no">}</mrk>
+
+Klicken Sie auf diese Schaltfläche, um den Test auszuführen. Falls Pester fehlt, führen Sie zuerst diese <mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">Zeile</mrk> im Bereich „<mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk>“ aus:
+
+Install-<mrk id="m17" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-module">Modul</mrk>e Pester <mrk id="m18" translate="no">-Scope</mrk> CurrentUser</target>
+      </segment>
+    </unit>
+  </file>
+  <file id="f-284560f4472a" original="../../Reporting/src/ICSharpCode.Reporting.Addin/.vsextension/string-resources.json">
+    <unit id="u-c66f221f42c8" name="SharpReport.ReportViewer.PdfFileMessage" lx:written="dea6e83cb89a" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Create PDF <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk></source>
+        <target>PDF-<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Datei</mrk> erzeugen</target>
+      </segment>
+    </unit>
+    <unit id="u-5a752c8f6bd3" name="SharpReport.ChoosePicture" lx:written="5266941d47d8" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Choose Picture...</source>
+        <target>Bild auswählen...</target>
+      </segment>
+    </unit>
+    <unit id="u-093848275ad1" name="SharpReport.PictureNotFound" lx:written="54bc276b9491" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Picture not found: <mrk id="m1" translate="no">{0}</mrk></source>
+        <target>Bild nicht gefunden: <mrk id="m1" translate="no">{0}</mrk></target>
+      </segment>
+    </unit>
+    <unit id="u-c39853b6c812" name="SharpReport.Preview.ChooseFile" lx:written="75033149712c" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Preview with data from a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>...</source>
+        <target>Vorschau mit Daten aus einer <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Datei</mrk>...</target>
+      </segment>
+    </unit>
+    <unit id="u-0d5ddc50d9c3" name="SharpReport.Preview.SampleData" lx:written="7ce0d777d10f" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Sample data</source>
+        <target>Beispieldaten</target>
+      </segment>
+    </unit>
+    <unit id="u-a416bf61c571" name="SharpReport.Preview.MissingColumns" lx:written="21c33ba40857" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>not in the <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>: <mrk id="m2" translate="no">{0}</mrk></source>
+        <target>nicht in der <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Datei</mrk>: <mrk id="m2" translate="no">{0}</mrk></target>
+      </segment>
+    </unit>
+    <unit id="u-fcecf5caca68" name="SharpReport.Preview.WrongValue" lx:written="069e79709017" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">Column</mrk> <mrk id="m2" translate="no">{0}</mrk>: "<mrk id="m3" translate="no">{1}</mrk>" is not a <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-value">value</mrk> of the type <mrk id="m5" translate="no">{2}</mrk>.</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">Spalte</mrk> <mrk id="m2" translate="no">{0}</mrk>: „<mrk id="m3" translate="no">{1}</mrk>“ ist kein <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-value">Wert</mrk> vom Typ <mrk id="m5" translate="no">{2}</mrk>.</target>
+      </segment>
+    </unit>
+    <unit id="u-d791aa87cb2d" name="SharpReport.Preview.NoRows" lx:written="d4d68c714687" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>The <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> has no list of rows.</source>
+        <target>Die <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Datei</mrk> enthält keine Liste von Zeilen.</target>
+      </segment>
+    </unit>
+  </file>
+</xliff>

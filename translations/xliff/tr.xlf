@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="2.1" srcLang="en" trgLang="tr" xmlns="urn:oasis:names:tc:xliff:document:2.0" xmlns:its="http://www.w3.org/2005/11/its" xmlns:lx="urn:lextudio:translation:1" its:version="2.0" xml:space="preserve">
+  <file id="f-31c89e869c0b" original="../../PowerShellBinding/src/.vsextension/string-resources.json">
+    <unit id="u-6b4f04300e50" name="Walkthrough.PowerShell.Title" lx:written="31b19e6e393e" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Write PowerShell scripts</source>
+        <target>PowerShell betikleri yazın</target>
+      </segment>
+    </unit>
+    <unit id="u-3a9891933cbc" name="Walkthrough.PowerShell.Description" lx:written="f79eaa5ad1a4" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Write, run, debug and test a script.</source>
+        <target>Bir betik yazın, çalıştırın, hatalarını ayıklayın ve test edin.</target>
+      </segment>
+    </unit>
+    <unit id="u-13a9b960e044" name="Walkthrough.PowerShell.Install.Title" lx:written="66afab0bef04" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Install PowerShell 7</source>
+        <target>PowerShell 7'yi yükleyin</target>
+      </segment>
+    </unit>
+    <unit id="u-dba48d23af28" name="Walkthrough.PowerShell.Install.Text" lx:written="59ea143a6da9" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>You need PowerShell <mrk id="m1" translate="no">7.4.6</mrk> or later. Windows PowerShell <mrk id="m2" translate="no">5.1</mrk>, which comes with Windows, is not enough. If PowerShell is installed already, mark this step as done.</source>
+        <target>PowerShell <mrk id="m1" translate="no">7.4.6</mrk> veya sonrası gerekir. Windows ile gelen Windows PowerShell <mrk id="m2" translate="no">5.1</mrk> yeterli değildir. PowerShell zaten yüklüyse bu adımı tamamlandı olarak işaretleyin.</target>
+      </segment>
+    </unit>
+    <unit id="u-87d11bba83ef" name="Walkthrough.PowerShell.Install.Button" lx:written="9d6aa0a73a6e" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>How to install PowerShell</source>
+        <target>PowerShell nasıl yüklenir</target>
+      </segment>
+    </unit>
+    <unit id="u-b916b5d0e132" name="Walkthrough.PowerShell.Create.Title" lx:written="7ed0e7c861b1" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Create a script</source>
+        <target>Bir betik oluşturun</target>
+      </segment>
+    </unit>
+    <unit id="u-ba3c43fb45f1" name="Walkthrough.PowerShell.Create.Text" lx:written="ed9b9d51856b" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Choose <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> &gt; New &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> and then PowerShell Script. Save it as <mrk id="m3" translate="no">hello.ps1</mrk> in an empty <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk>.</source>
+        <target>"<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Dosya</mrk> &gt; Yeni &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Dosya</mrk>" komutunu ve ardından "PowerShell Script" seçeneğini belirleyin. Boş bir <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">klasör</mrk>e <mrk id="m3" translate="no">hello.ps1</mrk> adıyla kaydedin.</target>
+      </segment>
+    </unit>
+    <unit id="u-bc54686f2b54" name="Walkthrough.PowerShell.Write.Title" lx:written="69e39dd6db75" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Write some <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk></source>
+        <target>Birkaç <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">satır</mrk> yazın</target>
+      </segment>
+    </unit>
+    <unit id="u-7b61f7e374ed" name="Walkthrough.PowerShell.Write.Text" lx:written="db3a64888110" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>The script has a parameter with the name Name. Add these <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> at the end and save the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>:
+
+<mrk id="m3" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
+    Write-Output "$i Hello, $Name!"
+<mrk id="m4" translate="no">}</mrk>
+
+While you type, the editor suggests <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> and marks mistakes.</source>
+        <target>Betiğin Name adlı bir parametresi vardır. Sonuna şu <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">satır</mrk>ları ekleyin ve <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">dosya</mrk>yı kaydedin:
+
+<mrk id="m3" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
+    Write-Output "$i Hello, $Name!"
+<mrk id="m4" translate="no">}</mrk>
+
+Siz yazarken düzenleyici <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">komut</mrk> önerir ve hataları işaretler.</target>
+      </segment>
+    </unit>
+    <unit id="u-9fc982c8fd32" name="Walkthrough.PowerShell.Run.Title" lx:written="d14a67b2778d" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Run it</source>
+        <target>Çalıştırın</target>
+      </segment>
+    </unit>
+    <unit id="u-2916aee22dd9" name="Walkthrough.PowerShell.Run.Text" lx:written="bd3ce2eafc31" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Use this <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>, or right-click in the editor and choose Run PowerShell Script. The output is in the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad.</source>
+        <target>Bu <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">düğme</mrk>yi kullanın veya düzenleyicide sağ tıklayıp "Run PowerShell Script" seçeneğini belirleyin. Çıktı "<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk>" panelindedir.</target>
+      </segment>
+    </unit>
+    <unit id="u-2503055cb32a" name="Walkthrough.PowerShell.Selection.Title" lx:written="b7d304b7599e" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Run a part of it</source>
+        <target>Bir bölümünü çalıştırın</target>
+      </segment>
+    </unit>
+    <unit id="u-cecdde6b4046" name="Walkthrough.PowerShell.Selection.Text" lx:written="44b68f79db8a" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Select some <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> and press F8. Only these run, in a PowerShell in the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad.</source>
+        <target>Birkaç <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">satır</mrk> seçip F8 tuşuna basın. Yalnızca bunlar, "<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk>" panelindeki bir PowerShell'de çalışır.</target>
+      </segment>
+    </unit>
+    <unit id="u-4d6191b7a392" name="Walkthrough.PowerShell.Debug.Title" lx:written="f2a8d5d6d57f" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Stop at a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">breakpoint</mrk></source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">Kesme noktası</mrk>nda durun</target>
+      </segment>
+    </unit>
+    <unit id="u-3935dc9de4c8" name="Walkthrough.PowerShell.Debug.Text" lx:written="04827079e78b" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Click in the margin to the left of the last Write-Output to set a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">breakpoint</mrk>, then start the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-debugger">debugger</mrk> with this <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>. When the script stops, look at $i and $Name in the Local <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk> pad (View &gt; Debug &gt; Local <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk>). F10 goes to the next <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk>, F5 continues. You can also enter <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> in the <mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad while the script is stopped.</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">Kesme noktası</mrk> koymak için son Write-Output <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">satır</mrk>ının solundaki kenar boşluğuna tıklayın, ardından bu <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">düğme</mrk>yle <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-debugger">hata ayıklayıcı</mrk>yı başlatın. Betik durunca "Yerel <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">değişken</mrk>ler" panelinde (Görünüm &gt; Hata Ayıklama &gt; Yerel <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">değişken</mrk>ler) $i ve $Name değerlerine bakın. F10 sonraki satıra geçer, F5 devam eder. Betik durmuşken "<mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk>" paneline <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">komut</mrk> da girebilirsiniz.</target>
+      </segment>
+    </unit>
+    <unit id="u-915fd415c80b" name="Walkthrough.PowerShell.Arguments.Title" lx:written="5db0e7152a8e" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Give it an argument</source>
+        <target>Bir bağımsız değişken verin</target>
+      </segment>
+    </unit>
+    <unit id="u-0bda8ae2382d" name="Walkthrough.PowerShell.Arguments.Text" lx:written="9128015a3c0b" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Choose Debug &gt; <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk>-Based App Launch <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-setting">Settings</mrk>. In the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> that opens, set the arguments, save it and run the script again:
+
+"<mrk id="m4" translate="no">commandLineArgs</mrk>": "<mrk id="m5" translate="no">-Name</mrk> Ada"</source>
+        <target>"Hata Ayıkla &gt; <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Dosya</mrk> Tabanlı Uygulama Başlatma <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-setting">Ayar</mrk>ları" komutunu seçin. Açılan <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">dosya</mrk>da bağımsız değişkenleri ayarlayın, dosyayı kaydedin ve betiği yeniden çalıştırın:
+
+"<mrk id="m4" translate="no">commandLineArgs</mrk>": "<mrk id="m5" translate="no">-Name</mrk> Ada"</target>
+      </segment>
+    </unit>
+    <unit id="u-dc57dfc7c1e5" name="Walkthrough.PowerShell.Test.Title" lx:written="f4d84b6eb87e" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Test it with Pester</source>
+        <target>Pester ile test edin</target>
+      </segment>
+    </unit>
+    <unit id="u-9bc8d037df44" name="Walkthrough.PowerShell.Test.Text" lx:written="6d8c4f48b599" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Save a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> with these <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> as <mrk id="m3" translate="no">hello.Tests.ps1</mrk> beside your script:
+
+<mrk id="m4" translate="no">Describe 'hello' {</mrk>
+    <mrk id="m5" translate="no">It 'greets by name' {</mrk>
+        &amp; "<mrk id="m6" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m7" translate="no">-Name</mrk> '<mrk id="m8" translate="no">Ada</mrk>' | Select-<mrk id="m9" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-object">Object</mrk> <mrk id="m10" translate="no">-Last</mrk> 1 | Should <mrk id="m11" translate="no">-Be</mrk> '3 Hello, Ada!'
+    <mrk id="m12" translate="no">}</mrk>
+<mrk id="m13" translate="no">}</mrk>
+
+Press this <mrk id="m14" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk> to run the test. If Pester is missing, run this <mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk> in the <mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad first:
+
+Install-<mrk id="m17" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-module">Module</mrk> Pester <mrk id="m18" translate="no">-Scope</mrk> CurrentUser</source>
+        <target>Şu <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">satır</mrk>ları içeren bir <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">dosya</mrk>yı betiğinizin yanına <mrk id="m3" translate="no">hello.Tests.ps1</mrk> adıyla kaydedin:
+
+<mrk id="m4" translate="no">Describe 'hello' {</mrk>
+    <mrk id="m5" translate="no">It 'greets by name' {</mrk>
+        &amp; "<mrk id="m6" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m7" translate="no">-Name</mrk> '<mrk id="m8" translate="no">Ada</mrk>' | Select-Object <mrk id="m10" translate="no">-Last</mrk> 1 | Should <mrk id="m11" translate="no">-Be</mrk> '3 Hello, Ada!'
+    <mrk id="m12" translate="no">}</mrk>
+<mrk id="m13" translate="no">}</mrk>
+
+Testi çalıştırmak için bu <mrk id="m14" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">düğme</mrk>ye basın. Pester yoksa önce "<mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk>" panelinde şu <mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">satır</mrk>ı çalıştırın:
+
+Install-Module Pester <mrk id="m18" translate="no">-Scope</mrk> CurrentUser</target>
+      </segment>
+    </unit>
+  </file>
+  <file id="f-284560f4472a" original="../../Reporting/src/ICSharpCode.Reporting.Addin/.vsextension/string-resources.json">
+    <unit id="u-c66f221f42c8" name="SharpReport.ReportViewer.PdfFileMessage" lx:written="a91c18d6913e" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Create PDF <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk></source>
+        <target>PDF <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">dosya</mrk>sı oluştur</target>
+      </segment>
+    </unit>
+    <unit id="u-5a752c8f6bd3" name="SharpReport.ChoosePicture" lx:written="dfdabe17a0a1" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Choose Picture...</source>
+        <target>Resim seç...</target>
+      </segment>
+    </unit>
+    <unit id="u-093848275ad1" name="SharpReport.PictureNotFound" lx:written="2f8d1ddeb466" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Picture not found: <mrk id="m1" translate="no">{0}</mrk></source>
+        <target>Resim bulunamadı: <mrk id="m1" translate="no">{0}</mrk></target>
+      </segment>
+    </unit>
+    <unit id="u-c39853b6c812" name="SharpReport.Preview.ChooseFile" lx:written="034c1c09c1f1" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Preview with data from a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>...</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Dosya</mrk>daki verilerle önizleme...</target>
+      </segment>
+    </unit>
+    <unit id="u-0d5ddc50d9c3" name="SharpReport.Preview.SampleData" lx:written="f8633b5631eb" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Sample data</source>
+        <target>Örnek veriler</target>
+      </segment>
+    </unit>
+    <unit id="u-a416bf61c571" name="SharpReport.Preview.MissingColumns" lx:written="13a8b0e8e7d2" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>not in the <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>: <mrk id="m2" translate="no">{0}</mrk></source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">dosya</mrk>da yok: <mrk id="m2" translate="no">{0}</mrk></target>
+      </segment>
+    </unit>
+    <unit id="u-fcecf5caca68" name="SharpReport.Preview.WrongValue" lx:written="d9af58fe6f16" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">Column</mrk> <mrk id="m2" translate="no">{0}</mrk>: "<mrk id="m3" translate="no">{1}</mrk>" is not a <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-value">value</mrk> of the type <mrk id="m5" translate="no">{2}</mrk>.</source>
+        <target><mrk id="m2" translate="no">{0}</mrk> <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">sütun</mrk>u: "<mrk id="m3" translate="no">{1}</mrk>", <mrk id="m5" translate="no">{2}</mrk> türünde bir <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-value">değer</mrk> değil.</target>
+      </segment>
+    </unit>
+    <unit id="u-d791aa87cb2d" name="SharpReport.Preview.NoRows" lx:written="dcba87ece107" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>The <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> has no list of rows.</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Dosya</mrk>da satır listesi yok.</target>
+      </segment>
+    </unit>
+  </file>
+</xliff>

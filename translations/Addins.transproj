@@ -1,0 +1,18 @@
+<!-- The texts of the add-ins, for the Translator: choose Translate in this project's menu in the Projects pad. The build of an
+     add-in writes its culture files from the XLIFF files (OpenDevelopTranslationProject in its project). The SDK comes with
+     OpenDevelop, so it needs no version here. -->
+<Project Sdk="LeXtudio.Translation.Sdk">
+  <PropertyGroup>
+    <SourceLanguage>en</SourceLanguage>
+    <Languages>cs;de;es;es-mx;fi;fr;hu;it;ja;ko;nl;no;pl;pt;pt-br;ro;ru;sv;tr;zh-Hans;zh-Hant</Languages>
+    <!-- The terms of the add-ins alone. They come before those of OpenDevelop. The file is written with the first term. -->
+    <Termbase>Addins.tbx</Termbase>
+    <XliffFolder>xliff</XliffFolder>
+    <TranslationRoot>..</TranslationRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The terms of OpenDevelop itself. -->
+    <PackageReference Include="OpenDevelop.Translations" Version="6.0.0" />
+    <TranslationSource Include="../*/src/**/.vsextension/string-resources.json" Exclude="../*/src/**/bin/**;../*/src/**/obj/**;../externals/**" Link="%(RecursiveDir)string-resources.json" />
+  </ItemGroup>
+</Project>

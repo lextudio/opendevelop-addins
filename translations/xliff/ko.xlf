@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="2.1" srcLang="en" trgLang="ko" xmlns="urn:oasis:names:tc:xliff:document:2.0" xmlns:its="http://www.w3.org/2005/11/its" xmlns:lx="urn:lextudio:translation:1" its:version="2.0" xml:space="preserve">
+  <file id="f-31c89e869c0b" original="../../PowerShellBinding/src/.vsextension/string-resources.json">
+    <unit id="u-6b4f04300e50" name="Walkthrough.PowerShell.Title" lx:written="c1b133efe5b9" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Write PowerShell scripts</source>
+        <target>PowerShell 스크립트 작성</target>
+      </segment>
+    </unit>
+    <unit id="u-3a9891933cbc" name="Walkthrough.PowerShell.Description" lx:written="de8c8bfa71bc" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Write, run, debug and test a script.</source>
+        <target>스크립트를 작성, 실행, 디버깅, 테스트합니다.</target>
+      </segment>
+    </unit>
+    <unit id="u-13a9b960e044" name="Walkthrough.PowerShell.Install.Title" lx:written="7cf7ccd357a0" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Install PowerShell 7</source>
+        <target>PowerShell 7 설치</target>
+      </segment>
+    </unit>
+    <unit id="u-dba48d23af28" name="Walkthrough.PowerShell.Install.Text" lx:written="53f75b206055" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>You need PowerShell <mrk id="m1" translate="no">7.4.6</mrk> or later. Windows PowerShell <mrk id="m2" translate="no">5.1</mrk>, which comes with Windows, is not enough. If PowerShell is installed already, mark this step as done.</source>
+        <target>PowerShell <mrk id="m1" translate="no">7.4.6</mrk> 이상이 필요합니다. Windows에 포함된 Windows PowerShell <mrk id="m2" translate="no">5.1</mrk>로는 충분하지 않습니다. PowerShell이 이미 설치되어 있으면 이 단계를 완료로 표시하세요.</target>
+      </segment>
+    </unit>
+    <unit id="u-87d11bba83ef" name="Walkthrough.PowerShell.Install.Button" lx:written="a1c4ea7f2d87" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>How to install PowerShell</source>
+        <target>PowerShell 설치 방법</target>
+      </segment>
+    </unit>
+    <unit id="u-b916b5d0e132" name="Walkthrough.PowerShell.Create.Title" lx:written="5e471c6dd2e2" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Create a script</source>
+        <target>스크립트 만들기</target>
+      </segment>
+    </unit>
+    <unit id="u-ba3c43fb45f1" name="Walkthrough.PowerShell.Create.Text" lx:written="fdb1bc7a6e59" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Choose <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> &gt; New &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> and then PowerShell Script. Save it as <mrk id="m3" translate="no">hello.ps1</mrk> in an empty <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk>.</source>
+        <target>"<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">파일</mrk> &gt; 새로 만들기 &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">파일</mrk>"을 선택한 다음 "PowerShell Script"를 선택합니다. 빈 <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">폴더</mrk>에 <mrk id="m3" translate="no">hello.ps1</mrk>이라는 이름으로 저장합니다.</target>
+      </segment>
+    </unit>
+    <unit id="u-bc54686f2b54" name="Walkthrough.PowerShell.Write.Title" lx:written="a1f39100367d" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Write some <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk></source>
+        <target>몇 <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">줄</mrk> 작성하기</target>
+      </segment>
+    </unit>
+    <unit id="u-7b61f7e374ed" name="Walkthrough.PowerShell.Write.Text" lx:written="77f80ea7b793" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>The script has a parameter with the name Name. Add these <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> at the end and save the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>:
+
+<mrk id="m3" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
+    Write-Output "$i Hello, $Name!"
+<mrk id="m4" translate="no">}</mrk>
+
+While you type, the editor suggests <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> and marks mistakes.</source>
+        <target>스크립트에는 Name이라는 이름의 매개 변수가 있습니다. 끝에 다음 <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">줄</mrk>을 추가하고 <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">파일</mrk>을 저장합니다:
+
+<mrk id="m3" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
+    Write-Output "$i Hello, $Name!"
+<mrk id="m4" translate="no">}</mrk>
+
+입력하는 동안 편집기가 <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">명령</mrk>을 제안하고 실수를 표시합니다.</target>
+      </segment>
+    </unit>
+    <unit id="u-9fc982c8fd32" name="Walkthrough.PowerShell.Run.Title" lx:written="64a1f3cb9cb8" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Run it</source>
+        <target>실행하기</target>
+      </segment>
+    </unit>
+    <unit id="u-2916aee22dd9" name="Walkthrough.PowerShell.Run.Text" lx:written="b73078cf77c8" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Use this <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>, or right-click in the editor and choose Run PowerShell Script. The output is in the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad.</source>
+        <target>이 <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">단추</mrk>를 사용하거나, 편집기에서 마우스 오른쪽 단추를 클릭해 "Run PowerShell Script"를 선택합니다. 출력은 "<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">터미널</mrk>" 패널에 표시됩니다.</target>
+      </segment>
+    </unit>
+    <unit id="u-2503055cb32a" name="Walkthrough.PowerShell.Selection.Title" lx:written="76da43281b56" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Run a part of it</source>
+        <target>일부만 실행하기</target>
+      </segment>
+    </unit>
+    <unit id="u-cecdde6b4046" name="Walkthrough.PowerShell.Selection.Text" lx:written="9a5bc0c0088c" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Select some <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> and press F8. Only these run, in a PowerShell in the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad.</source>
+        <target>몇 <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">줄</mrk>을 선택하고 F8 키를 누릅니다. 선택한 줄만 "<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">터미널</mrk>" 패널의 PowerShell에서 실행됩니다.</target>
+      </segment>
+    </unit>
+    <unit id="u-4d6191b7a392" name="Walkthrough.PowerShell.Debug.Title" lx:written="b48d6d36a2a6" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Stop at a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">breakpoint</mrk></source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">중단점</mrk>에서 멈추기</target>
+      </segment>
+    </unit>
+    <unit id="u-3935dc9de4c8" name="Walkthrough.PowerShell.Debug.Text" lx:written="3c24066cc1d2" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Click in the margin to the left of the last Write-Output to set a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">breakpoint</mrk>, then start the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-debugger">debugger</mrk> with this <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>. When the script stops, look at $i and $Name in the Local <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk> pad (View &gt; Debug &gt; Local <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk>). F10 goes to the next <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk>, F5 continues. You can also enter <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> in the <mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad while the script is stopped.</source>
+        <target>마지막 Write-Output 왼쪽 여백을 클릭해 <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">중단점</mrk>을 설정한 다음 이 <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">단추</mrk>로 <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-debugger">디버거</mrk>를 시작합니다. 스크립트가 멈추면 "지역 <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">변수</mrk>" 패널(보기 &gt; 디버그 &gt; 지역 <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">변수</mrk>)에서 $i와 $Name을 확인합니다. F10 키는 다음 <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">줄</mrk>로 이동하고 F5 키는 계속 실행합니다. 스크립트가 멈춰 있는 동안 "<mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">터미널</mrk>" 패널에 <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">명령</mrk>을 입력할 수도 있습니다.</target>
+      </segment>
+    </unit>
+    <unit id="u-915fd415c80b" name="Walkthrough.PowerShell.Arguments.Title" lx:written="e2ee82e36f40" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Give it an argument</source>
+        <target>인수 전달하기</target>
+      </segment>
+    </unit>
+    <unit id="u-0bda8ae2382d" name="Walkthrough.PowerShell.Arguments.Text" lx:written="1445696d7984" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Choose Debug &gt; <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk>-Based App Launch <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-setting">Settings</mrk>. In the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> that opens, set the arguments, save it and run the script again:
+
+"<mrk id="m4" translate="no">commandLineArgs</mrk>": "<mrk id="m5" translate="no">-Name</mrk> Ada"</source>
+        <target>"디버그 &gt; <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">파일</mrk> 기반 앱 시작 <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-setting">설정</mrk>"을 선택합니다. 열린 <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">파일</mrk>에서 인수를 설정하고 저장한 다음 스크립트를 다시 실행합니다:
+
+"<mrk id="m4" translate="no">commandLineArgs</mrk>": "<mrk id="m5" translate="no">-Name</mrk> Ada"</target>
+      </segment>
+    </unit>
+    <unit id="u-dc57dfc7c1e5" name="Walkthrough.PowerShell.Test.Title" lx:written="93014eb0b210" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Test it with Pester</source>
+        <target>Pester로 테스트하기</target>
+      </segment>
+    </unit>
+    <unit id="u-9bc8d037df44" name="Walkthrough.PowerShell.Test.Text" lx:written="2a725b671be9" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Save a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> with these <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> as <mrk id="m3" translate="no">hello.Tests.ps1</mrk> beside your script:
+
+<mrk id="m4" translate="no">Describe 'hello' {</mrk>
+    <mrk id="m5" translate="no">It 'greets by name' {</mrk>
+        &amp; "<mrk id="m6" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m7" translate="no">-Name</mrk> '<mrk id="m8" translate="no">Ada</mrk>' | Select-<mrk id="m9" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-object">Object</mrk> <mrk id="m10" translate="no">-Last</mrk> 1 | Should <mrk id="m11" translate="no">-Be</mrk> '3 Hello, Ada!'
+    <mrk id="m12" translate="no">}</mrk>
+<mrk id="m13" translate="no">}</mrk>
+
+Press this <mrk id="m14" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk> to run the test. If Pester is missing, run this <mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk> in the <mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad first:
+
+Install-<mrk id="m17" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-module">Module</mrk> Pester <mrk id="m18" translate="no">-Scope</mrk> CurrentUser</source>
+        <target>다음 <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">줄</mrk>이 담긴 <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">파일</mrk>을 <mrk id="m3" translate="no">hello.Tests.ps1</mrk>이라는 이름으로 스크립트 옆에 저장합니다:
+
+<mrk id="m4" translate="no">Describe 'hello' {</mrk>
+    <mrk id="m5" translate="no">It 'greets by name' {</mrk>
+        &amp; "<mrk id="m6" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m7" translate="no">-Name</mrk> '<mrk id="m8" translate="no">Ada</mrk>' | Select-Object <mrk id="m10" translate="no">-Last</mrk> 1 | Should <mrk id="m11" translate="no">-Be</mrk> '3 Hello, Ada!'
+    <mrk id="m12" translate="no">}</mrk>
+<mrk id="m13" translate="no">}</mrk>
+
+이 <mrk id="m14" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">단추</mrk>를 눌러 테스트를 실행합니다. Pester가 없으면 먼저 "<mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">터미널</mrk>" 패널에서 다음 <mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">줄</mrk>을 실행합니다:
+
+Install-Module Pester <mrk id="m18" translate="no">-Scope</mrk> CurrentUser</target>
+      </segment>
+    </unit>
+  </file>
+  <file id="f-284560f4472a" original="../../Reporting/src/ICSharpCode.Reporting.Addin/.vsextension/string-resources.json">
+    <unit id="u-c66f221f42c8" name="SharpReport.ReportViewer.PdfFileMessage" lx:written="28188abaca6b" its:person="SharpDevelop translators">
+      <segment state="translated">
+        <source>Create PDF <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk></source>
+        <target>PDF <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">파일</mrk> 만들기</target>
+      </segment>
+    </unit>
+    <unit id="u-5a752c8f6bd3" name="SharpReport.ChoosePicture" lx:written="3ae104eda87b" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Choose Picture...</source>
+        <target>그림 선택...</target>
+      </segment>
+    </unit>
+    <unit id="u-093848275ad1" name="SharpReport.PictureNotFound" lx:written="ba95d817fefa" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Picture not found: <mrk id="m1" translate="no">{0}</mrk></source>
+        <target>그림을 찾을 수 없음: <mrk id="m1" translate="no">{0}</mrk></target>
+      </segment>
+    </unit>
+    <unit id="u-c39853b6c812" name="SharpReport.Preview.ChooseFile" lx:written="6ed6c4d3b611" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Preview with data from a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>...</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">파일</mrk>의 데이터로 미리 보기...</target>
+      </segment>
+    </unit>
+    <unit id="u-0d5ddc50d9c3" name="SharpReport.Preview.SampleData" lx:written="962be73aa9ca" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>Sample data</source>
+        <target>샘플 데이터</target>
+      </segment>
+    </unit>
+    <unit id="u-a416bf61c571" name="SharpReport.Preview.MissingColumns" lx:written="833cb8bf864e" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>not in the <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>: <mrk id="m2" translate="no">{0}</mrk></source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">파일</mrk>에 없음: <mrk id="m2" translate="no">{0}</mrk></target>
+      </segment>
+    </unit>
+    <unit id="u-fcecf5caca68" name="SharpReport.Preview.WrongValue" lx:written="7cedee5229e4" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">Column</mrk> <mrk id="m2" translate="no">{0}</mrk>: "<mrk id="m3" translate="no">{1}</mrk>" is not a <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-value">value</mrk> of the type <mrk id="m5" translate="no">{2}</mrk>.</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">열</mrk> <mrk id="m2" translate="no">{0}</mrk>: "<mrk id="m3" translate="no">{1}</mrk>"은(는) <mrk id="m5" translate="no">{2}</mrk> 형식의 <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-value">값</mrk>이 아닙니다.</target>
+      </segment>
+    </unit>
+    <unit id="u-d791aa87cb2d" name="SharpReport.Preview.NoRows" lx:written="6e64a6ad65ec" its:tool="Claude Opus 5.6">
+      <segment state="translated">
+        <source>The <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> has no list of rows.</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">파일</mrk>에 행 목록이 없습니다.</target>
+      </segment>
+    </unit>
+  </file>
+</xliff>

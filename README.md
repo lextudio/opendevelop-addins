@@ -51,8 +51,8 @@ Every add-in is built on `OpenDevelop.Extensibility`, so all of them need OpenDe
 Every add-in has a folder of its own in the repository root, with its sources in `src/` and its own test projects in
 `tests/`. A single project sits directly in `src/` or `tests/`; several projects have a folder each.
 
-Three folders in the root are shared: `CloudShared/` holds sources that the cloud add-ins and Aspire compile in, `tests/` the
-integration tests that drive the IDE and their fixtures, and `externals/` the submodules. These add-ins need a submodule:
+Four folders in the root are shared: `CloudShared/` holds sources that the cloud add-ins and Aspire compile in, `tests/` the
+integration tests that drive the IDE and their fixtures, `translations/` the translations, and `externals/` the submodules. These add-ins need a submodule:
 
 | Add-in | Source | Submodule |
 |---|---|---|
@@ -88,6 +88,15 @@ The host comes from `OPENDEVELOP_APP_PATH` (the application executable), else th
 `/opt/OpenDevelop`, then `~/.local/share/OpenDevelop`). The host must be built on the same WPF generation as the
 add-ins (OpenAvalon since `bc0c45e4`): against an older LibreWPF host the build still succeeds, but the packages carry
 their own copy of the OpenAvalon assemblies. Nothing is written into the OpenDevelop installation or a source checkout.
+
+## Translations
+
+`translations/Addins.transproj` has the texts of the add-ins in 21 languages. Open it in OpenDevelop and choose **Translate** in its
+menu in the Projects pad ([manual](https://opendevelop.net/manual/translation-projects)). It takes the terms of OpenDevelop itself
+from the package `OpenDevelop.Translations`, so an add-in uses the same words as the IDE. The translations are in
+`translations/xliff/<language>.xlf`; the build of an add-in writes its culture files from them. PowerShellBinding and Reporting are
+in it so far. To add another add-in, put its texts into `.vsextension/string-resources.json`, name the project in its `.csproj`
+(`OpenDevelopTranslationProject`), choose **Update Translation Files** in the project's menu and commit the `.xlf` files too.
 
 ## Integration tests
 

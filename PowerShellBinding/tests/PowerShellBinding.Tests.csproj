@@ -21,7 +21,14 @@
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <!-- Also copies the bundled PowerShell Editor Services, which EditorServicesStartTests starts. -->
     <ProjectReference Include="..\src\PowerShellBinding.csproj" />
-    <!-- The texts of the add-in, for WalkthroughTests. -->
-    <None Include="..\src\.vsextension\**\*.json" LinkBase=".vsextension" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The texts of the add-in in all languages, for WalkthroughTests. The build of the add-in writes them. -->
+  <Target Name="CopyTexts" AfterTargets="CopyFilesToOutputDirectory">
+    <ItemGroup>
+      <_Text Include="..\src\bin\$(Configuration)\.vsextension\**\*.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_Text)" DestinationFiles="@(_Text->'$(OutDir).vsextension/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true">
+      <Output TaskParameter="DestinationFiles" ItemName="FileWrites" />
+    </Copy>
+  </Target>
 </Project>
