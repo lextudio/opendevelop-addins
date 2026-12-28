@@ -17,6 +17,12 @@
     <OpenDevelopHostBin Condition="'$(OpenDevelopHostBin)' != ''">$([MSBuild]::EnsureTrailingSlash('$(OpenDevelopHostBin)'))</OpenDevelopHostBin>
     <!-- The SDK resolver folder of the same installation, needed to resolve Sdk="OpenDevelop.Addin.Sdk". -->
   </PropertyGroup>
+  <!-- The add-ins of a source build of OpenDevelop are at the root of its checkout, six folders above
+       src/Main/SharpDevelop/bin/<configuration>/<framework>/. Beside the host the Addin SDK finds them itself. -->
+  <PropertyGroup Condition="'$(OpenDevelopHostAddInsDir)' == '' And '$(OpenDevelopHostBin)' != '' And !Exists('$(OpenDevelopHostBin)AddIns')">
+    <_OpenDevelopCheckout>$([System.IO.Path]::GetFullPath('$(OpenDevelopHostBin)../../../../../../'))</_OpenDevelopCheckout>
+    <OpenDevelopHostAddInsDir Condition="Exists('$(_OpenDevelopCheckout)src/Main/SharpDevelop/SharpDevelop.csproj') And Exists('$(_OpenDevelopCheckout)AddIns')">$(_OpenDevelopCheckout)AddIns/</OpenDevelopHostAddInsDir>
+  </PropertyGroup>
   <PropertyGroup>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <!-- An add-in ships its own NuGet dependencies, and a library does not copy them to its output by default (LibreWPF.Sdk
