@@ -171,10 +171,54 @@ public class ReportFileTests
         var model = (Reporting.Items.ReportModel)loader.Load(document.DocumentElement!);
         Assert.Empty(loader.SkippedElements);
         Assert.Equal(("p1", "aaaaa"), Assert.Single(model.ReportSettings.ParameterCollection) is var parameter ? (parameter.ParameterName, parameter.ParameterValue) : default);
-        var creator = new ReportingFactory().ReportCreator(model);
-        creator.BuildExportList();
-        Assert.Contains(expected, creator.Pages.SelectMany(page => Texts(page.ExportedItems)));
+        var (preview, pages) = ShowPreview(model);
+        Assert.Equal(pages.Count, preview.Document.Pages.Count);
+        Assert.Contains(expected, pages.SelectMany(page => Texts(page.ExportedItems)));
     });
+
+    /// <summary>The designer, the file it writes, the preview and the PDF file have the same page. A landscape report has it turned in its file.</summary>
+    [Theory]
+    [InlineData("850, 1100", false, 850, 1100)]
+    [InlineData("1100, 850", true, 1100, 850)]
+    [InlineData("850, 1100", true, 1100, 850)]
+    [InlineData("827, 520", false, 827, 520)]
+    [InlineData(null, false, 827, 1169)]
+    [InlineData(null, true, 1169, 827)]
+    public void ThePageSize_IsThatOfTheReport(string? size, bool landscape, int width, int height)
+    {
+        var report = Sample("NoConnectionReport");
+        report.Descendants("Landscape").Single().Value = landscape ? "True" : "False";
+        if (size == null)
+            report.Descendants("PageSize").Remove();
+        else
+            report.Descendants("PageSize").Single().Value = size;
+        OnReport(report, (surface, undo, original) =>
+        {
+            var settings = surface.ComponentContainer.Components.OfType<DesignableItems.ReportSettings>().Single();
+            Assert.Equal(new System.Drawing.Size(width, height), settings.PageSize);
+            var saved = Save(surface);
+            Assert.Equal($"{width}, {height}", saved.Descendants("PageSize").Single().Value);
+            var document = new XmlDocument();
+            foreach (var file in new[] { original.ToString(), saved.ToString() })
+            {
+                document.LoadXml(file);
+                var (preview, pages) = ShowPreview((Reporting.Items.ReportModel)new Reporting.Xml.ModelLoader().Load(document.DocumentElement!));
+                var page = preview.Document.Pages[0].GetPageRoot(false);
+                Assert.Equal((width, height), ((int)page.Width, (int)page.Height));
+                using var pdf = new MemoryStream();
+                new Pdf.PdfExporter(pages).Run(pdf);
+                using var printed = PdfSharp.Pdf.IO.PdfReader.Open(new MemoryStream(pdf.ToArray()), PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+                Assert.Equal((width * 72 / 100, height * 72 / 100), ((int)printed.Pages[0].Width.Point, (int)printed.Pages[0].Height.Point));
+            }
+            var turn = TypeDescriptor.GetProperties(settings)["Landscape"]!;
+            turn.SetValue(settings, !landscape);
+            if (landscape || height > width)
+                Assert.Equal(new System.Drawing.Size(height, width), settings.PageSize);
+            turn.SetValue(settings, landscape);
+            if (landscape || height > width)
+                Assert.Equal(new System.Drawing.Size(width, height), settings.PageSize);
+        });
+    }
 
     /// <summary>What the library does not know is left out and named, and the rest of the report is printed.</summary>
     [Fact]
@@ -191,6 +235,15 @@ public class ReportFileTests
         Assert.Equal(5, model.SectionCollection.Count);
         document.LoadXml("<Project />");
         Assert.Contains("<Project>", Assert.Throws<XmlException>(() => new Reporting.Xml.ModelLoader().Load(document.DocumentElement!)).Message);
+    }
+
+    /// <summary>What the preview tab does.</summary>
+    static (Reporting.WpfReportViewer.PreviewViewModel, System.Collections.ObjectModel.Collection<Reporting.PageBuilder.ExportColumns.ExportPage>) ShowPreview(Reporting.Items.ReportModel model)
+    {
+        var factory = new ReportingFactory();
+        var creator = model.ReportSettings.DataModel == Reporting.Globals.PushPullModel.FormSheet ? factory.ReportCreator(model) : factory.ReportCreator(model, Views.PreviewData.Sample(model).DefaultView);
+        creator.BuildExportList();
+        return (new(factory.ReportModel.ReportSettings, creator.Pages), creator.Pages);
     }
 
     static IEnumerable<string> Texts(IEnumerable<Reporting.Interfaces.Export.IExportColumn> items)

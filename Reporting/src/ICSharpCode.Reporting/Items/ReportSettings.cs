@@ -136,11 +136,12 @@ namespace ICSharpCode.Reporting.Items
 		Size pageSize;
 		
 //		[Category("Page Settings")]
+		/// <summary>The size of the page as it is printed. The file of a landscape report holds it already turned.</summary>
 		public Size PageSize {
 			get {
-				return !Landscape ? pageSize : new Size(pageSize.Height, pageSize.Width);
+				return Landscape && pageSize.Height > pageSize.Width ? new Size(pageSize.Height, pageSize.Width) : pageSize;
 			}
-//			set { pageSize = value; }
+			set { pageSize = value; }
 		}
 		
 		

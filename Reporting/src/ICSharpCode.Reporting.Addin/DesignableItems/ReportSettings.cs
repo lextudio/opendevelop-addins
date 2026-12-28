@@ -134,19 +134,25 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 		[Category("Page Settings")]
 		public Size PageSize {
 			get {
-				if (!Landscape) {
-					return pageSize;
-				} else {
-					return new Size(pageSize.Height,pageSize.Width);
-				}
-				 }
+				// The file of a landscape report holds the size already turned.
+				return Landscape && pageSize.Height > pageSize.Width ? new Size(pageSize.Height, pageSize.Width) : pageSize;
+			}
 			set { pageSize = value; }
 		}
 		
 
 		
 		[Category("Page Settings")]
-		public bool Landscape {get;set;}
+		public bool Landscape {
+			get { return landscape; }
+			set {
+				if (landscape && !value && pageSize.Width > pageSize.Height)
+					pageSize = new Size(pageSize.Height, pageSize.Width);
+				landscape = value;
+			}
+		}
+
+		bool landscape;
 		
 		[Category("Data")]
 		public PushPullModel DataModel {get;set;}
