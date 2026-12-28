@@ -60,6 +60,19 @@ public sealed class ReportExpressionTests
             Lines(Pages(Group("City"), "", Header.Replace("<Text>= sum('Amount')</Text>", "<Text>old</Text><Expression>= sum('Amount')</Expression>") + Row, rows)));
     });
 
+    /// <summary>An expression in the text of an item is calculated for the row too, as one in Expression is, and in a group's header for its first row.</summary>
+    [Fact]
+    public void Text_IsCalculatedForItsRow() => MainThread.Run(() =>
+    {
+        Assert.Equal(["Bruno", "Dora", "anna"], Lines(Pages("", "", Text("=Fields!Name", ""), rows)));
+        Assert.Equal(["1.5", "1", "2.5"], Lines(Pages("", "", Text("=Fields!Amount / 2", ""), rows)).Select(value => value.Replace(NumberFormatInfo.CurrentInfo.NumberDecimalSeparator, ".")));
+        Assert.Equal(["1 of 1: Bruno 10"], Lines(Pages("", "", Text("=Globals!PageNumber + ' of ' + Globals!Pages + ': ' + Name + ' ' + sum('Amount')", ""), rows)).Take(1));
+        Assert.Equal(["Berlin in Berlin", "Dora", "Rome in Rome", "Bruno", "anna"],
+            Lines(Pages(Group("City"), "", Header.Replace("= sum('Amount')", "='in ' + Fields!City") + Text("=Fields!Name", ""), rows)));
+        var sample = PreviewData.Sample(Model("", "", Text("=Fields!Price * 2", "")));
+        Assert.Equal(typeof(decimal), sample.Columns["Price"]!.DataType);
+    });
+
     static Items.ReportModel Parameterized()
     {
         var model = Model("", "", "");

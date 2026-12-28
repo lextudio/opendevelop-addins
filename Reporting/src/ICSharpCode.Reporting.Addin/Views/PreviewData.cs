@@ -73,7 +73,8 @@ namespace ICSharpCode.Reporting.Addin.Views
 			var texts = items.OfType<BaseTextItem>().Select(item => string.IsNullOrEmpty(item.Expression) ? item.Text ?? "" : item.Expression).ToList();
 			var aggregates = texts.SelectMany(text => aggregated.Matches(text)).Select(match => (match.Groups["column"].Value, match.Groups[1].Success ? "System.String" : "System.Decimal"))
 				.Where(aggregate => settings.ParameterCollection.Find(aggregate.Value) == null).ToList();
-			var expressions = items.OfType<BaseTextItem>().Select(item => item.Expression ?? "").ToList();
+			var expressions = items.OfType<BaseTextItem>().Where(item => !string.IsNullOrEmpty(item.Expression) || item.Text?.StartsWith('=') == true)
+				.Select(item => string.IsNullOrEmpty(item.Expression) ? item.Text : item.Expression).ToList();
 			var numbers = expressions.SelectMany(expression => number.Matches(expression)).Select(match => match.Groups[1].Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
 			var fields = expressions.SelectMany(expression => field.Matches(expression)).Select(match => match.Groups[1].Value)
 				.Select(name => (name, numbers.Contains(name) ? "System.Decimal" : "System.String"));

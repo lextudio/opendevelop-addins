@@ -73,8 +73,8 @@ namespace ICSharpCode.Reporting.Exporter.Visitors
 				if (container != null) {
 					EvaluateRow(container);
 					evaluator.AddCurrentContainer(exportContainer);
-				} else if (text != null && !String.IsNullOrEmpty(text.Expression)) {
-					EvaluateExpression(text);
+				} else if (text != null) {
+					Visit(text);
 				}
 			}
 		}
@@ -87,6 +87,7 @@ namespace ICSharpCode.Reporting.Exporter.Visitors
 				return;
 			}
 			if (ExpressionHelper.CanEvaluate(exportColumn.Text)) {
+				evaluator.SetCurrentRow(exportColumn.Row);
 				evaluator.SetRowOfNames(exportColumn.Row);
 				try {
 					object result = Evaluate(exportColumn);
@@ -94,6 +95,8 @@ namespace ICSharpCode.Reporting.Exporter.Visitors
 				} catch (Exception e) {
 					var s = String.Format(CultureInfo.CurrentCulture,"SharpReport.Expressions -> {0} for {1}",e.Message,exportColumn.Text);
 					Console.WriteLine(s);
+				} finally {
+					evaluator.SetCurrentRow(null);
 				}
 			}
 		}
