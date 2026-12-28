@@ -92,8 +92,9 @@ their own copy of the OpenAvalon assemblies. Nothing is written into the OpenDev
 ## Translations
 
 `translations/Addins.transproj` has the texts of the add-ins in 21 languages. Open it in OpenDevelop and choose **Translate** in its
-menu in the Projects pad ([manual](https://opendevelop.net/manual/translation-projects)). It takes the terms of OpenDevelop itself
-from the package `OpenDevelop.Translations`, so an add-in uses the same words as the IDE. The translations are in
+menu in the Projects pad ([manual](https://opendevelop.net/manual/translation-projects)). It takes over the terms of OpenDevelop
+from the small package `OpenDevelop.Translations`, so an add-in uses the same words as the IDE, and has a list of its own,
+`translations/Addins.tbx`, for words that only the add-ins have or translate in another way. The translations are in
 `translations/xliff/<language>.xlf`; the build of an add-in writes its culture files from them. PowerShellBinding and Reporting are
 in it so far. To add another add-in, put its texts into `.vsextension/string-resources.json`, name the project in its `.csproj`
 (`OpenDevelopTranslationProject`), choose **Update Translation Files** in the project's menu and commit the `.xlf` files too.

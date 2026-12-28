@@ -5,13 +5,14 @@
   <PropertyGroup>
     <SourceLanguage>en</SourceLanguage>
     <Languages>cs;de;es;es-mx;fi;fr;hu;it;ja;ko;nl;no;pl;pt;pt-br;ro;ru;sv;tr;zh-Hans;zh-Hant</Languages>
-    <!-- The terms of the add-ins alone. They come before those of OpenDevelop. The file is written with the first term. -->
+    <!-- The terms of the add-ins alone: words that OpenDevelop does not have, or that are translated in another way here. They come
+         before those of OpenDevelop. -->
     <Termbase>Addins.tbx</Termbase>
     <XliffFolder>xliff</XliffFolder>
     <TranslationRoot>..</TranslationRoot>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The terms of OpenDevelop itself. -->
+    <!-- The terms of OpenDevelop itself, taken over from its package; they are not copied here. -->
     <PackageReference Include="OpenDevelop.Translations" Version="6.0.0" />
     <TranslationSource Include="../*/src/**/.vsextension/string-resources.json" Exclude="../*/src/**/bin/**;../*/src/**/obj/**;../externals/**" Link="%(RecursiveDir)string-resources.json" />
   </ItemGroup>

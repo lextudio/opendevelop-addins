@@ -3,14 +3,14 @@
   <file id="f-31c89e869c0b" original="../../PowerShellBinding/src/.vsextension/string-resources.json">
     <unit id="u-6b4f04300e50" name="Walkthrough.PowerShell.Title" lx:written="fc3b0532f545" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Write PowerShell scripts</source>
-        <target>编写 PowerShell 脚本</target>
+        <source>Write PowerShell <mrk id="m1" type="term" ref="../Addins.tbx#c-script">scripts</mrk></source>
+        <target>编写 PowerShell <mrk id="m1" type="term" ref="../Addins.tbx#c-script">脚本</mrk></target>
       </segment>
     </unit>
     <unit id="u-3a9891933cbc" name="Walkthrough.PowerShell.Description" lx:written="54e1a88e83a8" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Write, run, debug and test a script.</source>
-        <target>编写、运行、调试和测试一个脚本。</target>
+        <source>Write, run, debug and test a <mrk id="m1" type="term" ref="../Addins.tbx#c-script">script</mrk>.</source>
+        <target>编写、运行、调试和测试一个<mrk id="m1" type="term" ref="../Addins.tbx#c-script">脚本</mrk>。</target>
       </segment>
     </unit>
     <unit id="u-13a9b960e044" name="Walkthrough.PowerShell.Install.Title" lx:written="5071432e61d7" its:tool="Claude Opus 5.6">
@@ -33,14 +33,14 @@
     </unit>
     <unit id="u-b916b5d0e132" name="Walkthrough.PowerShell.Create.Title" lx:written="162d3c68a7f3" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Create a script</source>
-        <target>创建脚本</target>
+        <source>Create a <mrk id="m1" type="term" ref="../Addins.tbx#c-script">script</mrk></source>
+        <target>创建<mrk id="m1" type="term" ref="../Addins.tbx#c-script">脚本</mrk></target>
       </segment>
     </unit>
     <unit id="u-ba3c43fb45f1" name="Walkthrough.PowerShell.Create.Text" lx:written="509aba806700" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Choose <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> &gt; New &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> and then PowerShell Script. Save it as <mrk id="m3" translate="no">hello.ps1</mrk> in an empty <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk>.</source>
-        <target>选择“<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">文件</mrk> &gt; 新建 &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">文件</mrk>”，然后选择 PowerShell Script。在一个空<mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">文件夹</mrk>中将它保存为 <mrk id="m3" translate="no">hello.ps1</mrk>。</target>
+        <source>Choose <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> &gt; New &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> and then PowerShell <mrk id="m3" type="term" ref="../Addins.tbx#c-script">Script</mrk>. Save it as <mrk id="m4" translate="no">hello.ps1</mrk> in an empty <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk>.</source>
+        <target>选择“<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">文件</mrk> &gt; 新建 &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">文件</mrk>”，然后选择 <mrk id="m3" type="term" ref="../Addins.tbx#c-script">PowerShell Script</mrk>。在一个空<mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">文件夹</mrk>中将它保存为 <mrk id="m4" translate="no">hello.ps1</mrk>。</target>
       </segment>
     </unit>
     <unit id="u-bc54686f2b54" name="Walkthrough.PowerShell.Write.Title" lx:written="7923df92b759" its:tool="Claude Opus 5.6">
@@ -51,20 +51,20 @@
     </unit>
     <unit id="u-7b61f7e374ed" name="Walkthrough.PowerShell.Write.Text" lx:written="30afa4cf3444" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>The script has a parameter with the name Name. Add these <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> at the end and save the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>:
+        <source>The <mrk id="m1" type="term" ref="../Addins.tbx#c-script">script</mrk> has a parameter with the name Name. Add these <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> at the end and save the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>:
 
-<mrk id="m3" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
+<mrk id="m4" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
     Write-Output "$i Hello, $Name!"
-<mrk id="m4" translate="no">}</mrk>
+<mrk id="m5" translate="no">}</mrk>
 
-While you type, the editor suggests <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> and marks mistakes.</source>
-        <target>脚本有一个名为 Name 的参数。在末尾添加下面这些<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">行</mrk>并保存<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">文件</mrk>：
+While you type, the editor suggests <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> and marks mistakes.</source>
+        <target><mrk id="m1" type="term" ref="../Addins.tbx#c-script">脚本</mrk>有一个名为 Name 的参数。在末尾添加下面这些<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">行</mrk>并保存<mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">文件</mrk>：
 
-<mrk id="m3" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
+<mrk id="m4" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
     Write-Output "$i Hello, $Name!"
-<mrk id="m4" translate="no">}</mrk>
+<mrk id="m5" translate="no">}</mrk>
 
-输入时，编辑器会提示<mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">命令</mrk>并标出错误。</target>
+输入时，编辑器会提示<mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">命令</mrk>并标出错误。</target>
       </segment>
     </unit>
     <unit id="u-9fc982c8fd32" name="Walkthrough.PowerShell.Run.Title" lx:written="75b269496f69" its:tool="Claude Opus 5.6">
@@ -75,8 +75,8 @@ While you type, the editor suggests <mrk id="m5" type="term" ref="urn:lextudio:t
     </unit>
     <unit id="u-2916aee22dd9" name="Walkthrough.PowerShell.Run.Text" lx:written="4b6e7eb85ffb" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Use this <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>, or right-click in the editor and choose Run PowerShell Script. The output is in the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad.</source>
-        <target>使用此<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">按钮</mrk>，或在编辑器中单击右键并选择“Run PowerShell Script”。输出显示在“<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">终端</mrk>”面板中。</target>
+        <source>Use this <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>, or right-click in the editor and choose Run PowerShell <mrk id="m2" type="term" ref="../Addins.tbx#c-script">Script</mrk>. The output is in the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad.</source>
+        <target>使用此<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">按钮</mrk>，或在编辑器中单击右键并选择“Run <mrk id="m2" type="term" ref="../Addins.tbx#c-script">PowerShell Script</mrk>”。输出显示在“<mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">终端</mrk>”面板中。</target>
       </segment>
     </unit>
     <unit id="u-2503055cb32a" name="Walkthrough.PowerShell.Selection.Title" lx:written="ccdc0e0e6f5b" its:tool="Claude Opus 5.6">
@@ -99,24 +99,24 @@ While you type, the editor suggests <mrk id="m5" type="term" ref="urn:lextudio:t
     </unit>
     <unit id="u-3935dc9de4c8" name="Walkthrough.PowerShell.Debug.Text" lx:written="fd8df96de82c" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Click in the margin to the left of the last Write-Output to set a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">breakpoint</mrk>, then start the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-debugger">debugger</mrk> with this <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>. When the script stops, look at $i and $Name in the Local <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk> pad (View &gt; Debug &gt; Local <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk>). F10 goes to the next <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk>, F5 continues. You can also enter <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> in the <mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad while the script is stopped.</source>
-        <target>单击最后一个 Write-Output 左侧的边栏设置<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">断点</mrk>，然后用此<mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">按钮</mrk>启动调试器。脚本停下后，在“局部<mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">变量</mrk>”面板（查看 &gt; 调试 &gt; 局部<mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">变量</mrk>）中查看 $i 和 $Name。F10 转到下一<mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">行</mrk>，F5 继续运行。脚本暂停时，还可以在“<mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">终端</mrk>”面板中输入<mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">命令</mrk>。</target>
+        <source>Click in the margin to the left of the last Write-Output to set a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">breakpoint</mrk>, then start the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-debugger">debugger</mrk> with this <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>. When the <mrk id="m4" type="term" ref="../Addins.tbx#c-script">script</mrk> stops, look at $i and $Name in the Local <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk> pad (View &gt; Debug &gt; Local <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk>). F10 goes to the next <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk>, F5 continues. You can also enter <mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> in the <mrk id="m9" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad while the <mrk id="m10" type="term" ref="../Addins.tbx#c-script">script</mrk> is stopped.</source>
+        <target>单击最后一个 Write-Output 左侧的边栏设置<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">断点</mrk>，然后用此<mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">按钮</mrk>启动调试器。<mrk id="m4" type="term" ref="../Addins.tbx#c-script">脚本</mrk>停下后，在“局部<mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">变量</mrk>”面板（查看 &gt; 调试 &gt; 局部<mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">变量</mrk>）中查看 $i 和 $Name。F10 转到下一<mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">行</mrk>，F5 继续运行。<mrk id="m10" type="term" ref="../Addins.tbx#c-script">脚本</mrk>暂停时，还可以在“<mrk id="m9" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">终端</mrk>”面板中输入<mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">命令</mrk>。</target>
       </segment>
     </unit>
     <unit id="u-915fd415c80b" name="Walkthrough.PowerShell.Arguments.Title" lx:written="f03929158d62" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Give it an argument</source>
-        <target>传入参数</target>
+        <source>Give it an <mrk id="m1" type="term" ref="../Addins.tbx#c-argument">argument</mrk></source>
+        <target>传入<mrk id="m1" type="term" ref="../Addins.tbx#c-argument">参数</mrk></target>
       </segment>
     </unit>
     <unit id="u-0bda8ae2382d" name="Walkthrough.PowerShell.Arguments.Text" lx:written="365b53f3df6a" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Choose Debug &gt; <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk>-Based App Launch <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-setting">Settings</mrk>. In the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> that opens, set the arguments, save it and run the script again:
+        <source>Choose Debug &gt; <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk>-Based App Launch <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-setting">Settings</mrk>. In the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> that opens, set the <mrk id="m4" type="term" ref="../Addins.tbx#c-argument">arguments</mrk>, save it and run the <mrk id="m5" type="term" ref="../Addins.tbx#c-script">script</mrk> again:
 
-"<mrk id="m4" translate="no">commandLineArgs</mrk>": "<mrk id="m5" translate="no">-Name</mrk> Ada"</source>
-        <target>选择“调试 &gt; 基于<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">文件</mrk>的应用启动<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-setting">设置</mrk>”。在打开的<mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">文件</mrk>中设置参数，保存后再次运行脚本：
+"<mrk id="m6" translate="no">commandLineArgs</mrk>": "<mrk id="m7" translate="no">-Name</mrk> Ada"</source>
+        <target>选择“调试 &gt; 基于<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">文件</mrk>的应用启动<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-setting">设置</mrk>”。在打开的<mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">文件</mrk>中设置<mrk id="m4" type="term" ref="../Addins.tbx#c-argument">参数</mrk>，保存后再次运行<mrk id="m5" type="term" ref="../Addins.tbx#c-script">脚本</mrk>：
 
-"<mrk id="m4" translate="no">commandLineArgs</mrk>": "<mrk id="m5" translate="no">-Name</mrk> Ada"</target>
+"<mrk id="m6" translate="no">commandLineArgs</mrk>": "<mrk id="m7" translate="no">-Name</mrk> Ada"</target>
       </segment>
     </unit>
     <unit id="u-dc57dfc7c1e5" name="Walkthrough.PowerShell.Test.Title" lx:written="df3171ed9f12" its:tool="Claude Opus 5.6">
@@ -127,28 +127,28 @@ While you type, the editor suggests <mrk id="m5" type="term" ref="urn:lextudio:t
     </unit>
     <unit id="u-9bc8d037df44" name="Walkthrough.PowerShell.Test.Text" lx:written="f7e36be6fb8b" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Save a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> with these <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> as <mrk id="m3" translate="no">hello.Tests.ps1</mrk> beside your script:
+        <source>Save a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> with these <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> as <mrk id="m3" translate="no">hello.Tests.ps1</mrk> beside your <mrk id="m4" type="term" ref="../Addins.tbx#c-script">script</mrk>:
 
-<mrk id="m4" translate="no">Describe 'hello' {</mrk>
-    <mrk id="m5" translate="no">It 'greets by name' {</mrk>
-        &amp; "<mrk id="m6" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m7" translate="no">-Name</mrk> '<mrk id="m8" translate="no">Ada</mrk>' | Select-<mrk id="m9" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-object">Object</mrk> <mrk id="m10" translate="no">-Last</mrk> 1 | Should <mrk id="m11" translate="no">-Be</mrk> '3 Hello, Ada!'
-    <mrk id="m12" translate="no">}</mrk>
-<mrk id="m13" translate="no">}</mrk>
+<mrk id="m5" translate="no">Describe 'hello' {</mrk>
+    <mrk id="m6" translate="no">It 'greets by name' {</mrk>
+        &amp; "<mrk id="m7" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m8" translate="no">-Name</mrk> '<mrk id="m9" translate="no">Ada</mrk>' | Select-<mrk id="m10" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-object">Object</mrk> <mrk id="m11" translate="no">-Last</mrk> 1 | Should <mrk id="m12" translate="no">-Be</mrk> '3 Hello, Ada!'
+    <mrk id="m13" translate="no">}</mrk>
+<mrk id="m14" translate="no">}</mrk>
 
-Press this <mrk id="m14" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk> to run the test. If Pester is missing, run this <mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk> in the <mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad first:
+Press this <mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk> to run the test. If Pester is missing, run this <mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk> in the <mrk id="m17" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad first:
 
-Install-<mrk id="m17" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-module">Module</mrk> Pester <mrk id="m18" translate="no">-Scope</mrk> CurrentUser</source>
-        <target>将包含下面这些<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">行</mrk>的<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">文件</mrk>保存为 <mrk id="m3" translate="no">hello.Tests.ps1</mrk>，放在脚本旁边：
+Install-<mrk id="m18" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-module">Module</mrk> Pester <mrk id="m19" translate="no">-Scope</mrk> CurrentUser</source>
+        <target>将包含下面这些<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">行</mrk>的<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">文件</mrk>保存为 <mrk id="m3" translate="no">hello.Tests.ps1</mrk>，放在<mrk id="m4" type="term" ref="../Addins.tbx#c-script">脚本</mrk>旁边：
 
-<mrk id="m4" translate="no">Describe 'hello' {</mrk>
-    <mrk id="m5" translate="no">It 'greets by name' {</mrk>
-        &amp; "<mrk id="m6" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m7" translate="no">-Name</mrk> '<mrk id="m8" translate="no">Ada</mrk>' | Select-Object <mrk id="m10" translate="no">-Last</mrk> 1 | Should <mrk id="m11" translate="no">-Be</mrk> '3 Hello, Ada!'
-    <mrk id="m12" translate="no">}</mrk>
-<mrk id="m13" translate="no">}</mrk>
+<mrk id="m5" translate="no">Describe 'hello' {</mrk>
+    <mrk id="m6" translate="no">It 'greets by name' {</mrk>
+        &amp; "<mrk id="m7" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m8" translate="no">-Name</mrk> '<mrk id="m9" translate="no">Ada</mrk>' | Select-Object <mrk id="m11" translate="no">-Last</mrk> 1 | Should <mrk id="m12" translate="no">-Be</mrk> '3 Hello, Ada!'
+    <mrk id="m13" translate="no">}</mrk>
+<mrk id="m14" translate="no">}</mrk>
 
-按此<mrk id="m14" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">按钮</mrk>运<mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">行</mrk>测试。如果没有 Pester，请先在“<mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">终端</mrk>”面板中运行这一行：
+按此<mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">按钮</mrk>运<mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">行</mrk>测试。如果没有 Pester，请先在“<mrk id="m17" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">终端</mrk>”面板中运行这一行：
 
-Install-Module Pester <mrk id="m18" translate="no">-Scope</mrk> CurrentUser</target>
+Install-Module Pester <mrk id="m19" translate="no">-Scope</mrk> CurrentUser</target>
       </segment>
     </unit>
   </file>
@@ -161,14 +161,14 @@ Install-Module Pester <mrk id="m18" translate="no">-Scope</mrk> CurrentUser</tar
     </unit>
     <unit id="u-5a752c8f6bd3" name="SharpReport.ChoosePicture" lx:written="e70ca6aacc83" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Choose Picture...</source>
-        <target>选择图片...</target>
+        <source>Choose <mrk id="m1" type="term" ref="../Addins.tbx#c-picture">Picture</mrk>...</source>
+        <target>选择<mrk id="m1" type="term" ref="../Addins.tbx#c-picture">图片</mrk>...</target>
       </segment>
     </unit>
     <unit id="u-093848275ad1" name="SharpReport.PictureNotFound" lx:written="a954d8b62cde" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Picture not found: <mrk id="m1" translate="no">{0}</mrk></source>
-        <target>找不到图片：<mrk id="m1" translate="no">{0}</mrk></target>
+        <source><mrk id="m1" type="term" ref="../Addins.tbx#c-picture">Picture</mrk> not found: <mrk id="m2" translate="no">{0}</mrk></source>
+        <target>找不到<mrk id="m1" type="term" ref="../Addins.tbx#c-picture">图片</mrk>：<mrk id="m2" translate="no">{0}</mrk></target>
       </segment>
     </unit>
     <unit id="u-c39853b6c812" name="SharpReport.Preview.ChooseFile" lx:written="c30fcebc8171" its:tool="Claude Opus 5.6">

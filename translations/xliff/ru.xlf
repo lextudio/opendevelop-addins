@@ -3,14 +3,14 @@
   <file id="f-31c89e869c0b" original="../../PowerShellBinding/src/.vsextension/string-resources.json">
     <unit id="u-6b4f04300e50" name="Walkthrough.PowerShell.Title" lx:written="362121dbd4cc" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Write PowerShell scripts</source>
-        <target>Пишите скрипты PowerShell</target>
+        <source>Write PowerShell <mrk id="m1" type="term" ref="../Addins.tbx#c-script">scripts</mrk></source>
+        <target>Пишите <mrk id="m1" type="term" ref="../Addins.tbx#c-script">скрипт</mrk>ы PowerShell</target>
       </segment>
     </unit>
     <unit id="u-3a9891933cbc" name="Walkthrough.PowerShell.Description" lx:written="61fb3a6755f0" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Write, run, debug and test a script.</source>
-        <target>Напишите, запустите, отладьте и протестируйте скрипт.</target>
+        <source>Write, run, debug and test a <mrk id="m1" type="term" ref="../Addins.tbx#c-script">script</mrk>.</source>
+        <target>Напишите, запустите, отладьте и протестируйте <mrk id="m1" type="term" ref="../Addins.tbx#c-script">скрипт</mrk>.</target>
       </segment>
     </unit>
     <unit id="u-13a9b960e044" name="Walkthrough.PowerShell.Install.Title" lx:written="13fc9a17ed3b" its:tool="Claude Opus 5.6">
@@ -33,14 +33,14 @@
     </unit>
     <unit id="u-b916b5d0e132" name="Walkthrough.PowerShell.Create.Title" lx:written="87b14cbd2300" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Create a script</source>
-        <target>Создайте скрипт</target>
+        <source>Create a <mrk id="m1" type="term" ref="../Addins.tbx#c-script">script</mrk></source>
+        <target>Создайте <mrk id="m1" type="term" ref="../Addins.tbx#c-script">скрипт</mrk></target>
       </segment>
     </unit>
     <unit id="u-ba3c43fb45f1" name="Walkthrough.PowerShell.Create.Text" lx:written="4f079d347335" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Choose <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> &gt; New &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> and then PowerShell Script. Save it as <mrk id="m3" translate="no">hello.ps1</mrk> in an empty <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk>.</source>
-        <target>Выберите «<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Файл</mrk> &gt; Создать &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Файл</mrk>», а затем «PowerShell Script». Сохраните его под именем <mrk id="m3" translate="no">hello.ps1</mrk> в пустой <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">пап</mrk>ке.</target>
+        <source>Choose <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> &gt; New &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk> and then PowerShell <mrk id="m3" type="term" ref="../Addins.tbx#c-script">Script</mrk>. Save it as <mrk id="m4" translate="no">hello.ps1</mrk> in an empty <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk>.</source>
+        <target>Выберите «<mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Файл</mrk> &gt; Создать &gt; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Файл</mrk>», а затем «<mrk id="m3" type="term" ref="../Addins.tbx#c-script">PowerShell Script</mrk>». Сохраните его под именем <mrk id="m4" translate="no">hello.ps1</mrk> в пустой <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">пап</mrk>ке.</target>
       </segment>
     </unit>
     <unit id="u-bc54686f2b54" name="Walkthrough.PowerShell.Write.Title" lx:written="5bff3f68490f" its:tool="Claude Opus 5.6">
@@ -51,20 +51,20 @@
     </unit>
     <unit id="u-7b61f7e374ed" name="Walkthrough.PowerShell.Write.Text" lx:written="bf16f008fb9a" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>The script has a parameter with the name Name. Add these <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> at the end and save the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>:
+        <source>The <mrk id="m1" type="term" ref="../Addins.tbx#c-script">script</mrk> has a parameter with the name Name. Add these <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> at the end and save the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk>:
 
-<mrk id="m3" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
+<mrk id="m4" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
     Write-Output "$i Hello, $Name!"
-<mrk id="m4" translate="no">}</mrk>
+<mrk id="m5" translate="no">}</mrk>
 
-While you type, the editor suggests <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> and marks mistakes.</source>
-        <target>У скрипта есть параметр с именем Name. Добавьте эти <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">стро</mrk>ки в конец и сохраните <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">файл</mrk>:
+While you type, the editor suggests <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> and marks mistakes.</source>
+        <target>У <mrk id="m1" type="term" ref="../Addins.tbx#c-script">скрипт</mrk>а есть параметр с именем Name. Добавьте эти <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">стро</mrk>ки в конец и сохраните <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">файл</mrk>:
 
-<mrk id="m3" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
+<mrk id="m4" translate="no">for ($i = 1; $i -le 3; $i++) {</mrk>
     Write-Output "$i Hello, $Name!"
-<mrk id="m4" translate="no">}</mrk>
+<mrk id="m5" translate="no">}</mrk>
 
-Пока вы печатаете, редактор предлагает <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">команд</mrk>ы и отмечает ошибки.</target>
+Пока вы печатаете, редактор предлагает <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">команд</mrk>ы и отмечает ошибки.</target>
       </segment>
     </unit>
     <unit id="u-9fc982c8fd32" name="Walkthrough.PowerShell.Run.Title" lx:written="5124376a9e8a" its:tool="Claude Opus 5.6">
@@ -75,8 +75,8 @@ While you type, the editor suggests <mrk id="m5" type="term" ref="urn:lextudio:t
     </unit>
     <unit id="u-2916aee22dd9" name="Walkthrough.PowerShell.Run.Text" lx:written="bcf95eeebba9" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Use this <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>, or right-click in the editor and choose Run PowerShell Script. The output is in the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad.</source>
-        <target>Нажмите эту <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">кноп</mrk>ку или щёлкните в редакторе правой кнопкой мыши и выберите «Run PowerShell Script». Вывод появится на панели «<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Терминал</mrk>».</target>
+        <source>Use this <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>, or right-click in the editor and choose Run PowerShell <mrk id="m2" type="term" ref="../Addins.tbx#c-script">Script</mrk>. The output is in the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad.</source>
+        <target>Нажмите эту <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">кноп</mrk>ку или щёлкните в редакторе правой кнопкой мыши и выберите «Run <mrk id="m2" type="term" ref="../Addins.tbx#c-script">PowerShell Script</mrk>». Вывод появится на панели «<mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Терминал</mrk>».</target>
       </segment>
     </unit>
     <unit id="u-2503055cb32a" name="Walkthrough.PowerShell.Selection.Title" lx:written="daca3eba526e" its:tool="Claude Opus 5.6">
@@ -99,24 +99,24 @@ While you type, the editor suggests <mrk id="m5" type="term" ref="urn:lextudio:t
     </unit>
     <unit id="u-3935dc9de4c8" name="Walkthrough.PowerShell.Debug.Text" lx:written="d26cee1097bd" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Click in the margin to the left of the last Write-Output to set a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">breakpoint</mrk>, then start the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-debugger">debugger</mrk> with this <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>. When the script stops, look at $i and $Name in the Local <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk> pad (View &gt; Debug &gt; Local <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk>). F10 goes to the next <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk>, F5 continues. You can also enter <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> in the <mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad while the script is stopped.</source>
-        <target>Щёлкните поле слева от последней <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">команд</mrk>ы Write-Output, чтобы поставить точку останова, затем запустите <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-debugger">отладчик</mrk> этой <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">кноп</mrk>кой. Когда скрипт остановится, посмотрите $i и $Name на панели «Локальные <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">переменн</mrk>ые» (Вид &gt; Отладка &gt; Локальные <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">переменн</mrk>ые). F10 переходит к следующей <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">стро</mrk>ке, F5 продолжает выполнение. Пока скрипт остановлен, можно также вводить команды на панели «<mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Терминал</mrk>».</target>
+        <source>Click in the margin to the left of the last Write-Output to set a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-breakpoint">breakpoint</mrk>, then start the <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-debugger">debugger</mrk> with this <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk>. When the <mrk id="m4" type="term" ref="../Addins.tbx#c-script">script</mrk> stops, look at $i and $Name in the Local <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk> pad (View &gt; Debug &gt; Local <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variables</mrk>). F10 goes to the next <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk>, F5 continues. You can also enter <mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">commands</mrk> in the <mrk id="m9" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad while the <mrk id="m10" type="term" ref="../Addins.tbx#c-script">script</mrk> is stopped.</source>
+        <target>Щёлкните поле слева от последней <mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">команд</mrk>ы Write-Output, чтобы поставить точку останова, затем запустите <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-debugger">отладчик</mrk> этой <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">кноп</mrk>кой. Когда <mrk id="m4" type="term" ref="../Addins.tbx#c-script">скрипт</mrk> остановится, посмотрите $i и $Name на панели «Локальные <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">переменн</mrk>ые» (Вид &gt; Отладка &gt; Локальные <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">переменн</mrk>ые). F10 переходит к следующей <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">стро</mrk>ке, F5 продолжает выполнение. Пока <mrk id="m10" type="term" ref="../Addins.tbx#c-script">скрипт</mrk> остановлен, можно также вводить команды на панели «<mrk id="m9" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Терминал</mrk>».</target>
       </segment>
     </unit>
     <unit id="u-915fd415c80b" name="Walkthrough.PowerShell.Arguments.Title" lx:written="c92808a10f0f" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Give it an argument</source>
-        <target>Передайте аргумент</target>
+        <source>Give it an <mrk id="m1" type="term" ref="../Addins.tbx#c-argument">argument</mrk></source>
+        <target>Передайте <mrk id="m1" type="term" ref="../Addins.tbx#c-argument">аргумент</mrk></target>
       </segment>
     </unit>
     <unit id="u-0bda8ae2382d" name="Walkthrough.PowerShell.Arguments.Text" lx:written="a1d6e15c443a" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Choose Debug &gt; <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk>-Based App Launch <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-setting">Settings</mrk>. In the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> that opens, set the arguments, save it and run the script again:
+        <source>Choose Debug &gt; <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">File</mrk>-Based App Launch <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-setting">Settings</mrk>. In the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> that opens, set the <mrk id="m4" type="term" ref="../Addins.tbx#c-argument">arguments</mrk>, save it and run the <mrk id="m5" type="term" ref="../Addins.tbx#c-script">script</mrk> again:
 
-"<mrk id="m4" translate="no">commandLineArgs</mrk>": "<mrk id="m5" translate="no">-Name</mrk> Ada"</source>
-        <target>Выберите «Отладка &gt; Параметры запуска <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">файл</mrk>ового приложения». В открывшемся <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">файл</mrk>е задайте аргументы, сохраните его и снова запустите скрипт:
+"<mrk id="m6" translate="no">commandLineArgs</mrk>": "<mrk id="m7" translate="no">-Name</mrk> Ada"</source>
+        <target>Выберите «Отладка &gt; Параметры запуска <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">файл</mrk>ового приложения». В открывшемся <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">файл</mrk>е задайте <mrk id="m4" type="term" ref="../Addins.tbx#c-argument">аргумент</mrk>ы, сохраните его и снова запустите <mrk id="m5" type="term" ref="../Addins.tbx#c-script">скрипт</mrk>:
 
-"<mrk id="m4" translate="no">commandLineArgs</mrk>": "<mrk id="m5" translate="no">-Name</mrk> Ada"</target>
+"<mrk id="m6" translate="no">commandLineArgs</mrk>": "<mrk id="m7" translate="no">-Name</mrk> Ada"</target>
       </segment>
     </unit>
     <unit id="u-dc57dfc7c1e5" name="Walkthrough.PowerShell.Test.Title" lx:written="b8bc289b06b3" its:tool="Claude Opus 5.6">
@@ -127,28 +127,28 @@ While you type, the editor suggests <mrk id="m5" type="term" ref="urn:lextudio:t
     </unit>
     <unit id="u-9bc8d037df44" name="Walkthrough.PowerShell.Test.Text" lx:written="bff15c894342" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Save a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> with these <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> as <mrk id="m3" translate="no">hello.Tests.ps1</mrk> beside your script:
+        <source>Save a <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> with these <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> as <mrk id="m3" translate="no">hello.Tests.ps1</mrk> beside your <mrk id="m4" type="term" ref="../Addins.tbx#c-script">script</mrk>:
 
-<mrk id="m4" translate="no">Describe 'hello' {</mrk>
-    <mrk id="m5" translate="no">It 'greets by name' {</mrk>
-        &amp; "<mrk id="m6" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m7" translate="no">-Name</mrk> '<mrk id="m8" translate="no">Ada</mrk>' | Select-<mrk id="m9" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-object">Object</mrk> <mrk id="m10" translate="no">-Last</mrk> 1 | Should <mrk id="m11" translate="no">-Be</mrk> '3 Hello, Ada!'
-    <mrk id="m12" translate="no">}</mrk>
-<mrk id="m13" translate="no">}</mrk>
+<mrk id="m5" translate="no">Describe 'hello' {</mrk>
+    <mrk id="m6" translate="no">It 'greets by name' {</mrk>
+        &amp; "<mrk id="m7" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m8" translate="no">-Name</mrk> '<mrk id="m9" translate="no">Ada</mrk>' | Select-<mrk id="m10" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-object">Object</mrk> <mrk id="m11" translate="no">-Last</mrk> 1 | Should <mrk id="m12" translate="no">-Be</mrk> '3 Hello, Ada!'
+    <mrk id="m13" translate="no">}</mrk>
+<mrk id="m14" translate="no">}</mrk>
 
-Press this <mrk id="m14" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk> to run the test. If Pester is missing, run this <mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk> in the <mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad first:
+Press this <mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">button</mrk> to run the test. If Pester is missing, run this <mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk> in the <mrk id="m17" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Terminal</mrk> pad first:
 
-Install-<mrk id="m17" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-module">Module</mrk> Pester <mrk id="m18" translate="no">-Scope</mrk> CurrentUser</source>
-        <target>Сохраните <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">файл</mrk> с этими <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">строка</mrk>ми под именем <mrk id="m3" translate="no">hello.Tests.ps1</mrk> рядом со скриптом:
+Install-<mrk id="m18" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-module">Module</mrk> Pester <mrk id="m19" translate="no">-Scope</mrk> CurrentUser</source>
+        <target>Сохраните <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">файл</mrk> с этими <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">строка</mrk>ми под именем <mrk id="m3" translate="no">hello.Tests.ps1</mrk> рядом со <mrk id="m4" type="term" ref="../Addins.tbx#c-script">скрипт</mrk>ом:
 
-<mrk id="m4" translate="no">Describe 'hello' {</mrk>
-    <mrk id="m5" translate="no">It 'greets by name' {</mrk>
-        &amp; "<mrk id="m6" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m7" translate="no">-Name</mrk> '<mrk id="m8" translate="no">Ada</mrk>' | Select-Object <mrk id="m10" translate="no">-Last</mrk> 1 | Should <mrk id="m11" translate="no">-Be</mrk> '3 Hello, Ada!'
-    <mrk id="m12" translate="no">}</mrk>
-<mrk id="m13" translate="no">}</mrk>
+<mrk id="m5" translate="no">Describe 'hello' {</mrk>
+    <mrk id="m6" translate="no">It 'greets by name' {</mrk>
+        &amp; "<mrk id="m7" translate="no">$PSScriptRoot/hello.ps1</mrk>" <mrk id="m8" translate="no">-Name</mrk> '<mrk id="m9" translate="no">Ada</mrk>' | Select-Object <mrk id="m11" translate="no">-Last</mrk> 1 | Should <mrk id="m12" translate="no">-Be</mrk> '3 Hello, Ada!'
+    <mrk id="m13" translate="no">}</mrk>
+<mrk id="m14" translate="no">}</mrk>
 
-Нажмите эту <mrk id="m14" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">кноп</mrk>ку, чтобы запустить тест. Если Pester отсутствует, сначала выполните эту <mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">стро</mrk>ку на панели «<mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Терминал</mrk>»:
+Нажмите эту <mrk id="m15" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">кноп</mrk>ку, чтобы запустить тест. Если Pester отсутствует, сначала выполните эту <mrk id="m16" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">стро</mrk>ку на панели «<mrk id="m17" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-terminal">Терминал</mrk>»:
 
-Install-Module Pester <mrk id="m18" translate="no">-Scope</mrk> CurrentUser</target>
+Install-Module Pester <mrk id="m19" translate="no">-Scope</mrk> CurrentUser</target>
       </segment>
     </unit>
   </file>
@@ -161,14 +161,14 @@ Install-Module Pester <mrk id="m18" translate="no">-Scope</mrk> CurrentUser</tar
     </unit>
     <unit id="u-5a752c8f6bd3" name="SharpReport.ChoosePicture" lx:written="2fe8ee26a949" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Choose Picture...</source>
-        <target>Выбрать рисунок...</target>
+        <source>Choose <mrk id="m1" type="term" ref="../Addins.tbx#c-picture">Picture</mrk>...</source>
+        <target>Выбрать <mrk id="m1" type="term" ref="../Addins.tbx#c-picture">рисунок</mrk>...</target>
       </segment>
     </unit>
     <unit id="u-093848275ad1" name="SharpReport.PictureNotFound" lx:written="9f1ca2c5aeb0" its:tool="Claude Opus 5.6">
       <segment state="translated">
-        <source>Picture not found: <mrk id="m1" translate="no">{0}</mrk></source>
-        <target>Рисунок не найден: <mrk id="m1" translate="no">{0}</mrk></target>
+        <source><mrk id="m1" type="term" ref="../Addins.tbx#c-picture">Picture</mrk> not found: <mrk id="m2" translate="no">{0}</mrk></source>
+        <target><mrk id="m1" type="term" ref="../Addins.tbx#c-picture">Рисунок</mrk> не найден: <mrk id="m2" translate="no">{0}</mrk></target>
       </segment>
     </unit>
     <unit id="u-c39853b6c812" name="SharpReport.Preview.ChooseFile" lx:written="137a45c48b05" its:tool="Claude Opus 5.6">
