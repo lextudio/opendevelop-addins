@@ -374,7 +374,8 @@ namespace ICSharpCode.Reporting.Addin.Views
 			LoggingService.Debug("ReportDesignerView: ComponentChanged: " + (e.Component == null ? "<null>" : e.Component.ToString()) + ", Member=" + (e.Member == null ? "<null>" : e.Member.Name) + ", OldValue=" + (e.OldValue == null ? "<null>" : e.OldValue.ToString()) + ", NewValue=" + (e.NewValue == null ? "<null>" : e.NewValue.ToString()) + "; Loading=" + loading + "; Unloading=" + this.unloading);
 			if (!loading && !unloading && ReportDesignerUndoEngine.ChangesReport(e.Member)) {
 				this.MakeDirty();
-				if (!PadKeepsItsRows())
+				// Landscape turns PageSize, which has a row of its own. It is a check box, so the user is not in another row yet.
+				if (e.Member?.Name == nameof(DesignableItems.ReportSettings.Landscape) || !PadKeepsItsRows())
 					RefreshPropertyPad();
 			}
 //			MergeFormChanges();

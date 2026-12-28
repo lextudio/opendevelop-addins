@@ -33,7 +33,7 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 	
 	
 	[Designer(typeof(ReportSettingsDesigner))]
-	public class ReportSettings:Component,IReportSettings,IKeepsUnknownElements,INotifyPropertyChanged
+	public class ReportSettings:Component,IReportSettings,IKeepsUnknownElements
 	{
 		
 		public ReportSettings()
@@ -137,10 +137,7 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 				// The file of a landscape report holds the size already turned.
 				return Landscape && pageSize.Height > pageSize.Width ? new Size(pageSize.Height, pageSize.Width) : pageSize;
 			}
-			set {
-				pageSize = value;
-				PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PageSize)));
-			}
+			set { pageSize = value; }
 		}
 		
 
@@ -152,16 +149,10 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 				if (landscape && !value && pageSize.Width > pageSize.Height)
 					pageSize = new Size(pageSize.Height, pageSize.Width);
 				landscape = value;
-				PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PageSize)));
 			}
 		}
 
 		bool landscape;
-
-		/// <summary>For the row of PageSize in the Properties pad, which follows Landscape with it. The pad does not make its rows anew
-		/// while the focus is in one of them.</summary>
-		[Browsable(false)]
-		public event PropertyChangedEventHandler PropertyChanged;
 		
 		[Category("Data")]
 		public PushPullModel DataModel {get;set;}

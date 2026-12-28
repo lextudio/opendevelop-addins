@@ -96,23 +96,33 @@ public sealed class ReportDesignerUndoTests
         Assert.All(Items(surface).OfType<BaseSection>(), section => Assert.Equal(before, section.Left));
     });
 
-    /// <summary>The page and the row of PageSize in the Properties pad follow Landscape and PageSize at once, and Undo too.</summary>
+    /// <summary>The page follows Landscape and PageSize at once, and Undo too. The rows of the Properties pad write through a binding. If
+    /// ReportSettings had INotifyPropertyChanged, that would set the property past the designer, and the change would be lost.</summary>
     [Fact]
     public void ChangedPage_IsShownAtOnce() => OnSurface((surface, undo) =>
     {
         var settings = surface.ComponentContainer.Components.OfType<DesignableItems.ReportSettings>().Single();
-        var page = (System.Windows.Forms.Control)((IDesignerHost)surface.GetService(typeof(IDesignerHost))).RootComponent;
-        // The rows of the pad are bound like this.
-        var row = new System.Windows.Controls.TextBlock();
-        row.SetBinding(System.Windows.FrameworkElement.TagProperty, new System.Windows.Data.Binding("PageSize") { Source = settings });
+        var host = (IDesignerHost)surface.GetService(typeof(IDesignerHost));
+        var page = (System.Windows.Forms.Control)host.RootComponent;
         void Shows(System.Drawing.Size size)
         {
             Assert.Equal(size, settings.PageSize);
             Assert.Equal(size, page.Size);
-            Assert.Equal(size, row.Tag);
         }
-        void Set(string name, object value) => TypeDescriptor.GetProperties(settings)[name]!.SetValue(settings, value);
+        var changed = new List<string>();
+        ((IComponentChangeService)host.GetService(typeof(IComponentChangeService))).ComponentChanged += (_, e) => changed.Add(e.Member?.Name ?? "");
+        void Set(string name, object value)
+        {
+            var row = new System.Windows.FrameworkElement();
+            row.SetBinding(System.Windows.FrameworkElement.TagProperty,
+                new System.Windows.Data.Binding(name) { Source = settings, Mode = System.Windows.Data.BindingMode.TwoWay });
+            changed.Clear();
+            row.Tag = value;
+            Assert.Equal(value, TypeDescriptor.GetProperties(settings)[name]!.GetValue(settings));
+            Assert.Contains(name, changed);
+        }
 
+        Set("ReportName", "Changed");
         Set("Landscape", false);
         Set("PageSize", new System.Drawing.Size(850, 1100));
         Shows(new(850, 1100));
