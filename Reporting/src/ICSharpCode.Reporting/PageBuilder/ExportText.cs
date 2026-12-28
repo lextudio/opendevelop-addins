@@ -56,7 +56,13 @@ namespace ICSharpCode.Reporting.PageBuilder.ExportColumns
 		public Font Font {get;set;}
 		
 		
-		public string Text {get;set;}
+		/// <summary>Never null: a data item without a row, or an item without a text, prints nothing.</summary>
+		public string Text {
+			get { return text; }
+			set { text = value ?? String.Empty; }
+		}
+
+		string text = String.Empty;
 		
 		public string Expression {get;set;}
 

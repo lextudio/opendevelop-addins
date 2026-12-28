@@ -166,17 +166,21 @@ public sealed class ReportExpressionTests
     });
 
     /// <summary>A header of a page counts all rows, also when the page begins within a group.</summary>
-    [Fact]
-    public void PageHeader_IsForAllRows() => MainThread.Run(() =>
+    [Theory]
+    [InlineData("='All ' + count() + ' ' + sum('Amount')", "All 150 150")]
+    [InlineData("='All ' + count()", "All 150")]
+    [InlineData("='All ' + sum('Amount')", "All 150")]
+    [InlineData("='All ' + max('Amount') + avg('Amount')", "All 11")]
+    public void PageHeader_IsForAllRows(string text, string expected) => MainThread.Run(() =>
     {
         var model = Model(Group("City"), "", Header + Row);
-        model.PageHeader.Items.Add(new Items.BaseTextItem { Name = "Text1", Text = "='All ' + count() + ' ' + sum('Amount')", Location = new(300, 5), Size = new(200, 20) });
+        model.PageHeader.Items.Add(new Items.BaseTextItem { Name = "Text1", Text = text, Location = new(300, 5), Size = new(200, 20) });
         var many = Enumerable.Range(0, 150).Select(index => new Line($"City {index / 5:00}", "Name", 1, 1)).ToList();
         var builder = new PageBuilder.DataPageBuilder(model, many);
         builder.BuildExportList();
         var headers = Lines(builder.Pages).Where(line => line.StartsWith("All", StringComparison.Ordinal)).ToList();
         Assert.True(headers.Count > 3);
-        Assert.Equal("All 150 150", Assert.Single(headers.Distinct()));
+        Assert.Equal(expected, Assert.Single(headers.Distinct()));
     });
 
     /// <summary>The preview makes up the columns of the functions too.</summary>

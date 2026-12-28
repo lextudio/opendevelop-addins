@@ -66,6 +66,8 @@ namespace ICSharpCode.Reporting.Expressions.Irony.Imports
 			bool isTimeSpan;
 			
 			var fieldName = ReportFunctions.ColumnName(thread, childNodes[0]);
+			if (!ReportFunctions.Rows(thread).Any())
+				return sum.ToString();
 			var dataSource = thread.GetDataSource();
 			var grouped = ImportAggregateHelper.IsGrouped(dataSource);
 			

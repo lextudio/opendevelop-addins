@@ -84,6 +84,46 @@ public sealed class ReportPreviewDataTests
         Assert.Contains("Message " + PreviewData.SampleRows, lines);
     });
 
+    /// <summary>A program whose query finds nothing gives an empty list, or none. Headers and footers are printed all the same, also with sums and data items in them.</summary>
+    [Theory]
+    [InlineData("list", false)]
+    [InlineData("list", true)]
+    [InlineData("table", false)]
+    [InlineData("table", true)]
+    [InlineData("none", false)]
+    [InlineData("none", true)]
+    public void AReportWithoutRows_HasItsHeadersAndFooters(string rows, bool grouped) => MainThread.Run(() =>
+    {
+        var model = Model(grouped ? groups : "", "<SortColumn><ColumnName>Name</ColumnName></SortColumn>", grouped ? Header + Row : Row);
+        string[] sections = ["ReportHeader", "ReportPageHeader", "ReportPageFooter", "ReportFooter"];
+        foreach (var name in sections)
+        {
+            var items = model.SectionCollection.Single(section => section.Name == name).Items;
+            items.Add(new Items.BaseTextItem { Name = "T", Text = name, Size = new(200, 20) });
+            items.Add(new Items.BaseTextItem { Name = "S", Text = "=sum('Amount')", Location = new(210, 0), Size = new(200, 20) });
+            items.Add(new Items.BaseTextItem { Name = "N", Location = new(420, 0), Size = new(20, 20) });
+            items.Add(new Items.BaseDataItem { Name = "D", ColumnName = "Name", Location = new(450, 0), Size = new(100, 20) });
+        }
+        var factory = new ReportingFactory();
+        var creator = rows switch
+        {
+            "list" => factory.ReportCreator(model, new List<object>()),
+            "table" => factory.ReportCreator(model, new DataTable { Columns = { "City", "Name", { "Amount", typeof(decimal) } } }.DefaultView),
+            _ => factory.ReportCreator(model),
+        };
+        creator.BuildExportList();
+        var page = Assert.Single(creator.Pages);
+        var lines = Lines([page]);
+        // An empty text and an empty data item follow the sum.
+        Assert.Equal(sections.Select(name => name + " 0").Order(), lines.Where(line => line.StartsWith("Report")).Select(line => line.TrimEnd()).Order());
+        // Without a list the detail section is printed once, with nothing in its data items. An empty list has no rows.
+        Assert.Equal(rows == "none", lines.Count > sections.Length);
+        Assert.Single(new WpfReportViewer.PreviewViewModel(factory.ReportModel.ReportSettings, creator.Pages).Document.Pages);
+        using var pdf = new MemoryStream();
+        new Pdf.PdfExporter(creator.Pages).Run(pdf);
+        Assert.True(pdf.Length > 0);
+    });
+
     static DataTable Load(string name, string content, string detail, out IReadOnlyList<string> missing)
     {
         var folder = Directory.CreateTempSubdirectory("od-report-data-").FullName;

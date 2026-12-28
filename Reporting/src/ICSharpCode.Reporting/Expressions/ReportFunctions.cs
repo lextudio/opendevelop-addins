@@ -97,12 +97,13 @@ namespace ICSharpCode.Reporting.Expressions.Irony.Imports
 		#region Rows
 
 		/// <summary>The rows an aggregate function is for: those of the group, or all.</summary>
-		static IEnumerable<object> Rows(ScriptThread thread)
+		internal static IEnumerable<object> Rows(ScriptThread thread)
 		{
 			object source;
 			if (!thread.App.Globals.TryGetValue("DataSource", out source) || source == null) {
 				// A report without data has no rows. Before its pages are complete there may still be some, so it is an error until then.
-				thread.GetPageInfo();
+				if (thread.GetPageInfo() == null)
+					throw new InvalidOperationException("The rows are not known yet.");
 				return Enumerable.Empty<object>();
 			}
 			var rows = thread.GetDataSource();
