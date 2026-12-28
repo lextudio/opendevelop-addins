@@ -5,8 +5,8 @@
   <PropertyGroup>
     <SourceLanguage>en</SourceLanguage>
     <Languages>cs;de;es;es-mx;fi;fr;hu;it;ja;ko;nl;no;pl;pt;pt-br;ro;ru;sv;tr;zh-Hans;zh-Hant</Languages>
-    <!-- The terms of the add-ins alone: words that OpenDevelop does not have, or that are translated in another way here. They come
-         before those of OpenDevelop. -->
+    <!-- The terms of the add-ins alone: words that OpenDevelop does not have. A word must not be in both lists; that of OpenDevelop
+         counts. -->
     <Termbase>Addins.tbx</Termbase>
     <XliffFolder>xliff</XliffFolder>
     <TranslationRoot>..</TranslationRoot>
