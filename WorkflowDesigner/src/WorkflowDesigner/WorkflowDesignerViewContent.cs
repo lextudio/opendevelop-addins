@@ -776,9 +776,11 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 			}
 			var result = await running;
 			diagnostic.Foreground = result.Succeeded ? Brushes.ForestGreen : Brushes.OrangeRed;
+			// The pane scrolls. A loop can write more lines than a text block shows in good time.
+			const int maximum = 1000;
 			diagnostic.Text = result.Message
 				+ (result.Outputs.Count == 0 ? "" : " " + string.Join(", ", result.Outputs.Select(output => output.Key + "=" + output.Value)))
-				+ (result.Trace.Count == 0 ? "" : Environment.NewLine + string.Join(Environment.NewLine, result.Trace.Take(12)) + (result.Trace.Count > 12 ? Environment.NewLine + "…" : ""));
+				+ (result.Trace.Count == 0 ? "" : Environment.NewLine + string.Join(Environment.NewLine, result.Trace.Take(maximum)) + (result.Trace.Count > maximum ? Environment.NewLine + "…" : ""));
 		} catch (Exception exception) {
 			diagnostic.Foreground = Brushes.OrangeRed;
 			diagnostic.Text = "Workflow run failed: " + exception.Message;
