@@ -40,7 +40,7 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | PowerShellBinding | PowerShell completion, PSScriptAnalyzer checks, navigation, formatting, help and alias expansion from the bundled [PowerShell Editor Services](https://github.com/PowerShell/PowerShellEditorServices); run and debug of scripts, also with F5 and Ctrl+F5 in a folder and with arguments and variables from `<name>.run.json`, run-selection (F8), a New File template, run and debug of Pester tests, with options in Tools > Options (needs PowerShell 7.4.6 or later) | All | 🧪 Not released yet |
 | FirefoxDebugger | Debugs pages in Firefox, Firefox Developer Edition, Nightly, Zen or LibreWolf from `"type": "firefox"` launch.json configurations (F5 in a folder), with the vendored MIT [firefox-debugadapter](https://github.com/firefox-devtools/vscode-firefox-debug) run by Node; needs an OpenDevelop with launch.json debug configuration providers ([design](FirefoxDebugger/docs/design.md)) | All | 🧪 Not released yet |
 
-- ✅ **Released**: attached to the GitHub releases, which so far are all pre-releases.
+- ✅ **Released**: attached to the GitHub releases.
 - ⚠️ **Partial**: builds and packs locally, not attached to releases; a known part is missing.
 - 🧪 **Not released yet**: builds and packs locally only (runner `none` in `addins.txt`).
 
@@ -105,8 +105,8 @@ journey that opens a file (for example `.resx` for the ResourceEditor).
 ## Release
 
 Push a tag `vX.Y.Z`: `.github/workflows/release-odaddins.yml` builds every add-in against an OpenDevelop release
-(`OPENDEVELOP_TAG`, default `v6.0.0-rc12`) and attaches all `.odaddin` files to one GitHub release. A manual run is a rehearsal
-that only uploads the packages as a run artifact.
+(`OPENDEVELOP_TAG`, default `v6.0.0`) and attaches all `.odaddin` files to one GitHub release, published at once with the text of
+`releases/<tag>.md` when that file exists. A manual run is a rehearsal that only uploads the packages as a run artifact.
 
 ## MAUI Designer: what the package contains
 
