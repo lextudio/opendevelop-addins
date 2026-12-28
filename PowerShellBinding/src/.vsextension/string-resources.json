@@ -1,0 +1,21 @@
+{
+  "Walkthrough.PowerShell.Title": "Write PowerShell scripts",
+  "Walkthrough.PowerShell.Description": "Write, run, debug and test a script.",
+  "Walkthrough.PowerShell.Install.Title": "Install PowerShell 7",
+  "Walkthrough.PowerShell.Install.Text": "You need PowerShell 7.4.6 or later. Windows PowerShell 5.1, which comes with Windows, is not enough. If PowerShell is installed already, mark this step as done.",
+  "Walkthrough.PowerShell.Install.Button": "How to install PowerShell",
+  "Walkthrough.PowerShell.Create.Title": "Create a script",
+  "Walkthrough.PowerShell.Create.Text": "Choose File > New > File and then PowerShell Script. Save it as hello.ps1 in an empty folder.",
+  "Walkthrough.PowerShell.Write.Title": "Write some lines",
+  "Walkthrough.PowerShell.Write.Text": "The script has a parameter with the name Name. Add these lines at the end and save the file:\n\nfor ($i = 1; $i -le 3; $i++) {\n    Write-Output \"$i Hello, $Name!\"\n}\n\nWhile you type, the editor suggests commands and marks mistakes.",
+  "Walkthrough.PowerShell.Run.Title": "Run it",
+  "Walkthrough.PowerShell.Run.Text": "Use this button, or right-click in the editor and choose Run PowerShell Script. The output is in the Terminal pad.",
+  "Walkthrough.PowerShell.Selection.Title": "Run a part of it",
+  "Walkthrough.PowerShell.Selection.Text": "Select some lines and press F8. Only these run, in a PowerShell in the Terminal pad.",
+  "Walkthrough.PowerShell.Debug.Title": "Stop at a breakpoint",
+  "Walkthrough.PowerShell.Debug.Text": "Click in the margin to the left of the last Write-Output to set a breakpoint, then start the debugger with this button. When the script stops, look at $i and $Name in the Local variables pad. F10 goes to the next line, F5 continues. You can also enter commands in the Terminal pad while the script is stopped.",
+  "Walkthrough.PowerShell.Arguments.Title": "Give it an argument",
+  "Walkthrough.PowerShell.Arguments.Text": "Choose Debug > File-Based App Launch Settings. In the file that opens, set the arguments, save it and run the script again:\n\n\"commandLineArgs\": \"-Name Ada\"",
+  "Walkthrough.PowerShell.Test.Title": "Test it with Pester",
+  "Walkthrough.PowerShell.Test.Text": "Save a file with these lines as hello.Tests.ps1 beside your script:\n\nDescribe 'hello' {\n    It 'greets by name' {\n        & \"$PSScriptRoot/hello.ps1\" -Name 'Ada' | Select-Object -Last 1 | Should -Be '3 Hello, Ada!'\n    }\n}\n\nPress this button to run the test. If Pester is missing, run this line in the Terminal pad first:\n\nInstall-Module Pester -Scope CurrentUser"
+}

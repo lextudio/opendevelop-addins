@@ -1,0 +1,21 @@
+{
+  "Walkthrough.PowerShell.Title": "Escriba scripts de PowerShell",
+  "Walkthrough.PowerShell.Description": "Escriba, ejecute, depure y pruebe un script.",
+  "Walkthrough.PowerShell.Install.Title": "Instale PowerShell 7",
+  "Walkthrough.PowerShell.Install.Text": "Necesita PowerShell 7.4.6 o posterior. Windows PowerShell 5.1, que viene con Windows, no es suficiente. Si PowerShell ya está instalado, marque este paso como completado.",
+  "Walkthrough.PowerShell.Install.Button": "Cómo instalar PowerShell",
+  "Walkthrough.PowerShell.Create.Title": "Cree un script",
+  "Walkthrough.PowerShell.Create.Text": "Elija Archivo > Nuevo > Archivo y luego \"PowerShell Script\". Guárdelo como hello.ps1 en una carpeta vacía.",
+  "Walkthrough.PowerShell.Write.Title": "Escriba unas líneas",
+  "Walkthrough.PowerShell.Write.Text": "El script tiene un parámetro llamado Name. Agregue estas líneas al final y guarde el archivo:\n\nfor ($i = 1; $i -le 3; $i++) {\n    Write-Output \"$i Hello, $Name!\"\n}\n\nMientras escribe, el editor sugiere comandos y marca los errores.",
+  "Walkthrough.PowerShell.Run.Title": "Ejecútelo",
+  "Walkthrough.PowerShell.Run.Text": "Use este botón, o haga clic derecho en el editor y elija \"Run PowerShell Script\". La salida aparece en el panel \"Terminal\".",
+  "Walkthrough.PowerShell.Selection.Title": "Ejecute una parte",
+  "Walkthrough.PowerShell.Selection.Text": "Seleccione algunas líneas y presione F8. Solo se ejecutan esas, en un PowerShell del panel \"Terminal\".",
+  "Walkthrough.PowerShell.Debug.Title": "Deténgase en un punto de interrupción",
+  "Walkthrough.PowerShell.Debug.Text": "Haga clic en el margen a la izquierda del último Write-Output para poner un punto de interrupción y luego inicie el depurador con este botón. Cuando el script se detenga, vea $i y $Name en el panel \"Variables Locales\". F10 pasa a la línea siguiente y F5 continúa. También puede escribir comandos en el panel \"Terminal\" mientras el script está detenido.",
+  "Walkthrough.PowerShell.Arguments.Title": "Pásele un argumento",
+  "Walkthrough.PowerShell.Arguments.Text": "Elija Depurar > Configuración de inicio de la aplicación basada en archivos. En el archivo que se abre, defina los argumentos, guárdelo y vuelva a ejecutar el script:\n\n\"commandLineArgs\": \"-Name Ada\"",
+  "Walkthrough.PowerShell.Test.Title": "Pruébelo con Pester",
+  "Walkthrough.PowerShell.Test.Text": "Guarde un archivo con estas líneas como hello.Tests.ps1 junto a su script:\n\nDescribe 'hello' {\n    It 'greets by name' {\n        & \"$PSScriptRoot/hello.ps1\" -Name 'Ada' | Select-Object -Last 1 | Should -Be '3 Hello, Ada!'\n    }\n}\n\nPresione este botón para ejecutar la prueba. Si falta Pester, ejecute antes esta línea en el panel \"Terminal\":\n\nInstall-Module Pester -Scope CurrentUser"
+}

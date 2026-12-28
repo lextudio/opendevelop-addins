@@ -1,0 +1,21 @@
+{
+  "Walkthrough.PowerShell.Title": "PowerShell-parancsfájlok írása",
+  "Walkthrough.PowerShell.Description": "Írjon, futtasson, hibakeressen és teszteljen egy parancsfájlt.",
+  "Walkthrough.PowerShell.Install.Title": "Telepítse a PowerShell 7-et",
+  "Walkthrough.PowerShell.Install.Text": "PowerShell 7.4.6 vagy újabb verzió szükséges. A Windows részét képező Windows PowerShell 5.1 nem elég. Ha a PowerShell már telepítve van, jelölje késznek ezt a lépést.",
+  "Walkthrough.PowerShell.Install.Button": "A PowerShell telepítése",
+  "Walkthrough.PowerShell.Create.Title": "Hozzon létre egy parancsfájlt",
+  "Walkthrough.PowerShell.Create.Text": "Válassza a Fájl > Új > Fájl parancsot, majd a „PowerShell Script” sablont. Mentse hello.ps1 néven egy üres mappába.",
+  "Walkthrough.PowerShell.Write.Title": "Írjon néhány sort",
+  "Walkthrough.PowerShell.Write.Text": "A parancsfájlnak van egy Name nevű paramétere. Adja hozzá ezeket a sorokat a végéhez, és mentse a fájlt:\n\nfor ($i = 1; $i -le 3; $i++) {\n    Write-Output \"$i Hello, $Name!\"\n}\n\nGépelés közben a szerkesztő parancsokat javasol, és megjelöli a hibákat.",
+  "Walkthrough.PowerShell.Run.Title": "Futtassa",
+  "Walkthrough.PowerShell.Run.Text": "Használja ezt a gombot, vagy kattintson a jobb gombbal a szerkesztőben, és válassza a „Run PowerShell Script” parancsot. A kimenet a „Terminál” panelen jelenik meg.",
+  "Walkthrough.PowerShell.Selection.Title": "Futtassa egy részét",
+  "Walkthrough.PowerShell.Selection.Text": "Jelöljön ki néhány sort, és nyomja le az F8 billentyűt. Csak ezek futnak le, a „Terminál” panel egyik PowerShelljében.",
+  "Walkthrough.PowerShell.Debug.Title": "Álljon meg egy töréspontnál",
+  "Walkthrough.PowerShell.Debug.Text": "Kattintson a margóra az utolsó Write-Output sorától balra, hogy töréspontot állítson be, majd indítsa el a hibakeresőt ezzel a gombbal. Amikor a parancsfájl megáll, nézze meg a $i és a $Name változót a „Helyi változók” panelen. Az F10 a következő sorra lép, az F5 folytatja. Amíg a parancsfájl áll, parancsokat is beírhat a „Terminál” panelen.",
+  "Walkthrough.PowerShell.Arguments.Title": "Adjon át neki egy argumentumot",
+  "Walkthrough.PowerShell.Arguments.Text": "Válassza a Nyomkövetés > Fájlalapú alkalmazás indítási beállításai parancsot. A megnyíló fájlban állítsa be az argumentumokat, mentse, és futtassa újra a parancsfájlt:\n\n\"commandLineArgs\": \"-Name Ada\"",
+  "Walkthrough.PowerShell.Test.Title": "Tesztelje a Pesterrel",
+  "Walkthrough.PowerShell.Test.Text": "Mentsen egy ezeket a sorokat tartalmazó fájlt hello.Tests.ps1 néven a parancsfájl mellé:\n\nDescribe 'hello' {\n    It 'greets by name' {\n        & \"$PSScriptRoot/hello.ps1\" -Name 'Ada' | Select-Object -Last 1 | Should -Be '3 Hello, Ada!'\n    }\n}\n\nA teszt futtatásához nyomja meg ezt a gombot. Ha a Pester hiányzik, előbb futtassa ezt a sort a „Terminál” panelen:\n\nInstall-Module Pester -Scope CurrentUser"
+}

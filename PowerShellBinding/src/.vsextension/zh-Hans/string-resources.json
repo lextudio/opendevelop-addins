@@ -1,0 +1,21 @@
+{
+  "Walkthrough.PowerShell.Title": "编写 PowerShell 脚本",
+  "Walkthrough.PowerShell.Description": "编写、运行、调试和测试一个脚本。",
+  "Walkthrough.PowerShell.Install.Title": "安装 PowerShell 7",
+  "Walkthrough.PowerShell.Install.Text": "需要 PowerShell 7.4.6 或更高版本。Windows 自带的 Windows PowerShell 5.1 不能满足要求。如果已经安装了 PowerShell，请将此步骤标记为完成。",
+  "Walkthrough.PowerShell.Install.Button": "如何安装 PowerShell",
+  "Walkthrough.PowerShell.Create.Title": "创建脚本",
+  "Walkthrough.PowerShell.Create.Text": "选择“文件 > 新建 > 文件”，然后选择 PowerShell Script。在一个空文件夹中将它保存为 hello.ps1。",
+  "Walkthrough.PowerShell.Write.Title": "写几行代码",
+  "Walkthrough.PowerShell.Write.Text": "脚本有一个名为 Name 的参数。在末尾添加下面这些行并保存文件：\n\nfor ($i = 1; $i -le 3; $i++) {\n    Write-Output \"$i Hello, $Name!\"\n}\n\n输入时，编辑器会提示命令并标出错误。",
+  "Walkthrough.PowerShell.Run.Title": "运行",
+  "Walkthrough.PowerShell.Run.Text": "使用此按钮，或在编辑器中单击右键并选择“Run PowerShell Script”。输出显示在“终端”面板中。",
+  "Walkthrough.PowerShell.Selection.Title": "运行其中一部分",
+  "Walkthrough.PowerShell.Selection.Text": "选中几行并按 F8。只有这些行会在“终端”面板的 PowerShell 中运行。",
+  "Walkthrough.PowerShell.Debug.Title": "在断点处停下",
+  "Walkthrough.PowerShell.Debug.Text": "单击最后一个 Write-Output 左侧的边栏设置断点，然后用此按钮启动调试器。脚本停下后，在“局部变量”面板中查看 $i 和 $Name。F10 转到下一行，F5 继续运行。脚本暂停时，还可以在“终端”面板中输入命令。",
+  "Walkthrough.PowerShell.Arguments.Title": "传入参数",
+  "Walkthrough.PowerShell.Arguments.Text": "选择“调试 > 基于文件的应用启动设置”。在打开的文件中设置参数，保存后再次运行脚本：\n\n\"commandLineArgs\": \"-Name Ada\"",
+  "Walkthrough.PowerShell.Test.Title": "用 Pester 测试",
+  "Walkthrough.PowerShell.Test.Text": "将包含下面这些行的文件保存为 hello.Tests.ps1，放在脚本旁边：\n\nDescribe 'hello' {\n    It 'greets by name' {\n        & \"$PSScriptRoot/hello.ps1\" -Name 'Ada' | Select-Object -Last 1 | Should -Be '3 Hello, Ada!'\n    }\n}\n\n按此按钮运行测试。如果没有 Pester，请先在“终端”面板中运行这一行：\n\nInstall-Module Pester -Scope CurrentUser"
+}

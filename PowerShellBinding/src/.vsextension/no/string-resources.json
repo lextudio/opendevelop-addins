@@ -1,0 +1,21 @@
+{
+  "Walkthrough.PowerShell.Title": "Skriv PowerShell-skript",
+  "Walkthrough.PowerShell.Description": "Skriv, kjør, feilsøk og test et skript.",
+  "Walkthrough.PowerShell.Install.Title": "Installer PowerShell 7",
+  "Walkthrough.PowerShell.Install.Text": "Du trenger PowerShell 7.4.6 eller nyere. Windows PowerShell 5.1, som følger med Windows, er ikke nok. Hvis PowerShell allerede er installert, merker du dette trinnet som fullført.",
+  "Walkthrough.PowerShell.Install.Button": "Slik installerer du PowerShell",
+  "Walkthrough.PowerShell.Create.Title": "Opprett et skript",
+  "Walkthrough.PowerShell.Create.Text": "Velg Fil > Ny > Fil og deretter \"PowerShell Script\". Lagre det som hello.ps1 i en tom mappe.",
+  "Walkthrough.PowerShell.Write.Title": "Skriv noen linjer",
+  "Walkthrough.PowerShell.Write.Text": "Skriptet har en parameter med navnet Name. Legg til disse linjene på slutten og lagre filen:\n\nfor ($i = 1; $i -le 3; $i++) {\n    Write-Output \"$i Hello, $Name!\"\n}\n\nMens du skriver, foreslår redigeringsprogrammet kommandoer og merker feil.",
+  "Walkthrough.PowerShell.Run.Title": "Kjør det",
+  "Walkthrough.PowerShell.Run.Text": "Bruk denne knappen, eller høyreklikk i redigeringsprogrammet og velg \"Run PowerShell Script\". Utdataene vises i panelet \"Terminal\".",
+  "Walkthrough.PowerShell.Selection.Title": "Kjør en del av det",
+  "Walkthrough.PowerShell.Selection.Text": "Merk noen linjer og trykk på F8. Bare disse kjøres, i en PowerShell i panelet \"Terminal\".",
+  "Walkthrough.PowerShell.Debug.Title": "Stopp ved et bruddpunkt",
+  "Walkthrough.PowerShell.Debug.Text": "Klikk i margen til venstre for den siste Write-Output for å sette et bruddpunkt, og start feilsøkeren med denne knappen. Når skriptet stopper, kan du se på $i og $Name i panelet \"Lokale variabler\". F10 går til neste linje, F5 fortsetter. Du kan også skrive inn kommandoer i panelet \"Terminal\" mens skriptet er stoppet.",
+  "Walkthrough.PowerShell.Arguments.Title": "Gi det et argument",
+  "Walkthrough.PowerShell.Arguments.Text": "Velg Feilsøking > Startinnstillinger for filbasert app. Angi argumentene i filen som åpnes, lagre den og kjør skriptet på nytt:\n\n\"commandLineArgs\": \"-Name Ada\"",
+  "Walkthrough.PowerShell.Test.Title": "Test det med Pester",
+  "Walkthrough.PowerShell.Test.Text": "Lagre en fil med disse linjene som hello.Tests.ps1 ved siden av skriptet ditt:\n\nDescribe 'hello' {\n    It 'greets by name' {\n        & \"$PSScriptRoot/hello.ps1\" -Name 'Ada' | Select-Object -Last 1 | Should -Be '3 Hello, Ada!'\n    }\n}\n\nTrykk på denne knappen for å kjøre testen. Hvis Pester mangler, kjører du først denne linjen i panelet \"Terminal\":\n\nInstall-Module Pester -Scope CurrentUser"
+}

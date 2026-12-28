@@ -1,0 +1,21 @@
+{
+  "Walkthrough.PowerShell.Title": "PowerShell 스크립트 작성",
+  "Walkthrough.PowerShell.Description": "스크립트를 작성, 실행, 디버깅, 테스트합니다.",
+  "Walkthrough.PowerShell.Install.Title": "PowerShell 7 설치",
+  "Walkthrough.PowerShell.Install.Text": "PowerShell 7.4.6 이상이 필요합니다. Windows에 포함된 Windows PowerShell 5.1로는 충분하지 않습니다. PowerShell이 이미 설치되어 있으면 이 단계를 완료로 표시하세요.",
+  "Walkthrough.PowerShell.Install.Button": "PowerShell 설치 방법",
+  "Walkthrough.PowerShell.Create.Title": "스크립트 만들기",
+  "Walkthrough.PowerShell.Create.Text": "\"파일 > 새로 만들기 > 파일\"을 선택한 다음 \"PowerShell Script\"를 선택합니다. 빈 폴더에 hello.ps1이라는 이름으로 저장합니다.",
+  "Walkthrough.PowerShell.Write.Title": "몇 줄 작성하기",
+  "Walkthrough.PowerShell.Write.Text": "스크립트에는 Name이라는 이름의 매개 변수가 있습니다. 끝에 다음 줄을 추가하고 파일을 저장합니다:\n\nfor ($i = 1; $i -le 3; $i++) {\n    Write-Output \"$i Hello, $Name!\"\n}\n\n입력하는 동안 편집기가 명령을 제안하고 실수를 표시합니다.",
+  "Walkthrough.PowerShell.Run.Title": "실행하기",
+  "Walkthrough.PowerShell.Run.Text": "이 단추를 사용하거나, 편집기에서 마우스 오른쪽 단추를 클릭해 \"Run PowerShell Script\"를 선택합니다. 출력은 \"터미널\" 패널에 표시됩니다.",
+  "Walkthrough.PowerShell.Selection.Title": "일부만 실행하기",
+  "Walkthrough.PowerShell.Selection.Text": "몇 줄을 선택하고 F8 키를 누릅니다. 선택한 줄만 \"터미널\" 패널의 PowerShell에서 실행됩니다.",
+  "Walkthrough.PowerShell.Debug.Title": "중단점에서 멈추기",
+  "Walkthrough.PowerShell.Debug.Text": "마지막 Write-Output 왼쪽 여백을 클릭해 중단점을 설정한 다음 이 단추로 디버거를 시작합니다. 스크립트가 멈추면 \"지역 변수\" 패널에서 $i와 $Name을 확인합니다. F10 키는 다음 줄로 이동하고 F5 키는 계속 실행합니다. 스크립트가 멈춰 있는 동안 \"터미널\" 패널에 명령을 입력할 수도 있습니다.",
+  "Walkthrough.PowerShell.Arguments.Title": "인수 전달하기",
+  "Walkthrough.PowerShell.Arguments.Text": "\"디버그 > 파일 기반 앱 시작 설정\"을 선택합니다. 열린 파일에서 인수를 설정하고 저장한 다음 스크립트를 다시 실행합니다:\n\n\"commandLineArgs\": \"-Name Ada\"",
+  "Walkthrough.PowerShell.Test.Title": "Pester로 테스트하기",
+  "Walkthrough.PowerShell.Test.Text": "다음 줄이 담긴 파일을 hello.Tests.ps1이라는 이름으로 스크립트 옆에 저장합니다:\n\nDescribe 'hello' {\n    It 'greets by name' {\n        & \"$PSScriptRoot/hello.ps1\" -Name 'Ada' | Select-Object -Last 1 | Should -Be '3 Hello, Ada!'\n    }\n}\n\n이 단추를 눌러 테스트를 실행합니다. Pester가 없으면 먼저 \"터미널\" 패널에서 다음 줄을 실행합니다:\n\nInstall-Module Pester -Scope CurrentUser"
+}

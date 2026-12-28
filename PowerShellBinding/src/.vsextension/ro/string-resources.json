@@ -1,0 +1,21 @@
+{
+  "Walkthrough.PowerShell.Title": "Scrieți scripturi PowerShell",
+  "Walkthrough.PowerShell.Description": "Scrieți, rulați, depanați și testați un script.",
+  "Walkthrough.PowerShell.Install.Title": "Instalați PowerShell 7",
+  "Walkthrough.PowerShell.Install.Text": "Aveți nevoie de PowerShell 7.4.6 sau o versiune ulterioară. Windows PowerShell 5.1, care vine cu Windows, nu este suficient. Dacă PowerShell este deja instalat, marcați acest pas ca finalizat.",
+  "Walkthrough.PowerShell.Install.Button": "Cum se instalează PowerShell",
+  "Walkthrough.PowerShell.Create.Title": "Creați un script",
+  "Walkthrough.PowerShell.Create.Text": "Alegeți Fişier > Nou > Fişier, apoi „PowerShell Script”. Salvați-l ca hello.ps1 într-un folder gol.",
+  "Walkthrough.PowerShell.Write.Title": "Scrieți câteva linii",
+  "Walkthrough.PowerShell.Write.Text": "Scriptul are un parametru cu numele Name. Adăugați aceste linii la sfârșit și salvați fișierul:\n\nfor ($i = 1; $i -le 3; $i++) {\n    Write-Output \"$i Hello, $Name!\"\n}\n\nÎn timp ce tastați, editorul sugerează comenzi și marchează greșelile.",
+  "Walkthrough.PowerShell.Run.Title": "Rulați-l",
+  "Walkthrough.PowerShell.Run.Text": "Folosiți acest buton sau faceți clic dreapta în editor și alegeți „Run PowerShell Script”. Rezultatul apare în panoul „Terminal”.",
+  "Walkthrough.PowerShell.Selection.Title": "Rulați o parte din el",
+  "Walkthrough.PowerShell.Selection.Text": "Selectați câteva linii și apăsați F8. Se rulează numai acestea, într-un PowerShell din panoul „Terminal”.",
+  "Walkthrough.PowerShell.Debug.Title": "Opriți la un punct de întrerupere",
+  "Walkthrough.PowerShell.Debug.Text": "Faceți clic pe marginea din stânga ultimului Write-Output pentru a pune un punct de întrerupere, apoi porniți depanatorul cu acest buton. Când scriptul se oprește, uitați-vă la $i și $Name în panoul „Variabile locale”. F10 trece la linia următoare, F5 continuă. Puteți introduce și comenzi în panoul „Terminal” cât timp scriptul este oprit.",
+  "Walkthrough.PowerShell.Arguments.Title": "Dați-i un argument",
+  "Walkthrough.PowerShell.Arguments.Text": "Alegeți Depanare > Setări de lansare ale aplicației bazate pe fișier. În fișierul care se deschide, stabiliți argumentele, salvați-l și rulați din nou scriptul:\n\n\"commandLineArgs\": \"-Name Ada\"",
+  "Walkthrough.PowerShell.Test.Title": "Testați-l cu Pester",
+  "Walkthrough.PowerShell.Test.Text": "Salvați un fișier cu aceste linii ca hello.Tests.ps1 lângă script:\n\nDescribe 'hello' {\n    It 'greets by name' {\n        & \"$PSScriptRoot/hello.ps1\" -Name 'Ada' | Select-Object -Last 1 | Should -Be '3 Hello, Ada!'\n    }\n}\n\nApăsați acest buton pentru a rula testul. Dacă Pester lipsește, rulați mai întâi această linie în panoul „Terminal”:\n\nInstall-Module Pester -Scope CurrentUser"
+}

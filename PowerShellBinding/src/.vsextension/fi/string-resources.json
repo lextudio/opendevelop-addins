@@ -1,0 +1,21 @@
+{
+  "Walkthrough.PowerShell.Title": "Kirjoita PowerShell-komentosarjoja",
+  "Walkthrough.PowerShell.Description": "Kirjoita, suorita, virheenkorjaa ja testaa komentosarja.",
+  "Walkthrough.PowerShell.Install.Title": "Asenna PowerShell 7",
+  "Walkthrough.PowerShell.Install.Text": "Tarvitset PowerShell 7.4.6:n tai uudemman. Windowsin mukana tuleva Windows PowerShell 5.1 ei riitä. Jos PowerShell on jo asennettu, merkitse tämä vaihe tehdyksi.",
+  "Walkthrough.PowerShell.Install.Button": "Näin asennat PowerShellin",
+  "Walkthrough.PowerShell.Create.Title": "Luo komentosarja",
+  "Walkthrough.PowerShell.Create.Text": "Valitse Tiedosto > Uusi > Tiedosto ja sitten \"PowerShell Script\". Tallenna se nimellä hello.ps1 tyhjään kansioon.",
+  "Walkthrough.PowerShell.Write.Title": "Kirjoita muutama rivi",
+  "Walkthrough.PowerShell.Write.Text": "Komentosarjalla on parametri, jonka nimi on Name. Lisää nämä rivit loppuun ja tallenna tiedosto:\n\nfor ($i = 1; $i -le 3; $i++) {\n    Write-Output \"$i Hello, $Name!\"\n}\n\nKun kirjoitat, editori ehdottaa komentoja ja merkitsee virheet.",
+  "Walkthrough.PowerShell.Run.Title": "Suorita se",
+  "Walkthrough.PowerShell.Run.Text": "Käytä tätä painiketta, tai napsauta editorissa hiiren kakkospainikkeella ja valitse \"Run PowerShell Script\". Tuloste näkyy Terminaali-paneelissa.",
+  "Walkthrough.PowerShell.Selection.Title": "Suorita osa siitä",
+  "Walkthrough.PowerShell.Selection.Text": "Valitse muutama rivi ja paina F8. Vain ne suoritetaan, Terminaali-paneelin PowerShellissä.",
+  "Walkthrough.PowerShell.Debug.Title": "Pysähdy keskeytyskohtaan",
+  "Walkthrough.PowerShell.Debug.Text": "Aseta keskeytyskohta napsauttamalla marginaalia viimeisen Write-Output-komennon vasemmalla puolella ja käynnistä sitten virheenkorjain tällä painikkeella. Kun komentosarja pysähtyy, katso $i- ja $Name-muuttujia Paikalliset muuttujat -paneelista. F10 siirtyy seuraavalle riville, F5 jatkaa. Voit myös antaa komentoja Terminaali-paneelissa, kun komentosarja on pysäytettynä.",
+  "Walkthrough.PowerShell.Arguments.Title": "Anna sille argumentti",
+  "Walkthrough.PowerShell.Arguments.Text": "Valitse Aja Koodi > Tiedostopohjaisen sovelluksen käynnistysasetukset. Aseta avautuvassa tiedostossa argumentit, tallenna se ja suorita komentosarja uudelleen:\n\n\"commandLineArgs\": \"-Name Ada\"",
+  "Walkthrough.PowerShell.Test.Title": "Testaa se Pesterillä",
+  "Walkthrough.PowerShell.Test.Text": "Tallenna tiedosto, jossa on nämä rivit, nimellä hello.Tests.ps1 komentosarjasi viereen:\n\nDescribe 'hello' {\n    It 'greets by name' {\n        & \"$PSScriptRoot/hello.ps1\" -Name 'Ada' | Select-Object -Last 1 | Should -Be '3 Hello, Ada!'\n    }\n}\n\nSuorita testi painamalla tätä painiketta. Jos Pester puuttuu, suorita ensin tämä rivi Terminaali-paneelissa:\n\nInstall-Module Pester -Scope CurrentUser"
+}

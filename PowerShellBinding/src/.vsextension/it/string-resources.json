@@ -1,0 +1,21 @@
+{
+  "Walkthrough.PowerShell.Title": "Scrivi script di PowerShell",
+  "Walkthrough.PowerShell.Description": "Scrivi, esegui, sottoponi a debug e testa uno script.",
+  "Walkthrough.PowerShell.Install.Title": "Installa PowerShell 7",
+  "Walkthrough.PowerShell.Install.Text": "Serve PowerShell 7.4.6 o versione successiva. Windows PowerShell 5.1, incluso in Windows, non è sufficiente. Se PowerShell è già installato, contrassegna questo passaggio come completato.",
+  "Walkthrough.PowerShell.Install.Button": "Come installare PowerShell",
+  "Walkthrough.PowerShell.Create.Title": "Crea uno script",
+  "Walkthrough.PowerShell.Create.Text": "Scegli File > Nuovo > File e poi \"PowerShell Script\". Salvalo come hello.ps1 in una cartella vuota.",
+  "Walkthrough.PowerShell.Write.Title": "Scrivi alcune righe",
+  "Walkthrough.PowerShell.Write.Text": "Lo script ha un parametro di nome Name. Aggiungi queste righe alla fine e salva il file:\n\nfor ($i = 1; $i -le 3; $i++) {\n    Write-Output \"$i Hello, $Name!\"\n}\n\nMentre digiti, l'editor suggerisce i comandi e segnala gli errori.",
+  "Walkthrough.PowerShell.Run.Title": "Eseguilo",
+  "Walkthrough.PowerShell.Run.Text": "Usa questo pulsante, oppure fai clic con il pulsante destro nell'editor e scegli \"Run PowerShell Script\". L'output è nel riquadro \"Terminale\".",
+  "Walkthrough.PowerShell.Selection.Title": "Eseguine una parte",
+  "Walkthrough.PowerShell.Selection.Text": "Seleziona alcune righe e premi F8. Vengono eseguite solo quelle, in una PowerShell nel riquadro \"Terminale\".",
+  "Walkthrough.PowerShell.Debug.Title": "Fermati a un punto di interruzione",
+  "Walkthrough.PowerShell.Debug.Text": "Fai clic nel margine a sinistra dell'ultimo Write-Output per impostare un punto di interruzione, poi avvia il debugger con questo pulsante. Quando lo script si ferma, guarda $i e $Name nel riquadro \"Variabili locali\". F10 passa alla riga successiva, F5 continua. Puoi anche inserire comandi nel riquadro \"Terminale\" mentre lo script è fermo.",
+  "Walkthrough.PowerShell.Arguments.Title": "Passagli un argomento",
+  "Walkthrough.PowerShell.Arguments.Text": "Scegli Debug > Impostazioni di avvio dell'app basata su file. Nel file che si apre, imposta gli argomenti, salvalo ed esegui di nuovo lo script:\n\n\"commandLineArgs\": \"-Name Ada\"",
+  "Walkthrough.PowerShell.Test.Title": "Testalo con Pester",
+  "Walkthrough.PowerShell.Test.Text": "Salva un file con queste righe come hello.Tests.ps1 accanto al tuo script:\n\nDescribe 'hello' {\n    It 'greets by name' {\n        & \"$PSScriptRoot/hello.ps1\" -Name 'Ada' | Select-Object -Last 1 | Should -Be '3 Hello, Ada!'\n    }\n}\n\nPremi questo pulsante per eseguire il test. Se Pester manca, esegui prima questa riga nel riquadro \"Terminale\":\n\nInstall-Module Pester -Scope CurrentUser"
+}
