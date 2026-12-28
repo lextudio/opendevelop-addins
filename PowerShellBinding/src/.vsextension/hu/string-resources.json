@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "Futtassa egy részét",
   "Walkthrough.PowerShell.Selection.Text": "Jelöljön ki néhány sort, és nyomja le az F8 billentyűt. Csak ezek futnak le, a „Terminál” panel egyik PowerShelljében.",
   "Walkthrough.PowerShell.Debug.Title": "Álljon meg egy töréspontnál",
-  "Walkthrough.PowerShell.Debug.Text": "Kattintson a margóra az utolsó Write-Output sorától balra, hogy töréspontot állítson be, majd indítsa el a hibakeresőt ezzel a gombbal. Amikor a parancsfájl megáll, nézze meg a $i és a $Name változót a „Helyi változók” panelen. Az F10 a következő sorra lép, az F5 folytatja. Amíg a parancsfájl áll, parancsokat is beírhat a „Terminál” panelen.",
+  "Walkthrough.PowerShell.Debug.Text": "Kattintson a margóra az utolsó Write-Output sorától balra, hogy töréspontot állítson be, majd indítsa el a hibakeresőt ezzel a gombbal. Amikor a parancsfájl megáll, nézze meg a $i és a $Name változót a „Helyi változók” panelen (Nézet > Nyomkövetés > Helyi változók). Az F10 a következő sorra lép, az F5 folytatja. Amíg a parancsfájl áll, parancsokat is beírhat a „Terminál” panelen.",
   "Walkthrough.PowerShell.Arguments.Title": "Adjon át neki egy argumentumot",
   "Walkthrough.PowerShell.Arguments.Text": "Válassza a Nyomkövetés > Fájlalapú alkalmazás indítási beállításai parancsot. A megnyíló fájlban állítsa be az argumentumokat, mentse, és futtassa újra a parancsfájlt:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Tesztelje a Pesterrel",

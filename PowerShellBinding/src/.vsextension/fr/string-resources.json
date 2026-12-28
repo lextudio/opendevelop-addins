@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "En exécuter une partie",
   "Walkthrough.PowerShell.Selection.Text": "Sélectionnez quelques lignes et appuyez sur F8. Seules celles-ci s'exécutent, dans un PowerShell du volet « Terminal ».",
   "Walkthrough.PowerShell.Debug.Title": "S'arrêter à un point d'arrêt",
-  "Walkthrough.PowerShell.Debug.Text": "Cliquez dans la marge à gauche du dernier Write-Output pour placer un point d'arrêt, puis démarrez le débogueur avec ce bouton. Quand le script s'arrête, regardez $i et $Name dans le volet « Variables locales ». F10 passe à la ligne suivante, F5 continue. Vous pouvez aussi saisir des commandes dans le volet « Terminal » pendant que le script est arrêté.",
+  "Walkthrough.PowerShell.Debug.Text": "Cliquez dans la marge à gauche du dernier Write-Output pour placer un point d'arrêt, puis démarrez le débogueur avec ce bouton. Quand le script s'arrête, regardez $i et $Name dans le volet « Variables locales » (Affichage > Déboguer > Variables locales). F10 passe à la ligne suivante, F5 continue. Vous pouvez aussi saisir des commandes dans le volet « Terminal » pendant que le script est arrêté.",
   "Walkthrough.PowerShell.Arguments.Title": "Lui passer un argument",
   "Walkthrough.PowerShell.Arguments.Text": "Choisissez Déboguer > Paramètres de lancement de l'application basée sur un fichier. Dans le fichier qui s'ouvre, définissez les arguments, enregistrez-le et exécutez à nouveau le script :\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Le tester avec Pester",

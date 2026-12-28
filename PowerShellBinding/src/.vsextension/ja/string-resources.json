@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "一部を実行する",
   "Walkthrough.PowerShell.Selection.Text": "数行を選択して F8 キーを押します。選択した行だけが、「ターミナル」パッドの PowerShell で実行されます。",
   "Walkthrough.PowerShell.Debug.Title": "ブレークポイントで停止する",
-  "Walkthrough.PowerShell.Debug.Text": "最後の Write-Output の左の余白をクリックしてブレークポイントを設定し、このボタンでデバッガーを開始します。スクリプトが停止したら、「ローカル変数」パッドで $i と $Name を確認します。F10 キーで次の行に進み、F5 キーで続行します。スクリプトが停止している間は、「ターミナル」パッドでコマンドを入力することもできます。",
+  "Walkthrough.PowerShell.Debug.Text": "最後の Write-Output の左の余白をクリックしてブレークポイントを設定し、このボタンでデバッガーを開始します。スクリプトが停止したら、「ローカル変数」パッド（表示 > デバッグ > ローカル変数）で $i と $Name を確認します。F10 キーで次の行に進み、F5 キーで続行します。スクリプトが停止している間は、「ターミナル」パッドでコマンドを入力することもできます。",
   "Walkthrough.PowerShell.Arguments.Title": "引数を渡す",
   "Walkthrough.PowerShell.Arguments.Text": "「デバッグ > ファイルベースのアプリの起動設定」を選びます。開いたファイルで引数を設定して保存し、スクリプトをもう一度実行します:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Pester でテストする",

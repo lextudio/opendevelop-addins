@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "Ejecute una parte",
   "Walkthrough.PowerShell.Selection.Text": "Seleccione algunas líneas y presione F8. Solo se ejecutan esas, en un PowerShell del panel \"Terminal\".",
   "Walkthrough.PowerShell.Debug.Title": "Deténgase en un punto de interrupción",
-  "Walkthrough.PowerShell.Debug.Text": "Haga clic en el margen a la izquierda del último Write-Output para poner un punto de interrupción y luego inicie el depurador con este botón. Cuando el script se detenga, vea $i y $Name en el panel \"Variables Locales\". F10 pasa a la línea siguiente y F5 continúa. También puede escribir comandos en el panel \"Terminal\" mientras el script está detenido.",
+  "Walkthrough.PowerShell.Debug.Text": "Haga clic en el margen a la izquierda del último Write-Output para poner un punto de interrupción y luego inicie el depurador con este botón. Cuando el script se detenga, vea $i y $Name en el panel \"Variables Locales\" (Ver > Depurar > Variables Locales). F10 pasa a la línea siguiente y F5 continúa. También puede escribir comandos en el panel \"Terminal\" mientras el script está detenido.",
   "Walkthrough.PowerShell.Arguments.Title": "Pásele un argumento",
   "Walkthrough.PowerShell.Arguments.Text": "Elija Depurar > Configuración de inicio de la aplicación basada en archivos. En el archivo que se abre, defina los argumentos, guárdelo y vuelva a ejecutar el script:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Pruébelo con Pester",

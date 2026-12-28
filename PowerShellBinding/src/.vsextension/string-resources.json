@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "Run a part of it",
   "Walkthrough.PowerShell.Selection.Text": "Select some lines and press F8. Only these run, in a PowerShell in the Terminal pad.",
   "Walkthrough.PowerShell.Debug.Title": "Stop at a breakpoint",
-  "Walkthrough.PowerShell.Debug.Text": "Click in the margin to the left of the last Write-Output to set a breakpoint, then start the debugger with this button. When the script stops, look at $i and $Name in the Local variables pad. F10 goes to the next line, F5 continues. You can also enter commands in the Terminal pad while the script is stopped.",
+  "Walkthrough.PowerShell.Debug.Text": "Click in the margin to the left of the last Write-Output to set a breakpoint, then start the debugger with this button. When the script stops, look at $i and $Name in the Local variables pad (View > Debug > Local variables). F10 goes to the next line, F5 continues. You can also enter commands in the Terminal pad while the script is stopped.",
   "Walkthrough.PowerShell.Arguments.Title": "Give it an argument",
   "Walkthrough.PowerShell.Arguments.Text": "Choose Debug > File-Based App Launch Settings. In the file that opens, set the arguments, save it and run the script again:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Test it with Pester",

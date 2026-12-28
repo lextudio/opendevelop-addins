@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "Einen Teil ausführen",
   "Walkthrough.PowerShell.Selection.Text": "Markieren Sie einige Zeilen und drücken Sie F8. Nur diese werden ausgeführt, in einer PowerShell im Bereich „Terminal“.",
   "Walkthrough.PowerShell.Debug.Title": "An einem Haltepunkt anhalten",
-  "Walkthrough.PowerShell.Debug.Text": "Klicken Sie in den Rand links neben dem letzten Write-Output, um einen Haltepunkt zu setzen, und starten Sie dann den Debugger mit dieser Schaltfläche. Wenn das Skript anhält, sehen Sie sich $i und $Name im Bereich „Lokale Variablen“ an. F10 geht zur nächsten Zeile, F5 setzt fort. Sie können auch Befehle im Bereich „Terminal“ eingeben, während das Skript angehalten ist.",
+  "Walkthrough.PowerShell.Debug.Text": "Klicken Sie in den Rand links neben dem letzten Write-Output, um einen Haltepunkt zu setzen, und starten Sie dann den Debugger mit dieser Schaltfläche. Wenn das Skript anhält, sehen Sie sich $i und $Name im Bereich „Lokale Variablen“ (Ansicht > Debug > Lokale Variablen) an. F10 geht zur nächsten Zeile, F5 setzt fort. Sie können auch Befehle im Bereich „Terminal“ eingeben, während das Skript angehalten ist.",
   "Walkthrough.PowerShell.Arguments.Title": "Ein Argument übergeben",
   "Walkthrough.PowerShell.Arguments.Text": "Wählen Sie Debuggen > Starteinstellungen der dateibasierten App. Legen Sie in der geöffneten Datei die Argumente fest, speichern Sie sie und führen Sie das Skript erneut aus:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Mit Pester testen",

@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "Bir bölümünü çalıştırın",
   "Walkthrough.PowerShell.Selection.Text": "Birkaç satır seçip F8 tuşuna basın. Yalnızca bunlar, \"Terminal\" panelindeki bir PowerShell'de çalışır.",
   "Walkthrough.PowerShell.Debug.Title": "Kesme noktasında durun",
-  "Walkthrough.PowerShell.Debug.Text": "Kesme noktası koymak için son Write-Output satırının solundaki kenar boşluğuna tıklayın, ardından bu düğmeyle hata ayıklayıcıyı başlatın. Betik durunca \"Yerel değişkenler\" panelinde $i ve $Name değerlerine bakın. F10 sonraki satıra geçer, F5 devam eder. Betik durmuşken \"Terminal\" paneline komut da girebilirsiniz.",
+  "Walkthrough.PowerShell.Debug.Text": "Kesme noktası koymak için son Write-Output satırının solundaki kenar boşluğuna tıklayın, ardından bu düğmeyle hata ayıklayıcıyı başlatın. Betik durunca \"Yerel değişkenler\" panelinde (Görünüm > Hata Ayıklama > Yerel değişkenler) $i ve $Name değerlerine bakın. F10 sonraki satıra geçer, F5 devam eder. Betik durmuşken \"Terminal\" paneline komut da girebilirsiniz.",
   "Walkthrough.PowerShell.Arguments.Title": "Bir bağımsız değişken verin",
   "Walkthrough.PowerShell.Arguments.Text": "\"Hata Ayıkla > Dosya Tabanlı Uygulama Başlatma Ayarları\" komutunu seçin. Açılan dosyada bağımsız değişkenleri ayarlayın, dosyayı kaydedin ve betiği yeniden çalıştırın:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Pester ile test edin",

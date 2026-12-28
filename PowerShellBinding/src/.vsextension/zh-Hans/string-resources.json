@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "运行其中一部分",
   "Walkthrough.PowerShell.Selection.Text": "选中几行并按 F8。只有这些行会在“终端”面板的 PowerShell 中运行。",
   "Walkthrough.PowerShell.Debug.Title": "在断点处停下",
-  "Walkthrough.PowerShell.Debug.Text": "单击最后一个 Write-Output 左侧的边栏设置断点，然后用此按钮启动调试器。脚本停下后，在“局部变量”面板中查看 $i 和 $Name。F10 转到下一行，F5 继续运行。脚本暂停时，还可以在“终端”面板中输入命令。",
+  "Walkthrough.PowerShell.Debug.Text": "单击最后一个 Write-Output 左侧的边栏设置断点，然后用此按钮启动调试器。脚本停下后，在“局部变量”面板（查看 > 调试 > 局部变量）中查看 $i 和 $Name。F10 转到下一行，F5 继续运行。脚本暂停时，还可以在“终端”面板中输入命令。",
   "Walkthrough.PowerShell.Arguments.Title": "传入参数",
   "Walkthrough.PowerShell.Arguments.Text": "选择“调试 > 基于文件的应用启动设置”。在打开的文件中设置参数，保存后再次运行脚本：\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "用 Pester 测试",

@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "Eseguine una parte",
   "Walkthrough.PowerShell.Selection.Text": "Seleziona alcune righe e premi F8. Vengono eseguite solo quelle, in una PowerShell nel riquadro \"Terminale\".",
   "Walkthrough.PowerShell.Debug.Title": "Fermati a un punto di interruzione",
-  "Walkthrough.PowerShell.Debug.Text": "Fai clic nel margine a sinistra dell'ultimo Write-Output per impostare un punto di interruzione, poi avvia il debugger con questo pulsante. Quando lo script si ferma, guarda $i e $Name nel riquadro \"Variabili locali\". F10 passa alla riga successiva, F5 continua. Puoi anche inserire comandi nel riquadro \"Terminale\" mentre lo script è fermo.",
+  "Walkthrough.PowerShell.Debug.Text": "Fai clic nel margine a sinistra dell'ultimo Write-Output per impostare un punto di interruzione, poi avvia il debugger con questo pulsante. Quando lo script si ferma, guarda $i e $Name nel riquadro \"Variabili locali\" (Visualizza > Debug > Variabili locali). F10 passa alla riga successiva, F5 continua. Puoi anche inserire comandi nel riquadro \"Terminale\" mentre lo script è fermo.",
   "Walkthrough.PowerShell.Arguments.Title": "Passagli un argomento",
   "Walkthrough.PowerShell.Arguments.Text": "Scegli Debug > Impostazioni di avvio dell'app basata su file. Nel file che si apre, imposta gli argomenti, salvalo ed esegui di nuovo lo script:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Testalo con Pester",

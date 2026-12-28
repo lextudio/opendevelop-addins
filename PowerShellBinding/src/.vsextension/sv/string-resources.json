@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "Kör en del av det",
   "Walkthrough.PowerShell.Selection.Text": "Markera några rader och tryck på F8. Bara de körs, i en PowerShell i panelen \"Terminal\".",
   "Walkthrough.PowerShell.Debug.Title": "Stanna vid en brytpunkt",
-  "Walkthrough.PowerShell.Debug.Text": "Klicka i marginalen till vänster om den sista Write-Output för att sätta en brytpunkt och starta sedan felsökaren med den här knappen. När skriptet stannar tittar du på $i och $Name i panelen \"Lokala variabler\". F10 går till nästa rad, F5 fortsätter. Du kan också skriva kommandon i panelen \"Terminal\" medan skriptet är stoppat.",
+  "Walkthrough.PowerShell.Debug.Text": "Klicka i marginalen till vänster om den sista Write-Output för att sätta en brytpunkt och starta sedan felsökaren med den här knappen. När skriptet stannar tittar du på $i och $Name i panelen \"Lokala variabler\" (Visa > Debug > Lokala variabler). F10 går till nästa rad, F5 fortsätter. Du kan också skriva kommandon i panelen \"Terminal\" medan skriptet är stoppat.",
   "Walkthrough.PowerShell.Arguments.Title": "Ge det ett argument",
   "Walkthrough.PowerShell.Arguments.Text": "Välj \"Debug > Startinställningar för filbaserad app\". Ange argumenten i filen som öppnas, spara den och kör skriptet igen:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Testa det med Pester",

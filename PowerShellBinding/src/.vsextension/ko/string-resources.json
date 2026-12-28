@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "일부만 실행하기",
   "Walkthrough.PowerShell.Selection.Text": "몇 줄을 선택하고 F8 키를 누릅니다. 선택한 줄만 \"터미널\" 패널의 PowerShell에서 실행됩니다.",
   "Walkthrough.PowerShell.Debug.Title": "중단점에서 멈추기",
-  "Walkthrough.PowerShell.Debug.Text": "마지막 Write-Output 왼쪽 여백을 클릭해 중단점을 설정한 다음 이 단추로 디버거를 시작합니다. 스크립트가 멈추면 \"지역 변수\" 패널에서 $i와 $Name을 확인합니다. F10 키는 다음 줄로 이동하고 F5 키는 계속 실행합니다. 스크립트가 멈춰 있는 동안 \"터미널\" 패널에 명령을 입력할 수도 있습니다.",
+  "Walkthrough.PowerShell.Debug.Text": "마지막 Write-Output 왼쪽 여백을 클릭해 중단점을 설정한 다음 이 단추로 디버거를 시작합니다. 스크립트가 멈추면 \"지역 변수\" 패널(보기 > 디버그 > 지역 변수)에서 $i와 $Name을 확인합니다. F10 키는 다음 줄로 이동하고 F5 키는 계속 실행합니다. 스크립트가 멈춰 있는 동안 \"터미널\" 패널에 명령을 입력할 수도 있습니다.",
   "Walkthrough.PowerShell.Arguments.Title": "인수 전달하기",
   "Walkthrough.PowerShell.Arguments.Text": "\"디버그 > 파일 기반 앱 시작 설정\"을 선택합니다. 열린 파일에서 인수를 설정하고 저장한 다음 스크립트를 다시 실행합니다:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Pester로 테스트하기",

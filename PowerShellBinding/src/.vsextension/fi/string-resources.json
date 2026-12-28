@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "Suorita osa siitä",
   "Walkthrough.PowerShell.Selection.Text": "Valitse muutama rivi ja paina F8. Vain ne suoritetaan, Terminaali-paneelin PowerShellissä.",
   "Walkthrough.PowerShell.Debug.Title": "Pysähdy keskeytyskohtaan",
-  "Walkthrough.PowerShell.Debug.Text": "Aseta keskeytyskohta napsauttamalla marginaalia viimeisen Write-Output-komennon vasemmalla puolella ja käynnistä sitten virheenkorjain tällä painikkeella. Kun komentosarja pysähtyy, katso $i- ja $Name-muuttujia Paikalliset muuttujat -paneelista. F10 siirtyy seuraavalle riville, F5 jatkaa. Voit myös antaa komentoja Terminaali-paneelissa, kun komentosarja on pysäytettynä.",
+  "Walkthrough.PowerShell.Debug.Text": "Aseta keskeytyskohta napsauttamalla marginaalia viimeisen Write-Output-komennon vasemmalla puolella ja käynnistä sitten virheenkorjain tällä painikkeella. Kun komentosarja pysähtyy, katso $i- ja $Name-muuttujia Paikalliset muuttujat -paneelista (Näytä > Debug ikkuna > Paikalliset muuttujat). F10 siirtyy seuraavalle riville, F5 jatkaa. Voit myös antaa komentoja Terminaali-paneelissa, kun komentosarja on pysäytettynä.",
   "Walkthrough.PowerShell.Arguments.Title": "Anna sille argumentti",
   "Walkthrough.PowerShell.Arguments.Text": "Valitse Aja Koodi > Tiedostopohjaisen sovelluksen käynnistysasetukset. Aseta avautuvassa tiedostossa argumentit, tallenna se ja suorita komentosarja uudelleen:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Testaa se Pesterillä",

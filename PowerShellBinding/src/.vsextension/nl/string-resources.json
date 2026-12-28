@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "Voer een deel uit",
   "Walkthrough.PowerShell.Selection.Text": "Selecteer enkele regels en druk op F8. Alleen deze worden uitgevoerd, in een PowerShell in het venster \"Terminal\".",
   "Walkthrough.PowerShell.Debug.Title": "Stoppen bij een onderbrekingspunt",
-  "Walkthrough.PowerShell.Debug.Text": "Klik in de marge links van de laatste Write-Output om een onderbrekingspunt in te stellen en start de debugger met deze knop. Als het script stopt, bekijk dan $i en $Name in het venster \"Locale variabelen\". F10 gaat naar de volgende regel, F5 gaat door. U kunt ook opdrachten invoeren in het venster \"Terminal\" terwijl het script stilstaat.",
+  "Walkthrough.PowerShell.Debug.Text": "Klik in de marge links van de laatste Write-Output om een onderbrekingspunt in te stellen en start de debugger met deze knop. Als het script stopt, bekijk dan $i en $Name in het venster \"Locale variabelen\" (Weergave > Foutopsporing > Locale variabelen). F10 gaat naar de volgende regel, F5 gaat door. U kunt ook opdrachten invoeren in het venster \"Terminal\" terwijl het script stilstaat.",
   "Walkthrough.PowerShell.Arguments.Title": "Geef een argument mee",
   "Walkthrough.PowerShell.Arguments.Text": "Kies Foutopsporing > Startinstellingen van op bestanden gebaseerde app. Stel in het bestand dat wordt geopend de argumenten in, sla het op en voer het script opnieuw uit:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Test het met Pester",

@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "Rulați o parte din el",
   "Walkthrough.PowerShell.Selection.Text": "Selectați câteva linii și apăsați F8. Se rulează numai acestea, într-un PowerShell din panoul „Terminal”.",
   "Walkthrough.PowerShell.Debug.Title": "Opriți la un punct de întrerupere",
-  "Walkthrough.PowerShell.Debug.Text": "Faceți clic pe marginea din stânga ultimului Write-Output pentru a pune un punct de întrerupere, apoi porniți depanatorul cu acest buton. Când scriptul se oprește, uitați-vă la $i și $Name în panoul „Variabile locale”. F10 trece la linia următoare, F5 continuă. Puteți introduce și comenzi în panoul „Terminal” cât timp scriptul este oprit.",
+  "Walkthrough.PowerShell.Debug.Text": "Faceți clic pe marginea din stânga ultimului Write-Output pentru a pune un punct de întrerupere, apoi porniți depanatorul cu acest buton. Când scriptul se oprește, uitați-vă la $i și $Name în panoul „Variabile locale” (Vizualizare > Depanare > Variabile locale). F10 trece la linia următoare, F5 continuă. Puteți introduce și comenzi în panoul „Terminal” cât timp scriptul este oprit.",
   "Walkthrough.PowerShell.Arguments.Title": "Dați-i un argument",
   "Walkthrough.PowerShell.Arguments.Text": "Alegeți Depanare > Setări de lansare ale aplicației bazate pe fișier. În fișierul care se deschide, stabiliți argumentele, salvați-l și rulați din nou scriptul:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Testați-l cu Pester",

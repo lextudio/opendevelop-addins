@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "Uruchom jego część",
   "Walkthrough.PowerShell.Selection.Text": "Zaznacz kilka wierszy i naciśnij F8. Uruchomią się tylko one, w programie PowerShell w panelu „Terminal”.",
   "Walkthrough.PowerShell.Debug.Title": "Zatrzymaj się na punkcie przerwania",
-  "Walkthrough.PowerShell.Debug.Text": "Kliknij margines po lewej stronie ostatniego Write-Output, aby ustawić punkt przerwania, a potem uruchom debuger tym przyciskiem. Gdy skrypt się zatrzyma, spójrz na $i oraz $Name w panelu „Zmienne lokalne”. F10 przechodzi do następnego wiersza, F5 kontynuuje. Gdy skrypt jest zatrzymany, możesz też wpisywać polecenia w panelu „Terminal”.",
+  "Walkthrough.PowerShell.Debug.Text": "Kliknij margines po lewej stronie ostatniego Write-Output, aby ustawić punkt przerwania, a potem uruchom debuger tym przyciskiem. Gdy skrypt się zatrzyma, spójrz na $i oraz $Name w panelu „Zmienne lokalne” (Widok > Debug > Zmienne lokalne). F10 przechodzi do następnego wiersza, F5 kontynuuje. Gdy skrypt jest zatrzymany, możesz też wpisywać polecenia w panelu „Terminal”.",
   "Walkthrough.PowerShell.Arguments.Title": "Przekaż mu argument",
   "Walkthrough.PowerShell.Arguments.Text": "Wybierz Debug > Ustawienia uruchamiania aplikacji opartej na pliku. W pliku, który się otworzy, ustaw argumenty, zapisz go i ponownie uruchom skrypt:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Przetestuj go za pomocą Pester",

@@ -13,7 +13,7 @@
   "Walkthrough.PowerShell.Selection.Title": "Spusťte jen část",
   "Walkthrough.PowerShell.Selection.Text": "Vyberte několik řádků a stiskněte F8. Spustí se jen ty, v PowerShellu v panelu „Terminál“.",
   "Walkthrough.PowerShell.Debug.Title": "Zastavte se na zarážce",
-  "Walkthrough.PowerShell.Debug.Text": "Kliknutím na okraj vlevo od posledního Write-Output nastavte zarážku a potom tímto tlačítkem spusťte ladicí program. Až se skript zastaví, podívejte se na $i a $Name v panelu „Lokální proměnné“. F10 přejde na další řádek, F5 pokračuje. Zatímco je skript zastavený, můžete také zadávat příkazy v panelu „Terminál“.",
+  "Walkthrough.PowerShell.Debug.Text": "Kliknutím na okraj vlevo od posledního Write-Output nastavte zarážku a potom tímto tlačítkem spusťte ladicí program. Až se skript zastaví, podívejte se na $i a $Name v panelu „Lokální proměnné“ (Zobrazení > Ladění > Lokální proměnné). F10 přejde na další řádek, F5 pokračuje. Zatímco je skript zastavený, můžete také zadávat příkazy v panelu „Terminál“.",
   "Walkthrough.PowerShell.Arguments.Title": "Předejte mu argument",
   "Walkthrough.PowerShell.Arguments.Text": "Vyberte Ladění > Nastavení spuštění aplikace založené na souboru. V souboru, který se otevře, nastavte argumenty, uložte ho a spusťte skript znovu:\n\n\"commandLineArgs\": \"-Name Ada\"",
   "Walkthrough.PowerShell.Test.Title": "Otestujte ho pomocí Pester",
