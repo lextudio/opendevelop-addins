@@ -374,8 +374,10 @@ namespace ICSharpCode.Reporting.Addin.Views
 			LoggingService.Debug("ReportDesignerView: ComponentChanged: " + (e.Component == null ? "<null>" : e.Component.ToString()) + ", Member=" + (e.Member == null ? "<null>" : e.Member.Name) + ", OldValue=" + (e.OldValue == null ? "<null>" : e.OldValue.ToString()) + ", NewValue=" + (e.NewValue == null ? "<null>" : e.NewValue.ToString()) + "; Loading=" + loading + "; Unloading=" + this.unloading);
 			if (!loading && !unloading && ReportDesignerUndoEngine.ChangesReport(e.Member)) {
 				this.MakeDirty();
-				// Landscape turns PageSize, which has a row of its own. It is a check box, so the user is not in another row yet.
-				if (e.Member?.Name == nameof(DesignableItems.ReportSettings.Landscape) || !PadKeepsItsRows())
+				// Landscape turns PageSize, which has a row of its own. New rows would take the focus from the check box.
+				if (e.Member?.Name == nameof(DesignableItems.ReportSettings.Landscape) && FocusedPad() is { } pad)
+					Dispatcher.BeginInvoke(pad.Update, System.Windows.Threading.DispatcherPriority.Background);
+				else if (!PadKeepsItsRows())
 					RefreshPropertyPad();
 			}
 //			MergeFormChanges();
@@ -492,12 +494,17 @@ namespace ICSharpCode.Reporting.Addin.Views
 		{
 			if (System.Windows.Input.Keyboard.IsKeyDown(System.Windows.Input.Key.Enter))
 				return false;
+			return FocusedPad() != null;
+		}
+
+		static Xceed.Wpf.Toolkit.PropertyGrid.PropertyGrid FocusedPad()
+		{
 			for (var element = System.Windows.Input.Keyboard.FocusedElement as System.Windows.DependencyObject; element is System.Windows.Media.Visual;
 					element = System.Windows.Media.VisualTreeHelper.GetParent(element)) {
-				if (element.GetType().Name == "PropertyGrid")
-					return true;
+				if (element is Xceed.Wpf.Toolkit.PropertyGrid.PropertyGrid pad)
+					return pad;
 			}
-			return false;
+			return null;
 		}
 
 

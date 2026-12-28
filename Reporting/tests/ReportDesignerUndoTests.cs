@@ -140,6 +140,23 @@ public sealed class ReportDesignerUndoTests
         Assert.Equal(700, page.Height);
     });
 
+    /// <summary>After a click on Landscape the pad shows the turned PageSize in the same row, so that the focus stays where it is.</summary>
+    [Fact]
+    public void PropertiesPad_ShowsTheTurnedPage() => OnSurface((surface, undo) =>
+    {
+        var settings = surface.ComponentContainer.Components.OfType<DesignableItems.ReportSettings>().Single();
+        settings.PageSize = new(850, 1100);
+        var pad = new Xceed.Wpf.Toolkit.PropertyGrid.PropertyGrid { SelectedObject = settings };
+        Xceed.Wpf.Toolkit.PropertyGrid.PropertyItem Row(string name) => pad.Properties.Cast<Xceed.Wpf.Toolkit.PropertyGrid.PropertyItem>().Single(row => row.PropertyName == name);
+        var size = Row("PageSize");
+        Assert.Equal(new System.Drawing.Size(850, 1100), size.Value);
+        Row("Landscape").Value = true;
+        pad.Update();
+        Assert.Same(size, Row("PageSize"));
+        Assert.Equal(new System.Drawing.Size(1100, 850), size.Value);
+        Assert.True(undo.EnableUndo);
+    });
+
     static void DeleteUndoRedo(DesignSurface surface, ReportDesignerUndoEngine undo, params string[] names)
     {
         string before = Describe(surface);
