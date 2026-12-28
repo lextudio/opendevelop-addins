@@ -107,7 +107,9 @@ namespace ICSharpCode.Reporting.Exporter.Visitors
 		{
 			if (exportColumn.IsEvaluated)
 				return;
-			var expression = ExpressionHelper.ExtractExpressionPart(exportColumn.Expression);
+			// The "=" at the start may be missing, or stand behind a text, which is not printed.
+			var isWhole = !exportColumn.Expression.TrimStart().StartsWith("=",StringComparison.Ordinal) && !evaluator.Parser.Parse(exportColumn.Expression).HasErrors();
+			var expression = isWhole ? exportColumn.Expression : ExpressionHelper.ExtractExpressionPart(exportColumn.Expression);
 			if (expression.Length == 0) {
 				exportColumn.Text = exportColumn.Expression;
 				exportColumn.IsEvaluated = true;
@@ -120,7 +122,8 @@ namespace ICSharpCode.Reporting.Exporter.Visitors
 				exportColumn.Text = result == null ? String.Empty : result.ToString();
 				exportColumn.IsEvaluated = true;
 			} catch (Exception e) {
-				exportColumn.Text = e.Message;
+				// Without "=" it may be a plain text, such as Total.
+				exportColumn.Text = isWhole ? exportColumn.Expression : e.Message;
 			} finally {
 				evaluator.SetCurrentRow(null);
 			}

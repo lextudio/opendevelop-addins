@@ -54,7 +54,7 @@ namespace ICSharpCode.Reporting.Items
 		
 		public string Text {get;set;}
 		
-		/// <summary>Printed in place of the text. What is behind the first "=" is calculated.</summary>
+		/// <summary>Printed in place of the text. It is calculated, with or without "=" at its start; what cannot be calculated and has no "=" is a plain text.</summary>
 		public string Expression {get;set;}
 
 		public string FormatString {get;set;}

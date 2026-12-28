@@ -73,6 +73,20 @@ public sealed class ReportExpressionTests
         Assert.Equal(typeof(decimal), sample.Columns["Price"]!.DataType);
     });
 
+    /// <summary>The "=" at the start may be missing. A plain text stays one.</summary>
+    [Theory]
+    [InlineData("Fields!Amount * 2", "6")]
+    [InlineData("sum('Amount')", "10")]
+    [InlineData("if (Amount = 3) then 'three' else 'other'", "three")]
+    [InlineData("Fields!Amount == 3", "True")]
+    [InlineData("Globals!PageNumber + ' of ' + Globals!Pages", "1 of 1")]
+    [InlineData("Total: =sum('Amount')", "10")]
+    [InlineData("  = 5 + 2", "7")]
+    [InlineData("Total", "Total")]
+    [InlineData("Plain text, no. 5", "Plain text, no. 5")]
+    public void ExpressionWithoutEqualsSign_IsCalculated(string expression, string expected) => MainThread.Run(()
+        => Assert.Equal(expected, Lines(Pages("", "", Text("old", expression), rows)).First()));
+
     static Items.ReportModel Parameterized()
     {
         var model = Model("", "", "");
