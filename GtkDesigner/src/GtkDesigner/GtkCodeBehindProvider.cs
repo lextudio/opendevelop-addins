@@ -67,6 +67,8 @@ public sealed class GtkCodeBehindProvider : DesignerCodeBehindProvider
 	/// <summary>The code names an object by its id: in [Gtk.Connect] of a template's class, or in GetObject.</summary>
 	public override Task<DesignerCodeRename?> PrepareRenameAsync(DesignerCodeBehindContext context, DesignerElementNode element, string newName)
 	{
+		// An object that gets its first id is not in the code yet.
+		if (GtkUiDocumentEditor.IsAnonymous(element.Id)) return Task.FromResult<DesignerCodeRename?>(null);
 		var uiPath = context.FileName;
 		var isTemplate = IsCompositeTemplate(context.Text);
 		var className = isTemplate ? TemplateClassName(context.Text) : null;

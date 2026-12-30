@@ -64,6 +64,8 @@ public sealed class GtkSignalWiringTests
 		Assert.Contains("detailed", h["run_label_changed"].Reason);
 		Assert.False(h["anonymous_clicked"].Supported);
 		Assert.Contains("no id", h["anonymous_clicked"].Reason);
+		// The same for a template, whose class would name the object in [Gtk.Connect].
+		Assert.False(GtkSignalWiring.Describe("$root1_1", "GtkButton", "clicked", "go", GirCatalogTests.LoadedCatalog()).Supported);
 	}
 
 	[Fact]

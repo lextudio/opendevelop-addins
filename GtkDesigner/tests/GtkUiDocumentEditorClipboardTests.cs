@@ -50,14 +50,15 @@ public sealed class GtkUiDocumentEditorClipboardTests
 		Assert.Equal(before, editor.Text);
 	}
 
-	[Fact] public void PasteRemapsReferencesBetweenSnippetsAndSkipsIdLessRoots()
+	[Fact] public void PasteRemapsReferencesBetweenSnippetsAndNamesIdLessRoots()
 	{
 		var editor = new GtkUiDocumentEditor(); Assert.True(editor.Reset(Source), editor.Error);
 		// A label and its mnemonic widget copied as two separate snippets.
 		var snippets = editor.CopySnippets(new[] { "field", "fieldLabel" })!;
 		Assert.Equal(2, snippets.Count);
 		Assert.True(editor.Paste("contentBox", snippets.Append("<child><object class=\"GtkSeparator\" /></child>").ToArray(), out var created));
-		Assert.Equal(new[] { "field1", "fieldLabel1" }, created);
+		Assert.Equal(new[] { "field1", "fieldLabel1", "$contentBox_5" }, created);
+		Assert.DoesNotContain("$contentBox", editor.Text);
 		Assert.Contains("<property name=\"mnemonic-widget\">field1</property>", editor.Text);
 		Assert.Contains("class=\"GtkSeparator\"", editor.Text);
 	}

@@ -463,7 +463,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	{
 		var document = XDocument.Parse(session.Editor.Text, LoadOptions.PreserveWhitespace);
 		document.Descendants().Where(e => e.Name.LocalName == "signal").Remove();
-		GtkUiDocumentEditor.NameAnonymousObjects(document);
+		session.Editor.NameAnonymousObjects(document);
 		var xml = document.ToString(SaveOptions.DisableFormatting);
 		var diagnostics = new List<string>();
 		var customWidgets = GtkCustomWidgetPreview.Load(session.FileName, diagnostics);

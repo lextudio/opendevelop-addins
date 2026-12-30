@@ -87,7 +87,7 @@ public sealed class GtkPreviewSanitizerTests
 			""";
 		var editor = new GtkUiDocumentEditor(); Assert.True(editor.Reset(ui), editor.Error);
 		static IEnumerable<string> Ids(GtkUiNode node) => node.Children.SelectMany(Ids).Prepend(node.Id);
-		var doc = XDocument.Parse(ui); GtkUiDocumentEditor.NameAnonymousObjects(doc);
+		var doc = XDocument.Parse(ui); editor.NameAnonymousObjects(doc);
 		Assert.Equal(editor.Roots.SelectMany(Ids), doc.Descendants("object").Select(e => (string?)e.Attribute("id")));
 	}
 

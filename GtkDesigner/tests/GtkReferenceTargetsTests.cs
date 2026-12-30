@@ -40,7 +40,7 @@ public sealed class GtkReferenceTargetsTests
 	[InlineData("caption", "GtkLabel", "mnemonic-widget", "box,spin,inline,first,second,menu,frame,window")]
 	[InlineData("frame", "GtkFrame", "child", "tip,loose")]            // only widgets without a parent
 	[InlineData("window", "GtkWindow", "transient-for", "other")]
-	[InlineData("$box_8", "GtkLabel", "mnemonic-widget", "")]          // no id, no identity to compare with
+	[InlineData("$box_8", "GtkLabel", "mnemonic-widget", "box,caption,spin,inline,first,second,menu,frame,window")] // no id of its own
 	public void OffersTheIdsThatFitTheProperty(string owner, string className, string property, string expected)
 	{
 		var catalog = GirCatalogTests.LoadedCatalog();

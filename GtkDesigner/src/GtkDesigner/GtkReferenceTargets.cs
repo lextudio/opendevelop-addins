@@ -21,6 +21,8 @@ public sealed class GtkReferenceTargets
 
 	readonly List<Target> targets = new();
 	readonly Dictionary<string, XElement> templates = new(StringComparer.Ordinal);
+	/// <summary>The objects without an id: they own properties, but no property can name them.</summary>
+	readonly Dictionary<string, XElement> anonymous = new(StringComparer.Ordinal);
 	readonly Dictionary<string, Target> byId = new(StringComparer.Ordinal);
 
 	public GtkReferenceTargets(XDocument document, GirCatalog catalog)
@@ -30,6 +32,7 @@ public sealed class GtkReferenceTargets
 			var kind = element.Name.LocalName;
 			// A template is known by its class; no property can name it.
 			if (kind == "template" && (string?)element.Attribute("class") is { Length: > 0 } templateClass) templates[templateClass] = element;
+			if (kind == "object" && GtkUiDocumentEditor.IdOf(element) is { } name && GtkUiDocumentEditor.IsAnonymous(name)) { anonymous[name] = element; continue; }
 			// A menu of the file is a GMenu object; a menu nested in one is an item, not an object of its own.
 			if (kind is not "object" and not "menu" || kind == "menu" && element.Parent != document.Root) continue;
 			if ((string?)element.Attribute("id") is not { Length: > 0 } id || byId.ContainsKey(id)) continue;
@@ -49,7 +52,7 @@ public sealed class GtkReferenceTargets
 	}
 
 	/// <summary>The ids <paramref name="property"/> of the object <paramref name="ownerId"/> can name, in document order.
-	/// Empty for an owner without an id, and when the property holds an object of its own.</summary>
+	/// Empty when the property holds an object of its own.</summary>
 	public IReadOnlyList<string> For(string ownerId, GirProperty property)
 	{
 		if (property.Kind != GirValueKind.Reference || ElementOf(ownerId) is not { } owner || HoldsObject(ownerId, property)) return Array.Empty<string>();
@@ -61,7 +64,7 @@ public sealed class GtkReferenceTargets
 	public bool HoldsObject(string ownerId, GirProperty property)
 		=> ElementOf(ownerId)?.Elements().Any(e => e.Name.LocalName == "property" && e.HasElements && ((string?)e.Attribute("name"))?.Replace('_', '-') == property.Name) == true;
 
-	XElement? ElementOf(string id) => byId.TryGetValue(id, out var target) ? target.Element : templates.GetValueOrDefault(id);
+	XElement? ElementOf(string id) => byId.TryGetValue(id, out var target) ? target.Element : templates.GetValueOrDefault(id) ?? anonymous.GetValueOrDefault(id);
 
 	static bool Fits(XElement owner, XElement ownerTopLevel, Target target, string property)
 	{

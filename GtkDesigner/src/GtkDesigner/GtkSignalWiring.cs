@@ -135,7 +135,7 @@ public static class GtkSignalWiring
 		var girClass = catalog.FindByTypeName(builderClass);
 		var objectType = girClass?.QualifiedName ?? builderClass;
 		GtkSignalHandler Unsupported(string reason) => new(id ?? "", objectType, signalName, handler, "", "void", "System.EventArgs", false, reason);
-		if (string.IsNullOrEmpty(id)) return Unsupported("the object has no id, so code cannot look it up");
+		if (string.IsNullOrEmpty(id) || GtkUiDocumentEditor.IsAnonymous(id)) return Unsupported("the object has no id, so code cannot look it up; give it one in the Properties pad");
 		if (!IsIdentifier(handler)) return Unsupported($"'{handler}' is not a C# method name");
 		if (girClass == null) return Unsupported($"{builderClass} is not in the GTK introspection data");
 		if (signalName.Contains("::", StringComparison.Ordinal)) return Unsupported("a detailed signal; Gir.Core events have no detail, connect it in code");

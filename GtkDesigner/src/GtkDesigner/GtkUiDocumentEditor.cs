@@ -17,8 +17,14 @@ public sealed record GtkUiNode(string Id, string ClassName, IReadOnlyDictionary<
 
 public sealed class GtkUiDocumentEditor
 {
-	readonly List<string> undo = new(), redo = new();
+	/// <summary>A text of the document and the names of its objects without an id (see <see cref="NameObjects"/>), one entry for
+	/// each object in document order.</summary>
+	readonly record struct Snapshot(string Text, string?[] Names);
+	sealed record ObjectName(string Value);
+
+	readonly List<Snapshot> undo = new(), redo = new();
 	XDocument document = new();
+	string?[] committedNames = Array.Empty<string?>();
 	public string Text { get; private set; } = "";
 	public string Error { get; private set; } = "";
 	/// <summary>The widget id the last successful <see cref="Add"/> created (not a page/model
@@ -41,9 +47,15 @@ public sealed class GtkUiDocumentEditor
 	public bool CanUndo => undo.Count != 0;
 	public bool CanRedo => redo.Count != 0;
 
-	public bool Reset(string text) { Text = text ?? ""; undo.Clear(); redo.Clear(); return Parse(); }
+	public bool Reset(string text)
+	{
+		text ??= "";
+		// The same text again (the source editor hands an edit back): its objects keep their names.
+		var names = text == Text ? committedNames : null;
+		Text = text; undo.Clear(); redo.Clear(); return Parse(names);
+	}
 
-	bool Parse()
+	bool Parse(string?[]? names = null)
 	{
 		try {
 			using var reader = XmlReader.Create(new StringReader(Text), new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore });
@@ -53,28 +65,57 @@ public sealed class GtkUiDocumentEditor
 			var requires = document.Root.Elements().FirstOrDefault(e => e.Name.LocalName == "requires" && (string?)e.Attribute("lib") is "gtk" or "gtk+");
 			if (requires != null && ((string?)requires.Attribute("lib") != "gtk" || !((string?)requires.Attribute("version") ?? "").StartsWith("4", StringComparison.Ordinal)))
 				throw new XmlException("The GTK 4 designer cannot open a document that requires another version of GTK.");
-			var objects = document.Root.Elements().Where(IsObject).ToArray();
-			Roots = objects.Select((e, i) => Build(e, true, $"root{i + 1}")).ToArray();
+			if (names != null)
+				foreach (var (element, name) in Objects(document).Zip(names))
+					if (name != null) element.AddAnnotation(new ObjectName(name));
+			NameObjects();
+			committedNames = Names();
+			Roots = document.Root.Elements().Where(IsObject).Select(e => Build(e, true)).ToArray();
 			if (Roots.Count == 0) throw new XmlException("GtkBuilder document contains no top-level object.");
 			Error = ""; return true;
 		} catch (Exception ex) when (ex is XmlException or InvalidOperationException) {
-			Error = ex.Message; Roots = Array.Empty<GtkUiNode>(); return false;
+			Error = ex.Message; Roots = Array.Empty<GtkUiNode>(); committedNames = Array.Empty<string?>(); return false;
 		}
 	}
 
-	/// <summary>Gives every object without an id the one its <see cref="GtkUiNode"/> has, so that the preview can find it.
-	/// For a preview copy only.</summary>
-	public static void NameAnonymousObjects(XDocument document)
+	static IEnumerable<XElement> Objects(XDocument document) => document.Descendants().Where(IsObject);
+	string?[] Names() => Objects(document).Select(e => e.Annotation<ObjectName>()?.Value).ToArray();
+
+	/// <summary>Whether <paramref name="id"/> is the designer's own name for an object that has no id in the file. Such a name
+	/// must not be written to the file or to code: nothing can look the object up by it.</summary>
+	public static bool IsAnonymous(string id) => id.StartsWith("$", StringComparison.Ordinal);
+
+	/// <summary>What the designer calls an object: its id, a template's class, or the name <see cref="NameObjects"/> gave it.</summary>
+	internal static string? IdOf(XElement element)
+		=> (string?)element.Attribute(element.Name.LocalName == "template" ? "class" : "id") ?? element.Annotation<ObjectName>()?.Value;
+
+	/// <summary>Names each object that has no id by its place in the document ("$root1_2"), in memory only. The name stays with
+	/// the object through later edits, undo and redo, so that a selection or an edit of several objects does not go to
+	/// another one after a move or a deletion. A name in use gets a number ("x2");
+	/// what follows the "$" can start the name of an event handler.</summary>
+	void NameObjects()
 	{
-		static void Name(XElement element, string fallback)
+		var used = new HashSet<string>(Objects(document).Select(IdOf).OfType<string>(), StringComparer.Ordinal);
+		void Name(XElement element, string fallback)
 		{
-			var id = (string?)element.Attribute(element.Name.LocalName == "template" ? "class" : "id");
-			if (id == null) { id = "$" + fallback; if (element.Name.LocalName == "object") element.SetAttributeValue("id", id); }
+			if (IdOf(element) is not { } id) {
+				id = "$" + fallback;
+				for (var n = 2; !used.Add(id); n++) id = "$" + fallback + "x" + n;
+				element.AddAnnotation(new ObjectName(id));
+			}
 			var index = 0;
 			foreach (var child in ChildObjects(element)) Name(child, id.TrimStart('$') + "_" + ++index);
 		}
 		var roots = 0;
 		foreach (var root in document.Root?.Elements().Where(IsObject) ?? []) Name(root, "root" + ++roots);
+	}
+
+	/// <summary>Writes the name of every object without an id into <paramref name="copy"/>, so that the preview can find the
+	/// object. For a preview copy of <see cref="Text"/> only.</summary>
+	public void NameAnonymousObjects(XDocument copy)
+	{
+		foreach (var (element, name) in Objects(copy).Zip(committedNames))
+			if (name != null && element.Name.LocalName == "object" && element.Attribute("id") == null) element.SetAttributeValue("id", name);
 	}
 
 	// A property may hold an object instead of text (<property name="content"><object .../>,
@@ -83,16 +124,16 @@ public sealed class GtkUiDocumentEditor
 	static IEnumerable<XElement> ChildObjects(XElement element)
 		=> element.Elements().Where(e => e.Name.LocalName == "child" || e.Name.LocalName == "property" && HoldsObject(e)).SelectMany(c => c.Elements().Where(IsObject));
 
-	static GtkUiNode Build(XElement element, bool root, string fallback)
+	static GtkUiNode Build(XElement element, bool root)
 	{
 		// A composite <template class="MyWindow" parent="GtkWindow"> is identified by its class (the
 		// user's C# type) and is, for GTK, an instance of its parent type.
 		var isTemplate = element.Name.LocalName == "template";
-		var id = isTemplate ? (string?)element.Attribute("class") ?? "$" + fallback : (string?)element.Attribute("id") ?? "$" + fallback;
+		var id = IdOf(element) ?? "";
 		var properties = element.Elements().Where(e => e.Name.LocalName == "property")
 			.Where(e => e.Attribute("name") != null && !HoldsObject(e)).GroupBy(e => (string)e.Attribute("name")!, StringComparer.Ordinal)
 			.ToDictionary(g => g.Key, g => g.Last().Value, StringComparer.Ordinal);
-		var children = ChildObjects(element).Select((e, i) => Build(e, false, id.TrimStart('$') + "_" + (i + 1))).ToArray();
+		var children = ChildObjects(element).Select(e => Build(e, false)).ToArray();
 		var layout = element.Elements().Where(e => e.Name.LocalName == "layout").SelectMany(l => l.Elements()).Where(e => e.Name.LocalName == "property" && e.Attribute("name") != null)
 			.GroupBy(e => (string)e.Attribute("name")!, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last().Value, StringComparer.Ordinal);
 		var className = isTemplate ? (string?)element.Attribute("parent") ?? "GtkWidget" : (string?)element.Attribute("class") ?? "GObject";
@@ -149,9 +190,10 @@ public sealed class GtkUiDocumentEditor
 
 	static bool SameName(string? a, string b) => a != null && string.Equals(a.Replace('_', '-'), b.Replace('_', '-'), StringComparison.Ordinal);
 
+	/// <summary>Gives an object another id, or its first one: only this writes an id to an object that had none.</summary>
 	public bool Rename(string id, string newId)
 	{
-		if (id.StartsWith("$", StringComparison.Ordinal) || !IsIdentifier(newId) || Find(newId) != null) return false;
+		if (!IsIdentifier(newId) || Find(newId) != null) return false;
 		var element = Find(id); if (element == null) return false;
 		// A template's identity is its C# class name: renaming it is a code refactoring, not a .ui edit.
 		if (element.Name.LocalName == "template") return false;
@@ -160,8 +202,9 @@ public sealed class GtkUiDocumentEditor
 		// value happened to equal the old id collaterally edited display text (measured: a label
 		// reading "runButton" got renamed along with the button).
 		// ... and only those that reference THIS object: other references keep their target.
-		foreach (var property in document.Descendants().Where(e => IsIdReference(e) && e.Value.Trim() == id))
-			property.Value = newId;
+		if (!IsAnonymous(id))
+			foreach (var property in document.Descendants().Where(e => IsIdReference(e) && e.Value.Trim() == id))
+				property.Value = newId;
 		return Commit();
 	}
 
@@ -350,8 +393,14 @@ public sealed class GtkUiDocumentEditor
 	public bool AddAt(int offset, string className)
 	{
 		var point = ICSharpCode.SharpDevelop.Designer.Shell.XmlToolboxDropPlanner.Plan(Text, offset,
-			e => e.Name == "object" && e.Attribute("id") != null && e.Attribute("class") is { } cls && ContainerClasses.Contains(cls));
+			e => e.Name == "object" && e.Attribute("class") is { } cls && ContainerClasses.Contains(cls));
 		if (point == null) return false;
+		// The planner reads the same text, so the same place in document order is the same object.
+		var root = point.Container;
+		while (root.Parent != null) root = root.Parent;
+		static IEnumerable<ICSharpCode.SharpDevelop.Designer.Shell.XmlMarkupElement> InOrder(ICSharpCode.SharpDevelop.Designer.Shell.XmlMarkupElement e) => e.Children.SelectMany(InOrder).Prepend(e);
+		var place = InOrder(root).Where(e => e.Name is "object" or "template").TakeWhile(e => e != point.Container).Count();
+		if (Objects(document).ElementAtOrDefault(place) is not { } container || IdOf(container) is not { } containerId) return false;
 		// The planner counts every child element; Add counts only the <child> elements that hold an
 		// object (not <property>, <layout>, <style>, ...).
 		// A notebook's tab labels are not pages: Add indexes pages only (see the notebook branch there).
@@ -359,8 +408,8 @@ public sealed class GtkUiDocumentEditor
 		var index = point.Container.Children.Take(point.ChildIndex).Count(c => c.Name == "child" && c.Children.Any(o => o.Name is "object" or "template")
 			&& (!notebook || c.Attribute("type") == null));
 		// A slot is start/end/middle, not a position: a point in the container's markup takes the default slot.
-		if (GtkDropPlanner.MiddleSlots.ContainsKey((string?)point.Container.Attribute("class") ?? "")) return Add(point.Container.Attribute("id")!, className);
-		return Add(point.Container.Attribute("id")!, className, index);
+		if (GtkDropPlanner.MiddleSlots.ContainsKey((string?)point.Container.Attribute("class") ?? "")) return Add(containerId, className);
+		return Add(containerId, className, index);
 	}
 
 	/// <summary>What a new widget starts with, so that it shows on the canvas and does something: its text, a range to move in,
@@ -473,12 +522,8 @@ public sealed class GtkUiDocumentEditor
 				obj.SetAttributeValue("id", unique);
 			}
 		}
-		foreach (var child in parsed) {
-			foreach (var property in child.Descendants().Where(IsIdReference))
-				if (renames.TryGetValue(property.Value.Trim(), out var renamed)) property.Value = renamed;
-			// An id-less object is pasted but has no identity to select.
-			if ((string?)child.Elements().First(IsObject).Attribute("id") is { } createdId) created.Add(createdId);
-		}
+		foreach (var property in parsed.SelectMany(child => child.Descendants()).Where(IsIdReference))
+			if (renames.TryGetValue(property.Value.Trim(), out var renamed)) property.Value = renamed;
 		var anchor = afterId == null || afterId == PasteFirst ? null : Find(afterId)?.Parent;
 		// Pasting or duplicating after a notebook page lands after that page's tab: between them the
 		// copy would take the original's tab label (GtkBuilder pairs a tab with the page before it).
@@ -486,7 +531,11 @@ public sealed class GtkUiDocumentEditor
 		if (anchor?.Name.LocalName == "child" && anchor.Parent == target) anchor.AddAfterSelf(parsed);
 		else if (afterId == PasteFirst && target.Elements().FirstOrDefault(e => e.Name.LocalName == "child") is { } first) first.AddBeforeSelf(parsed);
 		else target.Add(parsed);
-		return Commit();
+		var objects = parsed.Select(child => child.Elements().First(IsObject)).ToList();
+		if (!Commit()) return false;
+		// An object pasted without an id has its name since the commit.
+		created.AddRange(objects.Select(IdOf).OfType<string>());
+		return true;
 	}
 
 	/// <summary>Pass as <c>afterId</c> to <see cref="Paste"/> to insert before the container's first child.</summary>
@@ -768,13 +817,13 @@ public sealed class GtkUiDocumentEditor
 		if (view == null || !ListViewClasses.Contains((string?)view.Attribute("class") ?? "")) { Refusal = "Only a GtkListView, GtkGridView or GtkColumnView has a data model."; return false; }
 		if (InnermostModel(view) is not { } inner) { Refusal = "The view has no inline model to switch (a model reference is edited where it is defined)."; return false; }
 		if ((string?)inner.Model.Attribute("class") == modelClass) return true;
-		var modelId = (string?)inner.Model.Attribute("id") ?? UniqueId(modelClass == ListStoreModel ? "listStore" : "listModel");
+		var modelId = (string?)inner.Model.Attribute("id") is { } old ? new XAttribute("id", old) : null;
 		XElement replacement;
 		if (modelClass == ListStoreModel)
-			replacement = new XElement("object", new XAttribute("class", ListStoreModel), new XAttribute("id", modelId),
+			replacement = new XElement("object", new XAttribute("class", ListStoreModel), modelId,
 				new XElement("property", new XAttribute("name", "item-type"), "GtkStringObject"));
 		else
-			replacement = new XElement("object", new XAttribute("class", StringListModel), new XAttribute("id", modelId),
+			replacement = new XElement("object", new XAttribute("class", StringListModel), modelId,
 				new XElement("items", new XElement("item", new XAttribute("translatable", "yes"), "Item 1"), new XElement("item", new XAttribute("translatable", "yes"), "Item 2")));
 		inner.Holder.RemoveNodes();
 		inner.Holder.Add(replacement);
@@ -917,14 +966,14 @@ public sealed class GtkUiDocumentEditor
 			return Commit();
 		}
 		if (existing != null) return true;
-		var chain = GetModelChain((string?)view.Attribute("id") ?? "");
+		var chain = GetModelChain(IdOf(view) ?? "");
 		var expression = DisplayExpression(view, "expression");
 		if (expression == null) {
 			Refusal = $"The view's items are {(chain == null ? "unknown" : chain[^1])}, not strings: set an item property before adding a column sorter.";
 			return false;
 		}
 		var needsSortModel = chain != null && !chain.Contains("GtkSortListModel");
-		var viewId = (string?)view.Attribute("id") ?? "";
+		var viewId = IdOf(view) ?? "";
 		return Batch(() => {
 			column.Add(new XElement("property", new XAttribute("name", "sorter"),
 				new XElement("object", new XAttribute("class", "GtkStringSorter"), new XAttribute("id", UniqueId("stringSorter")), expression)));
@@ -976,6 +1025,11 @@ public sealed class GtkUiDocumentEditor
 		if (chain == null) { Refusal = "The view has no inline model to sort or filter (a model reference is edited where it is defined)."; return false; }
 		var className = kind == Sorting ? "GtkSortListModel" : "GtkFilterListModel";
 		if (chain.Contains(className)) { Refusal = $"The view's model already has a {className}."; return false; }
+		// The sort model of a column view names the view.
+		if (kind == Sorting && (string?)view.Attribute("class") == "GtkColumnView" && IsAnonymous(id)) {
+			Refusal = "The sort model has to name the GtkColumnView, which has no ID. Give it one in the Properties pad first.";
+			return false;
+		}
 		// A string sorter or filter reads the item's string; a column view's sort model is driven by its own sorter and reads nothing.
 		var expression = DisplayExpression(view, "expression");
 		if (expression == null && !(kind == Sorting && (string?)view.Attribute("class") == "GtkColumnView")) {
@@ -1408,20 +1462,28 @@ public sealed class GtkUiDocumentEditor
 
 	public bool Undo() => Move(undo, redo);
 	public bool Redo() => Move(redo, undo);
-	bool Move(List<string> from, List<string> to) { if (from.Count == 0) return false; to.Add(Text); Text = from[^1]; from.RemoveAt(from.Count - 1); return Parse(); }
+	bool Move(List<Snapshot> from, List<Snapshot> to)
+	{
+		if (from.Count == 0) return false;
+		to.Add(new(Text, committedNames));
+		var (text, names) = from[^1];
+		from.RemoveAt(from.Count - 1);
+		Text = text;
+		return Parse(names);
+	}
 	/// <summary>Runs several edits as one undo step: when they all succeed the history entries they added collapse into
 	/// the first; when one fails or throws the document, undo and redo history are restored (a throw is rethrown).</summary>
 	public bool Batch(Func<bool> edits)
 	{
 		var mark = undo.Count;
-		var start = Text;
+		var start = new Snapshot(Text, committedNames);
 		var redoBefore = redo.ToList();
 		void Rollback()
 		{
 			if (undo.Count > mark) undo.RemoveRange(mark, undo.Count - mark);
 			redo.Clear(); redo.AddRange(redoBefore);
-			Text = start;
-			Parse();
+			Text = start.Text;
+			Parse(start.Names);
 		}
 		bool succeeded;
 		try { succeeded = edits(); }
@@ -1431,7 +1493,15 @@ public sealed class GtkUiDocumentEditor
 		return true;
 	}
 
-	bool Commit() { undo.Add(Text); redo.Clear(); Text = Serialize(); return Parse(); }
+	bool Commit()
+	{
+		undo.Add(new(Text, committedNames)); redo.Clear();
+		// What this edit added gets its names here, so that an edit can still ask for them.
+		NameObjects();
+		var names = Names();
+		Text = Serialize();
+		return Parse(names);
+	}
 
 	/// <summary>The edited document in the spelling of the text it came from: its declaration, line ends and form of an empty
 	/// element. An edit must not show up as a change of every line.</summary>
@@ -1471,8 +1541,7 @@ public sealed class GtkUiDocumentEditor
 		}
 	}
 	XElement? Find(string id) => document.Descendants().FirstOrDefault(IsObjectWithId(id));
-	static Func<XElement, bool> IsObjectWithId(string id) => e => e.Name.LocalName == "object" ? (string?)e.Attribute("id") == id
-		: e.Name.LocalName == "template" && (string?)e.Attribute("class") == id;
+	static Func<XElement, bool> IsObjectWithId(string id) => e => IsObject(e) && IdOf(e) == id;
 	static bool IsObject(XElement e) => e.Name.LocalName is "object" or "template";
 	// GtkBuilder properties whose value is a reference to ANOTHER object's id (as opposed to
 	// display text that may coincidentally equal one). Extend as new referencing properties are
