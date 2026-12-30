@@ -149,7 +149,9 @@ sealed class WorkflowDesignerHostService : IDesignerChildService
 		// The new text gets a new engine. A run of the old text must not go on where nobody can stop it.
 		session.Engine.CancelRun();
 		var breakpoints = session.Engine.GetDebugState().BreakpointElementIds;
-		session.Engine = new WorkflowSession(file?.Text ?? "");
+		var text = file?.Text ?? "";
+		session.Ignorable = IgnorableMarkup.TakeOut(ref text);
+		session.Engine = new WorkflowSession(text);
 		session.FirstVersion = snapshot.Version;
 		session.FileName = file?.FileName ?? snapshot.DesignerFileName;
 		session.Snapshot = snapshot;
@@ -221,7 +223,7 @@ sealed class WorkflowDesignerHostService : IDesignerChildService
 		var session = Get(sessionId, documentId, baseVersion);
 		return new DesignerEditSet {
 			SessionId = sessionId, DocumentId = documentId, BaseVersion = session.Version,
-			Files = { new DesignerSourceFileSnapshot { FileName = session.FileName, Kind = "Designer", Text = session.Engine.ToXaml() } }
+			Files = { new DesignerSourceFileSnapshot { FileName = session.FileName, Kind = "Designer", Text = session.Ignorable.PutBack(session.Engine.ToXaml()) } }
 		};
 	}
 
@@ -381,6 +383,7 @@ sealed class WorkflowDesignerHostService : IDesignerChildService
 		public DocumentSession(string documentId) => DocumentId = documentId;
 		public string DocumentId { get; }
 		public WorkflowSession Engine { get; set; } = new("");
+		public IgnorableMarkup Ignorable { get; set; } = IgnorableMarkup.None;
 		public string FileName = "";
 		public DesignerDocumentSnapshot Snapshot { get; set; } = new();
 		/// <summary>The version of the text that was opened. The engine counts its edits from 0.</summary>
