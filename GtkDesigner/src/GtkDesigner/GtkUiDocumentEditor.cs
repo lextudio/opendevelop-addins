@@ -30,9 +30,13 @@ public sealed class GtkUiDocumentEditor
 	public IReadOnlyList<GtkUiNode> Roots { get; private set; } = Array.Empty<GtkUiNode>();
 	/// <summary>The top-level object the designer draws: the first one that can be a widget. Glade and hand-written files
 	/// often put adjustments, models and size groups before the window. A class the catalogue does not know (a custom
-	/// widget) may be one; without any candidate it is the first object.</summary>
+	/// widget) may be one; without any candidate it is the first object. A popover beside a window comes last: it cannot
+	/// be drawn on its own.</summary>
 	public GtkUiNode? PreviewRoot(GirCatalog? catalog)
-		=> Roots.FirstOrDefault(root => catalog?.FindByTypeName(root.ClassName) == null || catalog.IsA(root.ClassName, "GtkWidget")) ?? Roots.FirstOrDefault();
+	{
+		var widgets = Roots.Where(root => catalog?.FindByTypeName(root.ClassName) == null || catalog.IsA(root.ClassName, "GtkWidget")).ToList();
+		return widgets.FirstOrDefault(root => catalog?.IsA(root.ClassName, "GtkPopover") != true) ?? widgets.FirstOrDefault() ?? Roots.FirstOrDefault();
+	}
 	public bool CanUndo => undo.Count != 0;
 	public bool CanRedo => redo.Count != 0;
 
@@ -44,9 +48,10 @@ public sealed class GtkUiDocumentEditor
 			using var reader = XmlReader.Create(new StringReader(Text), new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore });
 			document = XDocument.Load(reader, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
 			if (document.Root?.Name.LocalName != "interface") throw new XmlException("GtkBuilder root must be <interface>.");
-			var requires = document.Root.Elements().FirstOrDefault(e => e.Name.LocalName == "requires" && (string?)e.Attribute("lib") == "gtk");
-			if (requires == null || !((string?)requires.Attribute("version") ?? "").StartsWith("4", StringComparison.Ordinal))
-				throw new XmlException("GTK 4 designer requires <requires lib=\"gtk\" version=\"4.x\" />.");
+			// GtkBuilder does not ask for <requires>, and GTK's own demos have none. "gtk+" is the name GTK 2 and 3 used.
+			var requires = document.Root.Elements().FirstOrDefault(e => e.Name.LocalName == "requires" && (string?)e.Attribute("lib") is "gtk" or "gtk+");
+			if (requires != null && ((string?)requires.Attribute("lib") != "gtk" || !((string?)requires.Attribute("version") ?? "").StartsWith("4", StringComparison.Ordinal)))
+				throw new XmlException("The GTK 4 designer cannot open a document that requires another version of GTK.");
 			var objects = document.Root.Elements().Where(IsObject).ToArray();
 			Roots = objects.Select((e, i) => Build(e, true, $"root{i + 1}")).ToArray();
 			if (Roots.Count == 0) throw new XmlException("GtkBuilder document contains no top-level object.");
@@ -56,20 +61,37 @@ public sealed class GtkUiDocumentEditor
 		}
 	}
 
+	/// <summary>Gives every object without an id the one its <see cref="GtkUiNode"/> has, so that the preview can find it.
+	/// For a preview copy only.</summary>
+	public static void NameAnonymousObjects(XDocument document)
+	{
+		static void Name(XElement element, string fallback)
+		{
+			var id = (string?)element.Attribute(element.Name.LocalName == "template" ? "class" : "id");
+			if (id == null) { id = "$" + fallback; if (element.Name.LocalName == "object") element.SetAttributeValue("id", id); }
+			var index = 0;
+			foreach (var child in ChildObjects(element)) Name(child, id.TrimStart('$') + "_" + ++index);
+		}
+		var roots = 0;
+		foreach (var root in document.Root?.Elements().Where(IsObject) ?? []) Name(root, "root" + ++roots);
+	}
+
+	// A property may hold an object instead of text (<property name="content"><object .../>,
+	// common in GTK 4 and libadwaita): that object is a child in the tree, not a text value.
+	static bool HoldsObject(XElement property) => property.Elements().Any(IsObject);
+	static IEnumerable<XElement> ChildObjects(XElement element)
+		=> element.Elements().Where(e => e.Name.LocalName == "child" || e.Name.LocalName == "property" && HoldsObject(e)).SelectMany(c => c.Elements().Where(IsObject));
+
 	static GtkUiNode Build(XElement element, bool root, string fallback)
 	{
 		// A composite <template class="MyWindow" parent="GtkWindow"> is identified by its class (the
 		// user's C# type) and is, for GTK, an instance of its parent type.
 		var isTemplate = element.Name.LocalName == "template";
 		var id = isTemplate ? (string?)element.Attribute("class") ?? "$" + fallback : (string?)element.Attribute("id") ?? "$" + fallback;
-		// A property may hold an object instead of text (<property name="content"><object .../>,
-		// common in GTK 4 and libadwaita): that object is a child in the tree, not a text value.
-		static bool HoldsObject(XElement p) => p.Elements().Any(IsObject);
 		var properties = element.Elements().Where(e => e.Name.LocalName == "property")
 			.Where(e => e.Attribute("name") != null && !HoldsObject(e)).GroupBy(e => (string)e.Attribute("name")!, StringComparer.Ordinal)
 			.ToDictionary(g => g.Key, g => g.Last().Value, StringComparer.Ordinal);
-		var children = element.Elements().Where(e => e.Name.LocalName == "child" || e.Name.LocalName == "property" && HoldsObject(e))
-			.SelectMany(c => c.Elements().Where(IsObject)).Select((e, i) => Build(e, false, id.TrimStart('$') + "_" + (i + 1))).ToArray();
+		var children = ChildObjects(element).Select((e, i) => Build(e, false, id.TrimStart('$') + "_" + (i + 1))).ToArray();
 		var layout = element.Elements().Where(e => e.Name.LocalName == "layout").SelectMany(l => l.Elements()).Where(e => e.Name.LocalName == "property" && e.Attribute("name") != null)
 			.GroupBy(e => (string)e.Attribute("name")!, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last().Value, StringComparer.Ordinal);
 		var className = isTemplate ? (string?)element.Attribute("parent") ?? "GtkWidget" : (string?)element.Attribute("class") ?? "GObject";

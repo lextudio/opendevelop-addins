@@ -136,6 +136,7 @@ static unsafe class GlibResources
 		public delegate* unmanaged<nint, void> Unregister;
 		public delegate* unmanaged<nint, void> Unref;
 		public delegate* unmanaged<nint, void> ErrorFree;
+		public delegate* unmanaged<byte*, int, nuint*, uint*, nint*, int> GetInfo;
 	}
 	static Natives LoadNatives()
 	{
@@ -149,6 +150,7 @@ static unsafe class GlibResources
 			Register = (delegate* unmanaged<nint, void>)NativeLibrary.GetExport(library, "g_resources_register"),
 			Unregister = (delegate* unmanaged<nint, void>)NativeLibrary.GetExport(library, "g_resources_unregister"),
 			Unref = (delegate* unmanaged<nint, void>)NativeLibrary.GetExport(library, "g_resource_unref"),
+			GetInfo = (delegate* unmanaged<byte*, int, nuint*, uint*, nint*, int>)NativeLibrary.GetExport(library, "g_resources_get_info"),
 			ErrorFree = (delegate* unmanaged<nint, void>)NativeLibrary.GetExport(errorLibrary, "g_error_free") };
 	}
 	public static nint Load(string bundle)
@@ -164,4 +166,9 @@ static unsafe class GlibResources
 	public static void Register(nint resource) => natives.Value.Register(resource);
 	public static void Unregister(nint resource) => natives.Value.Unregister(resource);
 	public static void Unref(nint resource) => natives.Value.Unref(resource);
+	/// <summary>Whether a registered resource, of the project or of GTK, holds <paramref name="path"/>.</summary>
+	public static bool Exists(string path)
+	{
+		fixed (byte* p = System.Text.Encoding.UTF8.GetBytes(path + "\0")) return natives.Value.GetInfo(p, 0, null, null, null) != 0;
+	}
 }

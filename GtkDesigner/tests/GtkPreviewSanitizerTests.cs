@@ -19,6 +19,96 @@ public sealed class GtkPreviewSanitizerTests
 	static XElement Object(XDocument doc, string id) => doc.Descendants().Single(e => e.Name.LocalName == "object" && (string?)e.Attribute("id") == id);
 
 	[Fact]
+	public void BoundProperties_AreKept_UnlessTheirSourceIsNotInThePreview()
+	{
+		var (doc, diagnostics) = Sanitize("""
+			<interface>
+			  <object class="GtkSwitch" id="switch"/>
+			  <object class="MyWidget" id="own"/>
+			  <object class="GtkBox" id="box">
+			    <property name="sensitive" bind-source="switch" bind-property="active"/>
+			    <property name="visible" bind-source="own" bind-property="ready"/>
+			    <property name="hexpand" bind-source="nowhere"/>
+			  </object>
+			</interface>
+			""");
+		Assert.Equal(["sensitive"], Object(doc, "box").Elements("property").Select(e => (string?)e.Attribute("name")));
+		Assert.DoesNotContain(diagnostics, d => d.Contains("sensitive"));
+		Assert.Contains(diagnostics, d => d.Contains("'own'.ready"));
+		Assert.Contains(diagnostics, d => d.Contains("'nowhere'.hexpand"));
+	}
+
+	[Fact]
+	public void ExpressionsOverAnApplicationType_AreNotPreviewed()
+	{
+		var (doc, diagnostics) = Sanitize("""
+			<interface>
+			  <template class="MyWindow" parent="GtkWindow">
+			    <child><object class="GtkLabel" id="label">
+			      <binding name="visible"><lookup name="ready">MyWindow</lookup></binding>
+			      <binding name="label"><lookup name="title">MyWindow</lookup></binding>
+			    </object></child>
+			  </template>
+			  <object class="GtkStringFilter" id="filter"><property name="expression"><lookup type="MyItem" name="title"/></property></object>
+			  <object class="GtkButton" id="button"><property name="nothing"><object class="GtkLabel"/></property></object>
+			</interface>
+			""");
+		Assert.Equal(["label"], Object(doc, "label").Elements("binding").Select(e => (string?)e.Attribute("name")));
+		Assert.Empty(Object(doc, "filter").Elements());
+		Assert.Empty(Object(doc, "button").Elements());
+		Assert.Equal(3, diagnostics.Count);
+	}
+
+	[Fact]
+	public void PicturesWhoseResourceIsMissing_AreNotPreviewed()
+	{
+		var diagnostics = new List<string>();
+		var doc = XDocument.Parse(GtkPreviewSanitizer.Sanitize("""
+			<interface>
+			  <object class="GtkPicture" id="there"><property name="paintable">resource:///app/a.png</property></object>
+			  <object class="GtkPicture" id="missing"><property name="paintable">resource:///app/b.png</property></object>
+			</interface>
+			""", GirCatalogTests.LoadedCatalog(), diagnostics, resourceExists: path => path == "/app/a.png"));
+		Assert.Equal("resource:///app/a.png", Object(doc, "there").Element("property")?.Value);
+		Assert.Empty(Object(doc, "missing").Elements());
+		Assert.Contains("/app/b.png", Assert.Single(diagnostics));
+	}
+
+	[Fact]
+	public void ObjectsWithoutId_GetTheIdOfTheirNode()
+	{
+		const string ui = """
+			<interface>
+			  <object class="GtkBox">
+			    <child><object class="GtkLabel" id="label"/></child>
+			    <child><object class="GtkButton"><property name="child"><object class="GtkImage"/></property></object></child>
+			  </object>
+			</interface>
+			""";
+		var editor = new GtkUiDocumentEditor(); Assert.True(editor.Reset(ui), editor.Error);
+		static IEnumerable<string> Ids(GtkUiNode node) => node.Children.SelectMany(Ids).Prepend(node.Id);
+		var doc = XDocument.Parse(ui); GtkUiDocumentEditor.NameAnonymousObjects(doc);
+		Assert.Equal(editor.Roots.SelectMany(Ids), doc.Descendants("object").Select(e => (string?)e.Attribute("id")));
+	}
+
+	[Fact]
+	public void ClosuresOfTheApplication_AreNotPreviewed()
+	{
+		var (doc, diagnostics) = Sanitize("""
+			<interface>
+			  <object class="GtkLabel" id="label">
+			    <binding name="label"><closure type="gchararray" function="my_format"><constant type="gint">1</constant></closure></binding>
+			    <property name="xalign">0</property>
+			  </object>
+			</interface>
+			""");
+		Assert.Empty(doc.Descendants("closure"));
+		Assert.Empty(doc.Descendants("binding"));
+		Assert.Single(Object(doc, "label").Elements("property"));
+		Assert.Contains(diagnostics, d => d.Contains("my_format"));
+	}
+
+	[Fact]
 	public void RuntimeClass_IsBuiltAsItself_AndPropertiesTheHostDoesNotKnowAreDropped()
 	{
 		var diagnostics = new List<string>();

@@ -19,14 +19,23 @@ public sealed record GirEnumMember(string Nick, string Name, string CIdentifier,
 public sealed record GirEnum(string QualifiedName, string TypeName, bool IsFlags, IReadOnlyList<GirEnumMember> Members)
 {
 	/// <summary>The GtkBuilder spelling of a member given any of its spellings (nick, GIR name or
-	/// C identifier, case-insensitive), or null.</summary>
+	/// C identifier, case-insensitive) or its number, which blueprint-compiler writes, or null.</summary>
 	public string? Normalize(string value)
 	{
 		var v = value.Trim();
 		var member = Members.FirstOrDefault(m => string.Equals(m.Nick, v, StringComparison.OrdinalIgnoreCase)
 			|| string.Equals(m.Name, v, StringComparison.OrdinalIgnoreCase)
 			|| string.Equals(m.CIdentifier, v, StringComparison.OrdinalIgnoreCase));
+		if (member == null && long.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+			return Members.FirstOrDefault(m => m.Value == number)?.Nick ?? (IsFlags ? NicksOf(number) : null);
 		return member?.Nick;
+	}
+
+	/// <summary>The single flags that make up <paramref name="number"/>, or null when a bit has no name.</summary>
+	string? NicksOf(long number)
+	{
+		var parts = Members.Where(m => m.Value != 0 && (m.Value & (m.Value - 1)) == 0 && (number & m.Value) != 0).ToList();
+		return parts.Count > 0 && parts.Aggregate(0L, (all, m) => all | m.Value) == number ? string.Join("|", parts.Select(m => m.Nick)) : null;
 	}
 }
 

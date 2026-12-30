@@ -126,6 +126,8 @@ public sealed class GirCatalogTests
 	[InlineData("halign", "CENTER", true, "center")]
 	[InlineData("halign", "GTK_ALIGN_END", true, "end")]
 	[InlineData("halign", "middle", false, "")]
+	[InlineData("halign", "3", true, "center")]   // blueprint-compiler writes numbers
+	[InlineData("halign", "77", false, "")]
 	[InlineData("sensitive", "yes", true, "True")]
 	[InlineData("sensitive", "0", true, "False")]
 	[InlineData("sensitive", "maybe", false, "")]

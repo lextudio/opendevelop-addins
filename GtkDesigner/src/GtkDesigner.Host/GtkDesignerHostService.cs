@@ -431,13 +431,14 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	public object Close(string sessionId, string documentId)
 	{
 		EnsureSession(sessionId);
-		documents.Remove(sessionId, documentId, session => OnGtkThread(() => { session.DisposeNative(); return true; }));
+		documents.Remove(sessionId, documentId, session => OnGtkThread(() => { session.DisposeNative(); session.DisposeResources(); return true; }));
 		return new();
 	}
 
 	DesignerSessionState State(DocumentSession session, bool renderNative)
 	{
 		var render = renderNative ? OnGtkThread(() => {
+			session.EnsureResources();
 			MeasureNativeBounds(session);
 			var frame = string.IsNullOrEmpty(session.Editor.Error) ? Render(session, PreviewRoot(session)?.Id) : null;
 			session.WindowChrome = DescribeWindowChrome(session.NativeRoot);
@@ -462,6 +463,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	{
 		var document = XDocument.Parse(session.Editor.Text, LoadOptions.PreserveWhitespace);
 		document.Descendants().Where(e => e.Name.LocalName == "signal").Remove();
+		GtkUiDocumentEditor.NameAnonymousObjects(document);
 		var xml = document.ToString(SaveOptions.DisableFormatting);
 		var diagnostics = new List<string>();
 		var customWidgets = GtkCustomWidgetPreview.Load(session.FileName, diagnostics);
@@ -469,18 +471,16 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 		var runtimeClasses = new GtkRuntimeClasses(GtkCustomWidgetLoader.IsRegistered, GtkParamRanges.HasProperty);
 		if (GtkPropertyMetadata.Catalog is { } catalog)
 			xml = GtkPreviewSanitizer.Sanitize(xml, catalog, diagnostics, GtkPropertyMetadata.LayoutChildClass, UnavailableReason(session),
-				string.IsNullOrEmpty(session.FileName) ? null : Path.GetDirectoryName(session.FileName), PreviewDirectory, customWidgets, runtimeClasses);
+				string.IsNullOrEmpty(session.FileName) ? null : Path.GetDirectoryName(session.FileName), PreviewDirectory, customWidgets, runtimeClasses, GlibResources.Exists);
 		session.PreviewDiagnostics = diagnostics;
 		return xml;
 	}
 
 	/// <summary>Why a GIR class cannot be instantiated in this document's preview, or null. Adw
-	/// classes need the document to opt in to libadwaita and the library to have loaded.</summary>
+	/// classes need the library to have loaded.</summary>
 	static Func<GirClass, string?> UnavailableReason(DocumentSession session)
 	{
-		var requiresAdw = GtkAdwaita.Requires(session.Editor.Text);
 		return c => GirCatalog.NamespaceOf(c) != "Adw" ? null
-			: !requiresAdw ? "a libadwaita widget, but the document does not declare <requires lib=\"libadwaita\">."
 			: !GtkAdwaita.Available ? "libadwaita is not available in the designer."
 			: null;
 	}
@@ -508,11 +508,11 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	DesignerRenderFrame? Render(DocumentSession session, string? rootId)
 	{
 		session.RenderDiagnostic = "";
-		if (string.IsNullOrEmpty(rootId) || rootId.StartsWith("$", StringComparison.Ordinal)) return null;
+		if (string.IsNullOrEmpty(rootId)) return null;
 		try {
 			var xml = PreviewXml(session);
 			var css = ProjectCss(session);
-			var resources = GtkProjectResources.Fingerprint(session.FileName);
+			var resources = session.EnsureResources();
 			var renderKey = rootId + ":" + session.Theme + ":" + Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(xml + "\n/* OpenDevelop CSS */\n" + css.Text + "\n/* OpenDevelop resources */\n" + resources)));
 			if (session.CachedRenderKey == renderKey && session.CachedRender != null)
 				return new DesignerRenderFrame { Sequence = session.Version, Width = session.CachedRender.Width, Height = session.CachedRender.Height, PngBase64 = session.CachedRender.PngBase64 };
@@ -574,6 +574,25 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	const int EmptyWindowWidth = 320;
 	const int EmptyWindowHeight = 200;
 
+	/// <summary>What the preview draws for a root. libadwaita ends the process when an AdwDialog is put into a window by
+	/// other means than adw_dialog_present, so its content is taken out of it and drawn at the dialog's content size.</summary>
+	static (Gtk.Widget Root, int Width, int Height, bool Dialog) DrawnRoot(Gtk.Widget root)
+		=> GtkAdwaita.Available && IsAdwDialog(root) ? TakeDialogContent(root) : (root, 0, 0, false);
+
+	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+	static (Gtk.Widget, int, int, bool) TakeDialogContent(Gtk.Widget root)
+	{
+		var dialog = (Adw.Dialog)root;
+		var size = (Width: Math.Max(0, dialog.GetContentWidth()), Height: Math.Max(0, dialog.GetContentHeight()));
+		if (dialog.GetChild() is not { } content) return (root, size.Width, size.Height, true);
+		dialog.SetChild(null);
+		return (content, size.Width, size.Height, true);
+	}
+
+	/// <summary>In a method of its own, so that nothing loads libadwaita before it is known to be there.</summary>
+	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+	static bool IsAdwDialog(Gtk.Widget widget) => widget is Adw.Dialog;
+
 	static Gdk.RGBA CaptionColor(double r, double g, double b) => new() { Red = (float)r, Green = (float)g, Blue = (float)b, Alpha = 1 };
 
 	static class NativeGtkRenderer
@@ -590,6 +609,9 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 				try {
 					if (session.NativeVersion != session.Version || session.NativeRootId != rootId || session.NativeResourceKey != resourceKey) session.LoadNative(xml, rootId, resourceKey);
 					var root = session.NativeRoot ?? throw new InvalidOperationException($"GTK object '{rootId}' is not a widget.");
+					// Realizing one without a parent ends the process: its surface belongs to that of its parent.
+					if (root is Gtk.Popover) throw new InvalidOperationException("GTK cannot draw a popover that is not inside a window.");
+					if (GtkAdwaita.Available && IsAdwDialog(root)) throw new InvalidOperationException("This dialog has no content to draw yet.");
 					ApplyCss(session, root, cssPath);
 					root.Measure(Gtk.Orientation.Horizontal, -1, out _, out var naturalWidth, out _, out _);
 					width = Math.Max(1, naturalWidth);
@@ -599,16 +621,39 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 						window.GetDefaultSize(out var defaultWidth, out var defaultHeight);
 						width = Math.Max(width, defaultWidth); height = Math.Max(height, defaultHeight);
 					}
+					width = Math.Max(width, session.NativeContentSize.Width); height = Math.Max(height, session.NativeContentSize.Height);
 					root.SetSizeRequest(width, height);
-					root.Realize();
-					root.Allocate(width, height, -1, null);
-					if (!root.GetMapped()) {
-						if (root is Gtk.Window nativeWindow) nativeWindow.SetOpacity(0);
-						root.SetVisible(true);
+					// The window that holds the content: the root itself, or the one around a root that is no window.
+					var shell = session.NativeHolder ?? root as Gtk.Window;
+					Gtk.Widget top = shell ?? root;
+					if (session.NativeHolder != null) {
+						top.Measure(Gtk.Orientation.Horizontal, -1, out _, out _, out _, out _);
+						top.Measure(Gtk.Orientation.Vertical, width, out _, out _, out _, out _);
 					}
-					root.QueueDraw();
+					top.Realize();
+					top.Allocate(width, height, -1, null);
+					// A window is never shown: its content is mapped by hand inside the unmapped window. A shown
+					// window, transparent or not, lies over the IDE on X11, and GTK drops the allocation when the
+					// window is mapped, so the snapshot below came out empty until the compositor had answered.
+					var paintTarget = shell?.GetChild() ?? root;
+					var insideWindow = shell != null && !ReferenceEquals(paintTarget, shell);
+					if (shell == null) {
+						if (!root.GetMapped()) root.SetVisible(true);
+					} else if (insideWindow && !paintTarget.GetMapped()) paintTarget.Map();
+					// The window's own title bar is part of the design (DescribeWindowChrome draws none then).
+					var titlebar = insideWindow ? shell!.GetTitlebar() : null;
+					if (titlebar is { } bar && !bar.GetMapped()) bar.Map();
+					top.QueueDraw();
 					DrainMainContext();
-					var paintTarget = root is Gtk.Window mappedWindow ? mappedWindow.GetChild() ?? root : root;
+					if (insideWindow) {
+						// Whatever ran in the main context can have asked for a new layout, and GTK refuses to
+						// snapshot a widget without a current allocation. It has to be measured before it is allocated.
+						// With a title bar the window places both, as it did for the bounds of the elements.
+						var placed = titlebar == null ? paintTarget : top;
+						placed.Measure(Gtk.Orientation.Horizontal, -1, out _, out _, out _, out _);
+						placed.Measure(Gtk.Orientation.Vertical, width, out _, out _, out _, out _);
+						placed.Allocate(width, height, -1, null);
+					}
 					// Which object is being rendered, and what the realized widget for it is, decides the frame size:
 					// a child has no default size of its own and falls back to its natural size. Traced only when
 					// asked for, because a designer that reports a diagnostic per render surfaces it to the user.
@@ -629,8 +674,10 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 					// all, and its node is the one the content last drew.
 					Gsk.RenderNode? content;
 					using (var snapshot = Gtk.Snapshot.New()) {
-						if (!ReferenceEquals(paintTarget, root)) root.SnapshotChild(paintTarget, snapshot);
-						else {
+						if (insideWindow) {
+							if (titlebar != null) top.SnapshotChild(titlebar, snapshot);
+							top.SnapshotChild(paintTarget, snapshot);
+						} else {
 							using var paintable = Gtk.WidgetPaintable.New(paintTarget);
 							paintable.Snapshot(snapshot, width, height);
 						}
@@ -655,7 +702,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 						// canvas's own dotted backdrop shows through the whole design and the preview reads
 						// as floating controls rather than a window. WinForms gets this for free from the
 						// form's BackColor; here it has to be painted.
-						if (root is Gtk.Window) {
+						if (root is Gtk.Window || session.NativeIsDialog) {
 							var whole = new Graphene.Rect();
 							whole.Init(0, 0, width, height);
 							frame.AppendColor(darkChrome ? CaptionColor(0.12, 0.12, 0.12) : CaptionColor(1.0, 1.0, 1.0), whole);
@@ -829,12 +876,14 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 		session.NativeBounds.Clear(); if (!string.IsNullOrEmpty(session.Editor.Error) || PreviewRoot(session) is not { Id: var rootId }) return;
 		try {
 			var xml = PreviewXml(session);
-			using var builder = BuildFrom(xml); if (builder.GetObject(rootId) is not Gtk.Widget root) return;
+			using var builder = BuildFrom(xml); if (builder.GetObject(rootId) is not Gtk.Widget built) return;
+			var (root, contentWidth, contentHeight, _) = DrawnRoot(built);
 			root.Measure(Gtk.Orientation.Horizontal, -1, out var minWidth, out var naturalWidth, out _, out _); var width = Math.Max(1, naturalWidth);
 			root.Measure(Gtk.Orientation.Vertical, width, out var minHeight, out var naturalHeight, out _, out _); var height = Math.Max(1, naturalHeight);
 			if (root is Gtk.Window window) { window.GetDefaultSize(out var defaultWidth, out var defaultHeight); width = Math.Max(width, defaultWidth); height = Math.Max(height, defaultHeight); }
+			width = Math.Max(width, contentWidth); height = Math.Max(height, contentHeight);
 			root.Allocate(width, height, -1, null); session.NativeBounds[rootId] = (0, 0, width, height);
-			foreach (var node in session.Editor.Roots.SelectMany(Flatten)) if (builder.GetObject(node.Id) is Gtk.Widget widget && widget.ComputeBounds(root, out var rect)) session.NativeBounds[node.Id] = (rect.GetX(), rect.GetY(), rect.GetWidth(), rect.GetHeight());
+			foreach (var node in session.Editor.Roots.SelectMany(Flatten)) if (node.Id != rootId && builder.GetObject(node.Id) is Gtk.Widget widget && widget.ComputeBounds(root, out var rect)) session.NativeBounds[node.Id] = (rect.GetX(), rect.GetY(), rect.GetWidth(), rect.GetHeight());
 		} catch { session.NativeBounds.Clear(); }
 	}
 	static IEnumerable<GtkUiNode> Flatten(GtkUiNode node) => new[] { node }.Concat(node.Children.SelectMany(Flatten));
@@ -860,7 +909,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	[JsonRpcMethod("ping")] public object Ping() => new();
 	[JsonRpcMethod("shutdown")] public object Shutdown()
 	{
-		documents.CloseAll(session => OnGtkThread(() => { session.DisposeNative(); return true; }));
+		documents.CloseAll(session => OnGtkThread(() => { session.DisposeNative(); session.DisposeResources(); return true; }));
 		shutdown.Set(); gtkWorkAvailable.Set(); return new();
 	}
 	public void WaitForShutdown()
@@ -899,7 +948,10 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 		public GtkReferenceTargets? References;
 		public Gtk.Builder? NativeBuilder;
 		public Gtk.Widget? NativeRoot;
+		/// <summary>The hidden window around a root that is no window: GTK realizes and draws a widget only inside one.</summary>
+		public Gtk.Window? NativeHolder;
 		public GtkProjectResources? Resources;
+		string ResourcesKey = "";
 		/// <summary>Diagnostics from the sibling GResource manifests. Replaced on every native load so
 		/// a fixed manifest stops reporting the old failure.</summary>
 		public List<string> ResourceDiagnostics = new();
@@ -907,6 +959,8 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 		public IDisposable? CssProvider;
 		public object? CssDisplay;
 		public string NativeRootId = "";
+		public (int Width, int Height) NativeContentSize;
+		public bool NativeIsDialog;
 		public long NativeVersion = -1;
 		public string FileName = "";
 		public long Version { get; set; }
@@ -915,25 +969,47 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 		{
 			DisposeNative();
 			NativeResourceKey = resourceKey;
-			Resources = GtkProjectResources.Load(FileName, ResourceDiagnostics);
 			NativeBuilder = BuildFrom(xml);
 			NativeRoot = NativeBuilder.GetObject(rootId) as Gtk.Widget;
+			if (NativeRoot != null) (NativeRoot, NativeContentSize.Width, NativeContentSize.Height, NativeIsDialog) = DrawnRoot(NativeRoot);
+			// A popover is a surface of its own, not content of a window.
+			if (NativeRoot != null && NativeRoot is not (Gtk.Window or Gtk.Popover) && !(GtkAdwaita.Available && IsAdwDialog(NativeRoot)) && NativeRoot.GetParent() == null) {
+				NativeHolder = Gtk.Window.New();
+				NativeHolder.SetDecorated(false);
+				NativeHolder.SetChild(NativeRoot);
+			}
 			NativeRootId = rootId;
 			NativeVersion = Version;
 		}
 		public void DisposeNative()
 		{
 			DisposeCss();
-			if (NativeRoot is Gtk.Window window) { window.SetVisible(false); window.Destroy(); }
+			if (NativeHolder != null) { NativeHolder.SetChild(null); NativeHolder.Destroy(); NativeHolder = null; }
+			else if (NativeRoot is Gtk.Window window) { window.SetVisible(false); window.Destroy(); }
 			else if (NativeRoot != null) { NativeRoot.SetVisible(false); NativeRoot.Unrealize(); }
 			NativeRoot = null;
 			NativeBuilder?.Dispose();
 			NativeBuilder = null;
-			Resources?.Dispose();
-			Resources = null;
-			ResourceDiagnostics.Clear();
 			NativeResourceKey = "";
 			NativeVersion = -1;
+		}
+		/// <summary>Registers the project's resources unless that is done for their present content, and returns the digest.
+		/// It must come before every GtkBuilder: GTK ends the process over a picture whose resource is not registered.</summary>
+		public string EnsureResources()
+		{
+			var key = GtkProjectResources.Fingerprint(FileName);
+			if (Resources != null && ResourcesKey == key) return key;
+			DisposeResources();
+			Resources = GtkProjectResources.Load(FileName, ResourceDiagnostics);
+			ResourcesKey = key;
+			return key;
+		}
+		public void DisposeResources()
+		{
+			Resources?.Dispose();
+			Resources = null;
+			ResourcesKey = "";
+			ResourceDiagnostics.Clear();
 		}
 		public void DisposeCss()
 		{

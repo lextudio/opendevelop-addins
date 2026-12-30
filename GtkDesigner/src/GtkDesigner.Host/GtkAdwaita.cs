@@ -1,8 +1,8 @@
 namespace ICSharpCode.GtkDesigner.Host;
 
 /// <summary>
-/// Libadwaita for documents that declare <c>&lt;requires lib="libadwaita"&gt;</c> - never assumed
-/// for a GTK-only document (doc/technotes/gtk-designer.md). Initialised once, on the GTK thread,
+/// Libadwaita for documents that declare <c>&lt;requires lib="libadwaita"&gt;</c> or use one of its classes
+/// (blueprint-compiler never writes the declaration) - never assumed for a GTK-only document (doc/technotes/gtk-designer.md). Initialised once, on the GTK thread,
 /// the first time such a document is opened: Adw.Module.Initialize loads the native library and
 /// adw_init registers its types and style manager. Until then (or when libadwaita is not
 /// installed) GtkBuilder rejects Adw classes, so the preview shows them as placeholders.
@@ -13,7 +13,7 @@ static class GtkAdwaita
 	public static bool Available { get; private set; }
 	public static string Diagnostic { get; private set; } = "";
 
-	public static bool Requires(string uiText) => System.Text.RegularExpressions.Regex.IsMatch(uiText, @"<requires\s+lib\s*=\s*""libadwaita""");
+	public static bool Requires(string uiText) => System.Text.RegularExpressions.Regex.IsMatch(uiText, @"<requires\s+lib\s*=\s*[""']libadwaita[""']|\b(class|parent)\s*=\s*[""']Adw[A-Z]");
 
 	/// <summary>Must run on the GTK thread.</summary>
 	public static void EnsureInitialized()

@@ -57,6 +57,13 @@ public sealed class GtkUiDocumentEditorTests
 		Assert.Contains(">runButton</property>", editor.Text); // display text untouched
 	}
 
+	[Fact] public void AcceptsADocumentWithoutRequires_AndRejectsGtk3()
+	{
+		var editor = new GtkUiDocumentEditor();
+		Assert.True(editor.Reset("""<interface><object class="GtkLabel" id="label"/></interface>"""), editor.Error);
+		Assert.False(editor.Reset("""<interface><requires lib="gtk+" version="3.20"/><object class="GtkLabel" id="label"/></interface>"""));
+	}
+
 	[Fact] public void RejectsNonGtk4Document()
 	{
 		var editor = new GtkUiDocumentEditor(); Assert.False(editor.Reset("<interface><requires lib=\"gtk\" version=\"3.0\" /></interface>"));

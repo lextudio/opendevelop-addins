@@ -689,10 +689,7 @@ public sealed class GtkUiLanguageService : ILanguageService, ILanguageServiceDoc
 			if (value.Length == 0)
 				continue;
 			if (info.Kind is GirValueKind.Enum or GirValueKind.Flags) {
-				var valid = info.Kind == GirValueKind.Flags
-					? value.Split('|').All(part => part.Trim().Length == 0 || info.Enum?.Normalize(part) != null)
-					: info.Enum?.Normalize(value) != null;
-				if (!valid)
+				if (!GirCatalog.TryNormalizeValue(info, value, out _, out _))
 					add("GTK1015", "'" + value + "' is not a value of " + (info.Enum?.TypeName ?? info.TypeName) + ".", DiagnosticSeverity.Warning, property.OpenEnd, property.ContentEnd);
 			} else if (info.Kind == GirValueKind.Reference && !ids.ContainsKey(value)) {
 				add("GTK1016", "No object has the id '" + value + "'.", DiagnosticSeverity.Warning, property.OpenEnd, property.ContentEnd);

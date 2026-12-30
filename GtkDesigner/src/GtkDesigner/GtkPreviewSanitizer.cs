@@ -17,7 +17,7 @@ namespace ICSharpCode.GtkDesigner;
 public static class GtkPreviewSanitizer
 {
 	/// <summary>Returns the instantiable copy; each change it made is added to <paramref name="diagnostics"/>.</summary>
-	public static string Sanitize(string uiText, GirCatalog catalog, IList<string> diagnostics, Func<string?, string?>? layoutChildClass = null, Func<GirClass, string?>? unavailableReason = null, string? baseDirectory = null, string? previewDirectory = null, GtkCustomWidgetPreview? customWidgets = null, GtkRuntimeClasses? runtimeClasses = null)
+	public static string Sanitize(string uiText, GirCatalog catalog, IList<string> diagnostics, Func<string?, string?>? layoutChildClass = null, Func<GirClass, string?>? unavailableReason = null, string? baseDirectory = null, string? previewDirectory = null, GtkCustomWidgetPreview? customWidgets = null, GtkRuntimeClasses? runtimeClasses = null, Func<string, bool>? resourceExists = null)
 	{
 		var document = XDocument.Parse(uiText);
 		// A composite template's class is the application's own GType, which the preview never
@@ -28,6 +28,13 @@ public static class GtkPreviewSanitizer
 			template.SetAttributeValue("class", (string?)template.Attribute("parent") ?? "GtkWidget");
 			template.SetAttributeValue("parent", null);
 			template.SetAttributeValue("id", className);
+		}
+		// A closure calls a function of the application, which the preview does not have; GtkBuilder would reject the document.
+		foreach (var closure in document.Descendants().Where(e => e.Name.LocalName == "closure").ToList()) {
+			var holder = closure.Ancestors().FirstOrDefault(e => e.Name.LocalName is "binding" or "property");
+			if (closure.Document == null || holder?.Parent == null) continue;
+			diagnostics.Add($"'{(string?)holder.Parent.Attribute("id") ?? "(anonymous)"}'.{(string?)holder.Attribute("name")} is computed by the application's function '{(string?)closure.Attribute("function")}'; it is not previewed.");
+			holder.Remove();
 		}
 		var ids =new HashSet<string>(document.Descendants().Where(e => e.Name.LocalName == "object").Select(e => (string?)e.Attribute("id")).Where(id => id != null)!, StringComparer.Ordinal);
 		foreach (var obj in document.Descendants().Where(e => e.Name.LocalName == "object").ToList()) {
@@ -69,7 +76,7 @@ public static class GtkPreviewSanitizer
 				continue;
 			}
 			foreach (var property in obj.Elements().Where(e => e.Name.LocalName == "property").ToList())
-				Check(property, builderClass, id, catalog, ids, diagnostics, "", baseDirectory, previewDirectory);
+				Check(property, builderClass, id, catalog, ids, diagnostics, "", baseDirectory, previewDirectory, resourceExists);
 			var parentObject = obj.Parent?.Name.LocalName == "child" ? obj.Parent.Parent : null;
 			var layoutClass = layoutChildClass?.Invoke((string?)parentObject?.Attribute("class"));
 			foreach (var layout in obj.Elements().Where(e => e.Name.LocalName == "layout").ToList()) {
@@ -79,26 +86,51 @@ public static class GtkPreviewSanitizer
 					continue;
 				}
 				foreach (var property in layout.Elements().Where(e => e.Name.LocalName == "property").ToList())
-					Check(property, layoutClass, id, catalog, ids, diagnostics, "layout ", baseDirectory, previewDirectory);
+					Check(property, layoutClass, id, catalog, ids, diagnostics, "layout ", baseDirectory, previewDirectory, resourceExists);
 			}
+		}
+		// A binding whose source is not here, or became a placeholder without that property, would make GtkBuilder reject
+		// the document. This comes last: the classes above are final now.
+		foreach (var property in document.Descendants().Where(e => e.Name.LocalName == "property" && e.Attribute("bind-source") != null).ToList()) {
+			var sourceId = (string?)property.Attribute("bind-source");
+			var sourceProperty = (string?)property.Attribute("bind-property") ?? (string?)property.Attribute("name") ?? "";
+			var source = document.Descendants().FirstOrDefault(e => e.Name.LocalName == "object" && (string?)e.Attribute("id") == sourceId);
+			var sourceClass = (string?)source?.Attribute("class") ?? "";
+			if (source != null && (catalog.FindProperty(sourceClass, sourceProperty) != null || runtimeClasses?.IsRegistered(sourceClass) == true && runtimeClasses.HasProperty(sourceClass, sourceProperty.Replace('_', '-')))) continue;
+			diagnostics.Add($"'{(string?)property.Parent?.Attribute("id") ?? "(anonymous)"}'.{(string?)property.Attribute("name")} is bound to '{sourceId}'.{sourceProperty}, which the preview does not have; it is not previewed.");
+			property.Remove();
+		}
+		// The same for an expression: <lookup type="MyItem" name="title"/> or <lookup name="title">MyWindow</lookup>.
+		foreach (var lookup in document.Descendants().Where(e => e.Name.LocalName == "lookup").ToList()) {
+			var holder = lookup.Ancestors().FirstOrDefault(e => e.Name.LocalName is "binding" or "property");
+			if (lookup.Document == null || holder?.Parent == null) continue;
+			var type = (string?)lookup.Attribute("type");
+			if (type == null && !lookup.HasElements && lookup.Value.Trim() is { Length: > 0 } sourceId)
+				type = (string?)document.Descendants().FirstOrDefault(e => e.Name.LocalName == "object" && (string?)e.Attribute("id") == sourceId)?.Attribute("class") ?? "(missing)";
+			var name = (string?)lookup.Attribute("name") ?? "";
+			if (type == null || catalog.FindProperty(type, name) != null || runtimeClasses?.IsRegistered(type) == true && runtimeClasses.HasProperty(type, name.Replace('_', '-'))) continue;
+			diagnostics.Add($"'{(string?)holder.Parent.Attribute("id") ?? "(anonymous)"}'.{(string?)holder.Attribute("name")} reads '{name}' of {(lookup.HasElements || lookup.Value.Trim().Length == 0 ? type : "'" + lookup.Value.Trim() + "'")}, which the preview does not have; it is not previewed.");
+			holder.Remove();
 		}
 		return document.ToString(SaveOptions.DisableFormatting);
 	}
 
-	static void Check(XElement property, string ownerClass, string id, GirCatalog catalog, HashSet<string> ids, IList<string> diagnostics, string what, string? baseDirectory, string? previewDirectory)
+	static void Check(XElement property, string ownerClass, string id, GirCatalog catalog, HashSet<string> ids, IList<string> diagnostics, string what, string? baseDirectory, string? previewDirectory, Func<string, bool>? resourceExists)
 	{
 		var name = (string?)property.Attribute("name") ?? "";
 		// <property name="content"><object .../></property> embeds its value; the object itself is
 		// sanitised in its own right, and its text is not an id to resolve. An expression property
 		// (<property name="expression"><lookup .../></property>) embeds its value the same way: GtkBuilder
 		// builds the expression from the element, so there is no id to look for.
-		if (property.Elements().Any(e => e.Name.LocalName is "object" or "template" or "lookup" or "constant" or "closure")) return;
 		var info = catalog.FindProperty(ownerClass, name);
+		if (info != null && property.Elements().Any(e => e.Name.LocalName is "object" or "template" or "lookup" or "constant" or "closure")) return;
 		if (info == null) {
 			property.Remove();
 			diagnostics.Add($"'{id}' sets {what}property '{name}', which {ownerClass} does not have; it is not previewed.");
 			return;
 		}
+		// The value of a bound property comes from its source, so its text is usually empty.
+		if (property.Attribute("bind-source") != null && string.IsNullOrWhiteSpace(property.Value)) return;
 		if (info.Kind == GirValueKind.Reference) {
 			if (!ids.Contains(property.Value.Trim())) {
 				property.Remove();
@@ -111,6 +143,13 @@ public static class GtkPreviewSanitizer
 		if (name == "item-type" && !IsKnownGType(property.Value.Trim(), catalog)) {
 			diagnostics.Add($"'{id}'.item-type '{property.Value.Trim()}' is an application type the preview cannot load; the list store is previewed with GObject items.");
 			property.Value = "GObject";
+			return;
+		}
+		// GTK ends the process over a texture whose resource it does not have.
+		if (info.TypeName is "Gdk.Texture" or "Gdk.Paintable" && resourceExists != null && property.Value.Trim() is var uri
+			&& uri.StartsWith("resource://", StringComparison.Ordinal) && !resourceExists(uri["resource://".Length..])) {
+			property.Remove();
+			diagnostics.Add($"'{id}'.{name}: no resource manifest beside this document holds '{uri}'. It is not previewed.");
 			return;
 		}
 		if (info.Kind == GirValueKind.Path || info.Kind == GirValueKind.String && name is "file" or "filename")
