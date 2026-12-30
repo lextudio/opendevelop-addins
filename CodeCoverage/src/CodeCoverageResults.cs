@@ -63,6 +63,7 @@ namespace ICSharpCode.CodeCoverage
 
 		void ReadResults(XContainer reader)
 		{
+			CodeCoverageMethodElement.ForgetSources();
 			var modules = reader.Descendants("Module").Where(m => m.Attribute("skippedDueTo") == null);
 			foreach (XElement file in reader.Descendants("File")) {
 				AddFileName(file);
@@ -136,7 +137,7 @@ namespace ICSharpCode.CodeCoverage
 		/// <summary>
 		/// Cache result because same FileID is repeated for all (class.)method(s).SequencePoints
 		/// </summary>
-		private static Tuple<string,string> fileIdNameCache = new Tuple<string, string>(String.Empty,String.Empty);
+		private Tuple<string,string> fileIdNameCache = new Tuple<string, string>(String.Empty,String.Empty);
 
 		/// <summary>
 		/// Returns a filename based on the file id. The filenames are stored in the

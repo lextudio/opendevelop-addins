@@ -60,8 +60,9 @@ namespace ICSharpCode.CodeCoverage
                     line.Length = counter - offset;
                     lineInfoList.Add(line);
                     offset = counter;
-                    cr = false;
-                    lf = false;
+                    // This character may itself end the new line: a blank line.
+                    cr = ch == 0xD;
+                    lf = ch == 0xA;
                     newLine = false;
                 }
                 ++counter;
@@ -111,7 +112,7 @@ namespace ICSharpCode.CodeCoverage
 
                 argOutOfRange = Column < 1
                     ||   Column > EndColumn
-                    ||   EndColumn > line.Length;
+                    ||   EndColumn > line.Length + 1; // the last line may have no line end
                 if (!argOutOfRange) {
                     text.Append(line.Substring(Column-1,EndColumn-Column));
                 }
@@ -147,9 +148,9 @@ namespace ICSharpCode.CodeCoverage
                 //Debug.Assert(!(EndColumn > line.Length), string.Format ("Last MultiLine EndColumn({0}) > line.Length({1})",EndColumn, line.Length ));
 
                 argOutOfRange = EndColumn < 1
-                    ||   EndColumn > line.Length;
+                    ||   EndColumn > line.Length + 1; // the last line may have no line end
                 if (!argOutOfRange) {
-                    text.Append(line.Substring(0,EndColumn));
+                    text.Append(line.Substring(0,EndColumn-1));
                 }
                 #endregion
 

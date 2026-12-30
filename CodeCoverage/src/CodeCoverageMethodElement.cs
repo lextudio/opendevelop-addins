@@ -125,6 +125,17 @@ namespace ICSharpCode.CodeCoverage
 			}
 		}
 
+		/// <summary>The files may have changed since the results before were read.</summary>
+		internal static void ForgetSources()
+		{
+			cacheFileName = String.Empty;
+			cacheDocument = null;
+			cache2FileName = String.Empty;
+			cache2Document = null;
+			cacheGetSource_LastFileName = null;
+			cacheGetSource_LastSource = null;
+		}
+
 		private static string cacheGetSource_LastFileName = null;
 		private static CodeCoverageStringTextSource cacheGetSource_LastSource = null;
 
