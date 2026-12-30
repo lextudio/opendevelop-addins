@@ -10,10 +10,15 @@ namespace ICSharpCode.ClassDiagram;
 
 internal static class ClassDiagramProjectSources
 {
-    /// <summary>Writes &lt;Project&gt;.cd for the project's source files, adds it to the project and opens it.</summary>
+    /// <summary>Opens &lt;Project&gt;.cd. A project without one gets it first, for its source files.</summary>
     public static void ShowDiagram(IProject project)
     {
         var fileName = FileName.Create(Path.Combine(project.Directory, project.Name + ".cd"));
+        // It holds positions and notes of the user.
+        if (File.Exists(fileName)) {
+            SD.FileService.OpenFile(fileName);
+            return;
+        }
         var document = ClassDiagramDocument.Create(GetSourceFiles(project));
         FileUtility.ObservedSave(
             new NamedFileOperationDelegate(target => SaveAndOpen(project, target, document)),

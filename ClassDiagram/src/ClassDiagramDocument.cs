@@ -32,7 +32,8 @@ public enum ClassDiagramMemberKind
 public sealed record ClassDiagramMember(
     ClassDiagramMemberKind Kind,
     string DisplayText,
-    int SourceLine);
+    int SourceLine,
+    string SourceFile);
 
 public enum ClassDiagramRelationshipKind
 {
@@ -76,6 +77,9 @@ public sealed class ClassDiagramDocument
     public List<ClassDiagramNote> Notes { get; } = new();
     public Dictionary<string, ClassDiagramNodeState> NodeStates { get; } =
         new Dictionary<string, ClassDiagramNodeState>(StringComparer.Ordinal);
+    /// <summary>A diagram of Visual Studio. Its format cannot be written, so it is shown and never saved.</summary>
+    public bool IsVisualStudioDiagram { get; private set; }
+    /// <summary>States by the qualified name of the type, for the types that a refresh finds.</summary>
     readonly Dictionary<string, ClassDiagramNodeState> legacyNodeStates =
         new Dictionary<string, ClassDiagramNodeState>(StringComparer.Ordinal);
     public List<XElement> ExtensionElements { get; } = new();
@@ -109,12 +113,14 @@ public sealed class ClassDiagramDocument
         var root = XDocument.Load(stream).Root;
         if (root is null)
             return document;
+        document.IsVisualStudioDiagram = (string)root.Attribute("Version") != "2"
+            && (root.Attribute("MajorVersion") is not null || root.Elements().Any(element => element.Element("TypeIdentifier") is not null));
         foreach (var attribute in root.Attributes().Where(attribute => attribute.Name != "Version"))
             document.ExtensionAttributes[attribute.Name] = attribute.Value;
         foreach (var source in root.Elements("Source")) {
             var path = (string)source.Attribute("File");
             if (!string.IsNullOrWhiteSpace(path))
-                document.SourceFiles.Add(Path.GetFullPath(Path.Combine(directory, path)));
+                document.SourceFiles.Add(Path.GetFullPath(Path.Combine(directory, path.Replace('\\', '/'))));
         }
         foreach (var node in root.Elements("Node")) {
             var id = (string)node.Attribute("Id");
@@ -129,10 +135,7 @@ public sealed class ClassDiagramDocument
                 EventsCollapsed = (bool?)node.Attribute("EventsCollapsed") ?? false,
                 MethodsCollapsed = (bool?)node.Attribute("MethodsCollapsed") ?? false
             };
-            document.NodeStates[id] = state;
-            var separator = id.LastIndexOf('|');
-            if (separator >= 0 && separator + 1 < id.Length)
-                document.legacyNodeStates[id.Substring(separator + 1)] = state;
+            document.legacyNodeStates[GetTypeName(id)] = state;
         }
         foreach (var node in root.Elements().Where(element =>
             element.Name.LocalName.EndsWith("Item", StringComparison.Ordinal)
@@ -192,8 +195,8 @@ public sealed class ClassDiagramDocument
             new XAttribute("Version", "2"),
             ExtensionAttributes.Select(pair => new XAttribute(pair.Key, pair.Value)),
             SourceFiles.Select(path => new XElement("Source",
-                new XAttribute("File", Path.GetRelativePath(directory, path)))),
-            NodeStates.Select(pair => new XElement("Node",
+                new XAttribute("File", GetSavedPath(directory, path)))),
+            GetSavedNodes(directory).Select(pair => new XElement("Node",
                 new XAttribute("Id", pair.Key),
                 new XAttribute("X", pair.Value.X),
                 new XAttribute("Y", pair.Value.Y),
@@ -211,6 +214,25 @@ public sealed class ClassDiagramDocument
                 new XAttribute("Height", note.Height))),
             ExtensionElements.Select(element => new XElement(element)))).Save(stream);
     }
+
+    /// <summary>The file holds neither the folder of this user nor lines that every edit moves: a type is found by its name.</summary>
+    IEnumerable<KeyValuePair<string, ClassDiagramNodeState>> GetSavedNodes(string directory)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var pair in NodeStates) {
+            var name = GetTypeName(pair.Key);
+            names.Add(name);
+            yield return new(GetSavedPath(directory, pair.Key.Substring(0, pair.Key.IndexOf('|'))) + "|" + name, pair.Value);
+        }
+        // Types that are not there now, because their file is missing for example, keep their place.
+        foreach (var pair in legacyNodeStates.Where(pair => (pair.Value.X != 0 || pair.Value.Y != 0)
+            && !names.Contains(pair.Key) && !NodeStates.Values.Contains(pair.Value)))
+            yield return new("|" + pair.Key, pair.Value);
+    }
+
+    static string GetSavedPath(string directory, string path) => Path.GetRelativePath(directory, path).Replace('\\', '/');
+
+    static string GetTypeName(string id) => id.Substring(id.LastIndexOf('|') + 1);
 
     public void Refresh() => Refresh(CancellationToken.None);
 
@@ -242,38 +264,51 @@ public sealed class ClassDiagramDocument
                 var symbol = model.GetDeclaredSymbol(declaration, cancellationToken);
                 var qualifiedName = symbol is null ? GetSyntacticQualifiedName(declaration, declaration.Identifier.ValueText) : GetSymbolIdentity(symbol);
                 Types.Add(new ClassDiagramType(declaration.Identifier.ValueText, qualifiedName, "delegate", tree.FilePath, line, Array.Empty<string>(), Array.Empty<string>(),
-                    new[] { new ClassDiagramMember(ClassDiagramMemberKind.Method, $"{declaration.ReturnType} Invoke({string.Join(", ", declaration.ParameterList.Parameters)})", line) }));
+                    new[] { new ClassDiagramMember(ClassDiagramMemberKind.Method, $"{declaration.ReturnType} Invoke({string.Join(", ", declaration.ParameterList.Parameters)})", line, tree.FilePath) }));
             }
         }
+        MergePartialTypes();
         Types.Sort((x, y) => StringComparer.OrdinalIgnoreCase.Compare(x.Name, y.Name));
         AnalyzeRelationships(declarations, compilation, cancellationToken);
-        for (var index = 0; index < Types.Count; index++) {
-            var type = Types[index];
-            var id = GetNodeId(type);
-            if (NodeStates.ContainsKey(id))
-                continue;
-            var legacy = legacyNodeStates.FirstOrDefault(pair =>
-                GetSimpleName(pair.Key) == GetSimpleName(type.Name));
-            NodeStates.Add(id, legacy.Value ?? new ClassDiagramNodeState());
+        foreach (var pair in NodeStates)
+            legacyNodeStates[GetTypeName(pair.Key)] = pair.Value;
+        NodeStates.Clear();
+        var names = Types.Select(type => type.QualifiedName).ToHashSet(StringComparer.Ordinal);
+        foreach (var type in Types) {
+            if (!legacyNodeStates.TryGetValue(type.QualifiedName, out var state))
+                state = legacyNodeStates.FirstOrDefault(pair => !names.Contains(pair.Key) && !NodeStates.ContainsValue(pair.Value)
+                    && GetSimpleName(pair.Key) == GetSimpleName(type.Name)).Value;
+            NodeStates.Add(GetNodeId(type), state ?? new ClassDiagramNodeState());
         }
+    }
+
+    /// <summary>The parts of a partial type are one type of the diagram, at home in the file with the shortest name (Form1.cs, not
+    /// Form1.Designer.cs).</summary>
+    void MergePartialTypes()
+    {
+        var merged = Types.GroupBy(type => type.QualifiedName, StringComparer.Ordinal).Select(parts => {
+            var ordered = parts.OrderBy(part => part.SourceFile.Length).ToArray();
+            return ordered.Length == 1 ? ordered[0] : ordered[0] with {
+                BaseTypes = ordered.SelectMany(part => part.BaseTypes).Distinct().ToArray(),
+                BaseTypeIdentities = ordered.SelectMany(part => part.BaseTypeIdentities).Distinct().ToArray(),
+                Members = ordered.SelectMany(part => part.Members).ToArray()
+            };
+        }).ToArray();
+        Types.Clear();
+        Types.AddRange(merged);
     }
 
     public void CopyUserStateFrom(ClassDiagramDocument previous)
     {
+        IsVisualStudioDiagram = previous.IsVisualStudioDiagram;
+        // A type can be gone for a moment, while its file is edited for example, and gets its place back.
+        foreach (var pair in previous.legacyNodeStates)
+            legacyNodeStates[pair.Key] = pair.Value;
+        foreach (var pair in previous.NodeStates)
+            legacyNodeStates[GetTypeName(pair.Key)] = pair.Value;
         foreach (var type in Types) {
-            var previousType = previous.Types.FirstOrDefault(candidate =>
-                candidate.QualifiedName == type.QualifiedName);
-            if (previousType is null)
-                continue;
-            var state = NodeStates[GetNodeId(type)];
-            var oldState = previous.NodeStates[GetNodeId(previousType)];
-            state.X = oldState.X;
-            state.Y = oldState.Y;
-            state.Collapsed = oldState.Collapsed;
-            state.FieldsCollapsed = oldState.FieldsCollapsed;
-            state.PropertiesCollapsed = oldState.PropertiesCollapsed;
-            state.EventsCollapsed = oldState.EventsCollapsed;
-            state.MethodsCollapsed = oldState.MethodsCollapsed;
+            if (legacyNodeStates.TryGetValue(type.QualifiedName, out var state))
+                NodeStates[GetNodeId(type)] = state;
         }
         Notes.AddRange(previous.Notes);
         foreach (var pair in previous.ExtensionAttributes)
@@ -466,13 +501,13 @@ public sealed class ClassDiagramDocument
     {
         var line = tree.GetLineSpan(member.Span).StartLinePosition.Line + 1;
         return member switch {
-            MethodDeclarationSyntax method => new(ClassDiagramMemberKind.Method, $"{Visibility(method.Modifiers)} {method.Identifier.ValueText}({string.Join(", ", method.ParameterList.Parameters.Select(p => p.Type))}) : {method.ReturnType}", line),
-            PropertyDeclarationSyntax property => new(ClassDiagramMemberKind.Property, $"{Visibility(property.Modifiers)} {property.Identifier.ValueText} : {property.Type}", line),
-            EventDeclarationSyntax @event => new(ClassDiagramMemberKind.Event, $"{Visibility(@event.Modifiers)} {@event.Identifier.ValueText} : {@event.Type}", line),
-            EventFieldDeclarationSyntax @event => new(ClassDiagramMemberKind.Event, $"{Visibility(@event.Modifiers)} {string.Join(", ", @event.Declaration.Variables)} : {@event.Declaration.Type}", line),
-            FieldDeclarationSyntax field => new(ClassDiagramMemberKind.Field, $"{Visibility(field.Modifiers)} {string.Join(", ", field.Declaration.Variables.Select(v => v.Identifier.ValueText))} : {field.Declaration.Type}", line),
-            ConstructorDeclarationSyntax constructor => new(ClassDiagramMemberKind.Method, $"{Visibility(constructor.Modifiers)} {constructor.Identifier.ValueText}({string.Join(", ", constructor.ParameterList.Parameters.Select(p => p.Type))})", line),
-            EnumMemberDeclarationSyntax value => new(ClassDiagramMemberKind.Field, value.Identifier.ValueText, line),
+            MethodDeclarationSyntax method => new(ClassDiagramMemberKind.Method, $"{Visibility(method.Modifiers)} {method.Identifier.ValueText}({string.Join(", ", method.ParameterList.Parameters.Select(p => p.Type))}) : {method.ReturnType}", line, tree.FilePath),
+            PropertyDeclarationSyntax property => new(ClassDiagramMemberKind.Property, $"{Visibility(property.Modifiers)} {property.Identifier.ValueText} : {property.Type}", line, tree.FilePath),
+            EventDeclarationSyntax @event => new(ClassDiagramMemberKind.Event, $"{Visibility(@event.Modifiers)} {@event.Identifier.ValueText} : {@event.Type}", line, tree.FilePath),
+            EventFieldDeclarationSyntax @event => new(ClassDiagramMemberKind.Event, $"{Visibility(@event.Modifiers)} {string.Join(", ", @event.Declaration.Variables)} : {@event.Declaration.Type}", line, tree.FilePath),
+            FieldDeclarationSyntax field => new(ClassDiagramMemberKind.Field, $"{Visibility(field.Modifiers)} {string.Join(", ", field.Declaration.Variables.Select(v => v.Identifier.ValueText))} : {field.Declaration.Type}", line, tree.FilePath),
+            ConstructorDeclarationSyntax constructor => new(ClassDiagramMemberKind.Method, $"{Visibility(constructor.Modifiers)} {constructor.Identifier.ValueText}({string.Join(", ", constructor.ParameterList.Parameters.Select(p => p.Type))})", line, tree.FilePath),
+            EnumMemberDeclarationSyntax value => new(ClassDiagramMemberKind.Field, value.Identifier.ValueText, line, tree.FilePath),
             _ => null
         };
     }

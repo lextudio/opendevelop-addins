@@ -303,7 +303,7 @@ public sealed class ClassDiagramView : ContentControl
         canvas.Height = Math.Max(500, Math.Max(
             document.NodeStates.Values.Select(state => state.Y + 350).DefaultIfEmpty().Max(),
             document.Notes.Select(note => note.Y + note.Height).DefaultIfEmpty().Max()) + gap);
-        status.Text = $"{document.Types.Count} types, {document.Relationships.Count} code relationships from {document.SourceFiles.Count} source files";
+        status.Text = $"{document.Types.Count} types, {document.Relationships.Count} code relationships from {document.SourceFiles.Count} source files" + NotSavedNote;
         if (!string.IsNullOrEmpty(selectedTypeName))
             SelectType(selectedTypeName);
     }
@@ -422,13 +422,13 @@ public sealed class ClassDiagramView : ContentControl
         }
         if (!state.Collapsed) {
             AddMemberGroup(panel, "Fields", type.Members.Where(member => member.Kind == ClassDiagramMemberKind.Field),
-                type.SourceFile, state.FieldsCollapsed, value => state.FieldsCollapsed = value);
+                state.FieldsCollapsed, value => state.FieldsCollapsed = value);
             AddMemberGroup(panel, "Properties", type.Members.Where(member => member.Kind == ClassDiagramMemberKind.Property),
-                type.SourceFile, state.PropertiesCollapsed, value => state.PropertiesCollapsed = value);
+                state.PropertiesCollapsed, value => state.PropertiesCollapsed = value);
             AddMemberGroup(panel, "Events", type.Members.Where(member => member.Kind == ClassDiagramMemberKind.Event),
-                type.SourceFile, state.EventsCollapsed, value => state.EventsCollapsed = value);
+                state.EventsCollapsed, value => state.EventsCollapsed = value);
             AddMemberGroup(panel, "Methods", type.Members.Where(member => member.Kind == ClassDiagramMemberKind.Method),
-                type.SourceFile, state.MethodsCollapsed, value => state.MethodsCollapsed = value);
+                state.MethodsCollapsed, value => state.MethodsCollapsed = value);
         }
         var border = new Border {
             Width = 280,
@@ -487,14 +487,13 @@ public sealed class ClassDiagramView : ContentControl
             card.BorderBrush = name == selectedTypeName ? Brushes.DodgerBlue : null;
             card.BorderThickness = name == selectedTypeName ? new Thickness(3) : new Thickness(1);
         }
-        status.Text = $"Selected {selected?.Name ?? selectedTypeName} — {related.Count - 1} directly related types";
+        status.Text = $"Selected {selected?.Name ?? selectedTypeName} — {related.Count - 1} directly related types" + NotSavedNote;
     }
 
     void AddMemberGroup(
         Panel panel,
         string title,
         IEnumerable<ClassDiagramMember> memberSource,
-        string sourceFile,
         bool collapsed,
         Action<bool> setCollapsed)
     {
@@ -512,7 +511,7 @@ public sealed class ClassDiagramView : ContentControl
             row.SetResourceReference(TextBlock.ForegroundProperty, "Foreground");
             row.MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e) {
                 if (e.ClickCount == 2) {
-                    SD.FileService.JumpToFilePosition(ICSharpCode.Core.FileName.Create(sourceFile), member.SourceLine, 1);
+                    SD.FileService.JumpToFilePosition(ICSharpCode.Core.FileName.Create(member.SourceFile), member.SourceLine, 1);
                     e.Handled = true;
                 }
             };
@@ -820,10 +819,14 @@ public sealed class ClassDiagramView : ContentControl
         e.Handled = true;
     }
 
+    string NotSavedNote => document.IsVisualStudioDiagram
+        ? ". Visual Studio diagram: changes are not saved here."
+        : "";
+
     // The diagram changed: its document goes back into the model, which marks the file changed.
     void MarkDirty()
     {
-        if (model is null)
+        if (model is null || document.IsVisualStudioDiagram)
             return;
         var stream = new MemoryStream();
         document.Save(stream, DiagramDirectory);
