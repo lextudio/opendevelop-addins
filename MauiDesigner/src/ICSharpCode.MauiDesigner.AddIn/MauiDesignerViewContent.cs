@@ -867,9 +867,10 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
                 return;
 
             lastLoadedText = text;
+            // Also for a refused page: the host has answered, and the reason is shown.
+            designSession.Enter(DesignerSessionPhase.Ready);
             if (state.Accepted)
             {
-                designSession.Enter(DesignerSessionPhase.Ready);
                 committedText = text;
                 Report(Path.GetFileName(PrimaryFileName) + ": " + CountElements(state.Tree) + " elements, "
                     + (state.Render == null
@@ -900,7 +901,12 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         }
         finally
         {
-            SD.MainThread.InvokeIfRequired(() => surface.SetLoading(false));
+            // The reason why there is no picture stays.
+            SD.MainThread.InvokeIfRequired(() =>
+            {
+                if (!surface.IsUnavailable)
+                    surface.SetLoading(false);
+            });
         }
     }
 
@@ -1311,6 +1317,9 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         if (!state.Accepted)
         {
             Report("Rejected: " + state.Error);
+            // With a picture of an earlier text the Error List is enough.
+            if (nodesById.Count == 0)
+                surface.ShowUnavailable("The MAUI designer cannot show this page: " + (state.Error ?? state.Diagnostics.FirstOrDefault()?.Message));
             UpdateTasks(state);
             return;
         }
