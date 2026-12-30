@@ -749,8 +749,20 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 		HasContentCollection = GtkDropPlanner.Containers.Contains(node.ClassName),
 		Properties = GtkPropertyMetadata.PropertiesFor(node, parentClass, session.References).Prepend(new DesignerPropertyInfo { Name = "$id", DisplayName = "ID", Value = node.Id, Category = "Identity" })
 			.Concat(ItemsRow(session, node)).Concat(StyleClassesRow(session, node)).ToList(),
-		Events = GtkPropertyMetadata.SignalsFor(node.ClassName, SignalsFor).Select(name => new DesignerEventInfo { Name = name, Category = "GTK Signals", Handler = session.Editor.GetSignals(node.Id).GetValueOrDefault(name) ?? "" }).ToList(),
+		Events = EventsOf(session, node),
 		Children = node.Children.Select(n => Node(session, n, node.ClassName)).ToList() }; }
+	static List<DesignerEventInfo> EventsOf(DocumentSession session, GtkUiNode node)
+	{
+		var handlers = session.Editor.GetSignals(node.Id);
+		var events = GtkPropertyMetadata.SignalsFor(node.ClassName, SignalsFor)
+			.Select(name => new DesignerEventInfo { Name = name, Category = "GTK Signals", Handler = handlers.GetValueOrDefault(name) ?? "" }).ToList();
+		var usual = GtkPropertyMetadata.DefaultSignalOf(node.ClassName, SignalsFor);
+		if (events.Find(e => e.Name == usual) is { } chosen)
+			isDefaultEvent?.SetValue(chosen, true);
+		return events;
+	}
+	// Since OpenDevelop 6.0.1. By name, so that this host can still be built against 6.0.0, where a double click binds nothing.
+	static readonly System.Reflection.PropertyInfo? isDefaultEvent = typeof(DesignerEventInfo).GetProperty("IsDefault");
 	/// <summary>A GtkDropDown's strings as the shared <c>ItemsCollection</c> row (read-only to generic
 	/// editing; the list editor commits through design/set-items).</summary>
 	static IEnumerable<DesignerPropertyInfo> ItemsRow(DocumentSession session, GtkUiNode node)

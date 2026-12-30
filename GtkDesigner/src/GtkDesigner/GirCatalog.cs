@@ -237,6 +237,26 @@ public sealed class GirCatalog
 		return result;
 	}
 
+	// The signal that means "the user did what this control is for". A class without one inherits it. None for a window or a
+	// container, whose empty space is easily double-clicked.
+	static readonly Dictionary<string, string> defaultSignals = new(StringComparer.Ordinal) {
+		["GtkButton"] = "clicked", ["GtkToggleButton"] = "toggled", ["GtkCheckButton"] = "toggled", ["GtkLinkButton"] = "activate-link",
+		["GtkSwitch"] = "state-set", ["GtkEntry"] = "changed", ["GtkPasswordEntry"] = "changed", ["GtkText"] = "changed",
+		["GtkSearchEntry"] = "search-changed", ["GtkEditableLabel"] = "changed", ["GtkSpinButton"] = "value-changed", ["GtkRange"] = "value-changed",
+		["GtkScaleButton"] = "value-changed", ["GtkAdjustment"] = "value-changed", ["GtkTextBuffer"] = "changed", ["GtkComboBox"] = "changed",
+		["GtkDropDown"] = "activate", ["GtkListView"] = "activate", ["GtkGridView"] = "activate", ["GtkColumnView"] = "activate",
+		["GtkListBox"] = "row-activated", ["GtkFlowBox"] = "child-activated", ["GtkCalendar"] = "day-selected",
+		["GtkExpander"] = "activate", ["GtkGestureClick"] = "pressed",
+		["AdwActionRow"] = "activated", ["AdwEntryRow"] = "changed", ["AdwSplitButton"] = "clicked",
+	};
+
+	/// <summary>The signal that a double click in the designer binds, or null.</summary>
+	public string? DefaultSignalOf(string builderClass)
+	{
+		var name = Lineage(builderClass).Select(c => defaultSignals.GetValueOrDefault(c.TypeName)).FirstOrDefault(s => s != null);
+		return name != null && SignalsOf(builderClass).Any(s => s.Name == name && !s.Deprecated) ? name : null;
+	}
+
 	/// <summary>Whether <paramref name="builderClass"/> is (or derives from) <paramref name="ancestorTypeName"/>.</summary>
 	public bool IsA(string builderClass, string ancestorTypeName) => Lineage(builderClass).Any(c => c.TypeName == ancestorTypeName);
 

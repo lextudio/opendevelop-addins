@@ -107,6 +107,19 @@ public sealed class GirCatalogTests
 	}
 
 	[Theory]
+	[InlineData("GtkButton", "clicked")]
+	[InlineData("GtkToggleButton", "toggled")]
+	[InlineData("GtkCheckButton", "toggled")]
+	[InlineData("GtkMenuButton", null)]
+	[InlineData("GtkEntry", "changed")]
+	[InlineData("GtkScale", "value-changed")]
+	[InlineData("GtkApplicationWindow", null)]
+	[InlineData("GtkBox", null)]
+	[InlineData("GtkLabel", null)]
+	public void DefaultSignal_IsTheOneOfTheControlOrItsAncestor(string type, string? expected)
+		=> Assert.Equal(expected, Catalog().DefaultSignalOf(type));
+
+	[Theory]
 	[InlineData("spacing", "12", true, "12")]
 	[InlineData("spacing", " 4 ", true, "4")]
 	[InlineData("spacing", "wide", false, "")]

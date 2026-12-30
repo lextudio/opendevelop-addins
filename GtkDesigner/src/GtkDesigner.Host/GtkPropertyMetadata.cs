@@ -219,6 +219,10 @@ static class GtkPropertyMetadata
 		return cat.SignalsOf(builderClass).Where(s => !s.Deprecated).Select(s => s.Name);
 	}
 
+	/// <summary>The signal that a double click on the element binds, or null.</summary>
+	public static string? DefaultSignalOf(string builderClass, Func<string, IEnumerable<string>> fallback)
+		=> Catalog is { } cat && cat.FindByTypeName(builderClass) != null ? cat.DefaultSignalOf(builderClass) : builderClass is "GtkButton" or "GtkCheckButton" ? fallback(builderClass).First() : null;
+
 	/// <summary>Type-checks an edit and returns the canonical GtkBuilder text; null means reset.
 	/// Throws with a readable reason for a value GTK would reject, before the document changes.</summary>
 	public static string? Validate(GtkUiNode? node, string propertyName, string? value, string? parentClass = null)
