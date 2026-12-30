@@ -39,7 +39,12 @@ public sealed class GtkCodeBehindProvider : DesignerCodeBehindProvider
 	public override async Task<bool> TryBindEventAsync(DesignerCodeBehindContext context, DesignerElementNode element, string eventName, string handler)
 	{
 		var text = context.Text;
-		if (!IsCompositeTemplate(text)) return false;
+		if (!IsCompositeTemplate(text)) {
+			// Refused before anything is written: neither a <signal> in the document nor a code file.
+			if (!string.IsNullOrEmpty(handler) && GtkUiDocumentEditor.IsAnonymous(element.Id))
+				throw new InvalidOperationException($"Signal '{eventName}' is not connected by the designer: {GtkSignalWiring.NoId}.");
+			return false;
+		}
 		var uiPath = context.FileName;
 		var className = TemplateClassName(text);
 		if (string.IsNullOrEmpty(handler)) {
