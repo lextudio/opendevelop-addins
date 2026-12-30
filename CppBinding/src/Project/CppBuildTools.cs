@@ -32,9 +32,14 @@ namespace ICSharpCode.CppBinding.Project
 		/// <summary>What the .NET SDK's MSBuild must be told to evaluate a C++ project.</summary>
 		public IReadOnlyDictionary<string, string> Properties { get; }
 
-		/// <summary>The newest installation, or null. Looked for again until there is one, so that installing it needs no restart.</summary>
+		/// <summary>The newest installation, or null. Looked for again until there is one, and when the one that was found has been
+		/// removed or lost its C++ part, so that neither needs a restart.</summary>
 		public static CppBuildTools Find()
-			=> found ??= VisualStudioInstallations.Find().Select(FromInstallation).FirstOrDefault(tools => tools != null);
+		{
+			if (found != null)
+				found = FromInstallation(found.Properties["VsInstallRoot"]);
+			return found ??= VisualStudioInstallations.Find().Select(FromInstallation).FirstOrDefault(tools => tools != null);
+		}
 
 		internal static CppBuildTools FromInstallation(string installation)
 		{
