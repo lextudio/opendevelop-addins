@@ -90,6 +90,42 @@ public sealed class GtkUiDocumentEditorTests
 		Assert.Equal(text.Replace(line, line + "        <signal name=\"clicked\" handler=\"ok_clicked\"/>" + newLine), editor.Text);
 	}
 
+	[Theory]
+	[InlineData("\n")]
+	[InlineData("\r\n")]
+	public void AnEditLeavesQuotesAlone_AndNoEmptyLineWhereAnElementWas(string newLine)
+	{
+		var note = """
+			    <child>
+			      <object class="GtkLabel" id="note"/>
+			    </child>
+
+			""".ReplaceLineEndings(newLine);
+		var text = ("""
+			<interface>
+			  <object class="GtkBox" id="box">
+			    <child>
+			      <object class="GtkLabel" id="first">
+			        <property name="label">You&apos;re &quot;in&quot; &amp;quot;</property>
+			        <property name="tooltip-text">You're</property>
+			      </object>
+			    </child>
+
+			""".ReplaceLineEndings(newLine) + note + """
+			    <child>
+			      <object class="GtkLabel" id="last"/>
+			    </child>
+			  </object>
+			</interface>
+
+			""".ReplaceLineEndings(newLine));
+		var editor = new GtkUiDocumentEditor(); Assert.True(editor.Reset(text), editor.Error);
+		Assert.True(editor.Remove("note"), editor.Error);
+		Assert.Equal(text.Replace(note, ""), editor.Text);
+		Assert.True(editor.SetProperty("first", "label", "You're"), editor.Error);
+		Assert.Contains(">You're</property>" + newLine + "        <property name=\"tooltip-text\">You're<", editor.Text);
+	}
+
 	[Fact] public void RejectsNonGtk4Document()
 	{
 		var editor = new GtkUiDocumentEditor(); Assert.False(editor.Reset("<interface><requires lib=\"gtk\" version=\"3.0\" /></interface>"));

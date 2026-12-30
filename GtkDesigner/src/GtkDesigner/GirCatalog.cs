@@ -154,7 +154,9 @@ public sealed class GirCatalog
 		var typeName = (string?)p.Element(Core + "type")?.Attribute("name") ?? (p.Element(Core + "array") != null ? "array" : "");
 		var qualifiedType = typeName.Contains('.') || IsFundamental(typeName) ? typeName : ns + "." + typeName;
 		enums.TryGetValue(qualifiedType, out var girEnum);
-		var kind = girEnum != null ? (girEnum.IsFlags ? GirValueKind.Flags : GirValueKind.Enum) : KindOf(qualifiedType);
+		// GIR has only guint for a gunichar property. GtkBuilder takes the first character of its text, so "8226" is "8".
+		var isCharacter = qualifiedType == "guint" && (string?)p.Attribute("name") == "invisible-char";
+		var kind = isCharacter ? GirValueKind.String : girEnum != null ? (girEnum.IsFlags ? GirValueKind.Flags : GirValueKind.Enum) : KindOf(qualifiedType);
 		var defaultValue = (string?)p.Attribute("default-value");
 		if (defaultValue != null) defaultValue = NormalizeDefault(kind, girEnum, defaultValue);
 		return new GirProperty((string?)p.Attribute("name") ?? "", declaring, qualifiedType, kind, girEnum,
@@ -173,7 +175,9 @@ public sealed class GirCatalog
 		"gfloat" or "gdouble" => GirValueKind.Double,
 		"utf8" or "filename" => GirValueKind.String,
 		// Boxed types GtkBuilder parses from text (gsk_transform_parse: "translate(10, 20) rotate(45)").
-		"Gsk.Transform" => GirValueKind.String,
+		"Gsk.Transform" or "Gdk.ContentFormats" or "Pango.AttrList" or "Pango.FontDescription" or "Pango.Language" or "Pango.TabArray" => GirValueKind.String,
+		// Objects GtkBuilder makes from text ("<Control>M", "activate"), never from an id.
+		"Gtk.ShortcutTrigger" or "Gtk.ShortcutAction" => GirValueKind.String,
 		// GtkBuilder builds these from a file name, path or URI (gtk_builder_value_from_string).
 		"Gio.File" or "Gdk.Paintable" or "Gdk.Texture" => GirValueKind.Path,
 		"Gdk.RGBA" => GirValueKind.Color,
@@ -184,7 +188,7 @@ public sealed class GirCatalog
 	// Resolved lazily: classes are added after properties are read, so a class-typed property is
 	// recognised by name shape here and confirmed against the class table at lookup time.
 	static bool IsObjectType(string type) => type.Contains('.') && !type.StartsWith("GLib.", StringComparison.Ordinal)
-		&& type is not ("Gdk.RGBA" or "Pango.AttrList" or "Pango.FontDescription" or "Pango.TabArray" or "GObject.Closure" or "GLib.Variant");
+		&& type is not ("GObject.Closure" or "Gdk.Rectangle" or "Gtk.TreePath" or "Adw.BreakpointCondition" or "Adw.SpringParams");
 
 	static string NormalizeDefault(GirValueKind kind, GirEnum? girEnum, string value)
 	{

@@ -81,7 +81,7 @@ public sealed class GtkUiLanguageService : ILanguageService, ILanguageServiceDoc
 		["GtkOverlay"] = new[] { "overlay" },
 		["GtkWindow"] = new[] { "titlebar" },
 		["GtkApplicationWindow"] = new[] { "titlebar" },
-		["GtkDialog"] = new[] { "titlebar" },
+		["GtkDialog"] = new[] { "titlebar", "action" },
 		["AdwWindow"] = new[] { "titlebar" },
 		["AdwApplicationWindow"] = new[] { "titlebar" },
 		["AdwToolbarView"] = new[] { "top", "bottom" },
@@ -591,6 +591,9 @@ public sealed class GtkUiLanguageService : ILanguageService, ILanguageServiceDoc
 
 		var ids = new Dictionary<string, GtkUiElement>(StringComparer.Ordinal);
 		foreach (var element in document.All) {
+			// A template goes by the name of its class.
+			if (element.Name == "template" && element.Value("class") is { Length: > 0 } templateClass)
+				ids.TryAdd(templateClass, element);
 			if (element.Name is not ("object" or "menu" or "item" or "link" or "section" or "submenu"))
 				continue;
 			if (element.Attribute("id") is not { HasValue: true } idAttribute || idAttribute.Value.Length == 0)
@@ -636,7 +639,7 @@ public sealed class GtkUiLanguageService : ILanguageService, ILanguageServiceDoc
 		}
 
 		if (usesLibadwaita && !requires.Any(r => r.Value("lib") == "libadwaita"))
-			Add("GTK1009", "The document uses libadwaita classes; add <requires lib=\"libadwaita\" version=\"1.0\"/>.", DiagnosticSeverity.Warning, interfaceElement.NameStart, interfaceElement.NameEnd);
+			Add("GTK1009", "The document uses libadwaita classes; add <requires lib=\"libadwaita\" version=\"1.0\"/>.", DiagnosticSeverity.Info, interfaceElement.NameStart, interfaceElement.NameEnd);
 
 		diagnostics.Sort((left, right) => Compare(left.Span.Start, right.Span.Start));
 		return diagnostics;
@@ -653,7 +656,7 @@ public sealed class GtkUiLanguageService : ILanguageService, ILanguageServiceDoc
 		var count = children.Count;
 		if (builderClass == "GtkPaned" && count > GtkDropPlanner.PanedCapacity)
 			add("GTK1010", "A GtkPaned holds only a start and an end child.", DiagnosticSeverity.Error, element.NameStart, element.NameEnd);
-		else if (GtkDropPlanner.SingleChildClasses.Contains(builderClass) && count > 1)
+		else if (GtkDropPlanner.SingleChildClasses.Contains(builderClass) && children.Count(c => c.Attribute("type") == null) > 1)
 			add("GTK1011", "A " + builderClass + " holds a single child; GTK keeps only one.", DiagnosticSeverity.Error, element.NameStart, element.NameEnd);
 		if (builderClass == "GtkColumnView") {
 			foreach (var child in children.SelectMany(c => c.Children).Where(c => c.Name == "object")) {
@@ -704,7 +707,12 @@ public sealed class GtkUiLanguageService : ILanguageService, ILanguageServiceDoc
 		foreach (var signal in element.Children.Where(c => c.Name == "signal")) {
 			if (signal.Attribute("name") is not { HasValue: true } nameAttribute || nameAttribute.Value.Length == 0)
 				continue;
-			if (catalog.SignalsOf(builderClass).All(s => s.Name != nameAttribute.Value))
+			// "notify::text" is the signal notify for the property text.
+			var (signalName, detail) = nameAttribute.Value.Split("::", 2) is [var before, var after] ? (before, after) : (nameAttribute.Value, null);
+			var known = signalName == "notify"
+				? detail == null || catalog.FindProperty(builderClass, detail) != null
+				: catalog.SignalsOf(builderClass).Any(s => s.Name == signalName);
+			if (!known)
 				add("GTK1017", "Unknown signal '" + nameAttribute.Value + "' for " + builderClass + ".", DiagnosticSeverity.Warning, nameAttribute.ValueStart, nameAttribute.ValueEnd);
 			if (signal.Attribute("handler") is not { HasValue: true } handler || handler.Value.Length == 0)
 				add("GTK1018", "A <signal> needs a handler attribute.", DiagnosticSeverity.Warning, signal.NameStart, signal.NameEnd);

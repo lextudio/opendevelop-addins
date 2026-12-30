@@ -39,6 +39,19 @@ public sealed class GtkPreviewSanitizerTests
 	}
 
 	[Fact]
+	public void AMenuOfTheDocument_IsPreviewed()
+	{
+		var (doc, diagnostics) = Sanitize("""
+			<interface>
+			  <menu id="menu"><item><attribute name="label">Open</attribute></item></menu>
+			  <object class="GtkMenuButton" id="button"><property name="menu-model">menu</property></object>
+			</interface>
+			""");
+		Assert.Single(Object(doc, "button").Elements("property"));
+		Assert.Empty(diagnostics);
+	}
+
+	[Fact]
 	public void ExpressionsOverAnApplicationType_AreNotPreviewed()
 	{
 		var (doc, diagnostics) = Sanitize("""

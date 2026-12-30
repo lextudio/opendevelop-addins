@@ -1,5 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
+using ICSharpCode.Core;
+using ICSharpCode.SharpDevelop.Designer.Surface;
 using ICSharpCode.SharpDevelop;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
@@ -42,12 +44,12 @@ public sealed class GtkDesignerExtension : Extension
 
 	/// <summary>
 	/// The Design tab of a GTK 4 .ui file: the generic design view over the GTK design host (Host/GtkDesigner.Host.dll),
-	/// for documents whose &lt;interface&gt; requires gtk 4. GTK 3 .ui files and other XML with a .ui name are not claimed.
+	/// for documents <see cref="GtkUiClaim"/> takes. GTK 3 .ui files and other XML with a .ui name are not claimed.
 	/// The code behind (X.cs and the generated X.ui.cs, or a composite template's class) is the IDE-side provider's.
 	/// </summary>
 	[Contribution]
 	public static Designer Gtk4 { get; } = new(DesignerId, "Design", ".ui") {
-		Claim = DesignerClaim.XmlRoot("interface").WithChild("requires", ("lib", "gtk"), ("version", "4*")),
+		ClaimTest = typeof(GtkUiClaim),
 		// All GTK documents share one host process: GTK's main loop is process-wide.
 		Host = DesignerHost.Bundled("Host/GtkDesigner.Host.dll").WithPoolKey("gtk4"),
 		CodeBehind = typeof(GtkCodeBehindProvider),
@@ -72,4 +74,10 @@ public sealed class GtkDesignerStartupCommand : Command
 			new RegisterGtkTranslationSourceCommand().Run();
 			new RegisterGtkBuilderLanguageServiceCommand().Run();
 		});
+}
+
+/// <summary>Takes the GTK 4 .ui files (<see cref="GtkUiVersion"/>) for <see cref="GtkDesignerExtension.Gtk4"/>.</summary>
+public sealed class GtkUiClaim : DesignerClaimTest
+{
+	public override bool Matches(FileName fileName, string text) => GtkUiVersion.IsGtk4(text);
 }

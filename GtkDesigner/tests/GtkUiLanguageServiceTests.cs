@@ -144,6 +144,49 @@ public sealed class GtkUiLanguageServiceTests
 	}
 
 	[Fact]
+	public void Diagnostics_TakeNoObjectForAValueGtkBuilderReadsFromText()
+	{
+		GirCatalogTests.LoadedCatalog();
+		var diagnostics = Diagnose("""
+			<interface>
+			  <requires lib="gtk" version="4.0"/>
+			  <object class="GtkDropTarget"><property name="formats">GdkTexture</property></object>
+			  <object class="GtkTextTag"><property name="language">de</property><property name="font-desc">Sans 12</property></object>
+			</interface>
+			""");
+		Assert.DoesNotContain(diagnostics, d => d.Id == "GTK1016");
+	}
+
+	[Fact]
+	public void Diagnostics_AcceptWhatTheDemosOfGtkAndLibadwaitaUse()
+	{
+		GirCatalogTests.LoadedCatalog();
+		var diagnostics = Diagnose("""
+			<interface>
+			  <requires lib="gtk" version="4.0"/>
+			  <template class="MyWindow" parent="GtkWindow">
+			    <child type="titlebar"><object class="GtkHeaderBar"/></child>
+			    <child><object class="GtkSearchBar"><property name="key-capture-widget">MyWindow</property></object></child>
+			  </template>
+			  <object class="GtkWindow">
+			    <child type="titlebar"><object class="GtkHeaderBar"/></child>
+			    <child><object class="GtkEntry">
+			      <property name="invisible-char">•</property>
+			      <signal name="notify::text" handler="a"/>
+			      <signal name="notify::nonsense" handler="b"/>
+			    </object></child>
+			  </object>
+			  <object class="GtkDialog"><child type="action"><object class="GtkButton"/></child></object>
+			  <object class="GtkShortcut">
+			    <property name="trigger">&lt;Control&gt;M</property>
+			    <property name="action">activate</property>
+			  </object>
+			</interface>
+			""");
+		Assert.Contains("notify::nonsense", Assert.Single(diagnostics).Message);
+	}
+
+	[Fact]
 	public void Diagnostics_EnforceSingleChildPanedColumnAndSlotRules()
 	{
 		var diagnostics = Diagnose("""

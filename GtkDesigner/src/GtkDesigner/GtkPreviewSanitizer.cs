@@ -36,7 +36,7 @@ public static class GtkPreviewSanitizer
 			diagnostics.Add($"'{(string?)holder.Parent.Attribute("id") ?? "(anonymous)"}'.{(string?)holder.Attribute("name")} is computed by the application's function '{(string?)closure.Attribute("function")}'; it is not previewed.");
 			holder.Remove();
 		}
-		var ids =new HashSet<string>(document.Descendants().Where(e => e.Name.LocalName == "object").Select(e => (string?)e.Attribute("id")).Where(id => id != null)!, StringComparer.Ordinal);
+		var ids =new HashSet<string>(document.Descendants().Where(e => e.Name.LocalName is "object" or "menu").Select(e => (string?)e.Attribute("id")).Where(id => id != null)!, StringComparer.Ordinal);
 		foreach (var obj in document.Descendants().Where(e => e.Name.LocalName == "object").ToList()) {
 			var builderClass = (string?)obj.Attribute("class") ?? "";
 			var sourceClass = builderClass;

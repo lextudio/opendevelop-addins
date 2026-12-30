@@ -1515,16 +1515,30 @@ public sealed class GtkUiDocumentEditor
 		if (Declaration.Match(Text) is { Success: true } written) result = Declaration.Replace(result, _ => written.Value, 1);
 		if (!Text.Contains("\" />", StringComparison.Ordinal) && Text.Contains("\"/>", StringComparison.Ordinal))
 			result = SpacedEmptyElement.Replace(result, match => match.Value == "\" />" ? "\"/>" : match.Value);
-		return result;
+		return KeepQuotes(Text, result);
+	}
+
+	/// <summary>Gives the lines this edit did not change back their &amp;quot; and &amp;apos;, which the writer replaces with
+	/// the characters they stand for.</summary>
+	static string KeepQuotes(string before, string after)
+	{
+		static string Plain(string line) => line.Replace("&quot;", "\"", StringComparison.Ordinal).Replace("&apos;", "'", StringComparison.Ordinal);
+		var written = before.Split('\n').Where(line => line != Plain(line)).GroupBy(Plain, StringComparer.Ordinal)
+			.ToDictionary(group => group.Key, group => new Queue<string>(group), StringComparer.Ordinal);
+		if (written.Count == 0) return after;
+		return string.Join('\n', after.Split('\n').Select(line => written.TryGetValue(Plain(line), out var lines) && lines.TryDequeue(out var original) ? original : line));
 	}
 	static readonly Regex Declaration = new(@"^<\?xml[^>]*\?>", RegexOptions.CultureInvariant);
 	// Comments and CDATA are matched to be passed over.
 	static readonly Regex SpacedEmptyElement = new(@"<!--.*?-->|<!\[CDATA\[.*?\]\]>|"" />", RegexOptions.CultureInvariant | RegexOptions.Singleline);
 
-	/// <summary>Puts each element this edit added on a line of its own, below its siblings. What was read from the text has line
-	/// information and stays as it is written.</summary>
+	/// <summary>Puts each element this edit added on a line of its own, below its siblings, and takes away the empty line of one
+	/// it removed. What was read from the text has line information and stays as it is written.</summary>
 	void LayOutNewElements()
 	{
+		static bool IsBlank(XNode? node) => node is XText { NodeType: System.Xml.XmlNodeType.Text or System.Xml.XmlNodeType.Whitespace } text && string.IsNullOrWhiteSpace(text.Value);
+		// Two texts side by side are what a removed element leaves; reading a document gives none.
+		foreach (var blank in document.DescendantNodes().Where(node => IsBlank(node) && IsBlank(node.NextNode)).ToList()) blank.Remove();
 		if (!Text.Contains('\n')) return;
 		static string? Indent(XElement e)
 			=> e.PreviousNode is XText { Value: var before } && before.LastIndexOf('\n') is >= 0 and var at && string.IsNullOrWhiteSpace(before) ? before[(at + 1)..] : null;
