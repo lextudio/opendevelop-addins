@@ -25,6 +25,7 @@ python="${PYTHON:-python3}"
 out="$here/artifacts/odaddin"
 (( list )) || mkdir -p "$out"
 while IFS='|' read -r name project manifest entry_runner extra _ || [[ -n "${name:-}" ]]; do
+  extra="${extra%$'\r'}"  # a Windows checkout may end the lines in CRLF, and MSBuild takes a lone CR for a project
   [[ -z "$name" || "$name" == \#* ]] && continue
   if (( $# )) && [[ " $* " != *" $name "* ]]; then continue; fi
   if [[ -n "$runner" && "${entry_runner:-}" != "$runner" ]]; then continue; fi
