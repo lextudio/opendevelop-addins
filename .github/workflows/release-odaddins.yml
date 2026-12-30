@@ -10,7 +10,8 @@ name: Release the OpenDevelop add-ins
 #
 # The add-ins are built against an unpacked OpenDevelop release (no OpenDevelop source): their host references and the
 # Addin SDK come from there. Most build on Linux; Stride Game Studio builds on Windows, like Stride's own release
-# (AnyCPU, headless editor, Vulkan: one package for every desktop OS). Add-ins marked "none" (MAUI Designer) are not
+# (AnyCPU, headless editor, Vulkan: one package for every desktop OS), and so does the WinUI/Uno designer, for the native
+# part of WinUI Hot Reload (one package too: Uno on every OS, WinUI on Windows). Add-ins marked "none" (MAUI Designer) are not
 # released.
 #
 # Run by hand (workflow_dispatch) it is a rehearsal: it builds and checks the packages and uploads them as run
@@ -27,7 +28,7 @@ on:
 
 permissions:
   contents: read
-  # LeXtudio.Diagnostics.Runtime (Profiler) is on LeXtudio's GitHub Packages only.
+  # LeXtudio.Diagnostics.Runtime (Profiler) and LeXtudio.WinUISurface (WinUIXamlDesigner) are on LeXtudio's GitHub Packages only.
   packages: read
 
 concurrency:
@@ -71,6 +72,7 @@ jobs:
             git submodule update --init --recursive --depth 1 externals/stride
             git -C externals/stride config lfs.fetchexclude samples
             git -C externals/stride lfs pull
+            git submodule update --init --depth 1 externals/winappvsce
           else
             git submodule update --init --depth 1 externals/CoreWF externals/Rehosted-Workflow-Designer externals/vsmac-codecoverage
           fi
@@ -120,9 +122,9 @@ jobs:
           # NuGet reads this conventional variable without writing the token into any config file (key lextudio_github).
           NuGetPackageSourceCredentials_lextudio_github: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }};ValidAuthenticationTypes=Basic
         run: |
-          # Every package comes from nuget.org, except the Profiler's ClrMD fork: from GitHub Packages here, from OpenDevelop's
-          # local feed on a developer machine.
-          cp Profiler/NuGet.Release.config Profiler/NuGet.config
+          # Every package comes from nuget.org, except the Profiler's ClrMD fork and the WinUI designer's Surface host: from
+          # GitHub Packages here, from OpenDevelop's local feed on a developer machine.
+          for addin in Profiler WinUIXamlDesigner; do cp "$addin/NuGet.Release.config" "$addin/NuGet.config"; done
           # The submodules' own NuGet configs name developer feeds beside a sibling checkout; NuGet fails on a local
           # source that does not exist, so give it empty ones.
           # externals/CoreWF/src/NuGet.Config resolves them under externals/.

@@ -22,7 +22,7 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | MAUI Designer | Visual designer for .NET MAUI XAML | All | ⚠️ Not released; packed locally only ([details](#maui-designer-what-the-package-contains)) |
 | CodeCoverage | Code coverage results and highlighting | All | ✅ Released |
 | GtkDesigner | GTK 4 UI designer (needs GTK 4 and libadwaita) | All | ✅ Released |
-| WinUIXamlDesigner | WinUI / Uno XAML designer | All (Microsoft WinUI host: Windows) | 🧪 Not released yet |
+| WinUIXamlDesigner | Uno Platform and WinUI XAML designer | Uno: all; WinUI: Windows | ✅ Released |
 | ClassDiagram | Class diagrams from the Roslyn model | All | ✅ Released |
 | ContainerManager | Manages containers | All | ✅ Released |
 | IconEditor | Editor for `.ico` / `.cur` files | All | ✅ Released |
