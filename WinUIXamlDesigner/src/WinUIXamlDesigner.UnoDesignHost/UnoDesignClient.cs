@@ -160,7 +160,7 @@ public sealed class UnoDesignClient : RecoverableDesignerDocumentHostClient, IDe
 		=> linux && !cancelled && !forcedX11 && error is WaylandRenderProbeException;
 
 	static AggregateException BothBackendsFailed(Exception waylandError, Exception x11Error)
-		=> new("Uno designer could not start either the native Wayland renderer or X11/XWayland.", waylandError, x11Error);
+		=> new(WinUIText.Get("Host.NoDisplay", "The Uno designer could start neither with native Wayland nor with X11/XWayland. Install sway for native Wayland, or enable XWayland and set DISPLAY, then reopen the designer."), waylandError, x11Error);
 
 	sealed class WaylandRenderProbeException : Exception
 	{

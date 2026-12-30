@@ -469,11 +469,11 @@ sealed partial class UnoDesignRuntimeHost : IWinUIXamlChrome, IWinUIXamlDevicePr
 				+ AndroidHostFolder + "/" + AndroidHostApk + "). Build WinUIXamlDesigner.UnoHost with -p:UnoDesignHostMobile=true.");
 		var provider = DeviceService.Default.Providers.FirstOrDefault(p => p.Platform == DevicePlatform.AndroidEmulator);
 		if (provider == null)
-			throw new InvalidOperationException("The Android Device Manager add-in is not loaded, so emulators cannot be started.");
+			throw new InvalidOperationException(WinUIText.Get("Device.NoAndroidManager", "The Android Device Manager add-in is not loaded, so emulators cannot be started."));
 		if (provider.Unavailable is { } unavailable)
 			throw new InvalidOperationException("Android emulators are unavailable: " + unavailable);
 		var adb = AndroidEmulatorHostProcess.LocateAdb()
-			?? throw new InvalidOperationException("adb was not found. Install the Android SDK platform-tools or set ANDROID_HOME.");
+			?? throw new InvalidOperationException(WinUIText.Get("Device.NoAdb", "adb was not found. Install the Android SDK platform-tools or set ANDROID_HOME."));
 		var avd = device.Id.StartsWith("android:", StringComparison.Ordinal) ? device.Id["android:".Length..] : device.Id;
 		if (DeviceService.Default.Devices.All(d => d.Id != device.Id))
 			throw new InvalidOperationException($"{device.Name} no longer exists on this machine; pick another device.");

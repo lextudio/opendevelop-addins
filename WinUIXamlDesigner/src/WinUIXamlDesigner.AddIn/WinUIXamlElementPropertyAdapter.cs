@@ -324,11 +324,11 @@ namespace ICSharpCode.WinUIXamlDesigner
 			}
 
 			public override Type ComponentType => typeof(WinUIXamlElementPropertyAdapter);
-			public override string DisplayName => "Formatted Text";
+			public override string DisplayName => WinUIText.Get("FormattedText.Name", "Formatted Text");
 			public override string Category => "XAML";
 			public override Type PropertyType => typeof(string);
 			public override bool IsReadOnly => false;
-			public override object GetValue(object component) => "Edit rich text…";
+			public override object GetValue(object component) => WinUIText.Get("FormattedText.Edit", "Edit formatted text") + "…";
 			public override void SetValue(object component, object value) => edit(element);
 			public override bool CanResetValue(object component) => false;
 			public override void ResetValue(object component) { }
@@ -379,12 +379,12 @@ namespace ICSharpCode.WinUIXamlDesigner
 				get
 				{
 					var text = EffectiveText;
-					var source = element.Attribute(attributeName) != null ? "authored"
-						: fallbackValue != null ? "current value from the renderer"
-						: "not set";
+					var source = element.Attribute(attributeName) != null ? WinUIText.Get("Value.InFile", "set in the file")
+						: fallbackValue != null ? WinUIText.Get("Value.FromRenderer", "current value from the renderer")
+						: WinUIText.Get("Value.NotSet", "not set");
 					if (string.IsNullOrEmpty(text) && runtime == null)
 						return base.Description;
-					return "Value: " + (string.IsNullOrEmpty(text) ? "(empty)" : text)
+					return WinUIText.Get("Value.Label", "Value:") + " " + (string.IsNullOrEmpty(text) ? WinUIText.Get("Value.Empty", "(empty)") : text)
 						+ (runtime == null || string.IsNullOrEmpty(runtime.TypeName) ? "" : " (" + runtime.TypeName + ")")
 						+ " - " + source;
 				}

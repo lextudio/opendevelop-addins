@@ -29,13 +29,13 @@ public static class GtkGirCatalog
 	{
 		var directory = FindGirDirectory();
 		if (directory == null)
-			return (null, "GTK introspection data (Gtk-4.0.gir) was not found, so the designer and its language service only see what the file already contains. Install the GTK 4 introspection files (MSYS2: they ship with the gtk4 package; Homebrew: gtk4; Debian/Ubuntu: gir1.2-gtk-4.0) or set GTK4_GIR_DIR.");
+			return (null, GtkText.Get("Gir.Missing", "GTK introspection data (Gtk-4.0.gir) was not found, so the designer and its language service only see what the file already contains. Install the GTK 4 introspection files (MSYS2: they ship with the gtk4 package; Homebrew: gtk4; Debian/Ubuntu: gir1.2-gtk-4.0) or set GTK4_GIR_DIR."));
 		try {
 			// Libadwaita's catalogue joins when its GIR is installed; documents still opt in per file.
 			var roots = File.Exists(Path.Combine(directory, "Adw-1.gir")) ? new[] { "Gtk-4.0", "Adw-1" } : new[] { "Gtk-4.0" };
 			return (GirCatalog.Load(directory, roots), "");
 		} catch (Exception ex) {
-			return (null, "GTK introspection data in " + directory + " could not be read: " + ex.Message);
+			return (null, string.Format(GtkText.Get("Gir.Unreadable", "GTK introspection data in {0} could not be read: {1}"), directory, ex.Message));
 		}
 	}
 

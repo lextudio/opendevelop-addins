@@ -25,12 +25,10 @@ static class GtkAdwaita
 			Adw.Functions.Init();
 			Available = true;
 		} catch (Exception ex) when (ex is DllNotFoundException or TypeInitializationException or EntryPointNotFoundException) {
-			Diagnostic = "This document requires libadwaita, which could not be loaded, so Adw widgets are previewed as placeholders. "
-				+ (OperatingSystem.IsWindows() ? "Install it in MSYS2: pacman -S " + (System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "mingw-w64-clang-aarch64-libadwaita" : "mingw-w64-ucrt-x86_64-libadwaita") + "."
-					: OperatingSystem.IsMacOS() ? "Install it with: brew install libadwaita, which also needs gtk4. The designer host links both "
-						+ "libraries next to its own executable, so nothing else has to be configured."
-
-					: "Install your distribution's libadwaita-1 package.")
+			Diagnostic = GtkText.Get("Adwaita.Missing", "This document requires libadwaita, which could not be loaded, so Adw widgets are previewed as placeholders.") + " "
+				+ (OperatingSystem.IsWindows() ? string.Format(GtkText.Get("Adwaita.InstallWindows", "Install it in MSYS2: {0}"), "pacman -S " + (System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "mingw-w64-clang-aarch64-libadwaita" : "mingw-w64-ucrt-x86_64-libadwaita"))
+					: OperatingSystem.IsMacOS() ? string.Format(GtkText.Get("Adwaita.InstallMac", "Install it with: {0}. Nothing else has to be configured."), "brew install libadwaita")
+					: GtkText.Get("Adwaita.InstallLinux", "Install the libadwaita-1 package of your distribution."))
 				+ " (" + ex.GetBaseException().Message + ")";
 		}
 	}

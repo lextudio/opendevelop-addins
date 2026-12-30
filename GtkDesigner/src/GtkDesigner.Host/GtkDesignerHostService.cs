@@ -755,7 +755,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	{
 		var handlers = session.Editor.GetSignals(node.Id);
 		var events = GtkPropertyMetadata.SignalsFor(node.ClassName, SignalsFor)
-			.Select(name => new DesignerEventInfo { Name = name, Category = "GTK Signals", Handler = handlers.GetValueOrDefault(name) ?? "" }).ToList();
+			.Select(name => new DesignerEventInfo { Name = name, Category = GtkText.Get("Signals", "GTK Signals"), Handler = handlers.GetValueOrDefault(name) ?? "" }).ToList();
 		var usual = GtkPropertyMetadata.DefaultSignalOf(node.ClassName, SignalsFor);
 		if (events.Find(e => e.Name == usual) is { } chosen)
 			isDefaultEvent?.SetValue(chosen, true);
@@ -769,8 +769,8 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	{
 		if (session.Editor.GetItems(node.Id) is not { } items) yield break;
 		yield return new DesignerPropertyInfo {
-			Name = "$items", DisplayName = "Items", Category = session.Editor.ItemsModelClass(node.Id) ?? "GtkDropDown", Kind = "Collection", EditorKind = "ItemsCollection",
-			IsReadOnly = true, Value = "(" + items.Count + (items.Count == 1 ? " item)" : " items)"),
+			Name = "$items", DisplayName = GtkText.Get("Items", "Items"), Category = session.Editor.ItemsModelClass(node.Id) ?? "GtkDropDown", Kind = "Collection", EditorKind = "ItemsCollection",
+			IsReadOnly = true, Value = items.Count == 1 ? GtkText.Get("OneItem", "(1 item)") : string.Format(GtkText.Get("ItemCount", "({0} items)"), items.Count),
 			CollectionItems = items.ToList(), ShouldSerialize = items.Count > 0
 		};
 	}
@@ -782,8 +782,8 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 		var classes = session.Editor.GetStyleClasses(node.Id);
 		if (classes.Count == 0 && GtkPropertyMetadata.Catalog?.IsA(node.ClassName, "GtkWidget") != true) yield break;
 		yield return new DesignerPropertyInfo {
-			Name = StyleClassesRowName, DisplayName = "Style classes", Category = "Common", Kind = "Collection", EditorKind = "ItemsCollection",
-			Description = "The CSS classes in the object's <style>, such as suggested-action.",
+			Name = StyleClassesRowName, DisplayName = GtkText.Get("StyleClasses", "Style classes"), Category = "Common", Kind = "Collection", EditorKind = "ItemsCollection",
+			Description = GtkText.Get("StyleClasses.Description", "The CSS classes in the object's <style>, such as suggested-action."),
 			IsReadOnly = true, Value = string.Join(", ", classes), CollectionItems = classes.ToList(), ShouldSerialize = classes.Count > 0
 		};
 	}

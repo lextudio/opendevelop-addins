@@ -97,7 +97,7 @@ sealed partial class UnoDesignRuntimeHost : IWinUIXamlRuntimeHost, IWinUIXamlSel
 		projectDirectory = framework?.ProjectFileName == null
 			? null
 			: Path.GetDirectoryName(framework.ProjectFileName);
-		StatusText = "Starting " + this.hostDisplayName + "…";
+		StatusText = WinUIText.Get("Host.Starting", "Starting the design host…");
 		surface.DesignThemeRequested += OnSurfaceThemeRequested;
 		surface.DesignVisualStateRequested += OnSurfaceVisualStateRequested;
 		surface.SizePresetRequested += OnSurfaceSizePresetRequested;
@@ -774,17 +774,17 @@ sealed partial class UnoDesignRuntimeHost : IWinUIXamlRuntimeHost, IWinUIXamlSel
 			var appBin = Path.GetDirectoryName(outputAssembly);
 			if (!File.Exists(runtimeConfig) || !File.Exists(depsFile))
 			{
-				var error = "WinUI designer cannot preview '" + project.Name + "' because the active configuration is not built"
-					+ " (missing " + Path.GetFileName(runtimeConfig) + " or " + Path.GetFileName(depsFile)
-					+ "). Select a buildable Windows App SDK configuration, build it, then close and reopen this document.";
+				var error = string.Format(WinUIText.Get("Project.NotBuilt", "The designer cannot show '{0}' because the active configuration is not built ({1} or {2} is missing). Build the project, then close and reopen this document."),
+					project.Name, Path.GetFileName(runtimeConfig), Path.GetFileName(depsFile));
 				ReportDesigner(error);
 				return (null, null, Directory.Exists(appBin) ? appBin : null, error, null, null);
 			}
 			if (isUnoProject && !UsesUno7(depsFile, out var unoVersion))
 			{
-				var error = "Uno designer requires Uno Platform 7.x, but the active build resolves "
-					+ (string.IsNullOrEmpty(unoVersion) ? "no Uno.WinUI package" : "Uno.WinUI " + unoVersion)
-					+ ". Update the project's global.json to Uno.Sdk 7.0.22 or a later 7.x service release, restore and build it, then reopen the designer.";
+				var error = WinUIText.Get("Project.UnoVersion", "The Uno designer requires Uno Platform 7.x.") + " "
+					+ (string.IsNullOrEmpty(unoVersion) ? WinUIText.Get("Project.NoUnoPackage", "The active build has no Uno.WinUI package.")
+						: string.Format(WinUIText.Get("Project.OtherUnoVersion", "The active build uses Uno.WinUI {0}."), unoVersion)) + " "
+					+ WinUIText.Get("Project.UpdateUno", "Set Uno.Sdk 7.0.22 or a later 7.x version in global.json, restore and build the project, then reopen the designer.");
 				ReportDesigner(error);
 				return (null, null, Directory.Exists(appBin) ? appBin : null, error, null, null);
 			}
@@ -800,22 +800,14 @@ sealed partial class UnoDesignRuntimeHost : IWinUIXamlRuntimeHost, IWinUIXamlSel
 			if (File.Exists(Path.Combine(appBin, "AppxManifest.xml")))
 			{
 				var active = SD.ProjectService.CurrentSolution?.ActiveConfiguration.ToString() ?? "the active configuration";
-				var error = "WinUI designer cannot preview '" + project.Name + "' because " + active
-					+ " builds a packaged (MSIX) app, which only runs with package identity. Select an unpackaged"
-					+ " configuration (for WinUI Gallery: Debug-Unpackaged|ARM64), build it, then close and reopen this document.";
+				var error = string.Format(WinUIText.Get("Project.Packaged", "The WinUI designer cannot show '{0}' because {1} builds a packaged (MSIX) app. Select an unpackaged configuration, build it, then close and reopen this document."), project.Name, active);
 				ReportDesigner(error);
 				return (null, null, null, error, null, null);
 			}
 			if (!CanHostRunOnAppArchitecture(appBin, out var appArchitecture, out var dotnetHostPath, out var dotnetHostArchitecture))
 			{
-				var error = "WinUI designer cannot preview '" + project.Name + "' because that configuration's output is "
-					+ appArchitecture + ", OpenDevelop is running as " + RuntimeInformation.ProcessArchitecture
-					+ ", and no installed .NET SDK for " + appArchitecture + " was found on this machine to launch the"
-					+ " design host under instead. A self-contained app carries its own native runtime (hostpolicy.dll,"
-					+ " coreclr.dll), so the design host must run under a matching-architecture \"dotnet\" to load it."
-					+ " Install a " + appArchitecture + " .NET SDK (side-by-side installs are supported, e.g."
-					+ " \"dotnet-install -Architecture " + appArchitecture.ToLowerInvariant() + "\"), or select a "
-					+ RuntimeInformation.ProcessArchitecture + " configuration, build it, then close and reopen this document.";
+				var error = string.Format(WinUIText.Get("Project.Architecture", "The WinUI designer cannot show '{0}' because its output is {1}, and no .NET SDK for {1} is installed on this machine. Install one (for example with `{2}`; it can be installed beside the others), or select a {3} configuration, build it, then close and reopen this document."),
+					project.Name, appArchitecture, "dotnet-install -Architecture " + appArchitecture.ToLowerInvariant(), RuntimeInformation.ProcessArchitecture);
 				ReportDesigner(error);
 				return (null, null, null, error, null, null);
 			}
@@ -827,7 +819,7 @@ sealed partial class UnoDesignRuntimeHost : IWinUIXamlRuntimeHost, IWinUIXamlSel
 				ReportDesigner("WinUI designer: '" + project.Name + "' pins .NET " + appVersion
 					+ " which this design host (.NET " + hostMajor + ") cannot run on;"
 					+ " preloading the app's assemblies from " + appBin + " without adopting its runtime graph.");
-				return (null, null, appBin, "WinUI designer cannot run this configuration's runtime graph; select a compatible built configuration, then close and reopen this document.", null, null);
+				return (null, null, appBin, string.Format(WinUIText.Get("Project.Framework", "The project uses .NET {0}, on which the design host (.NET {1}) cannot run. Select another configuration that is built, then close and reopen this document."), appVersion, hostMajor), null, null);
 			}
 			return (runtimeConfig, depsFile, appBin, null, dotnetHostPath, dotnetHostArchitecture);
 		}

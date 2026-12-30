@@ -160,7 +160,7 @@ sealed partial class GtkDesignerHostService
 			(c, _) => c.Service.AddNotebookAction(c.SessionId, c.DocumentId, c.BaseVersion, c.Single!.Id, "GtkButton", true)));
 		verbs.Add(new("Edit List Item Template...", c => c.Single != null && VerbContext.Flatten(c.Single).Any(n => n.Type == "GtkBuilderListItemFactory"),
 			(c, template) => c.Service.SetFactoryTemplate(c.SessionId, c.DocumentId, c.BaseVersion, c.Single!.Id, template ?? ""),
-			Input: c => new DesignerVerbInput { Title = "List item template", Multiline = true,
+			Input: c => new DesignerVerbInput { Title = GtkText.Get("ListItemTemplate", "List item template"), Multiline = true,
 				Default = c.Service.FactoryTemplate(c.SessionId, c.DocumentId, c.Single!.Id) ?? "" }));
 		verbs.Add(new("List Item Factory/Builder Template", c => FactoryOwners.Contains(c.SingleType),
 			(c, _) => c.Service.SetFactoryClass(c.SessionId, c.DocumentId, c.BaseVersion, c.Single!.Id, "GtkBuilderListItemFactory")));
@@ -168,7 +168,7 @@ sealed partial class GtkDesignerHostService
 			(c, _) => c.Service.SetFactoryClass(c.SessionId, c.DocumentId, c.BaseVersion, c.Single!.Id, GtkUiDocumentEditor.SignalFactory)));
 		verbs.Add(new("List Item Factory/Custom Type...", c => FactoryOwners.Contains(c.SingleType),
 			(c, factory) => c.Service.SetFactoryClass(c.SessionId, c.DocumentId, c.BaseVersion, c.Single!.Id, factory ?? ""),
-			Input: c => new DesignerVerbInput { Title = "List item factory", Prompt = "Registered GtkListItemFactory GType:",
+			Input: c => new DesignerVerbInput { Title = GtkText.Get("ListItemFactory", "List item factory"), Prompt = GtkText.Get("ListItemFactory.Prompt", "Registered GtkListItemFactory GType:"),
 				Default = c.Service.FactoryClass(c.SessionId, c.DocumentId, c.Single!.Id) ?? "" }));
 		verbs.Add(new("Sort Column/Enable", c => c.SingleType == "GtkColumnViewColumn",
 			(c, _) => c.Service.SetColumnSortable(c.SessionId, c.DocumentId, c.BaseVersion, c.Single!.Id, true),
@@ -182,11 +182,11 @@ sealed partial class GtkDesignerHostService
 				Enabled: c => c.Service.ModelData(c.SessionId, c.DocumentId, c.Single!.Id) != modelClass));
 		verbs.Add(new("Model/Item Type...", c => ListViews.Contains(c.SingleType) || c.SingleType == "GListStore",
 			(c, type) => c.Service.SetItemType(c.SessionId, c.DocumentId, c.BaseVersion, c.Single!.Id, (type ?? "").Trim()),
-			Input: c => new DesignerVerbInput { Title = "Item type", Prompt = "GType name of the list store's items (empty for GObject):",
+			Input: c => new DesignerVerbInput { Title = GtkText.Get("ItemType", "Item type"), Prompt = GtkText.Get("ItemType.Prompt", "GType name of the list store's items (empty for GObject):"),
 				Default = c.Service.ItemType(c.SessionId, c.DocumentId, c.Single!.Id) ?? "" }));
 		verbs.Add(new("Model/Item Property...", c => ListViews.Contains(c.SingleType) || c.SingleType == "GtkColumnViewColumn",
 			(c, property) => c.Service.SetItemProperty(c.SessionId, c.DocumentId, c.BaseVersion, c.Single!.Id, property ?? ""),
-			Input: c => new DesignerVerbInput { Title = "Item property", Prompt = "Property to show, sort and filter on:",
+			Input: c => new DesignerVerbInput { Title = GtkText.Get("ItemProperty", "Item property"), Prompt = GtkText.Get("ItemProperty.Prompt", "Property to show, sort and filter on:"),
 				Default = c.Service.ItemProperty(c.SessionId, c.DocumentId, c.Single!.Id) ?? "" }));
 		foreach (var (text, kind, add) in new[] { ("Model/Add Sorting", "sort", true), ("Model/Remove Sorting", "sort", false),
 			("Model/Add Filtering", "filter", true), ("Model/Remove Filtering", "filter", false) })
@@ -200,8 +200,8 @@ sealed partial class GtkDesignerHostService
 			var items = c.Service.MenuItems(c.SessionId, c.DocumentId, c.Single!.Id) ?? new List<DesignerMenuNode>();
 			if (DesignerMenuOutline.Parse(outline ?? "", items, out var error) is not { } edited) throw new GtkVerbRefusedException(error);
 			return c.Service.SetMenuItems(c.SessionId, c.DocumentId, c.BaseVersion, c.Single.Id, edited.ToList());
-		}, Input: c => new DesignerVerbInput { Title = "Menu items", Multiline = true,
-			Prompt = "One entry per line; [section] and [submenu] lines hold the entries indented below them.",
+		}, Input: c => new DesignerVerbInput { Title = GtkText.Get("MenuItems", "Menu items"), Multiline = true,
+			Prompt = GtkText.Get("MenuItems.Prompt", "One entry per line; [section] and [submenu] lines hold the entries indented below them."),
 			Default = DesignerMenuOutline.Format(c.Service.MenuItems(c.SessionId, c.DocumentId, c.Single!.Id) ?? new List<DesignerMenuNode>()) }));
 		foreach (var container in WrapContainers)
 			verbs.Add(new("Wrap/" + container, c => c.Selected.Count > 0 && c.Selected.All(n => c.ParentOf(n) is { } p && p.Id == c.ParentOf(c.Selected[0])?.Id),
@@ -241,7 +241,7 @@ sealed partial class GtkDesignerHostService
 				Console.Error.WriteLine($"GtkDesigner.Host: verb '{verb.Text}' could not be evaluated: {ex.Message}");
 				continue;
 			}
-			if (applies) result.Items.Add(new DesignerVerbInfo { Index = index, Text = verb.Text, Description = verb.Description, Enabled = enabled, Visible = true });
+			if (applies) result.Items.Add(new DesignerVerbInfo { Index = index, Text = GtkText.Menu(verb.Text), Description = verb.Description, Enabled = enabled, Visible = true });
 		}
 		// Inputs are read only for the verbs listed, after the cheap checks; their defaults are the current values.
 		foreach (var item in result.Items)
@@ -256,9 +256,9 @@ sealed partial class GtkDesignerHostService
 	{
 		var context = Context(sessionId, documentId, baseVersion, elementId, elementIds);
 		if (context == null || verbIndex < 0 || verbIndex >= Verbs.Length || !Verbs[verbIndex].Applies(context))
-			return Refusal(sessionId, documentId, "That command does not apply to the selection.");
+			return Refusal(sessionId, documentId, GtkText.Get("DoesNotApply", "That command does not apply to the selection."));
 		var verb = Verbs[verbIndex];
-		if (verb.Input != null && argument == null) return Refusal(sessionId, documentId, $"'{verb.Text}' needs a value.");
+		if (verb.Input != null && argument == null) return Refusal(sessionId, documentId, string.Format(GtkText.Get("NeedsValue", "'{0}' needs a value."), GtkText.Menu(verb.Text)));
 		try {
 			return verb.Run(context, argument);
 		} catch (Exception ex) when (ex is not DesignerStaleVersionException) {

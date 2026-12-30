@@ -41,8 +41,8 @@ public static class SurfaceDesignRuntimeHostBootstrap
 		if (framework?.Runtime != XamlRuntimeKind.MicrosoftWinUI)
 			return null;
 		if (!OperatingSystem.IsWindows())
-			return "The Surface host runs on Windows only.";
-		return Locate() == null ? "The Surface host's files (the SurfaceHost folder beside the add-in) are not deployed with this installation." : null;
+			return WinUIText.Get("Host.SurfaceWindowsOnly", "The Surface host runs on Windows only.");
+		return Locate() == null ? WinUIText.Get("Host.NoSurfaceFiles", "The files of the Surface host (the SurfaceHost folder beside the add-in) are missing in this installation.") : null;
 	}
 
 	/// <summary>The deployed child and payload (<c>SurfaceHost\</c> next to this assembly), or null when not deployed.</summary>

@@ -30,6 +30,16 @@ public static class WinUIXamlContextCommands
 		.Select(entry => entry.Command == "paste" ? ("Paste Into", "paste") : entry)
 		.Reverse().SkipWhile(entry => entry.Item1 == "-").Reverse().ToArray();
 
+	/// <summary>A menu with its texts in the user's language. The words that all designers have are translated by the IDE; the commands
+	/// and the slashes that make the submenus stay.</summary>
+	public static IReadOnlyList<(string Header, string Command)> Localized(IEnumerable<(string Header, string Command)> menu)
+		=> menu.Select(entry => (LocalizedHeader(entry.Header, entry.Command), entry.Command)).ToArray();
+
+	static string LocalizedHeader(string header, string command)
+		=> header == "Paste Into" ? WinUIText.Get("Menu.PasteInto", "Paste Into")
+			: WrapContainer(command) is { } container ? string.Format(WinUIText.Get("Menu.WrapIn", "Wrap in {0}"), container)
+			: string.Join('/', header.Split('/').Select(DesignerText.Menu));
+
 	static readonly string[] WrapContainers = { "Grid", "StackPanel", "Canvas", "Viewbox" };
 
 	/// <summary>The container type a "wrap-*" command wraps in, or null.</summary>

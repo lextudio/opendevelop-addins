@@ -35,7 +35,7 @@ public static class MicrosoftWinUIDesignRuntimeHostBootstrap
 	/// <summary>Why <see cref="Create"/> declines a Microsoft WinUI document, for the designer's "no host" text; null otherwise.</summary>
 	static string? UnavailableReason(XamlFrameworkContext framework)
 		=> framework?.Runtime == XamlRuntimeKind.MicrosoftWinUI && LocateChildDll(null, null) == null
-			? "The Microsoft WinUI host (the MicrosoftHost folder beside the add-in) is not deployed; it is built with Visual Studio's MSBuild (build.ps1)."
+			? WinUIText.Get("Host.NoMicrosoftHost", "The files of the Microsoft WinUI host (the MicrosoftHost folder beside the add-in) are missing in this installation.")
 			: null;
 
 	/// <summary>Default (current-runtime) child path, retained for callers that do not have a

@@ -95,7 +95,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		// (Fixed/Star/Auto) for the track under the pointer. Runtimes with the context-menu capability
 		// (Uno, ProGPU) show this list; the unit commands need measured tracks, so they stay disabled
 		// on ProGPU (see HasMeasuredGridTracks).
-		previewHost.SetContextCommands(WinUIXamlContextCommands.Menu, command => ParseGridUnitCommand(command) is { } unit
+		previewHost.SetContextCommands(WinUIXamlContextCommands.Localized(WinUIXamlContextCommands.Menu), command => ParseGridUnitCommand(command) is { } unit
 			? GridTrackAtContextPoint(unit.IsRow) is { } track && track.Unit != unit.Unit
 			: null);
 		previewHost.NudgeRequested += OnNudgeRequestedOnSurface;
@@ -526,7 +526,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		var oldName = SelectedElementName;
 		if (string.IsNullOrEmpty(oldName) || editor.FindElement(oldName) == null)
 			return;
-		var newName = SD.MessageService.ShowInputBox("Rename", "Enter a new element name:", oldName)?.Trim();
+		var newName = SD.MessageService.ShowInputBox(DesignerText.Get("SharpDevelop.Refactoring.Rename", "Rename"), WinUIText.Get("Rename.Prompt", "Enter a new element name:"), oldName)?.Trim();
 		if (string.IsNullOrEmpty(newName) || string.Equals(oldName, newName, StringComparison.Ordinal))
 			return;
 		try {
@@ -1278,7 +1278,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	{
 		var sourcePath = editor.GetElementPath(element);
 		if (!editor.TryGetRichTextRuns(element, out var runs)) {
-			SD.MessageService.ShowError("Formatted text can be edited only when it has one paragraph containing direct Run elements.");
+			SD.MessageService.ShowError(WinUIText.Get("FormattedText.OnlyRuns", "Formatted text can be edited only when it has one paragraph containing direct Run elements."));
 			return;
 		}
 		if (!RichTextRunEditorDialog.Edit(Window.GetWindow(root), runs, out var changed))
@@ -2646,7 +2646,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	{
 		var menu = new ContextMenu();
 		var groups = new Dictionary<string, MenuItem>(StringComparer.Ordinal);
-		foreach (var (header, command) in WinUIXamlContextCommands.OutlineMenu)
+		foreach (var (header, command) in WinUIXamlContextCommands.Localized(WinUIXamlContextCommands.OutlineMenu))
 		{
 			if (header == "-")
 			{

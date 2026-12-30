@@ -532,9 +532,9 @@ public sealed class WinUIXamlHost : ContentControl, IDisposable
 	public bool IsUnavailable { get; }
 
 	public string StatusText => runtime?.StatusText ?? (!XamlFrameworkDetector.IsRuntimeSupportedOnThisOS(Framework.Runtime) ? UnsupportedOnThisOSText : null) ?? Framework.Runtime switch {
-		XamlRuntimeKind.MicrosoftWinUI => "WinUI 3 runtime host is not installed." + WinUIXamlRuntimeHostRegistry.DescribeUnavailable(Framework),
-		XamlRuntimeKind.Uno => "Uno runtime host is not installed. The WPF XamlReader compatibility renderer is disabled.",
-		_ => "No WinUI/Uno runtime host is available for this document."
+		XamlRuntimeKind.MicrosoftWinUI => WinUIText.Get("Host.NoWinUI", "The WinUI 3 design host is not installed.") + WinUIXamlRuntimeHostRegistry.DescribeUnavailable(Framework),
+		XamlRuntimeKind.Uno => WinUIText.Get("Host.NoUno", "The Uno design host is not installed."),
+		_ => WinUIText.Get("Host.None", "No WinUI or Uno design host is available for this document.")
 	};
 	public void LoadXaml(string text) => runtime?.LoadXaml(text ?? string.Empty);
 

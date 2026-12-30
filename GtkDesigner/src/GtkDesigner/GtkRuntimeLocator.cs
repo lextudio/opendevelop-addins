@@ -96,8 +96,8 @@ static class GtkRuntimeLocator
 			return "";
 		var locations = new string[searchedCount];
 		Array.Copy(searched, locations, searchedCount);
-		return "No GTK 4 libraries were found in " + string.Join(" or ", locations)
-			+ ". Install them with `brew install gtk4` (and `brew install libadwaita` for libadwaita documents).";
+		return string.Format(GtkText.Get("Runtime.MacLibraries", "No GTK 4 libraries were found in {0}. Install them with `{1}` (and `{2}` for libadwaita documents)."),
+			string.Join(", ", locations), "brew install gtk4", "brew install libadwaita");
 	}
 
 	public static string InstallInstructions()
@@ -106,9 +106,10 @@ static class GtkRuntimeLocator
 			var package = RuntimeInformation.ProcessArchitecture == Architecture.Arm64
 				? "mingw-w64-clang-aarch64-gtk4" : "mingw-w64-ucrt-x86_64-gtk4";
 			var environment = MsysEnvironments()[0];
-			return "Install MSYS2 (https://www.msys2.org, or: winget install MSYS2.MSYS2), then in an MSYS2 shell run:\n"
+			return string.Format(GtkText.Get("Runtime.InstallMsys2", "Install MSYS2 ({0}, or: {1}), then run this in an MSYS2 shell:"), "https://www.msys2.org", "winget install MSYS2.MSYS2") + "\n"
 				+ "    pacman -S " + package + "\n"
-				+ @"OpenDevelop finds C:\msys64\" + environment + @"\bin automatically. For another location, set GTK4_ROOT to the GTK installation folder or add its bin folder to PATH.";
+				+ string.Format(GtkText.Get("Runtime.Msys2Location", "OpenDevelop finds {0} automatically. For another location, set GTK4_ROOT to the GTK installation folder or add its bin folder to PATH."),
+					@"C:\msys64\" + environment + @"\bin");
 		}
 		if (OperatingSystem.IsMacOS())
 			// Homebrew keeps gtk4 keg-only, so the dylib is in /opt/homebrew/opt/gtk4/lib rather than on
@@ -116,11 +117,8 @@ static class GtkRuntimeLocator
 			// installing is all that is needed - but say so, because `brew install gtk4` followed by
 			// running the app from a plain shell used to fail anyway, and the missing search path is
 			// invisible from the outside.
-			return "Install GTK 4 with Homebrew: brew install gtk4. The designer host links the Homebrew "
-				+ "libraries next to its own executable before starting it (which is what it has to do: "
-				+ "DYLD_LIBRARY_PATH is not consulted here), so installing is all that is needed and there "
-				+ "is no environment variable left to set by hand.";
-		return "Install GTK 4 from your distribution, e.g. apt install libgtk-4-1 or dnf install gtk4.";
+			return string.Format(GtkText.Get("Runtime.InstallMac", "Install GTK 4 with Homebrew: {0}. No environment variable has to be set."), "brew install gtk4");
+		return string.Format(GtkText.Get("Runtime.InstallLinux", "Install GTK 4 from your distribution, for example with `{0}` or `{1}`."), "apt install libgtk-4-1", "dnf install gtk4");
 	}
 }
 

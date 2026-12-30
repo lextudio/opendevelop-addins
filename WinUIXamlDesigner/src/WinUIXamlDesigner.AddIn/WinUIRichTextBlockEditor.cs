@@ -14,7 +14,7 @@ sealed class WinUIRichTextBlockEditor : ITypeEditor
 	{
 		var panel = new DockPanel { LastChildFill = true };
 		var button = new Button {
-			Content = "…", ToolTip = "Edit formatted text", MinWidth = 22,
+			Content = "…", ToolTip = WinUIText.Get("FormattedText.Edit", "Edit formatted text"), MinWidth = 22,
 			Padding = new Thickness(3, 0, 3, 0)
 		};
 		button.Click += (_, _) => propertyItem.PropertyDescriptor.SetValue(propertyItem.Instance, propertyItem.Value);

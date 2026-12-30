@@ -68,15 +68,19 @@ static class GtkPropertyMetadata
 				var written = layout.FirstOrDefault(kv => kv.Key.Replace('_', '-') == p.Name);
 				var info = Info(p, written.Key != null ? written.Value : null, cat, layoutChild.QualifiedName);
 				info.Name = LayoutPrefix + p.Name;
-				info.Category = "Layout (" + parentClass + ")";
+				info.Category = LayoutCategory(parentClass);
 				result.Add(info);
 			}
 		}
 		foreach (var (name, value) in layout)
 			if (seen.Add(name.Replace('_', '-')))
-				result.Add(new DesignerPropertyInfo { Name = LayoutPrefix + name, DisplayName = name, Category = "Layout" + (parentClass == null ? "" : " (" + parentClass + ")"), TypeName = "utf8", Kind = "String", Value = value, ShouldSerialize = true });
+				result.Add(new DesignerPropertyInfo { Name = LayoutPrefix + name, DisplayName = name, Category = LayoutCategory(parentClass), TypeName = "utf8", Kind = "String", Value = value, ShouldSerialize = true });
 		return result;
 	}
+
+	/// <summary>The IDE translates the plain "Layout" itself.</summary>
+	static string LayoutCategory(string? parentClass)
+		=> parentClass == null ? "Layout" : string.Format(GtkText.Get("LayoutIn", "Layout ({0})"), parentClass);
 
 	/// <summary>The everyday properties of a class, grouped under "Common" so they lead the grid -
 	/// the role Stetic's hand-written objects.xml &lt;itemgroup&gt;s played. A class inherits its
@@ -128,7 +132,7 @@ static class GtkPropertyMetadata
 			if (target == null || control == null || target.ShouldSerialize || target.IsReadOnly) continue;
 			if (string.Equals(control.Value, enabledWhen, StringComparison.OrdinalIgnoreCase)) continue;
 			target.IsReadOnly = true;
-			target.Description = (string.IsNullOrEmpty(target.Description) ? "" : target.Description + " ") + $"Applies when {controller} is {enabledWhen}.";
+			target.Description = (string.IsNullOrEmpty(target.Description) ? "" : target.Description + " ") + string.Format(GtkText.Get("AppliesWhen", "Applies when {0} is {1}."), controller, enabledWhen);
 		}
 	}
 

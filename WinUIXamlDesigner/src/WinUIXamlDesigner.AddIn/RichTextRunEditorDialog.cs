@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using ICSharpCode.SharpDevelop.Designer.Presentation;
 using ICSharpCode.SharpDevelop.Designer.Remote;
 
 namespace ICSharpCode.WinUIXamlDesigner;
@@ -22,18 +23,18 @@ static class RichTextRunEditorDialog
 			paragraph.Inlines.Add(CreateRun(run));
 		editor.Document.Blocks.Add(paragraph);
 		var dialog = new Window {
-			Title = "Edit formatted text", Owner = owner, Width = 560, Height = 360,
+			Title = WinUIText.Get("FormattedText.Edit", "Edit formatted text"), Owner = owner, Width = 560, Height = 360,
 			WindowStartupLocation = WindowStartupLocation.CenterOwner
 		};
 		var root = new DockPanel();
 		var toolbar = new ToolBar { Margin = new Thickness(8, 8, 8, 0) };
-		var family = new ComboBox { Width = 140, ItemsSource = Fonts.SystemFontFamilies, ToolTip = "Font family" };
+		var family = new ComboBox { Width = 140, ItemsSource = Fonts.SystemFontFamilies, ToolTip = WinUIText.Get("FormattedText.FontFamily", "Font family") };
 		family.SelectionChanged += (_, _) => {
 			if (family.SelectedItem is FontFamily value)
 				editor.Selection.ApplyPropertyValue(TextElement.FontFamilyProperty, value);
 		};
 		toolbar.Items.Add(family);
-		var size = new ComboBox { Width = 54, IsEditable = true, ToolTip = "Font size", ItemsSource = new[] { "8", "9", "10", "11", "12", "14", "16", "18", "20", "24", "28", "36" } };
+		var size = new ComboBox { Width = 54, IsEditable = true, ToolTip = WinUIText.Get("FormattedText.FontSize", "Font size"), ItemsSource = new[] { "8", "9", "10", "11", "12", "14", "16", "18", "20", "24", "28", "36" } };
 		void ApplySize() {
 			if (Double.TryParse(size.Text, out var value) && Double.IsFinite(value) && value > 0)
 				editor.Selection.ApplyPropertyValue(TextElement.FontSizeProperty, value);
@@ -41,24 +42,24 @@ static class RichTextRunEditorDialog
 		size.SelectionChanged += (_, _) => ApplySize();
 		size.LostKeyboardFocus += (_, _) => ApplySize();
 		toolbar.Items.Add(size);
-		toolbar.Items.Add(Button("B", "Bold", () => editor.Selection.ApplyPropertyValue(TextElement.FontWeightProperty, FontWeights.Bold)));
-		toolbar.Items.Add(Button("I", "Italic", () => editor.Selection.ApplyPropertyValue(TextElement.FontStyleProperty, FontStyles.Italic)));
-		toolbar.Items.Add(Button("U", "Underline", () => ToggleDecoration(editor, TextDecorationLocation.Underline)));
-		toolbar.Items.Add(Button("S", "Strikethrough", () => ToggleDecoration(editor, TextDecorationLocation.Strikethrough)));
+		toolbar.Items.Add(Button("B", WinUIText.Get("FormattedText.Bold", "Bold"), () => editor.Selection.ApplyPropertyValue(TextElement.FontWeightProperty, FontWeights.Bold)));
+		toolbar.Items.Add(Button("I", WinUIText.Get("FormattedText.Italic", "Italic"), () => editor.Selection.ApplyPropertyValue(TextElement.FontStyleProperty, FontStyles.Italic)));
+		toolbar.Items.Add(Button("U", WinUIText.Get("FormattedText.Underline", "Underline"), () => ToggleDecoration(editor, TextDecorationLocation.Underline)));
+		toolbar.Items.Add(Button("S", WinUIText.Get("FormattedText.Strikethrough", "Strikethrough"), () => ToggleDecoration(editor, TextDecorationLocation.Strikethrough)));
 		DockPanel.SetDock(toolbar, Dock.Top);
 		root.Children.Add(toolbar);
 		var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8) };
-		var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 76, Margin = new Thickness(4, 0, 0, 0) };
+		var ok = new Button { Content = DesignerText.Get("Global.OKButtonText", "OK"), IsDefault = true, MinWidth = 76, Margin = new Thickness(4, 0, 0, 0) };
 		ok.Click += (_, _) => {
 			if (!TryExtract(editor, out var runs)) {
-				MessageBox.Show(dialog, "Only one paragraph containing direct text runs can be saved.", "Formatted text", MessageBoxButton.OK, MessageBoxImage.Warning);
+				MessageBox.Show(dialog, WinUIText.Get("FormattedText.OneParagraph", "Only one paragraph of formatted text can be saved."), WinUIText.Get("FormattedText.Name", "Formatted Text"), MessageBoxButton.OK, MessageBoxImage.Warning);
 				return;
 			}
 			edited = runs;
 			dialog.DialogResult = true;
 		};
 		buttons.Children.Add(ok);
-		var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 76, Margin = new Thickness(4, 0, 0, 0) };
+		var cancel = new Button { Content = DesignerText.Get("Global.CancelButtonText", "Cancel"), IsCancel = true, MinWidth = 76, Margin = new Thickness(4, 0, 0, 0) };
 		buttons.Children.Add(cancel);
 		DockPanel.SetDock(buttons, Dock.Bottom);
 		root.Children.Add(buttons);

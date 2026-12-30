@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using ICSharpCode.SharpDevelop;
 using ICSharpCode.SharpDevelop.Designer.Surface;
 
 namespace ICSharpCode.GtkDesigner;
@@ -17,17 +18,19 @@ public sealed class GtkHostLauncher : DesignerHostLauncher
 	public override void Prepare(string hostDll)
 	{
 		if (OperatingSystem.IsWindows() && (gtkBin = GtkRuntimeLocator.FindWindowsBinDirectory()) == null)
-			throw new GtkRuntimeMissingException("The GTK 4 runtime (libgtk-4-1.dll) was not found, so the GTK designer cannot start.\n\n"
+			throw new GtkRuntimeMissingException(GtkText.Get("Runtime.NotFound", "The GTK 4 runtime (libgtk-4-1.dll) was not found, so the GTK designer cannot start.") + "\n\n"
 				+ GtkRuntimeLocator.InstallInstructions());
 		if (OperatingSystem.IsMacOS()) {
 			var warning = GtkRuntimeLocator.PrepareMacOsLibraries(Path.GetDirectoryName(hostDll)!);
 			if (warning.Length > 0)
-				throw new GtkRuntimeMissingException("The GTK 4 runtime could not be located. " + warning);
+				throw new GtkRuntimeMissingException(warning);
 		}
 	}
 
 	public override void ConfigureProcess(ProcessStartInfo startInfo)
 	{
+		// The menus and property names that the host sends are shown in the language of the IDE.
+		startInfo.Environment[GtkText.LanguageVariable] = SD.ResourceService.Language;
 		// Gir.Core resolves libgtk-4-1.dll and its dependencies through the normal DLL search, so the located GTK bin
 		// folder goes first on the child's PATH.
 		if (OperatingSystem.IsWindows() && gtkBin != null)
@@ -59,8 +62,8 @@ public sealed class GtkHostLauncher : DesignerHostLauncher
 	{
 		var text = exception.ToString();
 		return text.Contains("DllNotFoundException", StringComparison.Ordinal) && text.Contains("gtk", StringComparison.OrdinalIgnoreCase)
-			? new GtkRuntimeMissingException("The GTK 4 runtime could not be loaded, so the GTK designer cannot start.\n\n"
-				+ GtkRuntimeLocator.InstallInstructions() + "\n\nHost output:\n" + exception.Message)
+			? new GtkRuntimeMissingException(GtkText.Get("Runtime.NotLoaded", "The GTK 4 runtime could not be loaded, so the GTK designer cannot start.") + "\n\n"
+				+ GtkRuntimeLocator.InstallInstructions() + "\n\n" + GtkText.Get("Runtime.HostOutput", "Message of the design host:") + "\n" + exception.Message)
 			: null;
 	}
 

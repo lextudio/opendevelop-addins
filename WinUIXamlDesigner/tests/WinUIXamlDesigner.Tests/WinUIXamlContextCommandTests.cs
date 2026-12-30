@@ -1,4 +1,8 @@
+using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using ICSharpCode.WinUIXamlDesigner;
 using Xunit;
@@ -23,6 +27,31 @@ public sealed class WinUIXamlContextCommandTests
 		Assert.Equal(surface, WinUIXamlContextCommands.OutlineMenu.Select(entry => entry.Command).Where(command => command.Length > 0));
 		Assert.NotEqual("-", WinUIXamlContextCommands.OutlineMenu.Last().Header);
 	}
+
+	[Fact]
+	public void TheLocalizedMenuKeepsCommandsAndSubmenus()
+	{
+		foreach (var menu in new[] { WinUIXamlContextCommands.Menu, WinUIXamlContextCommands.OutlineMenu }) {
+			var localized = WinUIXamlContextCommands.Localized(menu);
+			Assert.Equal(menu.Select(entry => entry.Command), localized.Select(entry => entry.Command));
+			Assert.Equal(menu.Select(entry => entry.Header.Split('/').Length), localized.Select(entry => entry.Header.Split('/').Length));
+		}
+	}
+
+	[Fact]
+	public void EveryTextInTheCodeIsInTheStringResources()
+	{
+		var source = Path.Combine(Folder(), "..", "..", "src");
+		var texts = JsonSerializer.Deserialize<Dictionary<string, string>>(
+			File.ReadAllText(Path.Combine(source, "WinUIXamlDesigner.AddIn", ".vsextension", "string-resources.json")))!;
+		var used = Directory.EnumerateFiles(source, "*.cs", SearchOption.AllDirectories)
+			.SelectMany(file => Regex.Matches(File.ReadAllText(file), "WinUIText\\.Get\\(\"([^\"]+)\", \"([^\"]+)\"\\)")).ToArray();
+		Assert.NotEmpty(used);
+		Assert.All(used, match => Assert.Equal(match.Groups[2].Value, texts.GetValueOrDefault("WinUIXamlDesigner." + match.Groups[1].Value)));
+		Assert.Equal(texts.Keys.Order(), used.Select(match => "WinUIXamlDesigner." + match.Groups[1].Value).Distinct().Order());
+	}
+
+	static string Folder([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
 
 	[Fact]
 	public void WrapCommandsMapToContainersAndAlignmentsAreValidated()
