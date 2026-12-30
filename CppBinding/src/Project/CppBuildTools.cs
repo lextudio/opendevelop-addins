@@ -36,9 +36,11 @@ namespace ICSharpCode.CppBinding.Project
 		/// removed or lost its C++ part, so that neither needs a restart.</summary>
 		public static CppBuildTools Find()
 		{
-			if (found != null)
-				found = FromInstallation(found.Properties["VsInstallRoot"]);
-			return found ??= VisualStudioInstallations.Find().Select(FromInstallation).FirstOrDefault(tools => tools != null);
+			// The field is read once: another thread may set it.
+			var tools = found;
+			if (tools != null)
+				tools = FromInstallation(tools.Properties["VsInstallRoot"]);
+			return found = tools ?? VisualStudioInstallations.Find().Select(FromInstallation).FirstOrDefault(candidate => candidate != null);
 		}
 
 		internal static CppBuildTools FromInstallation(string installation)
