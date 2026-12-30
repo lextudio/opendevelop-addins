@@ -14,7 +14,7 @@ namespace ResourceEditor.ViewModels
 	/// </summary>
 	public sealed class ResXDocument
 	{
-		const string byteArrayMimeType = "application/x-microsoft.net.object.bytearray.base64";
+		internal const string byteArrayMimeType = "application/x-microsoft.net.object.bytearray.base64";
 		const string newFile = """
 			<?xml version="1.0" encoding="utf-8"?>
 			<root>
@@ -159,11 +159,10 @@ namespace ResourceEditor.ViewModels
 				SetText(value ? "True" : "False");
 			}
 
-			/// <param name="type">For an entry without a type or with one that is not read from bytes.</param>
-			public void SetBytes(byte[] value, string type)
+			/// <summary>Writes a value of a kind that is known already.</summary>
+			public void SetBytes(byte[] value, string type, string mimeType)
 			{
-				bool isByteArray = (Type ?? type).StartsWith("System.Byte[]", StringComparison.Ordinal);
-				SetType(Type ?? type, isByteArray ? null : byteArrayMimeType);
+				SetType(type, mimeType);
 				SetText(Convert.ToBase64String(value));
 			}
 

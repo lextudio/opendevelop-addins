@@ -87,6 +87,23 @@ namespace ResourceEditor.ViewModels
 		/// </summary>
 		public string OriginalResXType { get; set; }
 
+		/// <summary>The "mimetype" attribute that belongs to <see cref="OriginalResXType"/>, null where there is none.</summary>
+		public string OriginalMimeType { get; set; }
+
+		/// <summary>The attributes "type" and "mimetype" of a value that is bytes.</summary>
+		internal (string Type, string MimeType) BytesKind {
+			get {
+				if (OriginalMimeType != null)
+					return (OriginalResXType, OriginalMimeType);
+				return resourceType switch {
+					ResourceItemEditorType.Bitmap => (OriginalResXType ?? "System.Drawing.Bitmap, System.Drawing", ResXDocument.byteArrayMimeType),
+					ResourceItemEditorType.Icon => (OriginalResXType ?? "System.Drawing.Icon, System.Drawing", ResXDocument.byteArrayMimeType),
+					ResourceItemEditorType.Cursor => (OriginalResXType ?? "System.Windows.Forms.Cursor, System.Windows.Forms", ResXDocument.byteArrayMimeType),
+					_ => (OriginalResXType ?? "System.Byte[], mscorlib", null),
+				};
+			}
+		}
+
 		ResXDocument.Entry entry;
 		string savedName;
 		string savedComment;
@@ -116,12 +133,7 @@ namespace ResourceEditor.ViewModels
 						target.SetBoolean(value);
 						break;
 					case byte[] bytes:
-						target.SetBytes(bytes, resourceType switch {
-							ResourceItemEditorType.Bitmap => "System.Drawing.Bitmap, System.Drawing",
-							ResourceItemEditorType.Icon => "System.Drawing.Icon, System.Drawing",
-							ResourceItemEditorType.Cursor => "System.Windows.Forms.Cursor, System.Windows.Forms",
-							_ => "System.Byte[], mscorlib",
-						});
+						target.SetBytes(bytes, BytesKind.Type, BytesKind.MimeType);
 						break;
 					default:
 						target.SetText(ResourceValue?.ToString());

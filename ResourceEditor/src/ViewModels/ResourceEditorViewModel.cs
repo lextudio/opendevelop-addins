@@ -366,8 +366,10 @@ namespace ResourceEditor.ViewModels
 			}
 
 			var item = new ResourceItem(this, name, value, comment, resourceType);
-			if (resourceType != ResourceItemEditorType.String && resourceType != ResourceItemEditorType.Boolean)
+			if (resourceType != ResourceItemEditorType.String && resourceType != ResourceItemEditorType.Boolean) {
 				item.OriginalResXType = type;
+				item.OriginalMimeType = mimeType;
+			}
 			return item;
 		}
 
@@ -454,12 +456,10 @@ namespace ResourceEditor.ViewModels
 			if (SelectedItems.Count == 0)
 				return;
 			
-			Hashtable tmphash = new Hashtable();
-			foreach (var selectedItem in SelectedItems.OfType<ResourceItem>().ToList()) {
-				tmphash.Add(selectedItem.Name, selectedItem.ResourceValue);
+			var selectedItems = SelectedItems.OfType<ResourceItem>().ToList();
+			CopyToClipboard(selectedItems);
+			foreach (var selectedItem in selectedItems)
 				resourceItems.Remove(selectedItem);
-			}
-			SD.Clipboard.SetDataObject(tmphash);
 		}
 		
 		public void Copy()
@@ -467,12 +467,25 @@ namespace ResourceEditor.ViewModels
 			if (SelectedItems.Count == 0)
 				return;
 			
-			Hashtable tmphash = new Hashtable();
-			foreach (var selectedItem in SelectedItems.OfType<ResourceItem>().ToList()) {
-				object resourceValue = GetClonedResource(selectedItem.ResourceValue);
-				tmphash.Add(selectedItem.Name, resourceValue);
+			CopyToClipboard(SelectedItems.OfType<ResourceItem>().ToList());
+		}
+
+		/// <summary>The kinds of the values that are bytes, by name: the type, a line end and the MIME type.</summary>
+		const string kindsFormat = "OpenDevelop.ResourceEditor.Kinds";
+
+		void CopyToClipboard(IEnumerable<ResourceItem> items)
+		{
+			var values = new Hashtable();
+			var kinds = new Hashtable();
+			foreach (var item in items) {
+				values.Add(item.Name, GetClonedResource(item.ResourceValue));
+				if (item.ResourceValue is byte[] && item.BytesKind is { MimeType: not null } kind)
+					kinds.Add(item.Name, kind.Type + "\n" + kind.MimeType);
 			}
-			SD.Clipboard.SetDataObject(tmphash);
+			var data = new DataObject();
+			data.SetData(typeof(Hashtable).FullName, values);
+			data.SetData(kindsFormat, kinds);
+			SD.Clipboard.SetDataObject(data);
 		}
 		
 		public void Paste()
@@ -483,12 +496,13 @@ namespace ResourceEditor.ViewModels
 			
 			if (dob.GetDataPresent(typeof(Hashtable).FullName)) {
 				Hashtable tmphash = (Hashtable)dob.GetData(typeof(Hashtable));
+				var kinds = dob.GetDataPresent(kindsFormat) ? dob.GetData(kindsFormat) as Hashtable : null;
 				foreach (DictionaryEntry entry in tmphash) {
 					object resourceValue = GetClonedResource(entry.Value);
 					ResourceItem item;
 					
 					if (!resourceItemNames.Contains((string)entry.Key)) {
-						item = new ResourceItem(this, entry.Key.ToString(), resourceValue);
+						item = CreatePastedItem(entry.Key.ToString(), resourceValue, kinds?[entry.Key] as string);
 					} else {
 						int count = 1;
 						string newNameBase = entry.Key + " ";
@@ -498,12 +512,21 @@ namespace ResourceEditor.ViewModels
 							count++;
 							newName = newNameBase + count;
 						}
-						item = new ResourceItem(this, newName, resourceValue);
+						item = CreatePastedItem(newName, resourceValue, kinds?[entry.Key] as string);
 					}
 					resourceItems.Add(item);
 					SelectItem(item);
 				}
 			}
+		}
+
+		ResourceItem CreatePastedItem(string name, object value, string kind)
+		{
+			if (kind?.Split('\n') is not [var type, var mimeType])
+				return new ResourceItem(this, name, value);
+			if (type.Length == 0)
+				type = null;
+			return new ResourceItem(this, name, value, null, ClassifyResXType(type, mimeType)) { OriginalResXType = type, OriginalMimeType = mimeType };
 		}
 
 		/// <summary>

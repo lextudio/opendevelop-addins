@@ -162,8 +162,8 @@ public sealed class ResXDocumentTests
 		text.SetText("one\r\ntwo");
 		text.Comment = "why";
 		document.Add("Flag").SetBoolean(true);
-		document.Add("Icon").SetBytes([1, 2, 3], "System.Drawing.Icon, System.Drawing");
-		document.Add("Data").SetBytes([4], "System.Byte[], mscorlib");
+		document.Add("Icon").SetBytes([1, 2, 3], "System.Drawing.Icon, System.Drawing", "application/x-microsoft.net.object.bytearray.base64");
+		document.Add("Data").SetBytes([4], "System.Byte[], mscorlib", null);
 		Assert.Equal(file.ReplaceLineEndings("\n").Replace("</root>", """
 			  <data name="New" xml:space="preserve">
 			    <value>one
@@ -196,15 +196,17 @@ public sealed class ResXDocumentTests
 		Assert.Equal(file.ReplaceLineEndings("\n").Replace("Shown in the title", "Title"), Saved(document));
 	}
 
-	[Fact]
-	public void New_picture_for_an_old_kind_of_value_is_marked_as_bytes()
+	/// <summary>What pasting does: the copy has the attributes of the original.</summary>
+	[Theory, InlineData("Picture"), InlineData("Old")]
+	public void Copied_value_keeps_its_kind(string name)
 	{
 		var document = Load(file);
-		var old = Find(document, "Picture");
-		old.SetBytes([1, 2, 3], "unused");
-		Assert.Equal("System.Drawing.Bitmap, System.Drawing", old.Type);
-		Assert.Equal("application/x-microsoft.net.object.bytearray.base64", old.MimeType);
-		Assert.Equal("AQID", old.Value);
+		var original = Find(document, name);
+		var copy = document.Add("Copy");
+		copy.SetBytes(Convert.FromBase64String(original.Value.Trim()), original.Type, original.MimeType);
+		copy = Find(Load(Saved(document)), "Copy");
+		Assert.Equal((original.Type, original.MimeType), (copy.Type, copy.MimeType));
+		Assert.Equal(Convert.FromBase64String(original.Value.Trim()), Convert.FromBase64String(copy.Value));
 	}
 
 	[Fact]
