@@ -88,17 +88,18 @@ sealed class SurfaceDesignRpc
 		rpc.AddLocalRpcMethod("session/update", new Func<DesignerDocumentRequest, DesignerSessionState>(Update));
 		rpc.AddLocalRpcMethod("session/flush", new Func<string, string, long, DesignerEditSet>(Flush));
 		rpc.AddLocalRpcMethod("session/close", new Action<string, string>(Close));
-		rpc.AddLocalRpcMethod("design/set-property", new Func<string, string, long, string, string, string, DesignerSessionState>((s, d, v, e, p, val) => Refuse(s, d, "design/set-property")));
-		rpc.AddLocalRpcMethod("design/set-event", new Func<string, string, long, string, string, string, DesignerSessionState>((s, d, v, e, ev, h) => Refuse(s, d, "design/set-event")));
-		rpc.AddLocalRpcMethod("design/add-element", new Func<string, string, long, string, DesignerToolboxItemInfo, string, double, double, DesignerDropTarget, DesignerSessionState>((s, d, v, p, i, n, x, y, t) => Refuse(s, d, "design/add-element")));
-		rpc.AddLocalRpcMethod("design/set-bounds", new Func<string, string, long, string, double, double, double, double, DesignerSessionState>((s, d, v, e, x, y, w, h) => Refuse(s, d, "design/set-bounds")));
-		rpc.AddLocalRpcMethod("design/delete-elements", new Func<string, string, long, string[], DesignerSessionState>((s, d, v, e) => Refuse(s, d, "design/delete-elements")));
-		rpc.AddLocalRpcMethod("design/rename", new Func<string, string, long, string, string, DesignerSessionState>((s, d, v, e, n) => Refuse(s, d, "design/rename")));
+		// The IDE sends its arguments by name, so the parameters must be called as in DesignerDocumentRpcClient.
+		rpc.AddLocalRpcMethod("design/set-property", new Func<string, string, long, string, string, string, DesignerSessionState>((sessionId, documentId, baseVersion, elementId, propertyName, value) => Refuse(sessionId, documentId, "design/set-property")));
+		rpc.AddLocalRpcMethod("design/set-event", new Func<string, string, long, string, string, string, DesignerSessionState>((sessionId, documentId, baseVersion, elementId, eventName, handlerName) => Refuse(sessionId, documentId, "design/set-event")));
+		rpc.AddLocalRpcMethod("design/add-element", new Func<string, string, long, string, DesignerToolboxItemInfo, string, double, double, DesignerDropTarget, DesignerSessionState>((sessionId, documentId, baseVersion, parentId, item, proposedName, x, y, dropTarget) => Refuse(sessionId, documentId, "design/add-element")));
+		rpc.AddLocalRpcMethod("design/set-bounds", new Func<string, string, long, string, double, double, double, double, DesignerSessionState>((sessionId, documentId, baseVersion, elementId, x, y, width, height) => Refuse(sessionId, documentId, "design/set-bounds")));
+		rpc.AddLocalRpcMethod("design/delete-elements", new Func<string, string, long, string[], DesignerSessionState>((sessionId, documentId, baseVersion, elementIds) => Refuse(sessionId, documentId, "design/delete-elements")));
+		rpc.AddLocalRpcMethod("design/rename", new Func<string, string, long, string, string, DesignerSessionState>((sessionId, documentId, baseVersion, elementId, newName) => Refuse(sessionId, documentId, "design/rename")));
 		// Measured on the bundled 2.2.0 and a matched 2.4.0 surface: SURFACE_THEME=Dark at launch gives frames byte-identical to Light (the
 		// surface logs "Light theme" either way), and SetTheme is a logged no-op upstream. Restarting the surface would change nothing visible
 		// while reporting that it did, so the change is refused with that reason. There is no visual-state message at all.
-		rpc.AddLocalRpcMethod("design/theme", new Func<string, string, long, string, DesignerSessionState>((s, d, v, t) => Refuse(s, d, "design/theme", ThemeReason)));
-		rpc.AddLocalRpcMethod("design/go-to-state", new Func<string, string, long, string, string, DesignerSessionState>((s, d, v, g, st) => Refuse(s, d, "design/go-to-state", "the surface has no message for forcing a visual state.")));
+		rpc.AddLocalRpcMethod("design/theme", new Func<string, string, long, string, DesignerSessionState>((sessionId, documentId, baseVersion, theme) => Refuse(sessionId, documentId, "design/theme", ThemeReason)));
+		rpc.AddLocalRpcMethod("design/go-to-state", new Func<string, string, long, string, string, DesignerSessionState>((sessionId, documentId, baseVersion, group, state) => Refuse(sessionId, documentId, "design/go-to-state", "the surface has no message for forcing a visual state.")));
 		rpc.AddLocalRpcMethod("app/resources", new Func<string, string, string, DesignerAppResourcesResult>(AppResources));
 	rpc.AddLocalRpcMethod("design/hit-test", new Func<string, string, long, double, double, DesignerHitTestResult>(HitTest));
 		rpc.AddLocalRpcMethod("design/native-live", new Func<string, string, bool, DesignerDocumentRequest?, SurfaceNativeLiveReply>(NativeLive));

@@ -24,7 +24,7 @@ public class SurfaceChildProcessTests
 		var tfm = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
 		var config = tfm.Parent!;
 		var projectDirectory = config.Parent!.Parent!;   // .../WinUIXamlDesigner.SurfaceHost.Tests (bin/<config>/<tfm> is below it)
-		string dll = Path.Combine(projectDirectory.Parent!.FullName,"WinUIXamlDesigner.SurfaceHost.Child", "bin", config.Name,
+		string dll = Path.Combine(projectDirectory.Parent!.Parent!.FullName, "src", "WinUIXamlDesigner.SurfaceHost.Child", "bin", config.Name,
 			"WinUIXamlDesigner.SurfaceHost.Child.dll");
 		Assert.True(File.Exists(dll), "The child was not built: " + dll);
 		return dll;
@@ -340,6 +340,32 @@ public class SurfaceChildProcessTests
 		Assert.False(back.Native, back.Message);
 		Assert.True(back.State is { Accepted: true, Render: not null }, back.Message + "\n" + child.Stderr);
 		Assert.True((await child.Call<DesignerSessionState>("session/update", Request(edited, 4))).Accepted);   // snapshots work again
+	}
+
+	/// <summary>The IDE sends arguments by name; a handler whose parameters are called otherwise is "not found" for it.</summary>
+	[Fact]
+	public async Task Refused_operations_are_found_by_the_argument_names_the_IDE_sends()
+	{
+		await using var child = await Child.StartAsync("no-surface.exe", "");
+		await child.Call<HostHandshake>("initialize", Token, DesignerProtocol.Version, "s1");
+		const string sessionId = "s1", documentId = "d1", elementId = "e1";
+		const long baseVersion = 1;
+		var calls = new (string Method, object Arguments)[] {
+			("design/set-property", new { sessionId, documentId, baseVersion, elementId, propertyName = "Width", value = "1" }),
+			("design/set-event", new { sessionId, documentId, baseVersion, elementId, eventName = "Click", handlerName = "OnClick" }),
+			("design/add-element", new { sessionId, documentId, baseVersion, parentId = "e1", item = new DesignerToolboxItemInfo(), proposedName = "b", x = 0.0, y = 0.0, dropTarget = new DesignerDropTarget() }),
+			("design/set-bounds", new { sessionId, documentId, baseVersion, elementId, x = 0.0, y = 0.0, width = 1.0, height = 1.0 }),
+			("design/delete-elements", new { sessionId, documentId, baseVersion, elementIds = new[] { elementId } }),
+			("design/rename", new { sessionId, documentId, baseVersion, elementId, newName = "b" }),
+			("design/theme", new { sessionId, documentId, baseVersion, theme = "Dark" }),
+			("design/go-to-state", new { sessionId, documentId, baseVersion, group = "CommonStates", state = "Pressed" }),
+		};
+		foreach (var (method, arguments) in calls) {
+			// No document is open, which only the handler itself can find out.
+			var error = await Assert.ThrowsAnyAsync<RemoteRpcException>(
+				() => child.Rpc.InvokeWithParameterObjectAsync<DesignerSessionState>(method, arguments, Ct));
+			Assert.False(error is RemoteMethodNotFoundException, error.Message);
+		}
 	}
 
 	[Fact]
