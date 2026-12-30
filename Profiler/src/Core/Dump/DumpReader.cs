@@ -69,7 +69,7 @@ public static class DumpReader
             using var target = DataTarget.LoadDump(path);
             var clr = target.ClrVersions.FirstOrDefault()
                 ?? throw new ProfilingException("The dump has no .NET runtime, so there is no managed heap to read.");
-            using var runtime = clr.CreateRuntime();
+            using var runtime = DumpRuntime.Open(clr);
 
             var info = new DumpInfo(
                 clr.Version.ToString(),
@@ -83,8 +83,9 @@ public static class DumpReader
         {
             throw new ProfilingException(
                 $"Could not read '{Path.GetFileName(path)}': {exception.Message} "
-                + "A minidump, or a dump from another machine, needs the matching runtime data access library (mscordaccore), "
-                + "which is fetched from the Microsoft symbol server.",
+                + (OperatingSystem.IsWindows()
+                    ? "A minidump, or a dump from another machine, needs the matching runtime data access library (mscordaccore), which is fetched from the Microsoft symbol server."
+                    : "Reading a dump needs the .NET runtime that the program ran on, in exactly the same build, installed on this machine."),
                 exception);
         }
     }

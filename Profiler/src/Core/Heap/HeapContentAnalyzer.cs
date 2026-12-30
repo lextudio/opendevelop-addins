@@ -1,4 +1,5 @@
 using Microsoft.Diagnostics.Runtime;
+using OpenDevelop.Profiler.Dump;
 using OpenDevelop.Profiler.Collection;
 
 namespace OpenDevelop.Profiler.Heap;
@@ -35,7 +36,7 @@ public static class HeapContentAnalyzer
             using var target = DataTarget.LoadDump(dumpPath);
             var clr = target.ClrVersions.FirstOrDefault()
                 ?? throw new ProfilingException("The dump has no .NET runtime, so there is no managed heap to read.");
-            using var runtime = clr.CreateRuntime();
+            using var runtime = DumpRuntime.Open(clr);
             var scanner = new ContentScanner();
             var visited = 0L;
             foreach (var obj in runtime.Heap.EnumerateObjects())
