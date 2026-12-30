@@ -167,7 +167,8 @@ namespace ICSharpCode.Data.Core.UI.Windows
 				)
 			);
 
-			thread.SetApartmentState(ApartmentState.STA);
+			if (OperatingSystem.IsWindows()) // throws elsewhere
+				thread.SetApartmentState(ApartmentState.STA);
 			thread.IsBackground = true;
 			thread.Start();
 		}
@@ -196,7 +197,8 @@ namespace ICSharpCode.Data.Core.UI.Windows
 					}
 				}));
 
-			thread.SetApartmentState(ApartmentState.STA);
+			if (OperatingSystem.IsWindows()) // throws elsewhere
+				thread.SetApartmentState(ApartmentState.STA);
 			thread.IsBackground = true;
 			thread.Start();
 		}
