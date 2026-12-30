@@ -28,6 +28,9 @@
     <!-- An add-in ships its own NuGet dependencies, and a library does not copy them to its output by default (LibreWPF.Sdk
          used to turn this on; OpenAvalon.Sdk does not). Without it the package builds and then fails to load them. -->
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <!-- Every add-in takes its translations from the one translation project of this repository, as soon as it has texts in
+         .vsextension/string-resources.json. That project has the terms of OpenDevelop from the package OpenDevelop.Translations. -->
+    <OpenDevelopTranslationProject Condition="'$(OpenDevelopTranslationProject)' == '' And Exists('$(MSBuildProjectDirectory)/.vsextension/string-resources.json')">$(MSBuildThisFileDirectory)translations/Addins.transproj</OpenDevelopTranslationProject>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <!-- Ported 2013-era code: the WinForms designer-serialization analyzer is noise here. -->
     <NoWarn>$(NoWarn);WFO1000</NoWarn>

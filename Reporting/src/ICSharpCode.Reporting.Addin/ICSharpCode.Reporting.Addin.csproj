@@ -3,7 +3,6 @@
        [Contribution] classes. -->
   <PropertyGroup>
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
-    <OpenDevelopTranslationProject>../../../translations/Addins.transproj</OpenDevelopTranslationProject>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>

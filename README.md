@@ -96,8 +96,9 @@ menu in the Projects pad ([manual](https://opendevelop.net/manual/translation-pr
 from the small package `OpenDevelop.Translations`, so an add-in uses the same words as the IDE, and has a list of its own,
 `translations/Addins.tbx`, for words that OpenDevelop does not have. A word must not be in both. The translations are in
 `translations/xliff/<language>.xlf`; the build of an add-in writes its culture files from them. PowerShellBinding and Reporting are
-in it so far. To add another add-in, put its texts into `.vsextension/string-resources.json`, name the project in its `.csproj`
-(`OpenDevelopTranslationProject`), choose **Update Translation Files** in the project's menu and commit the `.xlf` files too.
+in it so far. To add another add-in, put its texts into `.vsextension/string-resources.json` beside its `.csproj`, choose
+**Update Translation Files** in the menu of `Addins.transproj` and commit the `.xlf` files too. `Directory.Build.props` connects every
+add-in with such a file to that project.
 
 ## Integration tests
 

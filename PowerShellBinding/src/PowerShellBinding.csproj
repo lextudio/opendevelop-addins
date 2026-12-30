@@ -5,7 +5,6 @@
        process and needs no WPF. -->
   <PropertyGroup>
     <OpenDevelopUseExtensibility>true</OpenDevelopUseExtensibility>
-    <OpenDevelopTranslationProject>../../translations/Addins.transproj</OpenDevelopTranslationProject>
     <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>OpenDevelop.PowerShellBinding</RootNamespace>
     <AssemblyName>PowerShellBinding</AssemblyName>

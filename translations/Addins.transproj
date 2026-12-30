@@ -1,5 +1,5 @@
 <!-- The texts of the add-ins, for the Translator: choose Translate in this project's menu in the Projects pad. The build of an
-     add-in writes its culture files from the XLIFF files (OpenDevelopTranslationProject in its project). The SDK comes with
+     add-in writes its culture files from the XLIFF files (OpenDevelopTranslationProject in Directory.Build.props). The SDK comes with
      OpenDevelop, so it needs no version here. -->
 <Project Sdk="LeXtudio.Translation.Sdk">
   <PropertyGroup>
