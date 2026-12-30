@@ -18,6 +18,16 @@ public sealed class GtkPreviewSanitizerTests
 
 	static XElement Object(XDocument doc, string id) => doc.Descendants().Single(e => e.Name.LocalName == "object" && (string?)e.Attribute("id") == id);
 
+	[Theory]
+	[InlineData("<menu><item><attribute name=\"label\">Open</attribute></item></menu>", true)]
+	[InlineData("m", true)]
+	[InlineData("nowhere", false)]
+	public void AMenu_IsKeptInsideItsPropertyAndByItsName(string value, bool kept)
+	{
+		var (doc, diagnostics) = Sanitize($"<interface><menu id=\"m\"/><object class=\"GtkMenuButton\" id=\"b\"><property name=\"menu-model\">{value}</property></object></interface>");
+		Assert.Equal(kept, Object(doc, "b").Elements("property").Any());
+		Assert.Equal(kept, !diagnostics.Any(d => d.Contains("menu-model")));
+	}
 	[Fact]
 	public void BoundProperties_AreKept_UnlessTheirSourceIsNotInThePreview()
 	{

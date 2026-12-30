@@ -1274,11 +1274,15 @@ public sealed class GtkUiDocumentEditor
 		else property.Value = template;
 	}
 
-	/// <summary>A menu definition (<c>&lt;menu&gt;</c>) held by the object's <c>menu-model</c>
-	/// property. GtkBuilder parses menus as XML tags, not as a Gio.Menu object.</summary>
+	static XElement? MenuProperty(XElement element)
+		=> element.Elements().FirstOrDefault(e => e.Name.LocalName == "property" && SameName((string?)e.Attribute("name"), "menu-model"));
+
+	/// <summary>The menu definition (<c>&lt;menu&gt;</c>) of the object's <c>menu-model</c> property: inside the property, or the
+	/// one beside the objects that it names. GtkBuilder parses menus as XML tags, not as a Gio.Menu object.</summary>
 	static XElement? MenuElement(XElement element)
-		=> element.Elements().FirstOrDefault(e => e.Name.LocalName == "property" && SameName((string?)e.Attribute("name"), "menu-model"))
-			?.Elements().FirstOrDefault(e => e.Name.LocalName == "menu");
+		=> MenuProperty(element) is not { } property ? null
+			: property.Elements().FirstOrDefault(e => e.Name.LocalName == "menu")
+				?? element.Document?.Root?.Elements().FirstOrDefault(e => e.Name.LocalName == "menu" && (string?)e.Attribute("id") == property.Value.Trim());
 
 	/// <summary>The menu as a tree of items, sections and submenus (the shared designer menu model);
 	/// each entry's <c>SourceIndex</c> is its index among its parent's entries. Null when the object
@@ -1298,13 +1302,22 @@ public sealed class GtkUiDocumentEditor
 		=> container.Elements().Where(e => DesignerMenuNode.IsKnownKind(e.Name.LocalName)).ToList();
 
 	/// <summary>Replaces the menu's entries as one undo step. An entry with a SourceIndex of the same
-	/// kind keeps that entry's other attributes and unmodelled children; an empty action removes the
+	/// kind keeps that entry's other attributes and unmodelled children; an object without a menu gets one; an empty action removes the
 	/// action attribute. False for an unknown kind, an out-of-range or repeated source index, or an
 	/// item that holds children.</summary>
 	public bool SetMenuItems(string id, IReadOnlyList<DesignerMenuNode> items)
 	{
-		var menu = Find(id) is { } element ? MenuElement(element) : null;
-		if (menu == null) return false;
+		Refusal = "";
+		if (Find(id) is not { } element) return false;
+		var menu = MenuElement(element);
+		var property = MenuProperty(element);
+		if (menu == null && property != null && property.Value.Trim() is { Length: > 0 } name) {
+			Refusal = $"The menu '{name}' is not in this file.";
+			return false;
+		}
+		var isNew = menu == null;
+		if (isNew && items.Count == 0) return true;
+		menu ??= new XElement("menu");
 		var old = MenuEntries(menu);
 		var rebuilt = RebuildMenuEntries(items, old);
 		if (rebuilt == null) return false;
@@ -1313,6 +1326,10 @@ public sealed class GtkUiDocumentEditor
 		if (SameMenu(items, ReadMenuEntries(menu))) return true;
 		old.ForEach(entry => entry.Remove());
 		menu.Add(rebuilt);
+		if (isNew) {
+			if (property == null) element.AddFirst(property = new XElement("property", new XAttribute("name", "menu-model")));
+			property.Add(menu);
+		}
 		return Commit();
 	}
 

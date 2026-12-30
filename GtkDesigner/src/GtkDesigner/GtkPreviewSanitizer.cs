@@ -131,8 +131,9 @@ public static class GtkPreviewSanitizer
 		}
 		// The value of a bound property comes from its source, so its text is usually empty.
 		if (property.Attribute("bind-source") != null && string.IsNullOrWhiteSpace(property.Value)) return;
+		// A menu may stand inside its property; only a text names an object.
 		if (info.Kind == GirValueKind.Reference) {
-			if (!ids.Contains(property.Value.Trim())) {
+			if (!property.Elements().Any(e => e.Name.LocalName == "menu") && !ids.Contains(property.Value.Trim())) {
 				property.Remove();
 				diagnostics.Add($"'{id}'.{name} refers to '{property.Value.Trim()}', which is not in this document; it is not previewed.");
 			}

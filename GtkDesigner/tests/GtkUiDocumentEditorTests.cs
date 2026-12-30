@@ -1041,6 +1041,42 @@ public sealed class GtkUiDocumentEditorTests
 	const string MenuDocument = """<interface><requires lib="gtk" version="4.0"/><object class="GtkPopoverMenu" id="popover"><property name="menu-model"><menu>MENU</menu></property></object></interface>""";
 
 	[Fact]
+	public void MenuItems_OfAMenuThatThePropertyNames()
+	{
+		const string source = """<interface><menu id="other"/><menu id="m"><item><attribute name="label">New</attribute></item></menu><object class="GtkMenuButton" id="b"><property name="menu-model">m</property></object></interface>""";
+		var editor = new GtkUiDocumentEditor();
+		Assert.True(editor.Reset(source), editor.Error);
+		Assert.Equal("New", DesignerMenuOutline.Format(editor.GetMenuItems("b")!));
+		Assert.True(editor.SetMenuItems("b", new[] { Item(0, "Newer") }), editor.Error);
+		Assert.Equal(source.Replace(">New<", ">Newer<"), editor.Text);
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("<property name=\"menu-model\"/>")]
+	public void MenuItems_OfAnObjectWithoutAMenu(string property)
+	{
+		var editor = new GtkUiDocumentEditor();
+		Assert.True(editor.Reset($"<interface><object class=\"GtkMenuButton\" id=\"b\">{property}</object></interface>"), editor.Error);
+		var before = editor.Text;
+		Assert.True(editor.SetMenuItems("b", Array.Empty<DesignerMenuNode>()), editor.Error);
+		Assert.Equal(before, editor.Text);
+		Assert.True(editor.SetMenuItems("b", new[] { Item(-1, "Open", "app.open") }), editor.Error);
+		Assert.Equal("Open = app.open", DesignerMenuOutline.Format(editor.GetMenuItems("b")!));
+		Assert.True(editor.Undo());
+		Assert.Equal(before, editor.Text);
+	}
+
+	[Fact]
+	public void MenuItems_OfAMenuFromElsewhere_AreRefusedWithItsName()
+	{
+		var editor = new GtkUiDocumentEditor();
+		Assert.True(editor.Reset("""<interface><object class="GtkMenuButton" id="b"><property name="menu-model">code</property></object></interface>"""), editor.Error);
+		Assert.False(editor.SetMenuItems("b", new[] { Item(-1, "Open") }));
+		Assert.Contains("'code'", editor.Refusal);
+	}
+
+	[Fact]
 	public void MenuItems_EditTopLevelItems()
 	{
 		var editor = new GtkUiDocumentEditor();

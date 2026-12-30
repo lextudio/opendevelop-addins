@@ -251,7 +251,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	[JsonRpcMethod("gtk/set-menu-items")]
 	public DesignerSessionState SetMenuItems(string sessionId, string documentId, long baseVersion, string elementId, List<DesignerMenuNode> items)
 	{
-		return documents.Edit(sessionId, documentId, baseVersion, session => session.Editor.SetMenuItems(elementId, items), "The menu items were rejected.", session => State(session, false));
+		return documents.Edit(sessionId, documentId, baseVersion, session => session.Editor.SetMenuItems(elementId, items), "The menu items were rejected.", session => State(session, false), session => session.Editor.Refusal);
 	}
 
 	/// <summary>Removes the property so GTK's own default applies - the GIR catalogue is the
@@ -571,6 +571,14 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	const int EmptyWindowWidth = 320;
 	const int EmptyWindowHeight = 200;
 
+	/// <summary>The size a window is drawn and measured with: at least its default size, and room for a body below a title bar without content.</summary>
+	static (int Width, int Height) WindowSize(Gtk.Window window, int width, int height)
+	{
+		window.GetDefaultSize(out var defaultWidth, out var defaultHeight);
+		if (window.GetChild() == null && window.GetTitlebar() != null) (width, height) = (Math.Max(width, EmptyWindowWidth), Math.Max(height, EmptyWindowHeight));
+		return (Math.Max(width, defaultWidth), Math.Max(height, defaultHeight));
+	}
+
 	/// <summary>What the preview draws for a root. libadwaita ends the process when an AdwDialog is put into a window by
 	/// other means than adw_dialog_present, so its content is taken out of it and drawn at the dialog's content size.</summary>
 	static (Gtk.Widget Root, int Width, int Height, bool Dialog) DrawnRoot(Gtk.Widget root)
@@ -614,10 +622,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 					width = Math.Max(1, naturalWidth);
 					root.Measure(Gtk.Orientation.Vertical, width, out _, out var naturalHeight, out _, out _);
 					height = Math.Max(1, naturalHeight);
-					if (root is Gtk.Window window) {
-						window.GetDefaultSize(out var defaultWidth, out var defaultHeight);
-						width = Math.Max(width, defaultWidth); height = Math.Max(height, defaultHeight);
-					}
+					if (root is Gtk.Window window) (width, height) = WindowSize(window, width, height);
 					width = Math.Max(width, session.NativeContentSize.Width); height = Math.Max(height, session.NativeContentSize.Height);
 					root.SetSizeRequest(width, height);
 					// The window that holds the content: the root itself, or the one around a root that is no window.
@@ -632,13 +637,14 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 					// A window is never shown: its content is mapped by hand inside the unmapped window. A shown
 					// window, transparent or not, lies over the IDE on X11, and GTK drops the allocation when the
 					// window is mapped, so the snapshot below came out empty until the compositor had answered.
-					var paintTarget = shell?.GetChild() ?? root;
-					var insideWindow = shell != null && !ReferenceEquals(paintTarget, shell);
+					var child = shell?.GetChild();
+					// The window's own title bar is part of the design (DescribeWindowChrome draws none then), also without content below it.
+					var titlebar = shell?.GetTitlebar();
+					var paintTarget = child ?? root;
+					var insideWindow = child != null || titlebar != null;
 					if (shell == null) {
 						if (!root.GetMapped()) root.SetVisible(true);
-					} else if (insideWindow && !paintTarget.GetMapped()) paintTarget.Map();
-					// The window's own title bar is part of the design (DescribeWindowChrome draws none then).
-					var titlebar = insideWindow ? shell!.GetTitlebar() : null;
+					} else if (child != null && !child.GetMapped()) child.Map();
 					if (titlebar is { } bar && !bar.GetMapped()) bar.Map();
 					top.QueueDraw();
 					DrainMainContext();
@@ -673,7 +679,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 					using (var snapshot = Gtk.Snapshot.New()) {
 						if (insideWindow) {
 							if (titlebar != null) top.SnapshotChild(titlebar, snapshot);
-							top.SnapshotChild(paintTarget, snapshot);
+							if (child != null) top.SnapshotChild(child, snapshot);
 						} else {
 							using var paintable = Gtk.WidgetPaintable.New(paintTarget);
 							paintable.Snapshot(snapshot, width, height);
@@ -877,7 +883,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 			var (root, contentWidth, contentHeight, _) = DrawnRoot(built);
 			root.Measure(Gtk.Orientation.Horizontal, -1, out var minWidth, out var naturalWidth, out _, out _); var width = Math.Max(1, naturalWidth);
 			root.Measure(Gtk.Orientation.Vertical, width, out var minHeight, out var naturalHeight, out _, out _); var height = Math.Max(1, naturalHeight);
-			if (root is Gtk.Window window) { window.GetDefaultSize(out var defaultWidth, out var defaultHeight); width = Math.Max(width, defaultWidth); height = Math.Max(height, defaultHeight); }
+			if (root is Gtk.Window window) (width, height) = WindowSize(window, width, height);
 			width = Math.Max(width, contentWidth); height = Math.Max(height, contentHeight);
 			root.Allocate(width, height, -1, null); session.NativeBounds[rootId] = (0, 0, width, height);
 			foreach (var node in session.Editor.Roots.SelectMany(Flatten)) if (node.Id != rootId && builder.GetObject(node.Id) is Gtk.Widget widget && widget.ComputeBounds(root, out var rect)) session.NativeBounds[node.Id] = (rect.GetX(), rect.GetY(), rect.GetWidth(), rect.GetHeight());
