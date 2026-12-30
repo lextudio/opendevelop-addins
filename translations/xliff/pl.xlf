@@ -1,5 +1,445 @@
 <?xml version="1.0" encoding="utf-8"?>
 <xliff version="2.1" srcLang="en" trgLang="pl" xmlns="urn:oasis:names:tc:xliff:document:2.0" xmlns:its="http://www.w3.org/2005/11/its" xmlns:lx="urn:lextudio:translation:1" its:version="2.0" xml:space="preserve">
+  <file id="f-4515df467c33" original="../../GtkDesigner/src/GtkDesigner/.vsextension/string-resources.json">
+    <unit id="u-1ac806a9e92f" name="GtkDesigner.Adwaita.InstallLinux" its:tool="Claude Opus 5.6" lx:written="8021bda9eaa7">
+      <segment state="translated">
+        <source>Install the libadwaita-1 <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-package">package</mrk> of your distribution.</source>
+        <target>Zainstaluj <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-package">pakiet</mrk> libadwaita-1 swojej dystrybucji.</target>
+      </segment>
+    </unit>
+    <unit id="u-3ec409fb7e31" name="GtkDesigner.Adwaita.InstallMac" its:tool="Claude Opus 5.6" lx:written="239cf9825429">
+      <segment state="translated">
+        <source>Install it with: <mrk id="m1" translate="no">{0}</mrk>. Nothing else has to be configured.</source>
+        <target>Zainstaluj bibliotekę libadwaita poleceniem: <mrk id="m1" translate="no">{0}</mrk>. Nic więcej nie trzeba konfigurować.</target>
+      </segment>
+    </unit>
+    <unit id="u-c5254823987c" name="GtkDesigner.Adwaita.InstallWindows" its:tool="Claude Opus 5.6" lx:written="215ee600e18d">
+      <segment state="translated">
+        <source>Install it in MSYS2: <mrk id="m1" translate="no">{0}</mrk></source>
+        <target>Zainstaluj bibliotekę libadwaita w MSYS2: <mrk id="m1" translate="no">{0}</mrk></target>
+      </segment>
+    </unit>
+    <unit id="u-6d3b340c5be1" name="GtkDesigner.Adwaita.Missing" its:tool="Claude Opus 5.6" lx:written="38e37ed433b3">
+      <segment state="translated">
+        <source>This <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">document</mrk> requires libadwaita, which could not be loaded, so Adw widgets are previewed as placeholders.</source>
+        <target>Ten <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">dokument</mrk> wymaga biblioteki libadwaita, której nie udało się załadować, dlatego w podglądzie zamiast widżetów Adw są widoczne symbole zastępcze.</target>
+      </segment>
+    </unit>
+    <unit id="u-7b82b615083d" name="GtkDesigner.AppliesWhen" its:tool="Claude Opus 5.6" lx:written="8d4d736905c2">
+      <segment state="translated">
+        <source>Applies when <mrk id="m1" translate="no">{0}</mrk> is <mrk id="m2" translate="no">{1}</mrk>.</source>
+        <target>Ma zastosowanie, gdy <mrk id="m1" translate="no">{0}</mrk> ma wartość <mrk id="m2" translate="no">{1}</mrk>.</target>
+      </segment>
+    </unit>
+    <unit id="u-5eccffac5179" name="GtkDesigner.DoesNotApply" its:tool="Claude Opus 5.6" lx:written="f497bd0927ee">
+      <segment state="translated">
+        <source>That <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">command</mrk> does not apply to the selection.</source>
+        <target>To <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-command">polecenie</mrk> nie ma zastosowania do zaznaczenia.</target>
+      </segment>
+    </unit>
+    <unit id="u-40ac6f9f273f" name="GtkDesigner.Gir.Missing" its:tool="Claude Opus 5.6" lx:written="d3f35f9108b0">
+      <segment state="translated">
+        <source>GTK introspection data (Gtk-4.0.gir) was not found, so the <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">designer</mrk> and its <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-language">language</mrk> <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-service">service</mrk> only see what the <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> already contains. Install the GTK 4 introspection <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">files</mrk> (MSYS2: they ship with the gtk4 <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-package">package</mrk>; Homebrew: gtk4; Debian/Ubuntu: gir1.2-gtk-4.0) or set GTK4_GIR_DIR.</source>
+        <target>Nie znaleziono danych introspekcji GTK (Gtk-4.0.gir), dlatego <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">projektant</mrk> i jego usługa <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-language">język</mrk>owa znają tylko to, co <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">plik</mrk> już zawiera. Zainstaluj <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">plik</mrk>i introspekcji GTK 4 (MSYS2: zawiera je <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-package">pakiet</mrk> gtk4; Homebrew: gtk4; Debian/Ubuntu: gir1.2-gtk-4.0) lub ustaw GTK4_GIR_DIR.</target>
+      </segment>
+    </unit>
+    <unit id="u-d7bad7941696" name="GtkDesigner.Gir.Unreadable" its:tool="Claude Opus 5.6" lx:written="1a2f5ec4c112">
+      <segment state="translated">
+        <source>GTK introspection data in <mrk id="m1" translate="no">{0}</mrk> could not be read: <mrk id="m2" translate="no">{1}</mrk></source>
+        <target>Nie można odczytać danych introspekcji GTK w <mrk id="m1" translate="no">{0}</mrk>: <mrk id="m2" translate="no">{1}</mrk></target>
+      </segment>
+    </unit>
+    <unit id="u-9ffbf0755675" name="GtkDesigner.ItemCount" its:tool="Claude Opus 5.6" lx:written="8f1829f17b08">
+      <segment state="translated">
+        <source>(<mrk id="m1" translate="no">{0}</mrk> <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">items</mrk>)</source>
+        <target>(liczba <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">element</mrk>ów: <mrk id="m1" translate="no">{0}</mrk>)</target>
+      </segment>
+    </unit>
+    <unit id="u-c6b8a9fe5360" name="GtkDesigner.ItemProperty" its:tool="Claude Opus 5.6" lx:written="9cd7327c1cc1">
+      <segment state="translated">
+        <source><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">Item</mrk> <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-property">property</mrk></source>
+        <target><mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-property">Właściwość</mrk> <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">element</mrk>u</target>
+      </segment>
+    </unit>
+    <unit id="u-5ecb81ef0849" name="GtkDesigner.ItemProperty.Prompt" its:tool="Claude Opus 5.6" lx:written="39d8144ef725">
+      <segment state="translated">
+        <source><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-property">Property</mrk> to show, sort and filter on:</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-property">Właściwość</mrk> do wyświetlania, sortowania i filtrowania:</target>
+      </segment>
+    </unit>
+    <unit id="u-e2d2b71e746c" name="GtkDesigner.ItemType" its:tool="Claude Opus 5.6" lx:written="eb9b7e54709b">
+      <segment state="translated">
+        <source><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">Item</mrk> type</source>
+        <target>Typ <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">element</mrk>u</target>
+      </segment>
+    </unit>
+    <unit id="u-4c79889be82b" name="GtkDesigner.ItemType.Prompt" its:tool="Claude Opus 5.6" lx:written="b2d62c987c5c">
+      <segment state="translated">
+        <source>GType name of the list store's <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">items</mrk> (empty for GObject):</source>
+        <target>Nazwa GType <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">element</mrk>ów listy obiektów (puste oznacza GObject):</target>
+      </segment>
+    </unit>
+    <unit id="u-26e2edd6dcf0" name="GtkDesigner.Items" its:tool="Claude Opus 5.6" lx:written="52274c4cd3f3">
+      <segment state="translated">
+        <source><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">Items</mrk></source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">Element</mrk>y</target>
+      </segment>
+    </unit>
+    <unit id="u-125d0265577e" name="GtkDesigner.LayoutIn" its:tool="Claude Opus 5.6" lx:written="f0672d274017">
+      <segment state="translated">
+        <source>Layout (<mrk id="m1" translate="no">{0}</mrk>)</source>
+        <target>Układ (<mrk id="m1" translate="no">{0}</mrk>)</target>
+      </segment>
+    </unit>
+    <unit id="u-3c94d87b5872" name="GtkDesigner.ListItemFactory" its:tool="Claude Opus 5.6" lx:written="462e2dd51e89">
+      <segment state="translated">
+        <source>List <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">item</mrk> factory</source>
+        <target>Fabryka <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">element</mrk>ów listy</target>
+      </segment>
+    </unit>
+    <unit id="u-b4d611a0989f" name="GtkDesigner.ListItemFactory.Prompt" its:tool="Claude Opus 5.6" lx:written="bfe8aaa00b45">
+      <segment state="translated">
+        <source>Registered GtkListItemFactory GType:</source>
+        <target>Zarejestrowany typ GType fabryki GtkListItemFactory:</target>
+      </segment>
+    </unit>
+    <unit id="u-9e44aaf79ff2" name="GtkDesigner.ListItemTemplate" its:tool="Claude Opus 5.6" lx:written="423c2dc8adcc">
+      <segment state="translated">
+        <source>List <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">item</mrk> <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-template">template</mrk></source>
+        <target><mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-template">Szablon</mrk> <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">element</mrk>u listy</target>
+      </segment>
+    </unit>
+    <unit id="u-54955c3aeeb3" name="GtkDesigner.Menu.AddEndActionButton" its:tool="Claude Opus 5.6" lx:written="76d931338d60">
+      <segment state="translated">
+        <source>Add End Action <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">Button</mrk></source>
+        <target>Dodaj <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">przycisk</mrk> akcji na końcu</target>
+      </segment>
+    </unit>
+    <unit id="u-ab030d14a871" name="GtkDesigner.Menu.AddFiltering" its:tool="Claude Opus 5.6" lx:written="4d9616c4802f">
+      <segment state="translated">
+        <source>Add Filtering</source>
+        <target>Dodaj filtrowanie</target>
+      </segment>
+    </unit>
+    <unit id="u-80cdb3132e01" name="GtkDesigner.Menu.AddSorting" its:tool="Claude Opus 5.6" lx:written="991ec8c2742c">
+      <segment state="translated">
+        <source>Add Sorting</source>
+        <target>Dodaj sortowanie</target>
+      </segment>
+    </unit>
+    <unit id="u-75776bb00d3c" name="GtkDesigner.Menu.AddStartActionButton" its:tool="Claude Opus 5.6" lx:written="92f3f547a5a5">
+      <segment state="translated">
+        <source>Add Start Action <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">Button</mrk></source>
+        <target>Dodaj <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-button">przycisk</mrk> akcji na początku</target>
+      </segment>
+    </unit>
+    <unit id="u-a7b3fc788b67" name="GtkDesigner.Menu.BuilderTemplate" its:tool="Claude Opus 5.6" lx:written="d7633bb10413">
+      <segment state="translated">
+        <source>Builder <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-template">Template</mrk></source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-template">Szablon</mrk> Builder</target>
+      </segment>
+    </unit>
+    <unit id="u-a7ce2362c3ce" name="GtkDesigner.Menu.ColumnspanMinus" its:tool="Claude Opus 5.6" lx:written="fd69247def30">
+      <segment state="translated">
+        <source><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">Column</mrk> span -1</source>
+        <target>Rozpiętość <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">kolumn</mrk> -1</target>
+      </segment>
+    </unit>
+    <unit id="u-dd8971bf638b" name="GtkDesigner.Menu.ColumnspanPlus" its:tool="Claude Opus 5.6" lx:written="7ad6b5d32a99">
+      <segment state="translated">
+        <source><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">Column</mrk> span +1</source>
+        <target>Rozpiętość <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">kolumn</mrk> +1</target>
+      </segment>
+    </unit>
+    <unit id="u-8cec136b48f8" name="GtkDesigner.Menu.CustomType" its:tool="Claude Opus 5.6" lx:written="8a58605d3e15">
+      <segment state="translated">
+        <source>Custom Type...</source>
+        <target>Typ niestandardowy...</target>
+      </segment>
+    </unit>
+    <unit id="u-6cca56975c54" name="GtkDesigner.Menu.DataListStore" its:tool="Claude Opus 5.6" lx:written="38769b18e776">
+      <segment state="translated">
+        <source>Data: List Store</source>
+        <target>Dane: lista obiektów</target>
+      </segment>
+    </unit>
+    <unit id="u-73e528f1b5d0" name="GtkDesigner.Menu.DataStringList" its:tool="Claude Opus 5.6" lx:written="6e3383aca93c">
+      <segment state="translated">
+        <source>Data: <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-string">String</mrk> List</source>
+        <target>Dane: lista ciągów znaków</target>
+      </segment>
+    </unit>
+    <unit id="u-865be14fdf67" name="GtkDesigner.Menu.Deletecolumn" its:tool="Claude Opus 5.6" lx:written="eb5a3bdcf4c6">
+      <segment state="translated">
+        <source>Delete <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">column</mrk></source>
+        <target>Usuń <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">kolumn</mrk>ę</target>
+      </segment>
+    </unit>
+    <unit id="u-03a183f69ef5" name="GtkDesigner.Menu.Deleterow" its:tool="Claude Opus 5.6" lx:written="78b199620765">
+      <segment state="translated">
+        <source>Delete row</source>
+        <target>Usuń wiersz</target>
+      </segment>
+    </unit>
+    <unit id="u-5c5f3fc9627d" name="GtkDesigner.Menu.Disable" its:tool="Claude Opus 5.6" lx:written="dacc6959efcb">
+      <segment state="translated">
+        <source>Disable</source>
+        <target>Wyłącz</target>
+      </segment>
+    </unit>
+    <unit id="u-4707c780fb9d" name="GtkDesigner.Menu.EditListItemTemplate" its:tool="Claude Opus 5.6" lx:written="57aeda80faaa">
+      <segment state="translated">
+        <source>Edit List <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">Item</mrk> <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-template">Template</mrk>...</source>
+        <target>Edytuj <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-template">szablon</mrk> <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">element</mrk>u listy...</target>
+      </segment>
+    </unit>
+    <unit id="u-fbd0e0aff63f" name="GtkDesigner.Menu.EditMenu" its:tool="Claude Opus 5.6" lx:written="62756fc979d0">
+      <segment state="translated">
+        <source>Edit Menu...</source>
+        <target>Edytuj menu...</target>
+      </segment>
+    </unit>
+    <unit id="u-5e23c2e354e5" name="GtkDesigner.Menu.Enable" its:tool="Claude Opus 5.6" lx:written="9635286a093b">
+      <segment state="translated">
+        <source>Enable</source>
+        <target>Włącz</target>
+      </segment>
+    </unit>
+    <unit id="u-b906197b22d6" name="GtkDesigner.Menu.HorizontalCenter" its:tool="Claude Opus 5.6" lx:written="67eb9ab9176c">
+      <segment state="translated">
+        <source>Horizontal: Center</source>
+        <target>W poziomie: do środka</target>
+      </segment>
+    </unit>
+    <unit id="u-b947cad74a77" name="GtkDesigner.Menu.HorizontalEnd" its:tool="Claude Opus 5.6" lx:written="20a48e672c55">
+      <segment state="translated">
+        <source>Horizontal: End</source>
+        <target>W poziomie: do końca</target>
+      </segment>
+    </unit>
+    <unit id="u-137d4f4c617f" name="GtkDesigner.Menu.HorizontalFill" its:tool="Claude Opus 5.6" lx:written="496036dcc5dc">
+      <segment state="translated">
+        <source>Horizontal: Fill</source>
+        <target>W poziomie: wypełnij</target>
+      </segment>
+    </unit>
+    <unit id="u-16b5c5675c08" name="GtkDesigner.Menu.HorizontalStart" its:tool="Claude Opus 5.6" lx:written="1c37ce8cec7f">
+      <segment state="translated">
+        <source>Horizontal: Start</source>
+        <target>W poziomie: do początku</target>
+      </segment>
+    </unit>
+    <unit id="u-7d31828f99b5" name="GtkDesigner.Menu.Insertcolumnleft" its:tool="Claude Opus 5.6" lx:written="e41292146b21">
+      <segment state="translated">
+        <source>Insert <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">column</mrk> left</source>
+        <target>Wstaw <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">kolumn</mrk>ę po lewej</target>
+      </segment>
+    </unit>
+    <unit id="u-601a4f14de50" name="GtkDesigner.Menu.Insertrowabove" its:tool="Claude Opus 5.6" lx:written="16d042301e7b">
+      <segment state="translated">
+        <source>Insert row above</source>
+        <target>Wstaw wiersz powyżej</target>
+      </segment>
+    </unit>
+    <unit id="u-3c7753a2210b" name="GtkDesigner.Menu.ItemProperty" its:tool="Claude Opus 5.6" lx:written="898144d0da38">
+      <segment state="translated">
+        <source><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">Item</mrk> <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-property">Property</mrk>...</source>
+        <target><mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-property">Właściwość</mrk> <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">element</mrk>u...</target>
+      </segment>
+    </unit>
+    <unit id="u-41c0ac72ec7a" name="GtkDesigner.Menu.ItemType" its:tool="Claude Opus 5.6" lx:written="fb0c9b937b8f">
+      <segment state="translated">
+        <source><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">Item</mrk> Type...</source>
+        <target>Typ <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">element</mrk>u...</target>
+      </segment>
+    </unit>
+    <unit id="u-fbbada1b9cfc" name="GtkDesigner.Menu.ListItemFactory" its:tool="Claude Opus 5.6" lx:written="462e2dd51e89">
+      <segment state="translated">
+        <source>List <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">Item</mrk> Factory</source>
+        <target>Fabryka <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">element</mrk>ów listy</target>
+      </segment>
+    </unit>
+    <unit id="u-59269c8072c8" name="GtkDesigner.Menu.Model" its:tool="Claude Opus 5.6" lx:written="542452687b47">
+      <segment state="translated">
+        <source>Model</source>
+        <target>Model danych</target>
+      </segment>
+    </unit>
+    <unit id="u-b47f6d9d6d6b" name="GtkDesigner.Menu.Multiple" its:tool="Claude Opus 5.6" lx:written="ef71b15d6c0b">
+      <segment state="translated">
+        <source>Multiple</source>
+        <target>Wielokrotny</target>
+      </segment>
+    </unit>
+    <unit id="u-d6d1e6dc4385" name="GtkDesigner.Menu.None" its:tool="Claude Opus 5.6" lx:written="b30f40d8dbce">
+      <segment state="translated">
+        <source>None</source>
+        <target>Brak</target>
+      </segment>
+    </unit>
+    <unit id="u-393d556aa33b" name="GtkDesigner.Menu.RemoveFiltering" its:tool="Claude Opus 5.6" lx:written="3b652bcd6d94">
+      <segment state="translated">
+        <source>Remove Filtering</source>
+        <target>Usuń filtrowanie</target>
+      </segment>
+    </unit>
+    <unit id="u-dfca4cbf57c1" name="GtkDesigner.Menu.RemoveSorting" its:tool="Claude Opus 5.6" lx:written="c4cadfaf2cf4">
+      <segment state="translated">
+        <source>Remove Sorting</source>
+        <target>Usuń sortowanie</target>
+      </segment>
+    </unit>
+    <unit id="u-3a4685797ec2" name="GtkDesigner.Menu.RowspanMinus" its:tool="Claude Opus 5.6" lx:written="a76f063d9428">
+      <segment state="translated">
+        <source>Row span -1</source>
+        <target>Rozpiętość wierszy -1</target>
+      </segment>
+    </unit>
+    <unit id="u-bc00ec9e6de5" name="GtkDesigner.Menu.RowspanPlus" its:tool="Claude Opus 5.6" lx:written="8949c1da1f2f">
+      <segment state="translated">
+        <source>Row span +1</source>
+        <target>Rozpiętość wierszy +1</target>
+      </segment>
+    </unit>
+    <unit id="u-e8d8f9929473" name="GtkDesigner.Menu.Selection" its:tool="Claude Opus 5.6" lx:written="21db2efa91f8">
+      <segment state="translated">
+        <source>Selection</source>
+        <target>Wybór</target>
+      </segment>
+    </unit>
+    <unit id="u-4f5993dfa76a" name="GtkDesigner.Menu.Signalscode" its:tool="Claude Opus 5.6" lx:written="c773cfe400c2">
+      <segment state="translated">
+        <source>Signals (code)</source>
+        <target>Sygnały (kod)</target>
+      </segment>
+    </unit>
+    <unit id="u-2f395a495c59" name="GtkDesigner.Menu.Single" its:tool="Claude Opus 5.6" lx:written="b3d736cd6253">
+      <segment state="translated">
+        <source>Single</source>
+        <target>Pojedynczy</target>
+      </segment>
+    </unit>
+    <unit id="u-b4663b53a7e0" name="GtkDesigner.Menu.SortColumn" its:tool="Claude Opus 5.6" lx:written="98bf5b81a402">
+      <segment state="translated">
+        <source>Sort <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">Column</mrk></source>
+        <target>Sortowanie według <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-column">kolumn</mrk>y</target>
+      </segment>
+    </unit>
+    <unit id="u-a75a5c9c4235" name="GtkDesigner.Menu.VerticalCenter" its:tool="Claude Opus 5.6" lx:written="2c1fa3471da4">
+      <segment state="translated">
+        <source>Vertical: Center</source>
+        <target>W pionie: do środka</target>
+      </segment>
+    </unit>
+    <unit id="u-fc7a0a013e1e" name="GtkDesigner.Menu.VerticalEnd" its:tool="Claude Opus 5.6" lx:written="3c44d8acfeab">
+      <segment state="translated">
+        <source>Vertical: End</source>
+        <target>W pionie: do końca</target>
+      </segment>
+    </unit>
+    <unit id="u-089c9c85e82b" name="GtkDesigner.Menu.VerticalFill" its:tool="Claude Opus 5.6" lx:written="3ec4fe7a364f">
+      <segment state="translated">
+        <source>Vertical: Fill</source>
+        <target>W pionie: wypełnij</target>
+      </segment>
+    </unit>
+    <unit id="u-126b4e49aebb" name="GtkDesigner.Menu.VerticalStart" its:tool="Claude Opus 5.6" lx:written="652bd3a95519">
+      <segment state="translated">
+        <source>Vertical: Start</source>
+        <target>W pionie: do początku</target>
+      </segment>
+    </unit>
+    <unit id="u-35736df998f0" name="GtkDesigner.MenuItems" its:tool="Claude Opus 5.6" lx:written="517140a76fee">
+      <segment state="translated">
+        <source>Menu <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">items</mrk></source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">Element</mrk>y menu</target>
+      </segment>
+    </unit>
+    <unit id="u-64775a44bdc9" name="GtkDesigner.MenuItems.Prompt" its:tool="Claude Opus 5.6" lx:written="456d759c6897">
+      <segment state="translated">
+        <source>One entry per <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">line</mrk>; [section] and [submenu] <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">lines</mrk> hold the entries indented below them.</source>
+        <target>Jedna pozycja w <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">wiersz</mrk>u; <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-line">wiersz</mrk>e [section] i [submenu] zawierają pozycje wcięte pod nimi.</target>
+      </segment>
+    </unit>
+    <unit id="u-096b2c300696" name="GtkDesigner.NeedsValue" its:tool="Claude Opus 5.6" lx:written="7166b9727965">
+      <segment state="translated">
+        <source>'<mrk id="m1" translate="no">{0}</mrk>' needs a <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-value">value</mrk>.</source>
+        <target>„<mrk id="m1" translate="no">{0}</mrk>” wymaga podania <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-value">wartoś</mrk>ci.</target>
+      </segment>
+    </unit>
+    <unit id="u-20c22aed5c6d" name="GtkDesigner.OneItem" its:tool="Claude Opus 5.6" lx:written="5521517ea189">
+      <segment state="translated">
+        <source>(1 <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">item</mrk>)</source>
+        <target>(1 <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-item">element</mrk>)</target>
+      </segment>
+    </unit>
+    <unit id="u-e26f92f2c25e" name="GtkDesigner.Runtime.HostOutput" its:tool="Claude Opus 5.6" lx:written="cb914173739d">
+      <segment state="translated">
+        <source>Message of the design host:</source>
+        <target>Komunikat hosta projektanta:</target>
+      </segment>
+    </unit>
+    <unit id="u-1ecec846f845" name="GtkDesigner.Runtime.InstallLinux" its:tool="Claude Opus 5.6" lx:written="00a57645eeec">
+      <segment state="translated">
+        <source>Install GTK 4 from your distribution, for example with `<mrk id="m1" translate="no">{0}</mrk>` or `<mrk id="m2" translate="no">{1}</mrk>`.</source>
+        <target>Zainstaluj GTK 4 ze swojej dystrybucji, na przykład poleceniem `<mrk id="m1" translate="no">{0}</mrk>` lub `<mrk id="m2" translate="no">{1}</mrk>`.</target>
+      </segment>
+    </unit>
+    <unit id="u-4bca6292e7f7" name="GtkDesigner.Runtime.InstallMac" its:tool="Claude Opus 5.6" lx:written="adbfcbfc5d89">
+      <segment state="translated">
+        <source>Install GTK 4 with Homebrew: <mrk id="m1" translate="no">{0}</mrk>. No environment <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">variable</mrk> has to be set.</source>
+        <target>Zainstaluj GTK 4 za pomocą Homebrew: <mrk id="m1" translate="no">{0}</mrk>. Nie trzeba ustawiać żadnej <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-variable">zmienn</mrk>ej środowiskowej.</target>
+      </segment>
+    </unit>
+    <unit id="u-f769f5c6d7db" name="GtkDesigner.Runtime.InstallMsys2" its:tool="Claude Opus 5.6" lx:written="8291fa42d466">
+      <segment state="translated">
+        <source>Install MSYS2 (<mrk id="m1" translate="no">{0}</mrk>, or: <mrk id="m2" translate="no">{1}</mrk>), then run this in an MSYS2 shell:</source>
+        <target>Zainstaluj MSYS2 (<mrk id="m1" translate="no">{0}</mrk> lub: <mrk id="m2" translate="no">{1}</mrk>), a następnie uruchom w powłoce MSYS2:</target>
+      </segment>
+    </unit>
+    <unit id="u-8c1585f234ca" name="GtkDesigner.Runtime.MacLibraries" its:tool="Claude Opus 5.6" lx:written="d77947b317fe">
+      <segment state="translated">
+        <source>No GTK 4 libraries were found in <mrk id="m1" translate="no">{0}</mrk>. Install them with `<mrk id="m2" translate="no">{1}</mrk>` (and `<mrk id="m3" translate="no">{2}</mrk>` for libadwaita <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">documents</mrk>).</source>
+        <target>Nie znaleziono bibliotek GTK 4 w <mrk id="m1" translate="no">{0}</mrk>. Zainstaluj je poleceniem `<mrk id="m2" translate="no">{1}</mrk>` (oraz `<mrk id="m3" translate="no">{2}</mrk>` dla <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">dokument</mrk>ów libadwaita).</target>
+      </segment>
+    </unit>
+    <unit id="u-0bfc57287e3e" name="GtkDesigner.Runtime.Msys2Location" its:tool="Claude Opus 5.6" lx:written="661c828851a9">
+      <segment state="translated">
+        <source>OpenDevelop finds <mrk id="m1" translate="no">{0}</mrk> automatically. For another location, set <mrk id="m2" translate="no">GTK4_ROOT</mrk> to the GTK installation <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk> or add its bin <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk> to <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-path">PATH</mrk>.</source>
+        <target>OpenDevelop znajduje <mrk id="m1" translate="no">{0}</mrk> automatycznie. W przypadku innej lokalizacji ustaw <mrk id="m2" translate="no">GTK4_ROOT</mrk> na <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk> instalacji GTK lub dodaj jego <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk> bin do PATH.</target>
+      </segment>
+    </unit>
+    <unit id="u-876a95d30d9a" name="GtkDesigner.Runtime.NotFound" its:tool="Claude Opus 5.6" lx:written="f237ec3fff9b">
+      <segment state="translated">
+        <source>The GTK 4 runtime (libgtk-4-<mrk id="m1" translate="no">1.dll</mrk>) was not found, so the GTK <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">designer</mrk> cannot start.</source>
+        <target>Nie znaleziono środowiska uruchomieniowego GTK 4 (libgtk-4-<mrk id="m1" translate="no">1.dll</mrk>), dlatego nie można uruchomić <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">projektant</mrk>a GTK.</target>
+      </segment>
+    </unit>
+    <unit id="u-f03209d769d8" name="GtkDesigner.Runtime.NotLoaded" its:tool="Claude Opus 5.6" lx:written="6e7391567662">
+      <segment state="translated">
+        <source>The GTK 4 runtime could not be loaded, so the GTK <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">designer</mrk> cannot start.</source>
+        <target>Nie udało się załadować środowiska uruchomieniowego GTK 4, dlatego nie można uruchomić <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">projektant</mrk>a GTK.</target>
+      </segment>
+    </unit>
+    <unit id="u-e6e7a1374f82" name="GtkDesigner.Signals" its:tool="Claude Opus 5.6" lx:written="0ea4c0c1bb82">
+      <segment state="translated">
+        <source>GTK Signals</source>
+        <target>Sygnały GTK</target>
+      </segment>
+    </unit>
+    <unit id="u-996f1d6df604" name="GtkDesigner.StyleClasses" its:tool="Claude Opus 5.6" lx:written="3b596a27bc18">
+      <segment state="translated">
+        <source>Style classes</source>
+        <target>Klasy stylów</target>
+      </segment>
+    </unit>
+    <unit id="u-f23666288319" name="GtkDesigner.StyleClasses.Description" its:tool="Claude Opus 5.6" lx:written="b084c9c8e589">
+      <segment state="translated">
+        <source>The CSS classes in the <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-object">object</mrk>'s <mrk id="m2" translate="no">&lt;style</mrk>&gt;, such as suggested-action.</source>
+        <target>Klasy CSS w elemencie <mrk id="m2" translate="no">&lt;style</mrk>&gt; <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-object">obiekt</mrk>u, na przykład suggested-action.</target>
+      </segment>
+    </unit>
+  </file>
   <file id="f-31c89e869c0b" original="../../PowerShellBinding/src/.vsextension/string-resources.json">
     <unit id="u-6b4f04300e50" name="Walkthrough.PowerShell.Title" lx:written="4258751ffff0" its:tool="Claude Opus 5.6">
       <segment state="translated">
@@ -199,6 +639,224 @@ Install-<mrk id="m18" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-modul
       <segment state="translated">
         <source>The <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk> has no list of rows.</source>
         <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">Plik</mrk> nie zawiera listy wierszy.</target>
+      </segment>
+    </unit>
+  </file>
+  <file id="f-a292c52a9647" original="../../WinUIXamlDesigner/src/WinUIXamlDesigner.AddIn/.vsextension/string-resources.json">
+    <unit id="u-5716c6b219a9" name="WinUIXamlDesigner.Device.NoAdb" its:tool="Claude Opus 5.6" lx:written="fe39aa11c43a">
+      <segment state="translated">
+        <source>adb was not found. Install the Android SDK <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-platform">platform</mrk>-<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-tool">tools</mrk> or set <mrk id="m3" translate="no">ANDROID_HOME</mrk>.</source>
+        <target>Nie znaleziono adb. Zainstaluj <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-platform">platform</mrk>-tools z zestawu Android SDK lub ustaw <mrk id="m3" translate="no">ANDROID_HOME</mrk>.</target>
+      </segment>
+    </unit>
+    <unit id="u-066a16a53b25" name="WinUIXamlDesigner.Device.NoAndroidManager" its:tool="Claude Opus 5.6" lx:written="e5075ec98a1a">
+      <segment state="translated">
+        <source>The Android <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-device">Device</mrk> Manager <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-add-in">add-in</mrk> is not loaded, so emulators cannot be started.</source>
+        <target><mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-add-in">Dodatek</mrk> Menedżer <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-device">urządze</mrk>ń z Androidem nie jest załadowany, dlatego nie można uruchamiać emulatorów.</target>
+      </segment>
+    </unit>
+    <unit id="u-a054c7610391" name="WinUIXamlDesigner.FormattedText.Bold" its:tool="Claude Opus 5.6" lx:written="b09670c73c2b">
+      <segment state="translated">
+        <source>Bold</source>
+        <target>Pogrubienie</target>
+      </segment>
+    </unit>
+    <unit id="u-09da2fb52d5b" name="WinUIXamlDesigner.FormattedText.Edit" its:tool="Claude Opus 5.6" lx:written="b2778701d80f">
+      <segment state="translated">
+        <source>Edit formatted text</source>
+        <target>Edytuj tekst sformatowany</target>
+      </segment>
+    </unit>
+    <unit id="u-bf391c95d235" name="WinUIXamlDesigner.FormattedText.FontFamily" its:tool="Claude Opus 5.6" lx:written="52c0c2dc3620">
+      <segment state="translated">
+        <source>Font family</source>
+        <target>Rodzina czcionek</target>
+      </segment>
+    </unit>
+    <unit id="u-6c779a74f3fa" name="WinUIXamlDesigner.FormattedText.FontSize" its:tool="Claude Opus 5.6" lx:written="8f5793b5259c">
+      <segment state="translated">
+        <source>Font size</source>
+        <target>Rozmiar czcionki</target>
+      </segment>
+    </unit>
+    <unit id="u-5a8ff9d02afb" name="WinUIXamlDesigner.FormattedText.Italic" its:tool="Claude Opus 5.6" lx:written="87d3263521f1">
+      <segment state="translated">
+        <source>Italic</source>
+        <target>Kursywa</target>
+      </segment>
+    </unit>
+    <unit id="u-9feb463e1a16" name="WinUIXamlDesigner.FormattedText.Name" its:tool="Claude Opus 5.6" lx:written="71fa78808b96">
+      <segment state="translated">
+        <source>Formatted Text</source>
+        <target>Tekst sformatowany</target>
+      </segment>
+    </unit>
+    <unit id="u-50b9ad442b77" name="WinUIXamlDesigner.FormattedText.OneParagraph" its:tool="Claude Opus 5.6" lx:written="4d17630b87c8">
+      <segment state="translated">
+        <source>Only one paragraph of formatted text can be saved.</source>
+        <target>Można zapisać tylko jeden akapit tekstu sformatowanego.</target>
+      </segment>
+    </unit>
+    <unit id="u-8af4099e1e5e" name="WinUIXamlDesigner.FormattedText.OnlyRuns" its:tool="Claude Opus 5.6" lx:written="51834b2bffb0">
+      <segment state="translated">
+        <source>Formatted text can be edited only when it has one paragraph containing direct Run <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-element">elements</mrk>.</source>
+        <target>Tekst sformatowany można edytować tylko wtedy, gdy ma jeden akapit zawierający bezpośrednio <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-element">element</mrk>y Run.</target>
+      </segment>
+    </unit>
+    <unit id="u-e3a59466968d" name="WinUIXamlDesigner.FormattedText.Strikethrough" its:tool="Claude Opus 5.6" lx:written="628aae67310c">
+      <segment state="translated">
+        <source>Strikethrough</source>
+        <target>Przekreślenie</target>
+      </segment>
+    </unit>
+    <unit id="u-c626d18fd298" name="WinUIXamlDesigner.FormattedText.Underline" its:tool="Claude Opus 5.6" lx:written="8cd77d9c6fe2">
+      <segment state="translated">
+        <source>Underline</source>
+        <target>Podkreślenie</target>
+      </segment>
+    </unit>
+    <unit id="u-ff9fd14e7392" name="WinUIXamlDesigner.Host.NoDisplay" its:tool="Claude Opus 5.6" lx:written="84b6d6ca09f6">
+      <segment state="translated">
+        <source>The Uno <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">designer</mrk> could start neither with native Wayland nor with <mrk id="m2" translate="no">X11/XWayland</mrk>. Install sway for native Wayland, or enable XWayland and set DISPLAY, then reopen the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">designer</mrk>.</source>
+        <target>Nie udało się uruchomić <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">projektant</mrk>a Uno ani z natywnym Waylandem, ani z <mrk id="m2" translate="no">X11/XWayland</mrk>. Zainstaluj sway, aby używać natywnego Waylanda, lub włącz XWayland i ustaw DISPLAY, a następnie ponownie otwórz <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">projektant</mrk>a.</target>
+      </segment>
+    </unit>
+    <unit id="u-b7e3fdc9492a" name="WinUIXamlDesigner.Host.NoMicrosoftHost" its:tool="Claude Opus 5.6" lx:written="e36a154593f1">
+      <segment state="translated">
+        <source>The <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">files</mrk> of the Microsoft WinUI host (the MicrosoftHost <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk> beside the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-add-in">add-in</mrk>) are missing in this installation.</source>
+        <target>W tej instalacji brakuje <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">plik</mrk>ów hosta Microsoft WinUI (<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk> MicrosoftHost obok <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-add-in">dodatk</mrk>u).</target>
+      </segment>
+    </unit>
+    <unit id="u-ea6962eeea04" name="WinUIXamlDesigner.Host.NoSurfaceFiles" its:tool="Claude Opus 5.6" lx:written="4ec32e2df3d0">
+      <segment state="translated">
+        <source>The <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">files</mrk> of the Surface host (the SurfaceHost <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk> beside the <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-add-in">add-in</mrk>) are missing in this installation.</source>
+        <target>W tej instalacji brakuje <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">plik</mrk>ów hosta Surface (<mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-folder">folder</mrk> SurfaceHost obok <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-add-in">dodatk</mrk>u).</target>
+      </segment>
+    </unit>
+    <unit id="u-fa74eedf6356" name="WinUIXamlDesigner.Host.NoUno" its:tool="Claude Opus 5.6" lx:written="7a1bf40a6421">
+      <segment state="translated">
+        <source>The Uno design host is not installed.</source>
+        <target>Host projektanta Uno nie jest zainstalowany.</target>
+      </segment>
+    </unit>
+    <unit id="u-fde322cf0cb4" name="WinUIXamlDesigner.Host.NoWinUI" its:tool="Claude Opus 5.6" lx:written="e1bb9b3e4f9c">
+      <segment state="translated">
+        <source>The WinUI 3 design host is not installed.</source>
+        <target>Host projektanta WinUI 3 nie jest zainstalowany.</target>
+      </segment>
+    </unit>
+    <unit id="u-447a6ae3c968" name="WinUIXamlDesigner.Host.None" its:tool="Claude Opus 5.6" lx:written="eca613ab77e8">
+      <segment state="translated">
+        <source>No WinUI or Uno design host is available for this <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">document</mrk>.</source>
+        <target>Dla tego <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">dokument</mrk>u nie jest dostępny żaden host projektanta WinUI ani Uno.</target>
+      </segment>
+    </unit>
+    <unit id="u-ce30cd609454" name="WinUIXamlDesigner.Host.Starting" its:tool="Claude Opus 5.6" lx:written="931f296e47b6">
+      <segment state="translated">
+        <source>Starting the design host…</source>
+        <target>Uruchamianie hosta projektanta…</target>
+      </segment>
+    </unit>
+    <unit id="u-f369c3458db3" name="WinUIXamlDesigner.Host.SurfaceWindowsOnly" its:tool="Claude Opus 5.6" lx:written="d902f69a96d2">
+      <segment state="translated">
+        <source>The Surface host runs on Windows only.</source>
+        <target>Host Surface działa tylko w systemie Windows.</target>
+      </segment>
+    </unit>
+    <unit id="u-719c95aa50e0" name="WinUIXamlDesigner.Menu.PasteInto" its:tool="Claude Opus 5.6" lx:written="c6bbef92eaf0">
+      <segment state="translated">
+        <source>Paste Into</source>
+        <target>Wklej do środka</target>
+      </segment>
+    </unit>
+    <unit id="u-f3def9b1b7b7" name="WinUIXamlDesigner.Menu.WrapIn" its:tool="Claude Opus 5.6" lx:written="1b358982ee07">
+      <segment state="translated">
+        <source>Wrap in <mrk id="m1" translate="no">{0}</mrk></source>
+        <target>Umieść w <mrk id="m1" translate="no">{0}</mrk></target>
+      </segment>
+    </unit>
+    <unit id="u-d9e6341a4d2c" name="WinUIXamlDesigner.Project.Architecture" its:tool="Claude Opus 5.6" lx:written="f859953251e0">
+      <segment state="translated">
+        <source>The WinUI <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">designer</mrk> cannot show '<mrk id="m2" translate="no">{0}</mrk>' because its output is <mrk id="m3" translate="no">{1}</mrk>, and no .NET SDK for <mrk id="m4" translate="no">{1}</mrk> is installed on this machine. Install one (for example with `<mrk id="m5" translate="no">{2}</mrk>`; it can be installed beside the others), or select a <mrk id="m6" translate="no">{3}</mrk> <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-configuration">configuration</mrk>, build it, then close and reopen this <mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">document</mrk>.</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">Projektant</mrk> WinUI nie może wyświetlić „<mrk id="m2" translate="no">{0}</mrk>”, ponieważ wynik kompilacji jest przeznaczony dla <mrk id="m3" translate="no">{1}</mrk>, a na tym komputerze nie zainstalowano zestawu .NET SDK dla <mrk id="m4" translate="no">{1}</mrk>. Zainstaluj go (na przykład poleceniem `<mrk id="m5" translate="no">{2}</mrk>`; można go zainstalować obok innych) lub wybierz <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-configuration">konfigurac</mrk>ję <mrk id="m6" translate="no">{3}</mrk>, skompiluj ją, a następnie zamknij i ponownie otwórz ten <mrk id="m8" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">dokument</mrk>.</target>
+      </segment>
+    </unit>
+    <unit id="u-fb9074cbe3f2" name="WinUIXamlDesigner.Project.Framework" its:tool="Claude Opus 5.6" lx:written="69d08027ea62">
+      <segment state="translated">
+        <source>The <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-project">project</mrk> uses <mrk id="m2" translate="no">.NET</mrk> <mrk id="m3" translate="no">{0}</mrk>, on which the design host (<mrk id="m4" translate="no">.NET</mrk> <mrk id="m5" translate="no">{1}</mrk>) cannot run. Select another <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-configuration">configuration</mrk> that is built, then close and reopen this <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">document</mrk>.</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-project">Projekt</mrk> używa platformy <mrk id="m2" translate="no">.NET</mrk> <mrk id="m3" translate="no">{0}</mrk>, na której host projektanta (<mrk id="m4" translate="no">.NET</mrk> <mrk id="m5" translate="no">{1}</mrk>) nie może działać. Wybierz inną, już skompilowaną <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-configuration">konfigurac</mrk>ję, a następnie zamknij i ponownie otwórz ten <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">dokument</mrk>.</target>
+      </segment>
+    </unit>
+    <unit id="u-eebecdccac70" name="WinUIXamlDesigner.Project.NoUnoPackage" its:tool="Claude Opus 5.6" lx:written="b3ce1ac24174">
+      <segment state="translated">
+        <source>The active build has no <mrk id="m1" translate="no">Uno.WinUI</mrk> <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-package">package</mrk>.</source>
+        <target>Aktywna kompilacja nie zawiera <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-package">pakiet</mrk>u <mrk id="m1" translate="no">Uno.WinUI</mrk>.</target>
+      </segment>
+    </unit>
+    <unit id="u-17fae30fa53e" name="WinUIXamlDesigner.Project.NotBuilt" its:tool="Claude Opus 5.6" lx:written="06d1a9a99123">
+      <segment state="translated">
+        <source>The <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">designer</mrk> cannot show '<mrk id="m2" translate="no">{0}</mrk>' because the active <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-configuration">configuration</mrk> is not built (<mrk id="m4" translate="no">{1}</mrk> or <mrk id="m5" translate="no">{2}</mrk> is missing). Build the <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-project">project</mrk>, then close and reopen this <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">document</mrk>.</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">Projektant</mrk> nie może wyświetlić „<mrk id="m2" translate="no">{0}</mrk>”, ponieważ aktywna <mrk id="m3" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-configuration">konfiguracja</mrk> nie jest skompilowana (brak <mrk id="m4" translate="no">{1}</mrk> lub <mrk id="m5" translate="no">{2}</mrk>). Skompiluj <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-project">projekt</mrk>, a następnie zamknij i ponownie otwórz ten <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">dokument</mrk>.</target>
+      </segment>
+    </unit>
+    <unit id="u-d9e0bb7ac13b" name="WinUIXamlDesigner.Project.OtherUnoVersion" its:tool="Claude Opus 5.6" lx:written="75f69ba84082">
+      <segment state="translated">
+        <source>The active build uses <mrk id="m1" translate="no">Uno.WinUI</mrk> <mrk id="m2" translate="no">{0}</mrk>.</source>
+        <target>Aktywna kompilacja używa <mrk id="m1" translate="no">Uno.WinUI</mrk> <mrk id="m2" translate="no">{0}</mrk>.</target>
+      </segment>
+    </unit>
+    <unit id="u-704fe29e289f" name="WinUIXamlDesigner.Project.Packaged" its:tool="Claude Opus 5.6" lx:written="db216b06de41">
+      <segment state="translated">
+        <source>The WinUI <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">designer</mrk> cannot show '<mrk id="m2" translate="no">{0}</mrk>' because <mrk id="m3" translate="no">{1}</mrk> builds a packaged (MSIX) app. Select an unpackaged <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-configuration">configuration</mrk>, build it, then close and reopen this <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">document</mrk>.</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">Projektant</mrk> WinUI nie może wyświetlić „<mrk id="m2" translate="no">{0}</mrk>”, ponieważ <mrk id="m3" translate="no">{1}</mrk> tworzy aplikację spakowaną (MSIX). Wybierz <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-configuration">konfigurac</mrk>ję bez pakowania, skompiluj ją, a następnie zamknij i ponownie otwórz ten <mrk id="m5" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-document">dokument</mrk>.</target>
+      </segment>
+    </unit>
+    <unit id="u-3bcf28c905fb" name="WinUIXamlDesigner.Project.UnoVersion" its:tool="Claude Opus 5.6" lx:written="522619756725">
+      <segment state="translated">
+        <source>The Uno <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">designer</mrk> requires Uno <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-platform">Platform</mrk> <mrk id="m3" translate="no">7.x</mrk>.</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">Projektant</mrk> Uno wymaga Uno <mrk id="m2" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-platform">Platform</mrk> <mrk id="m3" translate="no">7.x</mrk>.</target>
+      </segment>
+    </unit>
+    <unit id="u-d0d6f1a5c0e6" name="WinUIXamlDesigner.Project.UpdateUno" its:tool="Claude Opus 5.6" lx:written="5188b5143ee8">
+      <segment state="translated">
+        <source>Set <mrk id="m1" translate="no">Uno.Sdk</mrk> <mrk id="m2" translate="no">7.0.22</mrk> or a later <mrk id="m3" translate="no">7.x</mrk> <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-version">version</mrk> in <mrk id="m5" translate="no">global.json</mrk>, restore and build the <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-project">project</mrk>, then reopen the <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">designer</mrk>.</source>
+        <target>Ustaw w pliku <mrk id="m5" translate="no">global.json</mrk> <mrk id="m1" translate="no">Uno.Sdk</mrk> <mrk id="m2" translate="no">7.0.22</mrk> lub nowszą <mrk id="m4" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-version">wersj</mrk>ę <mrk id="m3" translate="no">7.x</mrk>, przywróć pakiety i skompiluj <mrk id="m6" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-project">projekt</mrk>, a następnie ponownie otwórz <mrk id="m7" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-designer">projektant</mrk>a.</target>
+      </segment>
+    </unit>
+    <unit id="u-c68bf43cb19e" name="WinUIXamlDesigner.Rename.Prompt" its:tool="Claude Opus 5.6" lx:written="e0ed07d84736">
+      <segment state="translated">
+        <source>Enter a new <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-element">element</mrk> name:</source>
+        <target>Wprowadź nową nazwę <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-element">element</mrk>u:</target>
+      </segment>
+    </unit>
+    <unit id="u-1563e9391a04" name="WinUIXamlDesigner.Value.Empty" its:tool="Claude Opus 5.6" lx:written="7a379896f28f">
+      <segment state="translated">
+        <source>(empty)</source>
+        <target>(puste)</target>
+      </segment>
+    </unit>
+    <unit id="u-059756de7aee" name="WinUIXamlDesigner.Value.FromRenderer" its:tool="Claude Opus 5.6" lx:written="4de5f22d58d9">
+      <segment state="translated">
+        <source>current <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-value">value</mrk> from the renderer</source>
+        <target>bieżąca <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-value">wartość</mrk> z modułu renderowania</target>
+      </segment>
+    </unit>
+    <unit id="u-b171a9e7583a" name="WinUIXamlDesigner.Value.InFile" its:tool="Claude Opus 5.6" lx:written="f364da2e3398">
+      <segment state="translated">
+        <source>set in the <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">file</mrk></source>
+        <target>ustawiono w <mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-file">plik</mrk>u</target>
+      </segment>
+    </unit>
+    <unit id="u-9bab67837f01" name="WinUIXamlDesigner.Value.Label" its:tool="Claude Opus 5.6" lx:written="3bafa34a293e">
+      <segment state="translated">
+        <source><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-value">Value</mrk>:</source>
+        <target><mrk id="m1" type="term" ref="urn:lextudio:termbase:OpenDevelop#c-value">Wartość</mrk>:</target>
+      </segment>
+    </unit>
+    <unit id="u-fc36ae4d82f9" name="WinUIXamlDesigner.Value.NotSet" its:tool="Claude Opus 5.6" lx:written="fcafad07e29e">
+      <segment state="translated">
+        <source>not set</source>
+        <target>nie ustawiono</target>
       </segment>
     </unit>
   </file>
