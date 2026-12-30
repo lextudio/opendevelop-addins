@@ -132,7 +132,8 @@ namespace ICSharpCode.IconEditor
 		{
 			if (entry == null)
 				throw new ArgumentNullException("entry");
-			for (int i = 0; i < icons.Count; i++)
+			// The last of several images of one format is the one shown.
+			for (int i = icons.Count - 1; i >= 0; i--)
 			{
 				if (icons[i].Width == entry.Width && icons[i].Height == entry.Height && icons[i].ColorDepth == entry.ColorDepth)
 				{
@@ -145,7 +146,8 @@ namespace ICSharpCode.IconEditor
 
 		public void RemoveEntry(int width, int height, int colorDepth)
 		{
-			for (int i = 0; i < icons.Count; i++)
+			// The last of several images of one format is the one shown.
+			for (int i = icons.Count - 1; i >= 0; i--)
 			{
 				if (icons[i].Width == width && icons[i].Height == height && icons[i].ColorDepth == colorDepth)
 				{

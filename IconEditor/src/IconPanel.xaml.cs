@@ -169,7 +169,7 @@ namespace ICSharpCode.IconEditor
 
 		void CompressedToolStripMenuItemClick(object sender, RoutedEventArgs e)
 		{
-			this.Entry = new IconEntry((int)iconSize.Width, (int)iconSize.Height, colorDepth, entry.ExportArgbBitmap(), !entry.IsCompressed);
+			this.Entry = new IconEntry((int)iconSize.Width, (int)iconSize.Height, colorDepth, entry.ExportArgbBitmap(), !entry.IsCompressed) { Hotspot = entry.Hotspot };
 			EntryChanged(this, EventArgs.Empty);
 		}
 
@@ -188,7 +188,7 @@ namespace ICSharpCode.IconEditor
 				}
 			}
 			bool? compress = entry != null ? entry.IsCompressed : (bool?)null;
-			this.Entry = new IconEntry((int)iconSize.Width, (int)iconSize.Height, colorDepth, newBitmap, compress);
+			this.Entry = new IconEntry((int)iconSize.Width, (int)iconSize.Height, colorDepth, newBitmap, compress) { Hotspot = entry?.Hotspot ?? default };
 			EntryChanged(this, EventArgs.Empty);
 		}
 

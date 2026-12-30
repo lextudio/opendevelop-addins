@@ -86,10 +86,12 @@ namespace ICSharpCode.IconEditor
 			try {
 				ShowFile(bytes.Length == 0 ? new IconFile() : new IconFile(new MemoryStream(bytes, false)));
 				errorText.Visibility = Visibility.Collapsed;
+				addFormatButton.IsEnabled = true;
 			} catch (Exception ex) when (ex is InvalidIconException or EndOfStreamException or ArgumentException) {
 				ShowFile(new IconFile());
 				errorText.Text = ex.Message;
 				errorText.Visibility = Visibility.Visible;
+				addFormatButton.IsEnabled = false; // would replace the file that could not be read
 			}
 		}
 	}

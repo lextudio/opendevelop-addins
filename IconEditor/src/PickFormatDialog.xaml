@@ -20,13 +20,13 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <Label Grid.Row="0" Grid.Column="0" Margin="0,0,8,8" VerticalAlignment="Center">{core:Localize IconEditor.PickFormat.Width}</Label>
+        <Label Grid.Row="0" Grid.Column="0" Margin="0,0,8,8" VerticalAlignment="Center" Content="{core:Localize IconEditor.PickFormat.Width}" />
         <TextBox x:Name="widthTextBox" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8" Text="32" VerticalAlignment="Center"/>
 
-        <Label Grid.Row="1" Grid.Column="0" Margin="0,0,8,8" VerticalAlignment="Center">{core:Localize IconEditor.PickFormat.Height}</Label>
+        <Label Grid.Row="1" Grid.Column="0" Margin="0,0,8,8" VerticalAlignment="Center" Content="{core:Localize IconEditor.PickFormat.Height}" />
         <TextBox x:Name="heightTextBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Text="32" VerticalAlignment="Center"/>
 
-        <Label Grid.Row="2" Grid.Column="0" Margin="0,0,8,8" VerticalAlignment="Center">{core:Localize IconEditor.PickFormat.Colors}</Label>
+        <Label Grid.Row="2" Grid.Column="0" Margin="0,0,8,8" VerticalAlignment="Center" Content="{core:Localize IconEditor.PickFormat.Colors}" />
         <ComboBox x:Name="colorDepthComboBox" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" VerticalAlignment="Center">
             <ComboBoxItem Content="{core:Localize IconEditor.PickFormat.Monochrome}" />
             <ComboBoxItem Content="{core:Localize IconEditor.PickFormat.Depth4}" />
