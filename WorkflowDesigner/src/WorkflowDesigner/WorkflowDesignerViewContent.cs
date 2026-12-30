@@ -196,6 +196,13 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		return new DataTemplate(typeof(DesignerToolboxItemInfo)) { VisualTree = panel };
 	}
 
+	static bool IsInTextBox(object source)
+	{
+		for (var element = source as DependencyObject; element != null; element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element))
+			if (element is TextBox) return true;
+		return false;
+	}
+
 	/// <summary>Wires up the shared zoom/fit toolbar every other designer backend uses
 	/// (designer-common.md) - the closest in-repo equivalent to VS's shell bar
 	/// (workflow-designer-shell-features.md), rather than a bespoke workflow-only chrome.
@@ -211,9 +218,11 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		scroller.Content = surface;
 		// The activities are no controls. Without the focus the keys go to the XAML editor at the side, which then cuts,
 		// pastes and deletes in the text.
-		canvas.Focusable = true;
-		canvas.FocusVisualStyle = null;
-		canvas.AddHandler(UIElement.MouseDownEvent, new MouseButtonEventHandler((_, _) => { if (!canvas.IsKeyboardFocusWithin) canvas.Focus(); }), handledEventsToo: true);
+		// Before the activities see the click, as a double click then opens the box for the name, which takes the focus itself.
+		// The arrow keys scroll.
+		scroller.Focusable = true;
+		scroller.FocusVisualStyle = null;
+		scroller.PreviewMouseDown += (_, e) => { if (!IsInTextBox(e.OriginalSource)) scroller.Focus(); };
 		scroller.ScrollChanged += (_, _) => UpdateOverviewViewport();
 		overview.MouseLeftButtonDown += (_, e) => {
 			if (e.OriginalSource != overview || scroller.ExtentHeight <= scroller.ViewportHeight) return;
@@ -1320,8 +1329,8 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		}
 		editor.LostFocus += (_, _) => Commit();
 		editor.KeyDown += (_, e) => {
-			if (e.Key == Key.Enter) { Keyboard.ClearFocus(); e.Handled = true; }
-			else if (e.Key == Key.Escape) { editor.Text = node.Name ?? ""; Keyboard.ClearFocus(); e.Handled = true; }
+			if (e.Key == Key.Enter) { scroller.Focus(); e.Handled = true; }
+			else if (e.Key == Key.Escape) { editor.Text = node.Name ?? ""; scroller.Focus(); e.Handled = true; }
 		};
 		parent.Children.RemoveAt(index);
 		parent.Children.Insert(index, editor);
