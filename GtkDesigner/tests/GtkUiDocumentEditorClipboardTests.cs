@@ -72,6 +72,60 @@ public sealed class GtkUiDocumentEditorClipboardTests
 		Assert.Contains("<property name=\"mnemonic-widget\">runButton</property>", editor.Text);
 	}
 
+	[Theory]
+	[InlineData("<child>", "</child>")]
+	[InlineData("<property name=\"child\">", "</property>")]
+	public void PasteIntoAFullWindow_GoesIntoTheContainerItHolds(string open, string close)
+	{
+		var editor = new GtkUiDocumentEditor();
+		Assert.True(editor.Reset($"<interface><object class=\"GtkWindow\" id=\"w\">{open}<object class=\"GtkBox\" id=\"box\" />{close}</object></interface>"), editor.Error);
+		Assert.True(editor.Paste("w", new[] { "<child><object class=\"GtkButton\" id=\"b\" /></child>" }, out var created), editor.Error);
+		Assert.Equal(new[] { "b" }, created);
+		var pasted = System.Xml.Linq.XDocument.Parse(editor.Text).Descendants("object").Single(e => (string?)e.Attribute("id") == "b");
+		Assert.Equal("box", (string?)pasted.Parent!.Parent!.Attribute("id"));
+	}
+
+	[Theory]
+	[InlineData("<object class=\"GtkWindow\" id=\"w\"><child><object class=\"GtkLabel\" id=\"a\" /></child></object>", null)]
+	[InlineData("<object class=\"GtkFrame\" id=\"w\"><child><object class=\"GtkBox\" id=\"a\" /></child></object>", "a")]
+	[InlineData("<object class=\"GtkPaned\" id=\"w\"><child><object class=\"GtkBox\" id=\"a\" /></child><child><object class=\"GtkBox\" id=\"c\" /></child></object>", null)]
+	public void PasteWithoutRoom_ChangesNothing(string root, string? afterId)
+	{
+		var editor = new GtkUiDocumentEditor();
+		Assert.True(editor.Reset($"<interface>{root}</interface>"), editor.Error);
+		var before = editor.Text;
+		Assert.False(editor.Paste("w", new[] { "<child><object class=\"GtkButton\" id=\"b\" /></child>" }, out _, afterId));
+		Assert.Equal(before, editor.Text);
+		Assert.NotEqual("", editor.Refusal);
+	}
+
+	[Fact]
+	public void ATitleBar_TakesNoRoomInAWindow()
+	{
+		const string bar = "<child type=\"titlebar\"><object class=\"GtkHeaderBar\" id=\"bar\" /></child>";
+		var editor = new GtkUiDocumentEditor();
+		Assert.True(editor.Reset("<interface><object class=\"GtkWindow\" id=\"w\"><child><object class=\"GtkBox\" id=\"box\" /></child></object></interface>"), editor.Error);
+		Assert.True(editor.Paste("w", new[] { bar }, out _), editor.Error);
+		Assert.Equal("w", (string?)System.Xml.Linq.XDocument.Parse(editor.Text).Descendants("object").Single(e => (string?)e.Attribute("id") == "bar").Parent!.Parent!.Attribute("id"));
+
+		// A window with nothing but a title bar still takes its content.
+		Assert.True(editor.Reset("<interface><object class=\"GtkWindow\" id=\"w\">" + bar + "</object></interface>"), editor.Error);
+		Assert.True(editor.Add("w", "GtkBox"), editor.Refusal);
+	}
+
+	[Theory]
+	[InlineData("<object class=\"GtkWindow\" id=\"w\"><property name=\"child\"><object class=\"GtkBox\" id=\"a\" /></property></object>")]
+	[InlineData("<object class=\"GtkPaned\" id=\"w\"><property name=\"start-child\"><object class=\"GtkBox\" id=\"a\" /></property><property name=\"end-child\"><object class=\"GtkBox\" id=\"c\" /></property></object>")]
+	public void ContentHeldInAProperty_LeavesNoRoom(string root)
+	{
+		var editor = new GtkUiDocumentEditor();
+		Assert.True(editor.Reset($"<interface>{root}</interface>"), editor.Error);
+		var before = editor.Text;
+		Assert.False(editor.Add("w", "GtkButton"));
+		Assert.NotEqual("", editor.Refusal);
+		Assert.Equal(before, editor.Text);
+	}
+
 	[Fact] public void PasteRejectsMarkupThatIsNotAGtkChild()
 	{
 		var editor = new GtkUiDocumentEditor(); Assert.True(editor.Reset(Source), editor.Error);

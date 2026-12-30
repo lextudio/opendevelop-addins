@@ -345,7 +345,7 @@ public sealed class GtkUiDocumentEditor
 			return Commit();
 		}
 		// A GtkPaned has a start and an end child and GTK discards a third with a warning.
-		if (cls == "GtkPaned" && siblings.Count >= GtkDropPlanner.PanedCapacity) { Refusal = "A GtkPaned holds only a start and an end child."; return false; }
+		if (cls == "GtkPaned" && !HasRoomFor(parent, new[] { child })) { Refusal = "A GtkPaned holds only a start and an end child."; return false; }
 		// A GtkOverlay has one main child, which a second plain child would replace; the others lie over it.
 		if (cls == "GtkOverlay" && (siblings.Any(e => e.Attribute("type") == null)
 			|| parent.Elements().Any(e => e.Name.LocalName == "property" && SameName((string?)e.Attribute("name"), "child")))) child.SetAttributeValue("type", "overlay");
@@ -353,7 +353,7 @@ public sealed class GtkUiDocumentEditor
 		if (cls == "GtkColumnView" && className != "GtkColumnViewColumn") { Refusal = "A GtkColumnView holds columns; add a GtkColumnViewColumn."; return false; }
 		// GtkFrame, GtkScrolledWindow, a window and AdwClamp take one child; GtkBuilder would keep
 		// only the last one, so refuse instead of writing a document GTK will not load as designed.
-		if (GtkDropPlanner.SingleChildClasses.Contains(cls) && siblings.Count >= 1) { Refusal = $"A {cls} holds a single child."; return false; }
+		if (!HasRoomFor(parent, new[] { child })) { Refusal = $"A {cls} holds a single child."; return false; }
 		if (index is { } at && at >= 0 && at < siblings.Count) siblings[at].AddBeforeSelf(child);
 		else parent.Add(child);
 		return Commit();
@@ -499,6 +499,23 @@ public sealed class GtkUiDocumentEditor
 			.Select(w => w.ToString(SaveOptions.DisableFormatting)).ToArray();
 	}
 
+	/// <summary>The objects a container holds as its content: not a title bar or another child with a type.</summary>
+	static IEnumerable<XElement> Held(XElement container) => container.Elements()
+		.Where(e => IsContent(e) || e.Name.LocalName == "property" && (string?)e.Attribute("name") is { } name
+			&& (SameName(name, "child") || SameName(name, "start-child") || SameName(name, "end-child")))
+		.SelectMany(e => e.Elements().Where(IsObject));
+
+	static bool IsContent(XElement e) => e.Name.LocalName == "child" && e.Attribute("type") == null;
+
+	/// <summary>Whether a container takes these <c>&lt;child&gt;</c> elements too. One with a type, such as a title bar, has a
+	/// place of its own.</summary>
+	static bool HasRoomFor(XElement container, IEnumerable<XElement> children)
+		=> children.Count(IsContent) is var count && (count == 0 || (string?)container.Attribute("class") switch {
+			"GtkPaned" => Held(container).Count() + count <= GtkDropPlanner.PanedCapacity,
+			{ } cls when GtkDropPlanner.SingleChildClasses.Contains(cls) => Held(container).Count() + count <= 1,
+			_ => true
+		});
+
 	/// <summary>Pastes <c>&lt;child&gt;</c> snippets into <paramref name="targetId"/>, or its nearest
 	/// container ancestor when the target is a leaf, after <paramref name="afterId"/>'s child when
 	/// given (Duplicate) and otherwise at the end. Every pasted object id that the document already
@@ -507,7 +524,7 @@ public sealed class GtkUiDocumentEditor
 	/// lists the pasted top-level object ids.</summary>
 	public bool Paste(string targetId, IReadOnlyList<string> snippets, out List<string> created, string? afterId = null)
 	{
-		created = new List<string>();
+		created = new List<string>(); Refusal = "";
 		var target = Find(targetId);
 		while (target != null && !((string?)target.Attribute("class") is { } cls && ContainerClasses.Contains(cls)))
 			target = target.Ancestors().FirstOrDefault(IsObject);
@@ -520,6 +537,14 @@ public sealed class GtkUiDocumentEditor
 				parsed.Add(child);
 			}
 		} catch (XmlException) { return false; }
+		// GTK keeps only the last child of a full container: the paste goes into the container it holds instead.
+		while (!HasRoomFor(target, parsed)) {
+			if (afterId != null || Held(target).ToList() is not [var only] || (string?)only.Attribute("class") is not { } held || !ContainerClasses.Contains(held)) {
+				Refusal = $"A {(string?)target.Attribute("class")} has no room for the paste.";
+				return false;
+			}
+			target = only;
+		}
 		var used = new HashSet<string>(document.Descendants().Where(e => e.Name.LocalName == "object").Select(e => (string?)e.Attribute("id")).OfType<string>(), StringComparer.Ordinal);
 		// One map for the whole paste: a reference from one pasted snippet to an object in another
 		// (a label and its mnemonic widget copied together) follows that object's rename too.

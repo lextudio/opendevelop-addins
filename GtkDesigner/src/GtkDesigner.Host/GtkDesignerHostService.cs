@@ -356,7 +356,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	{
 		List<string> created = new();
 		return documents.Edit(sessionId, documentId, baseVersion, session => session.Editor.Paste(targetId, snippets ?? Array.Empty<string>(), out created, afterId),
-			"The clipboard is not pastable GTK markup for this target.", session => { var state = State(session, false); state.CreatedElementIds = created; return state; });
+			"The clipboard is not pastable GTK markup for this target.", session => { var state = State(session, false); state.CreatedElementIds = created; return state; }, session => session.Editor.Refusal);
 	}
 
 	/// <summary>Wraps sibling objects in a new GtkBox/GtkFrame (the WPF host's wrap contract); the wrapper is CreatedElementId.</summary>
