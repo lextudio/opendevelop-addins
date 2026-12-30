@@ -390,15 +390,20 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		return added != null;
 	}
 
-	WorkflowPropertyAdapter Adapter(DesignerElementNode node) => new(node, (name, value) => SetProperty(node.Id, name, value));
+	WorkflowPropertyAdapter Adapter(DesignerElementNode node) => new(node, (name, value) => {
+		if (SetProperty(node.Id, name, value)) return true;
+		// The pad still shows the text that was refused.
+		surface.Dispatcher.BeginInvoke(() => { if (selected?.Id == node.Id) properties.SelectedObject = Adapter(selected); });
+		return false;
+	});
 
 	public bool SetSelectedProperty(string name, string value) => selected != null && SetProperty(selected.Id, name, value);
 
 	bool SetProperty(string id, string name, string value)
 	{
 		if (host == null) return false;
-		Mutate(() => host.SetPropertyAsync(state.Version, id, name, value).GetAwaiter().GetResult());
-		return selection.Find(id) != null;
+		return TryMutate(() => host.SetPropertyAsync(state.Version, id, name, value).GetAwaiter().GetResult(), "Cannot change the property: ")
+			&& selection.Find(id) != null;
 	}
 
 	public bool DeleteSelected() => commands.Execute(DesignerCommandNames.Delete);
@@ -407,8 +412,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 	{
 		if (selection.SelectedIds.Count == 0 || host == null) return false;
 		var ids = selection.SelectedIds.ToArray();
-		Mutate(() => host.DeleteElementsAsync(state.Version, ids).GetAwaiter().GetResult());
-		return true;
+		return TryMutate(() => host.DeleteElementsAsync(state.Version, ids).GetAwaiter().GetResult(), "Cannot delete the selected workflow item: ");
 	}
 
 	bool CopySelected()
@@ -548,21 +552,31 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 	bool Undo()
 	{
 		if (host == null) return false;
-		Mutate(() => host.UndoAsync(state.Version).GetAwaiter().GetResult());
-		return true;
+		return TryMutate(() => host.UndoAsync(state.Version).GetAwaiter().GetResult(), "Cannot undo the last change: ");
 	}
 
 	bool Redo()
 	{
 		if (host == null) return false;
-		Mutate(() => host.RedoAsync(state.Version).GetAwaiter().GetResult());
-		return true;
+		return TryMutate(() => host.RedoAsync(state.Version).GetAwaiter().GetResult(), "Cannot redo the change: ");
 	}
 
 	void ShowError(string message)
 	{
 		diagnostic.Foreground = Brushes.OrangeRed;
 		diagnostic.Text = message;
+	}
+
+	/// <summary>Makes a change that the design host may refuse; the reason is shown below the design.</summary>
+	bool TryMutate(Func<DesignerSessionState> action, string failure)
+	{
+		try {
+			Mutate(action);
+			return true;
+		} catch (Exception exception) {
+			ShowError(failure + exception.Message);
+			return false;
+		}
 	}
 
 	void Mutate(Func<DesignerSessionState> action)

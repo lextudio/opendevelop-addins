@@ -148,7 +148,10 @@ public sealed partial class WorkflowDesignerViewContent
 		editor.TextArea.TextEntered += async (_, e) => { if (e.Text == ".") await CompleteAtCaret(); };
 		window.Closed += (_, _) => completionWindow?.Close();
 		save.Click += (_, _) => {
-			if (propertiesList.SelectedItem is DesignerPropertyInfo property && SetProperty(selected.Id, property.Name, property.Name == "$target" ? targetStates.SelectedValue as string ?? "" : editor.Text)) window.Close();
+			if (propertiesList.SelectedItem is not DesignerPropertyInfo property) return;
+			if (SetProperty(selected.Id, property.Name, property.Name == "$target" ? targetStates.SelectedValue as string ?? "" : editor.Text)) { window.Close(); return; }
+			validation.Foreground = Brushes.OrangeRed;
+			validation.Text = diagnostic.Text;
 		};
 		window.ShowDialog();
 	}

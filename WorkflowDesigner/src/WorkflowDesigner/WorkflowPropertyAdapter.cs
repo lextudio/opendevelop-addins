@@ -16,16 +16,16 @@ namespace ICSharpCode.WorkflowDesigner;
 /// property set.</summary>
 public sealed class WorkflowPropertyAdapter : ICustomTypeDescriptor
 {
-	readonly Action<string, string> set;
+	readonly Func<string, string, bool> set;
 	readonly DesignerElementNode node;
 
-	public WorkflowPropertyAdapter(DesignerElementNode node, Action<string, string> set)
+	public WorkflowPropertyAdapter(DesignerElementNode node, Func<string, string, bool> set)
 	{
 		this.node = node ?? throw new ArgumentNullException(nameof(node));
 		this.set = set ?? throw new ArgumentNullException(nameof(set));
 	}
 
-	internal void SetProperty(string propertyName, string value) => set(propertyName, value);
+	internal bool SetProperty(string propertyName, string value) => set(propertyName, value);
 
 	public string GetClassName() => node.Type;
 	public string GetComponentName() => node.Name ?? node.Path;
@@ -86,8 +86,7 @@ sealed class WorkflowPropertyDescriptor : PropertyDescriptor
 		var serialized = value is bool flag
 			? flag ? bool.TrueString : bool.FalseString
 			: Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
-		owner.SetProperty(property.Name, serialized);
-		property.Value = serialized;
+		if (owner.SetProperty(property.Name, serialized)) property.Value = serialized;
 		OnValueChanged(component, EventArgs.Empty);
 	}
 }
