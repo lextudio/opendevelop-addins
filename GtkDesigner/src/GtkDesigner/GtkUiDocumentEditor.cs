@@ -469,6 +469,21 @@ public sealed class GtkUiDocumentEditor
 		child.Remove(); return Commit();
 	}
 
+	/// <summary>Removes several objects as one undo step, or none of them: <paramref name="failed"/> is the one that cannot go.
+	/// An object that goes with another one of the list (inside it, or the tab label of a page) is no failure.</summary>
+	public bool Remove(IReadOnlyCollection<string> ids, out string? failed)
+	{
+		string? refused = failed = ids.FirstOrDefault(id => Find(id) == null);
+		if (refused != null || ids.Count == 0) return false;
+		var removed = Batch(() => ids.All(id => {
+			if (Find(id) == null || Remove(id)) return true;
+			refused = id;
+			return false;
+		}));
+		failed = refused;
+		return removed;
+	}
+
 	/// <summary>The selected objects as GtkBuilder <c>&lt;child&gt;</c> snippets (the object with its
 	/// packing/layout), for the clipboard. An object whose ancestor is also selected travels inside
 	/// it; a top-level object has no &lt;child&gt; wrapper and is not copyable.</summary>
@@ -531,6 +546,10 @@ public sealed class GtkUiDocumentEditor
 		if (anchor?.Name.LocalName == "child" && anchor.Parent == target) anchor.AddAfterSelf(parsed);
 		else if (afterId == PasteFirst && target.Elements().FirstOrDefault(e => e.Name.LocalName == "child") is { } first) first.AddBeforeSelf(parsed);
 		else target.Add(parsed);
+		// A snippet has the indentation of its source; its last line, "</child>", tells how far that was.
+		foreach (var child in parsed)
+			if (IsBlank(child.LastNode) && ((XText)child.LastNode!).Value is var last && last.LastIndexOf('\n') is >= 0 and var at)
+				child.AddAnnotation(new Moved(last[(at + 1)..]));
 		var objects = parsed.Select(child => child.Elements().First(IsObject)).ToList();
 		if (!Commit()) return false;
 		// An object pasted without an id has its name since the commit.
@@ -1532,7 +1551,7 @@ public sealed class GtkUiDocumentEditor
 	// Comments and CDATA are matched to be passed over.
 	static readonly Regex SpacedEmptyElement = new(@"<!--.*?-->|<!\[CDATA\[.*?\]\]>|"" />", RegexOptions.CultureInvariant | RegexOptions.Singleline);
 
-	/// <summary>An element this edit moves, and how far it was indented.</summary>
+	/// <summary>An element this edit moves or pastes, and how far it was indented.</summary>
 	sealed record Moved(string? Indent);
 
 	/// <summary>Removes an element that goes to another place of the document, where <see cref="LayOutNewElements"/> gives it

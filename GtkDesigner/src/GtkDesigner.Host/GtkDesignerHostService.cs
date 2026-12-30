@@ -328,10 +328,7 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	public DesignerSessionState DeleteElements(string sessionId, string documentId, long baseVersion, string[] elementIds)
 	{
 		string? failed = null;
-		return documents.Edit(sessionId, documentId, baseVersion, session => {
-			foreach (var id in elementIds) if (!session.Editor.Remove(id)) { failed = id; return false; }
-			return true;
-		}, "GTK element deletion was rejected:", session => State(session, false), _ => failed);
+		return documents.Edit(sessionId, documentId, baseVersion, session => session.Editor.Remove(elementIds ?? Array.Empty<string>(), out failed), "GTK element deletion was rejected:", session => State(session, false), _ => failed);
 	}
 
 	[JsonRpcMethod("design/rename")]

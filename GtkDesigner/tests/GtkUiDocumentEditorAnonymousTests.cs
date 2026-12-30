@@ -62,8 +62,57 @@ public class GtkUiDocumentEditorAnonymousTests
 	public void SeveralObjectsAreRemoved_NotTheirNeighbours()
 	{
 		var editor = Load();
-		Assert.True(editor.Remove("$root1_1")); Assert.True(editor.Remove("$root1_2"));
+		Assert.True(editor.Remove(new[] { "$root1_1", "$root1_2" }, out _));
 		Assert.Equal("C", Order(editor));
+		// One undo step.
+		Assert.True(editor.Undo());
+		Assert.Equal(Document.ReplaceLineEndings("\n"), editor.Text.ReplaceLineEndings("\n"));
+		Assert.False(editor.CanUndo);
+
+		// An object inside another one of the list goes with it.
+		Assert.True(editor.Remove(new[] { "$root1_3", "$root1_3_1" }, out _));
+		Assert.Equal("AB", Order(editor));
+		// The root cannot go, and then nothing goes.
+		Assert.False(editor.Remove(new[] { "$root1_1", "$root1" }, out var failed));
+		Assert.Equal("$root1", failed);
+		Assert.Equal("AB", Order(editor));
+	}
+
+	[Fact]
+	public void APasteIntoAnotherDepth_IsIndentedForIt()
+	{
+		const string text = """
+			<interface>
+			  <object class="GtkBox">
+			    <child>
+			      <object class="GtkBox">
+			        <child>
+			          <object class="GtkLabel">
+			            <property name="label">A</property>
+			          </object>
+			        </child>
+			      </object>
+			    </child>
+			    <child>
+			      <object class="GtkLabel">
+			        <property name="label">B</property>
+			      </object>
+			    </child>
+			  </object>
+			</interface>
+			""";
+		static string[] Pasted(string target, string source, string label, bool first = false)
+		{
+			var editor = Load(text);
+			Assert.True(editor.Paste(target, editor.CopySnippets(new[] { source })!, out _));
+			var lines = editor.Text.ReplaceLineEndings("\n").Split('\n');
+			bool Has(string line) => line.Contains(">" + label + "<");
+			var at = first ? Array.FindIndex(lines, Has) : Array.FindLastIndex(lines, Has);
+			return lines[(at - 2)..(at + 3)];
+		}
+		static string[] At(string indent, string label) => new[] { "<child>", "  <object class=\"GtkLabel\">", "    <property name=\"label\">" + label + "</property>", "  </object>", "</child>" }.Select(line => indent + line).ToArray();
+		Assert.Equal(At("        ", "B"), Pasted("$root1_1", "$root1_2", "B", first: true));
+		Assert.Equal(At("    ", "A"), Pasted("$root1", "$root1_1_1", "A"));
 	}
 
 	[Fact]
