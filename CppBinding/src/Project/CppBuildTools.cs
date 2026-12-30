@@ -54,6 +54,23 @@ namespace ICSharpCode.CppBinding.Project
 			return found = tools ?? VisualStudioInstallations.Find().Select(FromInstallation).FirstOrDefault(candidate => candidate != null);
 		}
 
+		/// <summary>Why there are no tools: the folder the user selected has no MSBuild.exe, or the C++ part has to be installed.</summary>
+		public static string DescribeMissing()
+		{
+			string selected = SD.PropertyService.Get(SelectedInstallationKey, string.Empty);
+			// An IDE with that setting has this text too.
+			return !string.IsNullOrEmpty(selected) && MSBuildIn(selected) == null
+				? string.Format(SD.ResourceService.GetString("Build.VisualStudio.NoMSBuild"), selected)
+				: SD.ResourceService.GetString("ICSharpCode.CppBinding.BuildToolsNotFound");
+		}
+
+		internal static string MSBuildIn(string installation)
+		{
+			string bin = Path.Combine(installation, "MSBuild", "Current", "Bin");
+			return new[] { Path.Combine(bin, RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "amd64", "MSBuild.exe"), Path.Combine(bin, "MSBuild.exe") }
+				.FirstOrDefault(File.Exists);
+		}
+
 		internal static CppBuildTools FromInstallation(string installation)
 		{
 			installation = installation.TrimEnd('\\', '/');
@@ -64,9 +81,7 @@ namespace ICSharpCode.CppBinding.Project
 				.Where(folder => File.Exists(Path.Combine(folder, "Microsoft.Cpp.Default.props")))
 				.OrderByDescending(folder => int.TryParse(Path.GetFileName(folder).AsSpan(1), out int version) ? version : 0)
 				.FirstOrDefault();
-			string bin = Path.Combine(installation, "MSBuild", "Current", "Bin");
-			string msBuild = new[] { Path.Combine(bin, RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "amd64", "MSBuild.exe"), Path.Combine(bin, "MSBuild.exe") }
-				.FirstOrDefault(File.Exists);
+			string msBuild = MSBuildIn(installation);
 			return targets == null || msBuild == null ? null : new CppBuildTools(installation, targets, msBuild);
 		}
 	}

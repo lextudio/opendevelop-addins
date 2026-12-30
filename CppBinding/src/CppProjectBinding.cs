@@ -74,7 +74,7 @@ namespace ICSharpCode.CppBinding
 		static void RequireBuildTools()
 		{
 			if (CppBuildTools.Find() == null)
-				throw new ProjectLoadException(SD.ResourceService.GetString("ICSharpCode.CppBinding.BuildToolsNotFound"));
+				throw new ProjectLoadException(CppBuildTools.DescribeMissing());
 		}
 
 		public IProject CreateProject(ProjectCreateInformation info) {
