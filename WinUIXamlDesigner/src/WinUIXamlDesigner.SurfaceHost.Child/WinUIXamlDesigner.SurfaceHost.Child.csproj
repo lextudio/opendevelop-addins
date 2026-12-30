@@ -19,8 +19,11 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Content only (no assemblies): the Surface renderer, its provisioner and sources, published by the
-         lextudio/WinAppVSCE fork. Referenced for its folder, which the target below copies next to the child. -->
-    <PackageReference Include="LeXtudio.WinUISurface" Version="0.7.1" GeneratePathProperty="true" ExcludeAssets="all" />
+         lextudio/WinAppVSCE fork. Microsoft's files come from Microsoft's own packages; its build target
+         GetWinUISurfaceFiles lists them all for the copy below. -->
+    <PackageReference Include="LeXtudio.WinUISurface" Version="0.8.0" IncludeAssets="build" PrivateAssets="all" />
+    <!-- A platform package, which cannot be a dependency of the one above. -->
+    <PackageDownload Include="Microsoft.Windows.SDK.NET.Ref" Version="[10.0.26100.57]" />
     <ProjectReference Include="..\WinUIXamlDesigner.SurfaceHost\WinUIXamlDesigner.SurfaceHost.csproj" />
   </ItemGroup>
   <ItemGroup>
@@ -29,18 +32,8 @@
     <Compile Include="..\WinUIXamlDesigner.UnoHost\WinUIControlCatalog.cs" Link="WinUIControlCatalog.cs" />
   </ItemGroup>
   <!-- SurfacePayload/HostSDK (provisioner inputs) and SurfacePayload/Surface/win-x64|win-arm64 (bundled surface). -->
-  <Target Name="CopySurfacePayload" AfterTargets="Build" Condition="'$(PkgLeXtudio_WinUISurface)' != ''">
-    <ItemGroup>
-      <SurfaceHostSdkFile Include="$(PkgLeXtudio_WinUISurface)\HostSDK\**\*" />
-      <SurfaceBundledFile Include="$(PkgLeXtudio_WinUISurface)\Surface\**\*" />
-    </ItemGroup>
-    <!-- RecursiveDir is relative to each glob's own root, so each tree is copied under its own folder name. -->
-    <Copy SourceFiles="@(SurfaceHostSdkFile)"
-          DestinationFiles="@(SurfaceHostSdkFile->'$(OutDir)SurfacePayload\HostSDK\%(RecursiveDir)%(Filename)%(Extension)')"
-          SkipUnchangedFiles="true" />
-    <Copy SourceFiles="@(SurfaceBundledFile)"
-          DestinationFiles="@(SurfaceBundledFile->'$(OutDir)SurfacePayload\Surface\%(RecursiveDir)%(Filename)%(Extension)')"
-          SkipUnchangedFiles="true" />
+  <Target Name="CopySurfacePayload" AfterTargets="Build" DependsOnTargets="GetWinUISurfaceFiles">
+    <Copy SourceFiles="@(WinUISurfaceFile)" DestinationFiles="@(WinUISurfaceFile->'$(OutDir)SurfacePayload/%(TargetPath)')" SkipUnchangedFiles="true" />
   </Target>
   <!-- Keep the child and its payload next to the add-in, like the Uno and Microsoft children: the parent probes this
        deployed location (SurfaceDesignRuntimeHostBootstrap), never a developer-only build output. Declared after

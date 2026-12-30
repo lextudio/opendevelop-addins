@@ -21,9 +21,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Diagnostics.NETCore.Client" Version="0.2.661903" />
     <!-- ClrMD, from the lextudio/clrmd fork: it opens macOS dumps whose threads share a stack pointer (microsoft/clrmd#1533).
-         Same assembly name and namespaces as Microsoft.Diagnostics.Runtime. The sources are in Profiler/NuGet.config; move the
+         Same assembly name and namespaces as Microsoft.Diagnostics.Runtime. Move the
          version together with the pin in OpenDevelop's Directory.Packages.props. -->
-    <PackageReference Include="LeXtudio.Diagnostics.Runtime" Version="4.2.0-lextudio.50858897247.1" />
+    <PackageReference Include="LeXtudio.Diagnostics.Runtime" Version="4.2.0-lextudio.51245909980.1" />
     <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.1.21" />
   </ItemGroup>
 </Project>

@@ -36,5 +36,5 @@ enable one. The private compositor is stopped when its design host exits.
   child from the app's runtimeconfig. Each child references the matching `DesignerProtocol/<tfm>` of the installed
   OpenDevelop. It cannot be built on macOS.
 - Keep the Uno and Microsoft host projects separate, sharing only explicit source links.
-- `LeXtudio.WinUISurface` is restored from OpenDevelop's local feed (`pwsh ../OpenDevelop/sync-openavalon-feed.ps1`);
-  its version pin lives in OpenDevelop's `Directory.Packages.props`.
+- `LeXtudio.WinUISurface` comes from nuget.org. It holds its own files only and names Microsoft's packages for the rest,
+  about 700 MB in the package folder at the first restore.

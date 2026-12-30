@@ -28,8 +28,6 @@ on:
 
 permissions:
   contents: read
-  # LeXtudio.Diagnostics.Runtime (Profiler) and LeXtudio.WinUISurface (WinUIXamlDesigner) are on LeXtudio's GitHub Packages only.
-  packages: read
 
 concurrency:
   group: release-odaddins-${{ github.ref }}
@@ -118,13 +116,8 @@ jobs:
           echo "OPENDEVELOP_APP_PATH=$app" >> "$GITHUB_ENV"
 
       - name: Build and pack
-        env:
-          # NuGet reads this conventional variable without writing the token into any config file (key lextudio_github).
-          NuGetPackageSourceCredentials_lextudio_github: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }};ValidAuthenticationTypes=Basic
         run: |
-          # Every package comes from nuget.org, except the Profiler's ClrMD fork and the WinUI designer's Surface host: from
-          # GitHub Packages here, from OpenDevelop's local feed on a developer machine.
-          for addin in Profiler WinUIXamlDesigner; do cp "$addin/NuGet.Release.config" "$addin/NuGet.config"; done
+          # Every package comes from nuget.org.
           # The submodules' own NuGet configs name developer feeds beside a sibling checkout; NuGet fails on a local
           # source that does not exist, so give it empty ones.
           # externals/CoreWF/src/NuGet.Config resolves them under externals/.
