@@ -34,6 +34,14 @@ public sealed class GtkSignalWiringTests
 	}
 
 	[Fact]
+	public void TheHostNamesTheCSharpTypeOfTheObject()
+	{
+		var info = GtkSignalHandlerInfo.From(GtkSignalWiring.Describe("go", "GtkButton", "clicked", "go_clicked", GirCatalogTests.LoadedCatalog()));
+		Assert.Equal("Gtk.Button", info.ObjectType);
+		Assert.Equal("void go_clicked(Gtk.Button sender, System.EventArgs args)", info.Signature);
+	}
+
+	[Fact]
 	public void Signatures_AreTypedFromGir()
 	{
 		var h = Handlers().ToDictionary(x => x.Handler);

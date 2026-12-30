@@ -33,7 +33,7 @@ public class GtkUiDocumentEditorStyleTests
 		Assert.True(editor.SetStyleClasses("ok", new[] { (1, "circular"), (0, "flat"), (-1, "suggested-action") }), editor.Refusal);
 		Assert.Equal(new[] { "circular", "flat", "suggested-action" }, editor.GetStyleClasses("ok"));
 		// The comment stays and the new entry gets a line of its own.
-		Assert.Contains("<!-- look -->\n          <class name=\"circular\" />\n          <class name=\"flat\" />\n          <class name=\"suggested-action\" />\n        </style>", editor.Text.Replace("\r", ""));
+		Assert.Contains("<!-- look -->\n          <class name=\"circular\"/>\n          <class name=\"flat\"/>\n          <class name=\"suggested-action\"/>\n        </style>", editor.Text.Replace("\r", ""));
 		Assert.True(editor.Undo());
 		Assert.Equal(new[] { "flat", "pill" }, editor.GetStyleClasses("ok"));
 		Assert.False(editor.CanUndo);
@@ -44,7 +44,7 @@ public class GtkUiDocumentEditorStyleTests
 		var editor = Open();
 		Assert.Empty(editor.GetStyleClasses("box"));
 		Assert.True(editor.SetStyleClasses("box", new[] { (-1, "card") }), editor.Refusal);
-		Assert.Contains("<style><class name=\"card\" /></style>", editor.Text);
+		Assert.Matches("<style>\\s*<class name=\"card\"/>\\s*</style>", editor.Text);
 		Assert.Equal(new[] { "flat", "pill" }, editor.GetStyleClasses("ok")); // only the object's own
 		Assert.True(editor.SetStyleClasses("box", System.Array.Empty<(int, string)>()), editor.Refusal);
 		Assert.DoesNotContain("card", editor.Text);

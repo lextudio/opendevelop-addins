@@ -155,8 +155,7 @@ static class GtkCodeBehind
 
 		var hasHandler = classDecl.Members.OfType<MethodDeclarationSyntax>().Any(method => method.Identifier.Text == handler);
 		if (!hasHandler) {
-			var text = new StringBuilder();
-			if (classDecl.Members.Count > 0) text.Append(newline);
+			var text = new StringBuilder(newline);   // below Initialize, which exists or is added
 			text.Append(memberIndent).Append(signature).Append(newline)
 				.Append(memberIndent).Append('{').Append(newline);
 			if (defaultBody.Length > 0) text.Append(memberIndent).Append(unit).Append(defaultBody).Append(newline);
@@ -186,6 +185,15 @@ static class GtkCodeBehind
 		ApplyText(codePath, source);
 		var signatureAt = source.IndexOf(signature, StringComparison.Ordinal);
 		return signatureAt < 0 ? null : (codePath, source.Substring(0, signatureAt).Count(c => c == '\n') + 1);
+	}
+
+	/// <summary>The class file of a template and the 1-based line of its method <paramref name="handler"/>, or null.</summary>
+	public static (string Path, int Line)? TemplateHandler(string uiPath, string className, string handler)
+	{
+		if (TemplateClassFile(uiPath, className) is not { } codePath || ReadText(codePath) is not { } source) return null;
+		var method = FindClass(CSharpSyntaxTree.ParseText(source).GetCompilationUnitRoot(), className)?.Members
+			.OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Identifier.Text == handler);
+		return method == null ? null : (codePath, method.Identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
 	}
 
 	/// <summary>

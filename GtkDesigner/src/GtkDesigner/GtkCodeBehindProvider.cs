@@ -58,7 +58,7 @@ public sealed class GtkCodeBehindProvider : DesignerCodeBehindProvider
 		});
 		if (!info.Supported)
 			throw new InvalidOperationException($"Signal '{eventName}' is not connected by the designer: {info.Reason}.");
-		if (GtkCodeBehind.WireTemplateSignal(uiPath, className, element.Id, element.Type, info.EventName, handler, info.Signature, info.DefaultBody) is not { } written)
+		if (GtkCodeBehind.WireTemplateSignal(uiPath, className, element.Id, info.ObjectType, info.EventName, handler, info.Signature, info.DefaultBody) is not { } written)
 			throw new InvalidOperationException($"Composite template: no C# class named {className} was found to wire '{eventName}'. Add a [Gtk.Connect(\"{element.Id}\")] field and subscribe its event in Initialize().");
 		context.OpenFile(written.Path, written.Line);
 		return true;
@@ -86,7 +86,9 @@ public sealed class GtkCodeBehindProvider : DesignerCodeBehindProvider
 		// A composite template is instantiated by its own C# class (Gir.Core [Template]); a BuildUi companion would build
 		// a second, detached copy. TryBindEventAsync keeps new signals out of a template; this covers a hand-edited one.
 		if (IsCompositeTemplate(text)) {
-			if (newHandler != null) context.Report("Composite template: connect this signal in the template's C# class; the designer only generates BuildUi for object-root .ui files.");
+			if (newHandler != null && TemplateClassName(text) is { } templateClass && GtkCodeBehind.TemplateHandler(uiPath, templateClass, newHandler) is { } existing)
+				context.OpenFile(existing.Path, existing.Line);
+			else if (newHandler != null) context.Report("Composite template: connect this signal in the template's C# class; the designer only generates BuildUi for object-root .ui files.");
 			return;
 		}
 		var key = WiringKey(text);

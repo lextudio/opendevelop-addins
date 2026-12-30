@@ -30,6 +30,8 @@ public sealed class GtkSignalWiringResult
 public sealed class GtkSignalHandlerInfo
 {
 	public string ObjectId { get; set; } = "";
+	/// <summary>The C# type of the object, as in "Gtk.Button".</summary>
+	public string ObjectType { get; set; } = "";
 	public string Signal { get; set; } = "";
 	public string Handler { get; set; } = "";
 	public string EventName { get; set; } = "";
@@ -39,7 +41,7 @@ public sealed class GtkSignalHandlerInfo
 	public string Reason { get; set; } = "";
 
 	public static GtkSignalHandlerInfo From(GtkSignalHandler h) => new() {
-		ObjectId = h.ObjectId, Signal = h.Signal, Handler = h.Handler, EventName = h.EventName, Signature = h.Signature,
+		ObjectId = h.ObjectId, ObjectType = h.ObjectType, Signal = h.Signal, Handler = h.Handler, EventName = h.EventName, Signature = h.Signature,
 		DefaultBody = h.DefaultBody, Supported = h.Supported, Reason = h.Reason
 	};
 }

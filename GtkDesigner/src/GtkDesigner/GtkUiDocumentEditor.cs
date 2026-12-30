@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using ICSharpCode.SharpDevelop.Designer.Remote;
@@ -1431,7 +1432,44 @@ public sealed class GtkUiDocumentEditor
 	}
 
 	bool Commit() { undo.Add(Text); redo.Clear(); Text = Serialize(); return Parse(); }
-	string Serialize() { using var writer = new Utf8StringWriter(); document.Save(writer, SaveOptions.DisableFormatting); return writer.ToString(); }
+
+	/// <summary>The edited document in the spelling of the text it came from: its declaration, line ends and form of an empty
+	/// element. An edit must not show up as a change of every line.</summary>
+	string Serialize()
+	{
+		LayOutNewElements();
+		using var text = new Utf8StringWriter();
+		var settings = new XmlWriterSettings { OmitXmlDeclaration = document.Declaration == null, NewLineChars = Text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n", ConformanceLevel = ConformanceLevel.Document };
+		using (var writer = XmlWriter.Create(text, settings)) document.Save(writer);
+		var result = text.ToString();
+		if (Declaration.Match(Text) is { Success: true } written) result = Declaration.Replace(result, _ => written.Value, 1);
+		if (!Text.Contains("\" />", StringComparison.Ordinal) && Text.Contains("\"/>", StringComparison.Ordinal))
+			result = SpacedEmptyElement.Replace(result, match => match.Value == "\" />" ? "\"/>" : match.Value);
+		return result;
+	}
+	static readonly Regex Declaration = new(@"^<\?xml[^>]*\?>", RegexOptions.CultureInvariant);
+	// Comments and CDATA are matched to be passed over.
+	static readonly Regex SpacedEmptyElement = new(@"<!--.*?-->|<!\[CDATA\[.*?\]\]>|"" />", RegexOptions.CultureInvariant | RegexOptions.Singleline);
+
+	/// <summary>Puts each element this edit added on a line of its own, below its siblings. What was read from the text has line
+	/// information and stays as it is written.</summary>
+	void LayOutNewElements()
+	{
+		if (!Text.Contains('\n')) return;
+		static string? Indent(XElement e)
+			=> e.PreviousNode is XText { Value: var before } && before.LastIndexOf('\n') is >= 0 and var at && string.IsNullOrWhiteSpace(before) ? before[(at + 1)..] : null;
+		var unit = document.Root!.Elements().Select(Indent).FirstOrDefault(indent => indent != null) is { Length: > 0 } first ? first : "  ";
+		foreach (var added in document.Root!.Descendants().Where(e => !((IXmlLineInfo)e).HasLineInfo()).ToList()) {
+			if (added.Parent is not { } parent || parent.Nodes().OfType<XText>().Any(t => !string.IsNullOrWhiteSpace(t.Value))) continue;
+			var outer = parent == document.Root ? "" : Indent(parent);
+			if (outer == null) continue;
+			var line = "\n" + outer + unit;
+			if (added.PreviousNode is XText before) { if (!before.Value.Contains('\n') || added.NextNode == null) before.Value = line; }
+			else added.AddBeforeSelf(new XText(line));
+			if (added.NextNode == null) added.AddAfterSelf(new XText("\n" + outer));
+			else if (added.NextNode is XElement) added.AddAfterSelf(new XText(line));
+		}
+	}
 	XElement? Find(string id) => document.Descendants().FirstOrDefault(IsObjectWithId(id));
 	static Func<XElement, bool> IsObjectWithId(string id) => e => e.Name.LocalName == "object" ? (string?)e.Attribute("id") == id
 		: e.Name.LocalName == "template" && (string?)e.Attribute("class") == id;

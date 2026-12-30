@@ -64,6 +64,32 @@ public sealed class GtkUiDocumentEditorTests
 		Assert.False(editor.Reset("""<interface><requires lib="gtk+" version="3.20"/><object class="GtkLabel" id="label"/></interface>"""));
 	}
 
+	[Theory]
+	[InlineData("\n")]
+	[InlineData("\r\n")]
+	public void AnEditKeepsTheSpellingOfTheRest(string newLine)
+	{
+		var text = """
+			<?xml version="1.0" encoding="UTF-8"?>
+			<interface>
+			  <requires lib="gtk" version="4.0"/>
+			  <object class="GtkBox" id="box">
+			    <child>
+			      <object class="GtkButton" id="ok">
+			        <property name="label">OK</property>
+			      </object>
+			    </child>
+			    <child><object class="GtkLabel" id="note"/></child>
+			  </object>
+			</interface>
+
+			""".ReplaceLineEndings(newLine);
+		var editor = new GtkUiDocumentEditor(); Assert.True(editor.Reset(text), editor.Error);
+		Assert.True(editor.SetSignal("ok", "clicked", "ok_clicked"), editor.Error);
+		var line = "        <property name=\"label\">OK</property>" + newLine;
+		Assert.Equal(text.Replace(line, line + "        <signal name=\"clicked\" handler=\"ok_clicked\"/>" + newLine), editor.Text);
+	}
+
 	[Fact] public void RejectsNonGtk4Document()
 	{
 		var editor = new GtkUiDocumentEditor(); Assert.False(editor.Reset("<interface><requires lib=\"gtk\" version=\"3.0\" /></interface>"));
@@ -752,7 +778,7 @@ public sealed class GtkUiDocumentEditorTests
 		Assert.Equal(GtkUiDocumentEditor.BuilderFactory, editor.GetFactoryClass(view));
 		Assert.True(editor.SetFactoryClass(view, GtkUiDocumentEditor.SignalFactory), editor.Error);
 		Assert.Equal(GtkUiDocumentEditor.SignalFactory, editor.GetFactoryClass(view));
-		Assert.Matches("<property name=\"factory\">\\s*<object class=\"GtkSignalListItemFactory\" id=\"signalFactory1\">\\s*<signal name=\"setup\" handler=\"signalFactory1_setup\" />\\s*<signal name=\"bind\" handler=\"signalFactory1_bind\" />", editor.Text);
+		Assert.Matches("<property name=\"factory\">\\s*<object class=\"GtkSignalListItemFactory\" id=\"signalFactory1\">\\s*<signal name=\"setup\" handler=\"signalFactory1_setup\"/>\\s*<signal name=\"bind\" handler=\"signalFactory1_bind\"/>", editor.Text);
 		Assert.DoesNotContain("GtkBuilderListItemFactory", editor.Text);
 		// The factory object is in the tree, so its own events are editable in the Properties pad.
 		Assert.Contains(editor.Roots[0].Children[0].Children[0].Children, node => node.ClassName == "GtkSignalListItemFactory" && node.Id == "signalFactory1");
