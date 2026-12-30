@@ -368,7 +368,7 @@ namespace ICSharpCode.WinUIXamlDesigner
 				? "Layout"
 				: !string.IsNullOrEmpty(runtime?.Category) && attributeName.NamespaceName.Length == 0
 					? runtime.Category
-					: attributeName.NamespaceName.Length == 0 ? "XAML" : attributeName.NamespaceName;
+					: "XAML";
 
 			/// <summary>The text the pad edits: the authored attribute, else the value the renderer
 			/// reports for an unset property, else the container's default.</summary>

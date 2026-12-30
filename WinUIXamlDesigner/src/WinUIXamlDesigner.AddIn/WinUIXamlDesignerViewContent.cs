@@ -103,7 +103,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		commands.RegisterStandard(() => editor.CanUndo, () => ReplayHistory(undo: true),
 			() => editor.CanRedo, () => ReplayHistory(undo: false),
 			() => editor.FindElement(SelectedElementName) != null, DeleteSelectedCore);
-		TabPageText = "Design";
+		TabPageText = "${res:FormsDesigner.DesignTabPages.DesignTabPage}";
 		root.RowDefinitions.Add(new RowDefinition());
 		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 		Grid.SetRow(previewHost, 0);
@@ -111,6 +111,11 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		root.Children.Add(previewHost);
 		root.Children.Add(status);
 		root.PreviewKeyDown += OnPreviewKeyDown;
+		// The Edit menu and its keys go by the focus. A box in the picture keeps them for its own text.
+		foreach (var (command, name) in new[] { (ApplicationCommands.Cut, "cut"), (ApplicationCommands.Copy, "copy"), (ApplicationCommands.Paste, "paste"), (ApplicationCommands.Delete, "delete") })
+			previewHost.CommandBindings.Add(new CommandBinding(command, (_, _) => OnContextCommandOnSurface(this, (name, SelectedElementName)),
+				(_, e) => e.CanExecute = e.OriginalSource is not System.Windows.Controls.Primitives.TextBoxBase
+					&& (name == "paste" || editor.FindElement(SelectedElementName) is { } selected && (name == "copy" || selected.Parent != null))));
 		status.Text = previewHost.StatusText;
 		// The canvas already explains why the surface is empty (its own overlay), so this view's
 		// status row would only repeat the same sentence. Its Text stays populated for
@@ -140,6 +145,9 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	public IWinUIXamlRuntimeHost PreviewRuntime => previewHost.Runtime;
 	public int VisualStateLoadingShownCount => previewHost.VisualStateLoadingShownCount;
 	public object OutlineContent => outline;
+	/// <summary>The keys go to the design without a click on it, not to the source beside it. A box in it that already has the
+	/// keyboard keeps it.</summary>
+	public override object InitiallyFocusedControl => previewHost.SharedCanvas is { IsVisible: true, IsKeyboardFocusWithin: false } canvas ? canvas : null;
 
 	/// <summary>WinUI/Uno shares the shell's Toolbox pad rather than hosting ProGPU's own chrome.</summary>
 	public object ToolsContent => WinUIXamlToolbox.Instance.ToolboxControl;
@@ -876,6 +884,10 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		var element = editor.FindElement(name);
 		if (element == null)
 			return false;
+		if (element.Parent == null) {
+			status.Text = "The document root cannot be deleted";
+			return false;
+		}
 		editor.Remove(element);
 		SelectedElementName = null;
 		propertyContainer.SelectedObject = null;
@@ -972,6 +984,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 			return;
 		wasChangedInDesigner = true;
 		PrimaryFile?.MakeDirty();
+		SourcePane.ShowText(PrimaryFile, this, editor.Text);
 		RebuildOutline();
 		previewHost.SetSelectableNames(editor.ElementNames());
 		if (incrementalRender != null)
@@ -1132,7 +1145,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		var element = editor.FindElement(info.Name);
 		if (element == null)
 			return;
-		ApplyElementBounds(element, info);
+		editor.AsOneStep(() => ApplyElementBounds(element, info));
 	}
 
 	void OnElementGroupDragCommittedOnSurface(object sender, IReadOnlyList<(string Name, double DX, double DY)> deltas)
@@ -1161,8 +1174,10 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		var changes = WinUICanvasPositionEditor.PositionDelta(element, dx, dy);
 		if (changes.Count == 0)
 			return;
-		foreach (var change in changes)
-			editor.SetAttribute(element, change.Attribute, change.Value);
+		editor.AsOneStep(() => {
+			foreach (var change in changes)
+				editor.SetAttribute(element, change.Attribute, change.Value);
+		});
 		ApplyDocumentChange();
 		SelectElement(edit.Name);
 	}
@@ -1542,10 +1557,15 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	}
 
 	/// <summary>Inserts the clipboard element into the selected container (or the root).</summary>
-	void PasteElement(string containerName)
-		=> PasteElement(editor.FindElement(containerName) ?? editor.Document.Root);
+	void PasteElement(string selectedName)
+	{
+		if (editor.Document?.Root == null)
+			return;
+		var (container, after) = editor.PasteTarget(editor.FindElement(selectedName));
+		PasteElement(container, after);
+	}
 
-	void PasteElement(XElement container)
+	void PasteElement(XElement container, XElement after = null)
 	{
 		var clipboardText = GetClipboardText();
 		if (string.IsNullOrWhiteSpace(clipboardText))
@@ -1560,7 +1580,7 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		}
 		try
 		{
-			var pasted = editor.Paste(clipboardText, container);
+			var pasted = editor.Paste(clipboardText, container, after);
 			var name = (string)pasted.Attribute(WinUIXamlDocumentEditor.NameDirective);
 			ApplyDocumentChange();
 			SelectElement(name);
@@ -2088,11 +2108,42 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 		=> string.Equals((string?)element.Attribute(XName.Get("Load", "http://schemas.microsoft.com/winfx/2006/xaml")),
 			"False", StringComparison.OrdinalIgnoreCase);
 
+	/// <summary>The child a dragged child of a StackPanel lands before (null: at the end), by the middle of its new place. False
+	/// when the parent is no StackPanel or its children were not all measured.</summary>
+	bool TryStackPlace(XElement element, ElementDragInfo info, out XElement before)
+	{
+		before = null;
+		if (element.Parent is not { Name.LocalName: "StackPanel" } panel)
+			return false;
+		static DesignerElementNode Holder(DesignerElementNode node, string name)
+			=> node == null ? null : node.Children.Any(child => child.Name == name) ? node : node.Children.Select(child => Holder(child, name)).FirstOrDefault(found => found != null);
+		if (Holder(previewHost.ElementTree, info.Name) is not { } holder)
+			return false;
+		var others = panel.Elements().Where(child => child != element && !child.Name.LocalName.Contains('.')).ToList();
+		var bounds = holder.Children.Where(child => child.IsDesignable && child.Name != info.Name)
+			.Select(child => new DropChildBounds(child.X, child.Y, child.Width, child.Height)).ToList();
+		if (bounds.Count != others.Count)
+			return false;
+		var horizontal = string.Equals((string)panel.Attribute("Orientation"), "Horizontal", StringComparison.Ordinal);
+		var index = WinUIXamlDropPlacement.StackIndex(info.EndX + info.EndWidth / 2, info.EndY + info.EndHeight / 2, horizontal, bounds);
+		before = index < others.Count ? others[index] : null;
+		return true;
+	}
+
 	void ApplyElementBounds(XElement element, ElementDragInfo info)
 	{		var positionDeltaX = info.EndX - info.StartX;		var positionDeltaY = info.EndY - info.StartY;
 		var sizeDeltaX = info.EndWidth - info.StartWidth;
 		var sizeDeltaY = info.EndHeight - info.StartHeight;
 
+		if (Math.Abs(sizeDeltaX) <= 0.01 && Math.Abs(sizeDeltaY) <= 0.01 && TryStackPlace(element, info, out var before)) {
+			// The order is the whole position in a StackPanel: a margin would push the other children away.
+			if (editor.MoveBefore(element, before))
+				ApplyDocumentChange();
+			else
+				previewHost.LoadXaml(editor.Text);
+			SelectElement(info.Name);
+			return;
+		}
 		if (!ApplyCanvasPositionDelta(element, positionDeltaX, positionDeltaY)) {
 			// A handle drag is a pure resize: its position delta rounds to zero, and there is then
 			// nothing to write (an unchanged SetAttribute would still push an empty undo entry).
@@ -2236,24 +2287,26 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 			return "Select at least two elements to match sizes";
 		var (primary, _, _, pw, ph) = targets[0];
 		var changed = 0;
-		foreach (var (name, _, _, w, h) in targets)
-		{
-			if (name == primary)
-				continue;
-			var element = editor.FindElement(name);
-			if (element == null)
-				continue;
-			if (mode is "width" or "both" && Math.Abs(w - pw) > 0.01)
+		editor.AsOneStep(() => {
+			foreach (var (name, _, _, w, h) in targets)
 			{
-				editor.SetAttribute(element, "Width", Math.Round(pw).ToString(CultureInfo.InvariantCulture));
-				changed++;
+				if (name == primary)
+					continue;
+				var element = editor.FindElement(name);
+				if (element == null)
+					continue;
+				if (mode is "width" or "both" && Math.Abs(w - pw) > 0.01)
+				{
+					editor.SetAttribute(element, "Width", Math.Round(pw).ToString(CultureInfo.InvariantCulture));
+					changed++;
+				}
+				if (mode is "height" or "both" && Math.Abs(h - ph) > 0.01)
+				{
+					editor.SetAttribute(element, "Height", Math.Round(ph).ToString(CultureInfo.InvariantCulture));
+					changed++;
+				}
 			}
-			if (mode is "height" or "both" && Math.Abs(h - ph) > 0.01)
-			{
-				editor.SetAttribute(element, "Height", Math.Round(ph).ToString(CultureInfo.InvariantCulture));
-				changed++;
-			}
-		}
+		});
 		if (changed > 0)
 			ApplyDocumentChange();
 		return changed > 0 ? $"matched {mode} of {changed} attribute(s)" : "Already matched";
@@ -2262,16 +2315,18 @@ public sealed class WinUIXamlDesignerViewContent : AbstractViewContentHandlingLo
 	/// <summary>Applies positional deltas to several elements as a single source edit (one undo step).</summary>
 	void ApplyElementDeltas(List<(string Name, double DX, double DY)> deltas)
 	{
-		foreach (var (name, dx, dy) in deltas)
-		{
-			var element = editor.FindElement(name);
-			if (element == null)
-				continue;
-			if (ApplyCanvasPositionDelta(element, dx, dy))
-				continue;
-			if (WinUIXamlMarginEditor.TryDelta(element, dx, dy, out var margin))
-				editor.SetAttribute(element, "Margin", margin);
-		}
+		editor.AsOneStep(() => {
+			foreach (var (name, dx, dy) in deltas)
+			{
+				var element = editor.FindElement(name);
+				if (element == null)
+					continue;
+				if (ApplyCanvasPositionDelta(element, dx, dy))
+					continue;
+				if (WinUIXamlMarginEditor.TryDelta(element, dx, dy, out var margin))
+					editor.SetAttribute(element, "Margin", margin);
+			}
+		});
 		ApplyDocumentChange();
 	}
 

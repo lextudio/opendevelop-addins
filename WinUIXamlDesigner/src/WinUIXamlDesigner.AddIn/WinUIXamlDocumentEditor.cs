@@ -127,9 +127,16 @@ sealed class WinUIXamlDocumentEditor
 			foreach (var (attribute, value) in attached)
 				element.SetAttributeValue(attribute, value);
 		AddDefaultContent(element, controlName);
-		// Keep the authored layout: a new element goes on its own line, at the indentation its
-		// siblings already use, instead of abutting the previous tag (append) or the element it
-		// precedes. A single-line container keeps the previous behaviour.
+		Place(element, container, before);
+		CommitChange();
+		return element;
+	}
+
+	/// <summary>Puts an element before a child of the container, or at its end. Keeps the authored layout: the element goes on
+	/// its own line, at the indentation its siblings already use, instead of abutting the previous tag (append) or the element
+	/// it precedes. A container on one line stays on one line.</summary>
+	static void Place(XElement element, XElement container, XElement before)
+	{
 		var indentation = ChildIndentation(container, before);
 		if (before != null && before.Parent == container) {
 			before.AddBeforeSelf(element);
@@ -141,9 +148,19 @@ sealed class WinUIXamlDocumentEditor
 		} else {
 			container.Add(element);
 		}
-		CommitChange();
-		return element;
 	}
+
+	/// <summary>Takes an element out of its parent, with the line it stood on alone.</summary>
+	static void TakeOut(XElement element)
+	{
+		static bool IsLineBreak(XNode node) => node is XText text && string.IsNullOrWhiteSpace(text.Value) && text.Value.Contains('\n');
+		if (IsLineBreak(element.PreviousNode) && IsLineBreak(element.NextNode))
+			element.PreviousNode.Remove();
+		element.Remove();
+	}
+
+	/// <summary>A property element, such as Grid.RowDefinitions, is not a child of the control.</summary>
+	static bool IsChild(XElement element) => !element.Name.LocalName.Contains('.');
 
 	/// <summary>The whitespace (line break plus indentation) a new child needs so it sits on its
 	/// own line like its siblings, copied from the whitespace that already precedes the sibling it
@@ -289,8 +306,8 @@ sealed class WinUIXamlDocumentEditor
 
 	/// <summary>Inserts a copied XAML element as a source edit, after <paramref name="after"/> when
 	/// it is a child of <paramref name="container"/> (Duplicate) and otherwise at the end. The returned
-	/// element receives a fresh document-local name so the caller can select it after the render
-	/// refresh, and every named descendant whose x:Name the document already uses is renamed too: a
+	/// element keeps its name when the document no longer uses it (cut and paste) and otherwise gets a fresh one, so the caller
+	/// can select it after the render refresh, and every named descendant whose x:Name the document already uses is renamed too: a
 	/// duplicate x:Name makes the whole page fail to load.</summary>
 	public XElement Paste(string xaml, XElement container, XElement? after = null)
 	{
@@ -300,10 +317,13 @@ sealed class WinUIXamlDocumentEditor
 			throw new ArgumentException("A container from this document is required.", nameof(container));
 		var pasted = XElement.Parse(xaml ?? "", LoadOptions.PreserveWhitespace);
 		var typeName = pasted.Name.LocalName;
-		var name = UniqueName(typeName);
+		var taken = new HashSet<string>(ElementNames(), StringComparer.Ordinal);
+		var name = (string)pasted.Attribute(NameDirective) is { Length: > 0 } own && !taken.Contains(own) ? own : UniqueName(typeName);
 		pasted.Name = Document.Root.GetDefaultNamespace() + typeName;
 		pasted.SetAttributeValue(NameDirective, name);
-		var taken = new HashSet<string>(ElementNames(), StringComparer.Ordinal) { name };
+		taken.Add(name);
+		// The copy declares its namespaces itself; the page has them already.
+		pasted.DescendantsAndSelf().Attributes().Where(a => a.IsNamespaceDeclaration && Document.Root.Attribute(a.Name)?.Value == a.Value).Remove();
 		foreach (var descendant in pasted.Descendants()) {
 			if ((string)descendant.Attribute(NameDirective) is not { Length: > 0 } inner || taken.Add(inner))
 				continue;
@@ -315,12 +335,44 @@ sealed class WinUIXamlDocumentEditor
 		}
 
 		BeginChange();
-		if (after != null && after.Parent == container)
-			after.AddAfterSelf(pasted);
-		else
-			container.Add(pasted);
+		Place(pasted, container, after != null && after.Parent == container ? after.ElementsAfterSelf().FirstOrDefault(IsChild) : null);
 		CommitChange();
 		return pasted;
+	}
+
+	/// <summary>Where a paste belongs with this element selected: into a panel or an empty content control, otherwise after the
+	/// element in the panel it stands in. A second child in a Button or a Page would make the whole page fail to load.</summary>
+	public (XElement Container, XElement After) PasteTarget(XElement selected)
+	{
+		static bool IsPanel(XElement e) => e.Name.LocalName is "Canvas" or "MenuFlyout" or "MenuFlyoutSubItem"
+			|| e.Name.LocalName.EndsWith("Panel", StringComparison.Ordinal) || e.Name.LocalName.EndsWith("Grid", StringComparison.Ordinal);
+		static bool TakesContent(XElement e) => e.Name.LocalName is "Border" or "ScrollViewer" or "Viewbox" or "Page" or "UserControl" or "Window";
+		var root = Document.Root;
+		selected ??= root;
+		if (IsPanel(selected) || TakesContent(selected) && !selected.Elements().Any(IsChild))
+			return (selected, null);
+		if (selected == root)
+			return (root.Elements().FirstOrDefault(e => IsChild(e) && IsPanel(e)) ?? root, null);
+		for (var child = selected; child.Parent is { } parent; child = parent)
+			if (IsPanel(parent))
+				return (parent, child);
+		return (selected.Parent, selected);
+	}
+
+	/// <summary>Moves an element before another child of its parent, or to the end. False when it stands there already.</summary>
+	public bool MoveBefore(XElement element, XElement before)
+	{
+		if (element == null)
+			throw new ArgumentNullException(nameof(element));
+		if (element == Document?.Root || element.Document != Document || element.Parent is not { } parent || before != null && before.Parent != parent)
+			return false;
+		if (before == element || element.ElementsAfterSelf().FirstOrDefault(IsChild) == before)
+			return false;
+		BeginChange();
+		TakeOut(element);
+		Place(element, parent, before);
+		CommitChange();
+		return true;
 	}
 
 	/// <summary>Replaces the direct text content of a leaf element in one source-history entry.
@@ -524,8 +576,8 @@ sealed class WinUIXamlDocumentEditor
 			return false;
 
 		BeginChange();
-		element.Remove();
-		target.Add(element);
+		TakeOut(element);
+		Place(element, target, null);
 		CommitChange();
 		return true;
 	}
@@ -593,7 +645,7 @@ sealed class WinUIXamlDocumentEditor
 			throw new InvalidOperationException("The root element cannot be deleted.");
 		BeginChange();
 		var property = element.Parent as XElement;
-		element.Remove();
+		TakeOut(element);
 		// A ContextFlyout is a single-value property, not a collection. Deleting its selected
 		// source component must remove the now-empty property element as part of the same history
 		// entry; otherwise a tray Delete leaves redundant markup behind. Preserve comments or other
@@ -704,19 +756,8 @@ sealed class WinUIXamlDocumentEditor
 			throw new ArgumentException("An element from this document is required.", nameof(element));
 		if (element == Document?.Root || element.Parent == null)
 			return false;
-		static bool IsChild(XElement e) => !e.Name.LocalName.Contains('.');
 		var neighbour = forward ? element.ElementsAfterSelf().FirstOrDefault(IsChild) : element.ElementsBeforeSelf().LastOrDefault(IsChild);
-		if (neighbour == null)
-			return false;
-
-		BeginChange();
-		element.Remove();
-		if (forward)
-			neighbour.AddAfterSelf(element);
-		else
-			neighbour.AddBeforeSelf(element);
-		CommitChange();
-		return true;
+		return neighbour != null && MoveBefore(element, forward ? neighbour.ElementsAfterSelf().FirstOrDefault(IsChild) : neighbour);
 	}
 
 	/// <summary>Moves a source element to either edge of its direct source sibling collection.
@@ -733,18 +774,7 @@ sealed class WinUIXamlDocumentEditor
 			return false;
 		if (element.Parent is not XElement parent)
 			return false;
-		var edge = front ? parent.Elements().LastOrDefault() : parent.Elements().FirstOrDefault();
-		if (edge == element)
-			return false;
-
-		BeginChange();
-		element.Remove();
-		if (front)
-			parent.Add(element);
-		else
-			parent.AddFirst(element);
-		CommitChange();
-		return true;
+		return MoveBefore(element, front ? null : parent.Elements().FirstOrDefault(IsChild));
 	}
 
 	/// <summary>Renames an existing <c>x:Name</c> while preserving the editor's one-operation
@@ -787,8 +817,30 @@ sealed class WinUIXamlDocumentEditor
 		return true;
 	}
 
+	// Inside AsOneStep: whether the step is still without a history entry.
+	bool? stepIsNew;
+
+	/// <summary>Makes the edits of one gesture, such as the two coordinates of a move, one step of the history.</summary>
+	public void AsOneStep(Action edits)
+	{
+		if (stepIsNew != null) {
+			edits();
+			return;
+		}
+		stepIsNew = true;
+		try {
+			edits();
+		} finally {
+			stepIsNew = null;
+		}
+	}
+
 	void BeginChange()
 	{
+		if (stepIsNew == false)
+			return;
+		if (stepIsNew == true)
+			stepIsNew = false;
 		undoStack.Add(Text);
 		redoStack.Clear();
 	}
