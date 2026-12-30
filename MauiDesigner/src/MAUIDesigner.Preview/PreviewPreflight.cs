@@ -5,7 +5,7 @@ namespace MAUIDesigner.Preview;
 /// plain-language verdict, so the rules are testable without a machine.</summary>
 /// <param name="HostBundlePresent">The design host for this platform is deployed next to the add-in.</param>
 /// <param name="ToolingProblem">Why the platform's tooling (Xcode simctl, Android SDK/emulator) cannot
-/// be used, or null when it works. Always null for macOS.</param>
+/// be used, or null when it works. Always null for the desktop.</param>
 /// <param name="DeviceExists">The chosen simulator/emulator still exists on this machine.</param>
 public sealed record PreflightFacts(bool HostBundlePresent, string? ToolingProblem, bool DeviceExists);
 
@@ -27,7 +27,7 @@ public static class PreviewPreflight
     public static PreflightResult Evaluate(PreviewPlatform platform, PreflightFacts facts)
     {
         var items = new List<PreflightItem>();
-        if (platform != PreviewPlatform.MacOSAppKit)
+        if (platform != PreviewPlatform.Desktop)
         {
             string tooling = platform == PreviewPlatform.IosSimulator ? "Xcode simulator tools" : "Android SDK and emulator";
             items.Add(facts.ToolingProblem is { } problem
@@ -49,6 +49,6 @@ public static class PreviewPreflight
     {
         PreviewPlatform.IosSimulator => "iOS",
         PreviewPlatform.AndroidEmulator => "Android",
-        _ => "macOS",
+        _ => PreviewTarget.DesktopName,
     };
 }

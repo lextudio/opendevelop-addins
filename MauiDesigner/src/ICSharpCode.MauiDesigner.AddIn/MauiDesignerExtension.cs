@@ -10,7 +10,7 @@ namespace ICSharpCode.MauiDesigner;
 /// The .NET MAUI designer, as an in-process OpenDevelop.Extensibility extension. The design tab is declared as a
 /// <see cref="Designer"/>: the IDE decides from the declaration which .xaml files it opens and routes the "Maui" XAML
 /// dialect to it alone. The tab is this extension's own view (<see cref="MauiDesignerViewContent"/>), because it picks
-/// among several hosts the generic design view does not know yet: the native macOS host app, the iOS Simulator and Android
+/// among several hosts the generic design view does not know yet: the native host of the system, the iOS Simulator and Android
 /// emulator hosts (driven with simctl and adb), and the model-only host, with their device chrome and preview targets.
 /// </summary>
 [Contribution]

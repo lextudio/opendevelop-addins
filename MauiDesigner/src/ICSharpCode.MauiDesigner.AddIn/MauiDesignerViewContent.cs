@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -50,8 +51,13 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
     /// <summary>The native rendering child for Android: an APK installed and started in a running
     /// emulator by this addin via <c>adb</c> (see MauiAndroidEmulatorSurfaceHostClient).</summary>
     public const string NativeAndroidHostApk = "MAUIDesigner.Host.Android.apk";
+    /// <summary>The native rendering child on Windows: a WinUI program, one per architecture, started directly. It needs
+    /// the Windows App Runtime, which the user installs.</summary>
+    public static readonly string NativeWindowsHostExecutable = $"Windows-{(RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "x64")}/MAUIDesigner.Host.Windows.exe";
+    /// <summary>The native rendering child on Linux: GTK 4 widgets, managed code only.</summary>
+    public const string NativeLinuxHostFileName = "Gtk/MAUIDesigner.Host.Gtk.dll";
     /// <summary>The UI-free DDP child: the document round trip without a frame, used where no
-    /// native renderer is deployed (Windows, until its WinUI host exists).</summary>
+    /// native renderer is deployed or where it cannot start.</summary>
     public const string ModelHostFileName = "MAUIDesigner.Ddp.Host.dll";
 
     /// <summary>The designer's Output pad channel, named as the user knows it.</summary>
@@ -194,7 +200,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         {
             Width = 150,
             Margin = new Thickness(8, 3, 0, 3),
-            ToolTip = "Size of the macOS preview window (remembered for this project).",
+            ToolTip = "Size of the preview window (remembered for this project).",
         };
         windowSize.SelectionChanged += OnWindowSizeSelected;
         windowSizeCombo = windowSize;
@@ -211,7 +217,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         var overlay = new SessionOverlay();
         overlay.RetryRequested += (_, _) => RetryConnection();
         overlay.CancelRequested += (_, _) => CancelSwitch();
-        overlay.FallbackRequested += (_, _) => _ = SwitchPreviewTargetAsync(PreviewTarget.MacOS, remember: false);
+        overlay.FallbackRequested += (_, _) => _ = SwitchPreviewTargetAsync(PreviewTarget.Desktop, remember: false);
         designSession.Changed += (_, _) => SD.MainThread.InvokeAsyncAndForget(() => UpdateOverlay(overlay));
         var stack = new Grid();
         stack.Children.Add(surface);
@@ -228,7 +234,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         overlay.Update(
             designSession.Status,
             previewTarget.DisplayName,
-            previewTarget.Platform == PreviewPlatform.MacOSAppKit ? null : "Use macOS",
+            previewTarget.Platform == PreviewPlatform.Desktop ? null : "Use " + PreviewTarget.DesktopName,
             targetBeforeSwitch is { } back && back.Key != previewTarget.Key,
             DateTimeOffset.UtcNow);
 
@@ -250,7 +256,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
     /// tooling, whether the chosen device still exists, and whether the host bundle is deployed.</summary>
     PreflightFacts GatherPreflightFacts(bool hostPresent)
     {
-        if (previewTarget.Platform == PreviewPlatform.MacOSAppKit)
+        if (previewTarget.Platform == PreviewPlatform.Desktop)
             return new PreflightFacts(hostPresent, null, true);
         var wanted = previewTarget.Platform == PreviewPlatform.IosSimulator ? DevicePlatform.IosSimulator : DevicePlatform.AndroidEmulator;
         var provider = DeviceService.Default.Providers.FirstOrDefault(p => p.Platform == wanted);
@@ -282,13 +288,13 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
     }
 
     /// <summary>The canvas features this host supports. The generic Phone/Tablet/Desktop size presets
-    /// only make sense for the macOS window: a device target's size is the device's own screen.</summary>
+    /// only make sense for the desktop window: a device target's size is the device's own screen.</summary>
     void ApplySurfaceCapabilities()
     {
         var capabilities = DesignerCanvasCapabilities.All & ~DesignerCanvasCapabilities.VisualStates
             & ~DesignerCanvasCapabilities.ComponentTray & ~DesignerCanvasCapabilities.Theme;
         // The generic Phone/Tablet/Desktop presets never coexist with the MAUI size controls:
-        // a device's size is its screen, and the macOS window has its own "Window size" picker.
+        // a device's size is its screen, and the desktop window has its own "Window size" picker.
         capabilities &= ~DesignerCanvasCapabilities.DesignSize;
         surface.Capabilities = capabilities;
     }
@@ -300,12 +306,12 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
     }
 
     /// <summary>
-    /// Hands the canvas the device body for the current target (null for macOS or when the user
+    /// Hands the canvas the device body for the current target (null for the desktop or when the user
     /// turned the frame off). The chrome itself is built by <see cref="DeviceChromeProvider"/>.
     /// </summary>
     void ApplyDeviceChrome()
     {
-        if (deviceFrameEnabled && previewTarget.Platform != PreviewPlatform.MacOSAppKit)
+        if (deviceFrameEnabled && previewTarget.Platform != PreviewPlatform.Desktop)
         {
             var (chrome, source) = deviceChromeProvider.For(previewTarget, currentTheme);
             surface.DeviceChrome = chrome;
@@ -321,7 +327,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
 
         ApplySurfaceCapabilities();
         if (frameToggle != null)
-            frameToggle.IsEnabled = previewTarget.Platform != PreviewPlatform.MacOSAppKit;
+            frameToggle.IsEnabled = previewTarget.Platform != PreviewPlatform.Desktop;
 
         // The child rounds the screen while composing, so the corners are transparent over the body.
         _ = ApplyCornerRadiusAsync();
@@ -356,21 +362,21 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
     /// <summary>What the canvas is drawing around the preview (for the status report).</summary>
     public string DeviceChromeSource => deviceChromeSource;
 
-    /// <summary>Re-labels the orientation button for the current target (disabled on macOS).</summary>
+    /// <summary>Re-labels the orientation button for the current target (disabled on the desktop).</summary>
     ComboBox? windowSizeCombo;
     (int Width, int Height) windowSize = WindowSizes.HostDefault;
     bool syncingWindowSize;
     const string CustomSizeEntry = "Custom…";
 
-    /// <summary>The macOS preview window size currently applied.</summary>
+    /// <summary>The desktop preview window size currently applied.</summary>
     public (int Width, int Height) WindowSize => windowSize;
 
-    /// <summary>Fills the Window size picker for the current size; visible only for the macOS target.</summary>
+    /// <summary>Fills the Window size picker for the current size; visible only for the desktop target.</summary>
     void SyncWindowSizeCombo()
     {
         if (windowSizeCombo == null)
             return;
-        windowSizeCombo.Visibility = previewTarget.Platform == PreviewPlatform.MacOSAppKit ? Visibility.Visible : Visibility.Collapsed;
+        windowSizeCombo.Visibility = previewTarget.Platform == PreviewPlatform.Desktop ? Visibility.Visible : Visibility.Collapsed;
         syncingWindowSize = true;
         try
         {
@@ -451,11 +457,11 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         return window.ShowDialog() == true ? result : null;
     }
 
-    /// <summary>Re-renders the macOS preview at <paramref name="size"/> and remembers it for this
+    /// <summary>Re-renders the desktop preview at <paramref name="size"/> and remembers it for this
     /// project. Presentation only: the document is unchanged.</summary>
     public async Task<DesignerSessionState?> SetWindowSizeAsync((int Width, int Height) size)
     {
-        if (previewTarget.Platform != PreviewPlatform.MacOSAppKit)
+        if (previewTarget.Platform != PreviewPlatform.Desktop)
             return SessionState;
         windowSize = size;
         RememberWindowSize(projectFile, size);
@@ -463,7 +469,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         return await SetDesignSizeAsync(size.Width, size.Height);
     }
 
-    /// <summary>Applied once per macOS connection, like the device metrics are for a device.</summary>
+    /// <summary>Applied once per desktop connection, like the device metrics are for a device.</summary>
     async Task ApplyRememberedWindowSizeAsync()
     {
         windowSize = ReadRememberedWindowSize(projectFile) ?? windowSize;
@@ -537,7 +543,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
     /// <summary>The shared device behind a preview target.</summary>
     Device DeviceFor(PreviewTarget target)
     {
-        if (target.Platform == PreviewPlatform.MacOSAppKit)
+        if (target.Platform == PreviewPlatform.Desktop)
             return Device.Host;
         string id = target.Platform == PreviewPlatform.IosSimulator
             ? "ios:" + target.Device!.Udid
@@ -666,7 +672,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         sharedDevices = DeviceService.Default.Devices;
         ApplyDeviceLists(MauiProjectPreview.SupportsIos(projectTargetFrameworks), MauiProjectPreview.SupportsAndroid(projectTargetFrameworks));
         SyncPreviewCombo();
-        if (previewTarget.Platform != PreviewPlatform.MacOSAppKit && AvailablePreviewTargets.All(t => t.Key != previewTarget.Key))
+        if (previewTarget.Platform != PreviewPlatform.Desktop && AvailablePreviewTargets.All(t => t.Key != previewTarget.Key))
         {
             var fallback = PreviewTargetPolicy.ProjectDefault(iosPreviewAvailable, androidPreviewAvailable, simulatorDevices, androidEmulators);
             Report($"{previewTarget.DisplayName} is no longer available (hidden or deleted); switching to {fallback.DisplayName}.");
@@ -710,7 +716,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         _ => TargetMac,
     };
 
-    /// <summary>What the picker offers: macOS always, iOS devices and Android emulators only
+    /// <summary>What the picker offers: the desktop always, iOS devices and Android emulators only
     /// when the project targets them.</summary>
     public IReadOnlyList<PreviewTarget> AvailablePreviewTargets =>
         PreviewTargetPolicy.Available(iosPreviewAvailable, androidPreviewAvailable, simulatorDevices, androidEmulators);
@@ -718,7 +724,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
     /// <summary>Why iOS preview is or is not offered (null when it is).</summary>
     public string? PreviewNote => previewNote;
 
-    /// <summary>Portrait or Landscape for a simulator device; Portrait on macOS (meaningless).</summary>
+    /// <summary>Portrait or Landscape for a simulator device; Portrait on the desktop (meaningless).</summary>
     public PreviewOrientation PreviewOrientation => previewTarget.Orientation;
 
     /// <summary>The device's own logical size and scale, once the child reported it.</summary>
@@ -728,7 +734,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
 
     public IReadOnlyList<string> ProjectTargetFrameworks => projectTargetFrameworks;
 
-    /// <summary>The design host kind constants: "mac" = AppKit child, "ios" = UIKit child,
+    /// <summary>The design host kind constants: "mac" = the desktop child, "ios" = UIKit child,
     /// "android" = the Material child in an emulator.</summary>
     public const string TargetMac = "mac";
 
@@ -740,7 +746,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
 
     // Preview target state. The project's target frameworks gate the choices; the picker's pick
     // is remembered per project (user settings, keyed by the project file path).
-    PreviewTarget previewTarget = PreviewTarget.MacOS;
+    PreviewTarget previewTarget = PreviewTarget.Desktop;
     PreviewTargetSource previewTargetSource = PreviewTargetSource.ProjectDefault;
     string? projectFile;
     IReadOnlyList<string> projectTargetFrameworks = [];
@@ -874,7 +880,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
             Apply(state, fromDesigner: false);
             if (state.Accepted && !deviceSizeApplied)
             {
-                // Once per connection: a device's own screen is the canvas size; the macOS window
+                // Once per connection: a device's own screen is the canvas size; the desktop window
                 // takes the size remembered for this project.
                 deviceSizeApplied = true;
                 if (previewTarget.SupportsOrientation)
@@ -939,7 +945,7 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         else
         {
             Step(DesignerSessionPhase.LaunchingHost);
-            started = await MauiSurfaceHostClient.StartAsync(hostDll, PrimaryFileName.ToString());
+            started = await StartDesktopHostAsync(hostDll!, PrimaryFileName.ToString());
         }
         deviceSizeApplied = false;
         await UiThread.Switch();
@@ -974,6 +980,32 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         catch (Exception exception)
         {
             Report("The design host reported no toolbox: " + exception.GetBaseException().Message);
+        }
+    }
+
+    /// <summary>Why the page is shown without a picture; null when a native host draws it.</summary>
+    string? pictureProblem;
+
+    /// <summary>Starts the native host, or the model-only one where the native host cannot run (no GTK 4, for example): the
+    /// page can then be edited without a picture, and the canvas says why.</summary>
+    async Task<MauiSurfaceHostClient> StartDesktopHostAsync(string host, string documentId)
+    {
+        pictureProblem = null;
+        try
+        {
+            return await MauiSurfaceHostClient.StartAsync(host, documentId);
+        }
+        catch (Exception exception) when (Path.GetFileName(host) != ModelHostFileName)
+        {
+            var model = Path.Combine(Path.GetDirectoryName(typeof(MauiDesignerViewContent).Assembly.Location)!, "Host", ModelHostFileName);
+            if (!File.Exists(model))
+                throw;
+            string problem = exception.GetBaseException().Message;
+            Report("The design host that draws the page did not start; the page is edited without a picture. " + problem);
+            // The host names what is missing in a line of its own.
+            string? line = problem.Split('\n').LastOrDefault(l => l.Contains("MAUIDesigner.Host.", StringComparison.Ordinal));
+            pictureProblem = "This page has no picture: " + (line is null ? problem : line[(line.IndexOf(':') + 1)..].Trim());
+            return await MauiSurfaceHostClient.StartAsync(model, documentId);
         }
     }
 
@@ -1071,12 +1103,12 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
             {
                 "ios" or "iphone" or "simulator" or "ios-simulator" => PreviewPlatform.IosSimulator,
                 "android" or "emulator" or "droid" => PreviewPlatform.AndroidEmulator,
-                _ => PreviewPlatform.MacOSAppKit,
+                _ => PreviewPlatform.Desktop,
             };
         }
 
-        if (platform == PreviewPlatform.MacOSAppKit)
-            return await SwitchPreviewTargetAsync(PreviewTarget.MacOS, remember: false);
+        if (platform == PreviewPlatform.Desktop)
+            return await SwitchPreviewTargetAsync(PreviewTarget.Desktop, remember: false);
 
         // A hidden device is not selectable, not even by DevFlow: name it instead of quietly
         // previewing something else.
@@ -1225,8 +1257,8 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         }
     }
 
-    /// <summary>The iOS host needs the macOS toolchain and a simulator; the macOS host needs this
-    /// platform to be macOS as well. The model-only host is the fallback where either is missing.</summary>
+    /// <summary>The iOS host needs the macOS toolchain and a simulator; the desktop has one
+    /// native host per system. The model-only host is the fallback where that one is missing.</summary>
     internal static string? LocateHostFor(string target)
     {
         var addinDirectory = Path.GetDirectoryName(typeof(MauiDesignerViewContent).Assembly.Location);
@@ -1247,10 +1279,10 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
             return File.Exists(apk) ? apk : null;
         }
 
-        var candidates = OperatingSystem.IsMacOS()
-            ? new[] { NativeMacHostExecutable, ModelHostFileName }
-            : new[] { ModelHostFileName };
-        foreach (var name in candidates)
+        var native = OperatingSystem.IsWindows() ? NativeWindowsHostExecutable
+            : OperatingSystem.IsMacOS() ? NativeMacHostExecutable
+            : NativeLinuxHostFileName;
+        foreach (var name in new[] { native, ModelHostFileName })
         {
             var candidate = Path.Combine(addinDirectory, "Host", name);
             if (File.Exists(candidate))
@@ -1284,6 +1316,8 @@ public sealed class MauiDesignerViewContent : AbstractViewContentHandlingLoadErr
         }
 
         canvas.ApplySnapshot(state);
+        if (state.Render == null && pictureProblem != null)
+            surface.ShowUnavailable(pictureProblem);
         if (client is IDesignHostTheme)
             ShowThemes(state.DesignThemes);
         Index(state.Tree);

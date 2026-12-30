@@ -249,7 +249,7 @@ public static class MauiDesignerDevFlowActions
         return JsonSerializer.Serialize(new { success = true }, Json);
     });
 
-    [DevFlowAction("od.maui-designer.window-size", Description = "Set the macOS preview window size (\"1280x800\"); remembered for the project. Empty reports the current size")]
+    [DevFlowAction("od.maui-designer.window-size", Description = "Set the desktop preview window size (\"1280x800\"); remembered for the project. Empty reports the current size")]
     public static string WindowSize(string size = "")
     {
         MauiDesignerViewContent? view = null;
@@ -452,7 +452,7 @@ public static class MauiDesignerDevFlowActions
     [DevFlowAction("od.maui-designer.theme", Description = "Preview in an app theme (\"Light\"/\"Dark\"), as the toolbar theme combo does")]
     public static string Theme(string theme) => Await(view => view.SetThemeAsync(theme));
 
-    [DevFlowAction("od.maui-designer.target", Description = "Switch the preview target for this session: \"mac\" (AppKit), \"ios\" (a device from the project's available iOS simulators) or \"ios:<udid>\" for a specific simulator. Every accepted edit is preserved; the choice is not remembered (the picker remembers it). Passing nothing reports the current target and what is available.")]
+    [DevFlowAction("od.maui-designer.target", Description = "Switch the preview target for this session: \"mac\" (this system: AppKit, WinUI or GTK), \"ios\" (a device from the project's available iOS simulators) or \"ios:<udid>\" for a specific simulator. Every accepted edit is preserved; the choice is not remembered (the picker remembers it). Passing nothing reports the current target and what is available.")]
     public static string Target(string target = "")
     {
         if (string.IsNullOrWhiteSpace(target))

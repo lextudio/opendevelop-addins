@@ -7,13 +7,13 @@ public sealed class PreviewPreflightTests
     [Fact]
     public void MacOnlyNeedsTheHost()
     {
-        var ok = PreviewPreflight.Evaluate(PreviewPlatform.MacOSAppKit, new PreflightFacts(true, null, false));
+        var ok = PreviewPreflight.Evaluate(PreviewPlatform.Desktop, new PreflightFacts(true, null, false));
         Assert.True(ok.Ok);
         Assert.Single(ok.Items);
 
-        var missing = PreviewPreflight.Evaluate(PreviewPlatform.MacOSAppKit, new PreflightFacts(false, null, false));
+        var missing = PreviewPreflight.Evaluate(PreviewPlatform.Desktop, new PreflightFacts(false, null, false));
         Assert.False(missing.Ok);
-        Assert.Contains("macOS host", missing.Problem);
+        Assert.Contains(PreviewTarget.DesktopName + " host", missing.Problem);
     }
 
     [Fact]

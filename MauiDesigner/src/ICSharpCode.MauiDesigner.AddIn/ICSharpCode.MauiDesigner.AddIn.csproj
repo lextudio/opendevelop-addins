@@ -55,6 +55,10 @@
     <_MauiRid>osx-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</_MauiRid>
     <MauiModelHostOutput Condition="'$(MauiModelHostOutput)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Ddp.Host/bin/$(Configuration)/net10.0/</MauiModelHostOutput>
     <MauiNativeMacHostBundle Condition="'$(MauiNativeMacHostBundle)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Host/bin/$(Configuration)/net10.0-macos/$(_MauiRid)/MAUIDesigner.Host.app</MauiNativeMacHostBundle>
+    <!-- The Windows hosts are built on Windows, one per architecture; point these at folders from there to bundle them elsewhere. -->
+    <MauiNativeWindowsX64HostOutput Condition="'$(MauiNativeWindowsX64HostOutput)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Host.Windows/bin/$(Configuration)/net10.0-windows10.0.19041.0/win-x64/</MauiNativeWindowsX64HostOutput>
+    <MauiNativeWindowsArm64HostOutput Condition="'$(MauiNativeWindowsArm64HostOutput)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Host.Windows/bin/$(Configuration)/net10.0-windows10.0.19041.0/win-arm64/</MauiNativeWindowsArm64HostOutput>
+    <MauiNativeLinuxHostOutput Condition="'$(MauiNativeLinuxHostOutput)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Host.Gtk/bin/$(Configuration)/net10.0/</MauiNativeLinuxHostOutput>
     <MauiNativeIosHostBundle Condition="'$(MauiNativeIosHostBundle)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Host.iOS/bin/$(Configuration)/net10.0-ios/iossimulator-arm64/MAUIDesigner.Host.iOS.app</MauiNativeIosHostBundle>
     <MauiNativeAndroidHostApk Condition="'$(MauiNativeAndroidHostApk)' == ''">$(MauiDesignHostRoot)MAUIDesigner.Host.Android/bin/$(Configuration)/net10.0-android/com.lextudio.mauidesigner.host.android-Signed.apk</MauiNativeAndroidHostApk>
   </PropertyGroup>
@@ -74,15 +78,23 @@
   </Target>
 
   <!-- A package build (OpenDevelopDistributionBuild) builds the hosts first, against the designer protocol of the same
-       installed OpenDevelop as the add-in: the model-only host everywhere, the native macOS host on a Mac. Each runs as a
-       command of its own, so the GPL projects never enter this project's build graph. The iOS and Android hosts need their
-       workloads and take long; build them by hand (README.md) and they are bundled below. -->
+       installed OpenDevelop as the add-in: the model-only host and the GTK host everywhere, the native macOS host on a Mac, the
+       native Windows hosts on Windows. Each runs as a
+       command of its own, so the GPL projects never enter this project's build graph. MauiBuildAndroidHost=true adds the Android host, which needs
+       its workload, a JDK 17 and an Android SDK. The iOS host is built by hand (README.md); what is built is bundled below. -->
   <Target Name="BuildDesignHosts" AfterTargets="Build" BeforeTargets="BundleDesignHosts"
           Condition="'$(OpenDevelopDistributionBuild)' == 'true' And '$(MauiBuildDesignHosts)' != 'false' And Exists('$(MauiDesignHostRoot)OpenDevelopProtocol.targets')">
     <PropertyGroup>
       <_MauiHostBuild>&quot;$(NetCoreRoot)dotnet&quot; build -c $(Configuration) --disable-build-servers -nologo -v:quiet -p:WarningLevel=0 -p:OpenDevelopHostBin=&quot;$(OpenDevelopHostBin)&quot;</_MauiHostBuild>
     </PropertyGroup>
     <Exec Command="$(_MauiHostBuild) MAUIDesigner.Ddp.Host/MAUIDesigner.Ddp.Host.csproj -p:UseAppHost=false" WorkingDirectory="$(MauiDesignHostRoot)" />
+    <Exec Command="$(_MauiHostBuild) MAUIDesigner.Host.Gtk/MAUIDesigner.Host.Gtk.csproj" WorkingDirectory="$(MauiDesignHostRoot)" />
+    <Exec Condition="$([MSBuild]::IsOSPlatform('Windows'))"
+          Command="$(_MauiHostBuild) MAUIDesigner.Host.Windows/MAUIDesigner.Host.Windows.csproj -r win-x64" WorkingDirectory="$(MauiDesignHostRoot)" />
+    <Exec Condition="$([MSBuild]::IsOSPlatform('Windows'))"
+          Command="$(_MauiHostBuild) MAUIDesigner.Host.Windows/MAUIDesigner.Host.Windows.csproj -r win-arm64" WorkingDirectory="$(MauiDesignHostRoot)" />
+    <Exec Condition="'$(MauiBuildAndroidHost)' == 'true'"
+          Command="$(_MauiHostBuild) MAUIDesigner.Host.Android/MAUIDesigner.Host.Android.csproj" WorkingDirectory="$(MauiDesignHostRoot)" />
     <Exec Condition="$([MSBuild]::IsOSPlatform('OSX'))"
           Command="SDKROOT=&quot;%24(xcrun --sdk macosx --show-sdk-path)&quot; $(_MauiHostBuild) MAUIDesigner.Host/MAUIDesigner.Host.csproj -r $(_MauiRid)" WorkingDirectory="$(MauiDesignHostRoot)" />
   </Target>
@@ -94,6 +106,17 @@
       <_MauiModelHostFile Include="$(MauiModelHostOutput)**/*" />
     </ItemGroup>
     <Copy SourceFiles="@(_MauiModelHostFile)" DestinationFiles="@(_MauiModelHostFile->'$(OutputPath)Host/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+
+    <Warning Condition="!Exists('$(MauiNativeLinuxHostOutput)MAUIDesigner.Host.Gtk.dll')"
+             Text="The Linux MAUI design host is not built ($(MauiNativeLinuxHostOutput)); build ../../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.Gtk first to bundle it." />
+    <Warning Condition="!Exists('$(MauiNativeWindowsX64HostOutput)MAUIDesigner.Host.Windows.exe') Or !Exists('$(MauiNativeWindowsArm64HostOutput)MAUIDesigner.Host.Windows.exe')"
+             Text="The Windows MAUI design hosts are not both built ($(MauiNativeWindowsX64HostOutput), $(MauiNativeWindowsArm64HostOutput)); build ../../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.Windows on Windows first to bundle them." />
+    <ItemGroup>
+      <_MauiDesktopHostFile Include="$(MauiNativeLinuxHostOutput)**/*" Exclude="$(MauiNativeLinuxHostOutput)**/*.pdb" HostFolder="Gtk" />
+      <_MauiDesktopHostFile Include="$(MauiNativeWindowsX64HostOutput)**/*" Exclude="$(MauiNativeWindowsX64HostOutput)**/*.pdb" HostFolder="Windows-x64" />
+      <_MauiDesktopHostFile Include="$(MauiNativeWindowsArm64HostOutput)**/*" Exclude="$(MauiNativeWindowsArm64HostOutput)**/*.pdb" HostFolder="Windows-arm64" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_MauiDesktopHostFile)" DestinationFiles="@(_MauiDesktopHostFile->'$(OutputPath)Host/%(HostFolder)/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
 
     <Warning Condition="$([MSBuild]::IsOSPlatform('OSX')) And !Exists('$(MauiNativeMacHostBundle)')"
              Text="The native MAUI design host is not built ($(MauiNativeMacHostBundle)); build ../../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host first to bundle it." />
@@ -112,6 +135,16 @@
              Text="The Android MAUI design host is not built ($(MauiNativeAndroidHostApk)); build ../../../externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.Android first to bundle it." />
     <Copy Condition="Exists('$(MauiNativeAndroidHostApk)')"
           SourceFiles="$(MauiNativeAndroidHostApk)" DestinationFiles="$(OutputPath)Host/MAUIDesigner.Host.Android.apk" SkipUnchangedFiles="true" />
+
+    <!-- The hosts are GPL-3.0 programs: whoever gets the package gets their licence and the place of their exact source. -->
+    <Exec Command="git rev-parse HEAD" WorkingDirectory="$(MauiDesignHostRoot)" ConsoleToMSBuild="true" StandardOutputImportance="low" ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_MauiHostCommit" />
+    </Exec>
+    <Error Condition="'$(OpenDevelopDistributionBuild)' == 'true' And '$(_MauiHostCommit)' == ''"
+           Text="The commit of externals/MAUI-Designer is unknown; a package must name the source of its GPL programs." />
+    <Copy SourceFiles="$(MauiDesignHostRoot)../LICENSE.md" DestinationFolder="$(OutputPath)Host" SkipUnchangedFiles="true" />
+    <WriteLinesToFile File="$(OutputPath)Host/SOURCE.txt" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="The programs in this folder are separate from the add-in, which is MIT-licensed. They are free software under the GNU General Public License, version 3 (LICENSE.md).;Source of this version: https://github.com/lextudio/MAUI-Designer/tree/$(_MauiHostCommit)/maui-designer-native" />
   </Target>
 
 

@@ -19,7 +19,7 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | Workflow Designer | Visual designer for Windows Workflow Foundation (CoreWF) activities | All | ✅ Released |
 | MewUI Designer | Visual C# designer for Aprillz.MewUI applications | All | ✅ Released |
 | Stride Game Studio | Hosts the Stride asset and scene editors | Windows, macOS | ✅ Released |
-| MAUI Designer | Visual designer for .NET MAUI XAML | All | ⚠️ Not released; packed locally only ([details](#maui-designer-what-the-package-contains)) |
+| MAUI Designer | Visual designer for .NET MAUI XAML; draws with AppKit on macOS, WinUI on Windows, GTK 4 on Linux | All | ⚠️ Not released; packed locally only ([details](#maui-designer-what-the-package-contains)) |
 | CodeCoverage | Code coverage results and highlighting | All | ✅ Released |
 | GtkDesigner | GTK 4 UI designer (needs GTK 4 and libadwaita) | All | ✅ Released |
 | WinUIXamlDesigner | Uno Platform and WinUI XAML designer | Uno: all; WinUI: Windows | ✅ Released |
@@ -121,11 +121,21 @@ Push a tag `vX.Y.Z`: `.github/workflows/release-odaddins.yml` builds every add-i
 ## MAUI Designer: what the package contains
 
 `./pack.sh MauiDesigner` also builds the design hosts from `externals/MAUI-Designer/maui-designer-native`, a separate GPL
-repository, against the installed OpenDevelop: the model-only host on every OS and, on macOS, the native host that renders the
-page (needs Xcode and the .NET macOS workload). `-p:MauiBuildDesignHosts=false` leaves them out.
+repository, against the installed OpenDevelop. A system draws the page with its own host; without one, the page is edited without
+a picture. `-p:MauiBuildDesignHosts=false` leaves the hosts out.
 
-- The iOS simulator and Android hosts are not built by the pack; the projects build the same way
-  (`-p:OpenDevelopHostBin=<folder of the OpenDevelop executable>`) and are bundled when their output exists.
+| Host | Draws with | The pack builds it on | Needs |
+|---|---|---|---|
+| macOS | AppKit (MAUI Labs, experimental) | macOS | Xcode and the .NET macOS workload to build |
+| Windows x64 and ARM64 | WinUI, as a MAUI program on Windows | Windows | the [Windows App Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) 1.8 to run; it is not in the package |
+| Linux | GTK 4 (MAUI Labs, experimental) | every OS | GTK 4.12 or later to run |
+| Android emulator | Material | any OS, with `-p:MauiBuildAndroidHost=true` | .NET Android workload, JDK 17 and Android SDK to build |
+| iOS simulator | UIKit | built by hand | a Mac |
+| Model only | no picture | every OS | |
+
+- A host that was built before is bundled too. No system builds all of them, so one package for every system takes the Windows
+  hosts from a Windows machine: `-p:MauiNativeWindowsX64HostOutput=<folder>/` and `-p:MauiNativeWindowsArm64HostOutput=<folder>/`.
+- A host built by hand needs `-p:OpenDevelopHostBin=<folder of the OpenDevelop executable>/`.
 - The XAML language server is missing: it needs OpenDevelop's XAML engine, which is not available as a package.
 - The package is not released, because it contains GPL-3.0 programs.
 

@@ -20,9 +20,9 @@ public sealed class PreviewTargetPolicyTests
         PreviewTargetPolicy.ProjectDefault(ios, android, Devices, Emulators);
 
     [Fact]
-    public void WithoutMobileSupportTheProjectDefaultsToMacOS()
+    public void WithoutMobileSupportTheProjectDefaultsToTheDesktop()
     {
-        Assert.Equal(PreviewTarget.MacOS, Default(ios: false));
+        Assert.Equal(PreviewTarget.Desktop, Default(ios: false));
     }
 
     [Fact]
@@ -50,9 +50,9 @@ public sealed class PreviewTargetPolicyTests
     }
 
     [Fact]
-    public void NoDevicesFallsBackToMacOS()
+    public void NoDevicesFallsBackToTheDesktop()
     {
-        Assert.Equal(PreviewTarget.MacOS, PreviewTargetPolicy.ProjectDefault(true, false, [], []));
+        Assert.Equal(PreviewTarget.Desktop, PreviewTargetPolicy.ProjectDefault(true, false, [], []));
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class PreviewTargetPolicyTests
     [Fact]
     public void RememberedTargetsWinWhenStillValid()
     {
-        Assert.Equal(PreviewTarget.MacOS, PreviewTargetPolicy.Resolve("mac", true, true, Devices, Emulators, out var source));
+        Assert.Equal(PreviewTarget.Desktop, PreviewTargetPolicy.Resolve("mac", true, true, Devices, Emulators, out var source));
         Assert.Equal(PreviewTargetSource.Remembered, source);
 
         var remembered = PreviewTargetPolicy.Resolve("ios:new-iphone", true, true, Devices, Emulators, out source);
@@ -109,7 +109,7 @@ public sealed class PreviewTargetPolicyTests
         Assert.Equal(PreviewTargetSource.ProjectDefault, source);
 
         var noAndroid = PreviewTargetPolicy.Resolve("android:pixel_7_api35", false, false, Devices, Emulators, out source);
-        Assert.Equal(PreviewTarget.MacOS, noAndroid);
+        Assert.Equal(PreviewTarget.Desktop, noAndroid);
         Assert.Equal(PreviewTargetSource.ProjectDefault, source);
     }
 
@@ -122,10 +122,10 @@ public sealed class PreviewTargetPolicyTests
     }
 
     [Fact]
-    public void AvailableListsMacOSFirstPhonesThenEmulators()
+    public void AvailableListsTheDesktopFirstPhonesThenEmulators()
     {
         var targets = PreviewTargetPolicy.Available(true, true, Devices, Emulators);
-        Assert.Equal(PreviewTarget.MacOS, targets[0]);
+        Assert.Equal(PreviewTarget.Desktop, targets[0]);
         Assert.Equal(["new-iphone", "booted-iphone", "old-iphone", "ipad"],
             targets.Skip(1).Take(4).Select(t => t.Device!.Udid).ToArray());
         Assert.Equal(Emulators, targets.Skip(5).Select(t => t.AndroidEmulator).ToArray());
@@ -135,7 +135,7 @@ public sealed class PreviewTargetPolicyTests
     [Fact]
     public void ToStringIsWhatThePickerShows()
     {
-        Assert.Equal("macOS (AppKit)", PreviewTarget.MacOS.ToString());
+        Assert.StartsWith(PreviewTarget.DesktopName + " (", PreviewTarget.Desktop.ToString());
         var device = new SimulatorDevice("udid", "iPhone 17 Pro", "iOS", "26.1", "Shutdown");
         Assert.Equal("iPhone 17 Pro — iOS 26.1", PreviewTarget.ForDevice(device).ToString());
         Assert.Equal("maui_preview_35 — Android emulator", PreviewTarget.ForEmulator("maui_preview_35").ToString());
@@ -144,7 +144,7 @@ public sealed class PreviewTargetPolicyTests
     [Fact]
     public void OrientationIsOnlyForDevices()
     {
-        Assert.False(PreviewTarget.MacOS.SupportsOrientation);
+        Assert.False(PreviewTarget.Desktop.SupportsOrientation);
         var device = new SimulatorDevice("abc-123", "iPhone", "iOS", "26.1", "Shutdown");
         var target = PreviewTarget.ForDevice(device);
         Assert.True(target.SupportsOrientation);
@@ -158,7 +158,7 @@ public sealed class PreviewTargetPolicyTests
     public void KeysRoundTrip()
     {
         Assert.True(PreviewTarget.TryParseKey("mac", out var platform, out var identity, out var orientation));
-        Assert.Equal(PreviewPlatform.MacOSAppKit, platform);
+        Assert.Equal(PreviewPlatform.Desktop, platform);
         Assert.Null(identity);
         Assert.Equal(PreviewOrientation.Portrait, orientation);
 

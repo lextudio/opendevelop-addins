@@ -18,7 +18,7 @@ namespace ICSharpCode.MauiDesigner;
 /// <c>framebufferMask</c> — the exact screen silhouette, including a Dynamic Island or notch
 /// cut-out — and a <c>sensorBarImage</c>), rasterizes it locally and hands the canvas an alpha
 /// mask. Nothing is bundled with the addin: a user without Xcode simply gets the vector fallback
-/// (rounded corners, no cut-out), and macOS previews have no body at all.
+/// (rounded corners, no cut-out), and desktop previews have no body at all.
 /// </summary>
 sealed class DeviceChromeProvider
 {
@@ -29,11 +29,11 @@ sealed class DeviceChromeProvider
     const double IPadRadius = 18, IPadBezel = 12;
     const double AndroidRadius = 36, AndroidBezel = 6;
 
-    /// <summary>The chrome for a target, or null for macOS. <paramref name="source"/> explains
+    /// <summary>The chrome for a target, or null for the desktop. <paramref name="source"/> explains
     /// where it came from, for the status report.</summary>
     public (DesignerDeviceChrome? Chrome, string Source) For(PreviewTarget target, string theme)
     {
-        if (target.Platform == PreviewPlatform.MacOSAppKit)
+        if (target.Platform == PreviewPlatform.Desktop)
             return (null, "none");
         bool dark = string.Equals(theme, "Dark", StringComparison.OrdinalIgnoreCase);
         if (target.Platform == PreviewPlatform.AndroidEmulator)

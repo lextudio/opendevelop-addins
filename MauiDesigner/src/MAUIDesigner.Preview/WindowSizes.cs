@@ -3,11 +3,11 @@ using System.Text.RegularExpressions;
 
 namespace MAUIDesigner.Preview;
 
-/// <summary>The size of the macOS preview window, in device-independent units. A macOS page has no
+/// <summary>The size of the desktop preview window, in device-independent units. A desktop page has no
 /// device screen to take its size from, so the user picks one; it is remembered per project.</summary>
 public static class WindowSizes
 {
-    /// <summary>What the macOS host renders at until told otherwise (a phone-shaped window).</summary>
+    /// <summary>What the desktop host renders at until told otherwise (a phone-shaped window).</summary>
     public static (int Width, int Height) HostDefault { get; } = (390, 844);
 
     public const int Min = 200;

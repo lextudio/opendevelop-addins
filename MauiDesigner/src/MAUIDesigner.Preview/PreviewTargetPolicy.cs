@@ -8,7 +8,7 @@ namespace MAUIDesigner.Preview;
 public static class PreviewTargetPolicy
 {
     /// <summary>The project-derived default: a booted iPhone, else the newest iPhone, else an
-    /// iPad, else the first Android emulator, else macOS (also when the project supports neither
+    /// iPad, else the first Android emulator, else the desktop (also when the project supports neither
     /// mobile platform).</summary>
     public static PreviewTarget ProjectDefault(
         bool iosAvailable,
@@ -17,7 +17,7 @@ public static class PreviewTargetPolicy
         IReadOnlyList<string> androidEmulators)
     {
         if (!iosAvailable && !androidAvailable)
-            return PreviewTarget.MacOS;
+            return PreviewTarget.Desktop;
 
         if (iosAvailable)
         {
@@ -32,7 +32,7 @@ public static class PreviewTargetPolicy
 
         // No iOS device is usable (or iOS is not supported): Android next, then the Mac.
         string? emulator = androidAvailable ? androidEmulators.FirstOrDefault() : null;
-        return emulator == null ? PreviewTarget.MacOS : PreviewTarget.ForEmulator(emulator);
+        return emulator == null ? PreviewTarget.Desktop : PreviewTarget.ForEmulator(emulator);
     }
 
     /// <summary>Resolves a remembered key. A key that names a device this machine no longer has,
@@ -51,10 +51,10 @@ public static class PreviewTargetPolicy
             return ProjectDefault(iosAvailable, androidAvailable, devices, androidEmulators);
         }
 
-        if (platform == PreviewPlatform.MacOSAppKit)
+        if (platform == PreviewPlatform.Desktop)
         {
             source = PreviewTargetSource.Remembered;
-            return PreviewTarget.MacOS;
+            return PreviewTarget.Desktop;
         }
 
         if (platform == PreviewPlatform.IosSimulator)
@@ -83,7 +83,7 @@ public static class PreviewTargetPolicy
         return PreviewTarget.ForEmulator(emulator).WithOrientation(orientation);
     }
 
-    /// <summary>Targets to list in the picker: macOS always, iOS devices and Android emulators
+    /// <summary>Targets to list in the picker: the desktop always, iOS devices and Android emulators
     /// only when the project supports them.</summary>
     public static IReadOnlyList<PreviewTarget> Available(
         bool iosAvailable,
@@ -91,7 +91,7 @@ public static class PreviewTargetPolicy
         IReadOnlyList<SimulatorDevice> devices,
         IReadOnlyList<string> androidEmulators)
     {
-        var targets = new List<PreviewTarget> { PreviewTarget.MacOS };
+        var targets = new List<PreviewTarget> { PreviewTarget.Desktop };
         if (iosAvailable)
         {
             targets.AddRange(devices
