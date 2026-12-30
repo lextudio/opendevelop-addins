@@ -124,18 +124,22 @@ namespace ICSharpCode.Reporting.WpfReportViewer.Visitor
 			var formattedText = FixedDocumentCreator.CreateFormattedText((ExportText)exportColumn);
 			var location = new Point(exportColumn.Location.X,exportColumn.Location.Y);
 			var visual = new DrawingVisual();
+			var spaceAbove = TextDrawer.SpaceAbove(exportColumn.ContentAlignment);
+			// A text in the middle or at the bottom needs the whole item around it.
+			var boxHeight = spaceAbove == 0 ? formattedText.Height : Math.Max(formattedText.Height,exportColumn.DesiredSize.Height);
+			var textLocation = new Point(location.X,location.Y + (boxHeight - formattedText.Height) * spaceAbove);
 			
 			using (var drawingContext = visual.RenderOpen()){
 //				var bachgroundRect = new Rect(location,new Size(exportColumn.DesiredSize.Width,formattedText.Height));
 				if (ShouldSetBackcolor(exportColumn)) {
-					var bachgroundRect = new Rect(location,new Size(exportColumn.DesiredSize.Width,formattedText.Height));
+					var bachgroundRect = new Rect(location,new Size(exportColumn.DesiredSize.Width,boxHeight));
 					drawingContext.DrawRectangle(FixedDocumentCreator.ConvertBrush(exportColumn.BackColor),  null,bachgroundRect);	                             
 				}
 				
-				drawingContext.DrawText(formattedText,location);
+				drawingContext.DrawText(formattedText,textLocation);
 				
 				if (HasFrame(exportColumn)) {
-					var frameRect = new Rect(location,new Size(exportColumn.DesiredSize.Width,formattedText.Height));
+					var frameRect = new Rect(location,new Size(exportColumn.DesiredSize.Width,boxHeight));
 					var pen = FixedDocumentCreator.CreateWpfPen(exportColumn);
 					pen.Thickness = 1;
 					drawingContext.DrawRectangle(null, pen,

@@ -20,6 +20,7 @@ using System;
 using System.Drawing;
 using System.Linq;
 using System.Text;
+using ICSharpCode.Reporting.BaseClasses;
 using ICSharpCode.Reporting.Interfaces.Export;
 using ICSharpCode.Reporting.PageBuilder.ExportColumns;
 using PdfSharp.Drawing;
@@ -39,13 +40,42 @@ namespace ICSharpCode.Reporting.Pdf
 			var rect = new Rectangle(columnLocation,exportColumn.DesiredSize).ToXRect();
 			textFormatter.Alignment = XParagraphAlignment(exportColumn);
 		
-			textFormatter.DrawString(BreakLines(exportColumn.Text,font,rect.Width),
+			var text = BreakLines(exportColumn.Text,font,rect.Width);
+			var spaceAbove = TextDrawer.SpaceAbove(exportColumn.ContentAlignment);
+			// Moved and not cut: the formatter leaves out a line for which the height is too small by a rounding.
+			if (spaceAbove > 0)
+				rect.Y += Math.Max(0,rect.Height - TextHeight(text,font,rect.Width)) * spaceAbove;
+
+			textFormatter.DrawString(text,
 			                         font,
 			                         CreateBrush(exportColumn.ForeColor),
 			                         rect, XStringFormats.TopLeft);
 		}
 		
 		
+		/// <summary>The height of the lines that XTextFormatter makes of a text; it does not tell it. It breaks a line at a blank.</summary>
+		static double TextHeight(string text,XFont font,double width)
+		{
+			int lines = 0;
+			using (var graphics = XGraphics.CreateMeasureContext(new XSize(width,width),XGraphicsUnit.Point,XPageDirection.Downwards)) {
+				double blank = graphics.MeasureString("x x",font).Width - graphics.MeasureString("xx",font).Width;
+				foreach (var line in text.Replace("\r\n","\n").Split('\n')) {
+					lines++;
+					double used = 0;
+					foreach (var word in line.Split(new []{' ','\t'},StringSplitOptions.RemoveEmptyEntries)) {
+						double wordWidth = graphics.MeasureString(word,font).Width;
+						if (used > 0 && used + wordWidth > width) {
+							lines++;
+							used = 0;
+						}
+						used += wordWidth + blank;
+					}
+				}
+			}
+			return lines * font.GetHeight();
+		}
+
+
 		/// <summary>XTextFormatter breaks a line only at a blank. Chinese and Japanese have none, so their lines are broken here.</summary>
 		internal static string BreakLines(string text,XFont font,double width)
 		{

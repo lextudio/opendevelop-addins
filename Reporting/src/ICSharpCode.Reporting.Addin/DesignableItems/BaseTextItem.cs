@@ -68,7 +68,7 @@ namespace ICSharpCode.Reporting.Addin.DesignableItems
 				designTrimmimg = stringTrimming;
 			}
 			
-			stringFormat = TextDrawer.BuildStringFormat(designTrimmimg, TextDrawer.Alignment(textAlignment, contentAlignment));
+			stringFormat = TextDrawer.BuildStringFormat(designTrimmimg, textAlignment, contentAlignment);
 			using (var textBrush = new SolidBrush(ForeColor)) {
 				TextDrawer.DrawString(graphics, Text, Font, textBrush, ClientRectangle, stringFormat);
 			}

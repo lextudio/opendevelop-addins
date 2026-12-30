@@ -74,7 +74,7 @@ namespace ICSharpCode.Reporting.PageBuilder.ExportColumns
 
 		public string FormatString {get;set;}
 		
-		[Obsolete ("Use TextAlignment")]
+		/// <summary>Its side counts where TextAlignment is not set, its height always.</summary>
 		public ContentAlignment ContentAlignment {get;set;}
 		
 		public TextAlignment TextAlignment {get;set;}

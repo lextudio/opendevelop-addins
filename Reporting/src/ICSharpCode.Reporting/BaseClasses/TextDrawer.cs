@@ -54,6 +54,31 @@ namespace ICSharpCode.Reporting.BaseClasses
 			return TextAlignment.Left;
 		}
 
+
+		/// <summary>The part of the free height of an item that lies above its text: none at Top, half at Middle, all at Bottom.</summary>
+		public static double SpaceAbove(ContentAlignment contentAlignment){
+			switch (contentAlignment) {
+				case ContentAlignment.MiddleLeft:
+				case ContentAlignment.MiddleCenter:
+				case ContentAlignment.MiddleRight:
+					return 0.5;
+				case ContentAlignment.BottomLeft:
+				case ContentAlignment.BottomCenter:
+				case ContentAlignment.BottomRight:
+					return 1;
+			}
+			return 0;
+		}
+
+
+		/// <summary>The format of a text item: the side of <see cref="Alignment"/>, and the height of its ContentAlignment.</summary>
+		public static StringFormat BuildStringFormat(StringTrimming stringTrimming,TextAlignment textAlignment,ContentAlignment contentAlignment){
+			var format = BuildStringFormat(stringTrimming,Alignment(textAlignment,contentAlignment));
+			var above = SpaceAbove(contentAlignment);
+			format.LineAlignment = above == 0 ? StringAlignment.Near : above == 1 ? StringAlignment.Far : StringAlignment.Center;
+			return format;
+		}
+
 //	http://stackoverflow.com/questions/14932063/convert-code-of-a-user-control-from-vb-net-to-c-sharp
 //https://mightycoco.wordpress.com/2009/09/22/getstringformatfromcontentallignment-converting-contentallignment-data-into-stringformat-data/		
 		public static StringFormat BuildStringFormat(StringTrimming stringTrimming,TextAlignment alignment){

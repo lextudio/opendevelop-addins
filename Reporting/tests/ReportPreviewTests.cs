@@ -120,6 +120,68 @@ public sealed class ReportPreviewTests
         Assert.Equal(shown, column.TextAlignment);
     });
 
+    /// <summary>A text of one and of two lines, in an item of 100 pixels: at the top, in the middle and at the bottom, in the preview and in the PDF alike.</summary>
+    [Theory]
+    [InlineData("Title")]
+    [InlineData("Several words that need more than one line here")]
+    public void Text_HasTheHeightOfItsContentAlignment(string text) => MainThread.Run(() =>
+    {
+        (double Preview, double Pdf) Top(string alignment)
+        {
+            var (page, pages) = Show(WithItem($"<BaseTextItem><Location>100, 5</Location><Size>200, 100</Size><Font>Arial, 12pt</Font><Text>{text}</Text><ContentAlignment>{alignment}</ContentAlignment><Name>Text1</Name></BaseTextItem>"));
+            using var file = new MemoryStream();
+            new Pdf.PdfExporter(pages).Run(file);
+            file.Position = 0;
+            var content = Encoding.ASCII.GetString(PdfSharp.Pdf.IO.PdfReader.Open(file, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import).Pages[0].Contents.CreateSingleContent().Stream.UnfilteredValue);
+            // The first line of the page's text, from the top; a page has 72 points for 96 pixels.
+            var first = Regex.Match(content, @"[\d.-]+ ([\d.-]+) Td");
+            Assert.True(first.Success, content);
+            return (Drawings(page).Min(drawing => drawing.Bounds.Top), -double.Parse(first.Groups[1].Value, CultureInfo.InvariantCulture) * 96 / 72);
+        }
+
+
+        var top = Top("TopLeft");
+        var middle = Top("MiddleLeft");
+        var bottom = Top("BottomLeft");
+        // One line leaves about 80 pixels free, two or three about 45 to 65.
+        Assert.InRange(bottom.Preview - top.Preview, 35, 90);
+        Assert.InRange(bottom.Pdf - top.Pdf, 35, 90);
+        Assert.Equal((bottom.Preview - top.Preview) / 2, middle.Preview - top.Preview, 1.0);
+        Assert.Equal((bottom.Pdf - top.Pdf) / 2, middle.Pdf - top.Pdf, 1.0);
+    });
+
+    /// <summary>The background covers the item around a text in the middle; a text that is higher than its item begins at the top.</summary>
+    [Fact]
+    public void MiddleText_StaysInsideItsItem() => MainThread.Run(() =>
+    {
+        var (page, _) = Show(WithItem("<BaseTextItem><Location>100, 5</Location><Size>200, 80</Size><Font>Arial, 12pt</Font><Text>Title</Text><BackColor>Red</BackColor><ContentAlignment>MiddleLeft</ContentAlignment><Name>Text1</Name></BaseTextItem>"));
+        var background = Assert.Single(Drawings(page).OfType<GeometryDrawing>()).Bounds;
+        Assert.Equal((5.0, 80.0), (background.Top, background.Height));
+
+        (page, _) = Show(WithItem("<BaseTextItem><Location>100, 5</Location><Size>200, 10</Size><Font>Arial, 12pt</Font><Text>Title</Text><ContentAlignment>BottomLeft</ContentAlignment><Name>Text1</Name></BaseTextItem>"));
+        Assert.All(Drawings(page), drawing => Assert.True(drawing.Bounds.Top >= 5, drawing.Bounds.ToString()));
+    });
+
+    [Fact]
+    public void Designer_MovesTheTextDown() => MainThread.Run(() =>
+    {
+        using var item = new DesignableItems.BaseTextItem { Size = new System.Drawing.Size(100, 80), Text = "Title" };
+        int FirstInk()
+        {
+            using var bitmap = new System.Drawing.Bitmap(100, 80);
+            using (var graphics = System.Drawing.Graphics.FromImage(bitmap))
+                item.Draw(graphics);
+            return Enumerable.Range(3, 74).First(y => Enumerable.Range(3, 60).Any(x => bitmap.GetPixel(x, y).GetBrightness() < 0.5));
+        }
+        int top = FirstInk();
+        item.ContentAlignment = System.Drawing.ContentAlignment.MiddleLeft;
+        int middle = FirstInk();
+        item.ContentAlignment = System.Drawing.ContentAlignment.BottomLeft;
+        int bottom = FirstInk();
+        Assert.InRange(middle - top, 15, 45);
+        Assert.InRange(bottom - middle, 15, 45);
+    });
+
     /// <summary>The designer draws a centered text away from the left edge.</summary>
     [Fact]
     public void Designer_CentersTheText() => MainThread.Run(() =>
