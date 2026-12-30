@@ -12,6 +12,7 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="3.2.1" />
     <ProjectReference Include="..\..\src\WorkflowDesigner.Host\WorkflowDesigner.Host.csproj" />
+    <Compile Include="..\..\src\WorkflowDesigner\FileFormat.cs" />
     <Using Include="RehostedWorkflowDesigner.Engine.WorkflowDocument" Alias="WorkflowDocument" />
     <Using Include="RehostedWorkflowDesigner.Engine.GenericActivityShapes" Alias="GenericActivityShapes" />
     <Reference Include="ICSharpCode.Designer.Remote" HintPath="$(OpenDevelopHostBin)ICSharpCode.Designer.Remote.dll" />

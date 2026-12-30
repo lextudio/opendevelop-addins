@@ -71,6 +71,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 	DesignerElementNode? selected;
 	string drillRootId = "";
 	string loadedXamlText = "";
+	System.Text.Encoding fileEncoding = new System.Text.UTF8Encoding(false);
 	double zoom = 1;
 	bool awaitingWorkflowShortcut;
 	string? pendingFlowSourceId;
@@ -208,6 +209,11 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		canvas.ZoomChanged += (_, _) => { if (canvas.ZoomCombo.SelectedIndex > 0) Zoom = new[] { .5, .75, 1, 1.25, 1.5, 2 }[canvas.ZoomCombo.SelectedIndex - 1]; };
 		canvas.FitRequested += (_, _) => FitView();
 		scroller.Content = surface;
+		// The activities are no controls. Without the focus the keys go to the XAML editor at the side, which then cuts,
+		// pastes and deletes in the text.
+		canvas.Focusable = true;
+		canvas.FocusVisualStyle = null;
+		canvas.AddHandler(UIElement.MouseDownEvent, new MouseButtonEventHandler((_, _) => { if (!canvas.IsKeyboardFocusWithin) canvas.Focus(); }), handledEventsToo: true);
 		scroller.ScrollChanged += (_, _) => UpdateOverviewViewport();
 		overview.MouseLeftButtonDown += (_, e) => {
 			if (e.OriginalSource != overview || scroller.ExtentHeight <= scroller.ViewportHeight) return;
@@ -1383,8 +1389,9 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 
 	protected override void LoadInternal(OpenedFile file, Stream stream)
 	{
-		using var reader = new StreamReader(stream, leaveOpen: true);
+		using var reader = new StreamReader(stream, new System.Text.UTF8Encoding(false), leaveOpen: true);
 		loadedXamlText = reader.ReadToEnd();
+		fileEncoding = reader.CurrentEncoding; // with a mark only if the file has one
 		LoadLayout();
 		if (host == null) host = WorkflowDesignerHostClient.CreateAsync().GetAwaiter().GetResult();
 		state = host.OpenAsync(Snapshot(loadedXamlText, 1)).GetAwaiter().GetResult();
@@ -1407,7 +1414,8 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 	protected override void SaveInternal(OpenedFile file, Stream stream)
 	{
 		var text = host == null ? loadedXamlText : host.FlushAsync(state.Version).GetAwaiter().GetResult().Files[0].Text;
-		using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false), leaveOpen: true);
+		text = FileFormat.Restore(text, loadedXamlText);
+		using var writer = new StreamWriter(stream, fileEncoding, leaveOpen: true);
 		writer.Write(text);
 		writer.Flush();
 		loadedXamlText = text;
