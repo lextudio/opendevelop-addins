@@ -569,9 +569,9 @@ public sealed class GtkUiDocumentEditor
 		if (ordered[0].Elements().First(IsObject).Elements().FirstOrDefault(e => e.Name.LocalName == "layout") is { } layout)
 			container.Add(new XElement(layout));
 		var replacement = new XElement("child", container);
-		ordered[0].AddBeforeSelf(replacement);
+		ordered[0].AddAfterSelf(replacement); // after: the white space before it says how far it is indented
 		foreach (var child in ordered) {
-			child.Remove();
+			TakeOut(child);
 			child.Elements().First(IsObject).Elements().Where(e => e.Name.LocalName == "layout").Remove();
 			container.Add(child);
 		}
@@ -1331,7 +1331,7 @@ public sealed class GtkUiDocumentEditor
 			return false;
 		var layout = container.Elements().FirstOrDefault(e => e.Name.LocalName == "layout");
 		foreach (var child in children) {
-			child.Remove();
+			TakeOut(child);
 			var obj = child.Elements().First(IsObject);
 			obj.Elements().Where(e => e.Name.LocalName == "layout").Remove();
 			if (children.Count == 1 && layout != null)
@@ -1452,7 +1452,7 @@ public sealed class GtkUiDocumentEditor
 		if (oldIndex < 0 || newIndex == oldIndex) return false;
 		var moving = new List<XElement> { wrapper };
 		if (notebook && TabAfter(wrapper) is { } tab) moving.Add(tab);
-		moving.ForEach(e => e.Remove());
+		moving.ForEach(TakeOut);
 		if (newIndex >= siblings.Count - 1) parent.Add(moving);
 		// Moving down lands after the page that was at newIndex (and after that page's tab); moving up lands before it.
 		else if (delta > 0) ((notebook ? TabAfter(siblings[newIndex]) : null) ?? siblings[newIndex]).AddAfterSelf(moving);
@@ -1532,18 +1532,33 @@ public sealed class GtkUiDocumentEditor
 	// Comments and CDATA are matched to be passed over.
 	static readonly Regex SpacedEmptyElement = new(@"<!--.*?-->|<!\[CDATA\[.*?\]\]>|"" />", RegexOptions.CultureInvariant | RegexOptions.Singleline);
 
-	/// <summary>Puts each element this edit added on a line of its own, below its siblings, and takes away the empty line of one
-	/// it removed. What was read from the text has line information and stays as it is written.</summary>
+	/// <summary>An element this edit moves, and how far it was indented.</summary>
+	sealed record Moved(string? Indent);
+
+	/// <summary>Removes an element that goes to another place of the document, where <see cref="LayOutNewElements"/> gives it
+	/// its line.</summary>
+	static void TakeOut(XElement element)
+	{
+		element.RemoveAnnotations<Moved>();
+		element.AddAnnotation(new Moved(Indent(element)));
+		element.Remove();
+	}
+
+	static bool IsBlank(XNode? node) => node is XText { NodeType: XmlNodeType.Text or XmlNodeType.Whitespace } text && string.IsNullOrWhiteSpace(text.Value);
+
+	/// <summary>The white space before an element that starts its line; null for one that does not.</summary>
+	static string? Indent(XElement e)
+		=> e.PreviousNode is XText { Value: var before } && before.LastIndexOf('\n') is >= 0 and var at && string.IsNullOrWhiteSpace(before) ? before[(at + 1)..] : null;
+
+	/// <summary>Puts each element this edit added or moved on a line of its own, below its siblings, and takes away the empty line
+	/// of one it removed. Everything else has line information from the text and stays as it is written.</summary>
 	void LayOutNewElements()
 	{
-		static bool IsBlank(XNode? node) => node is XText { NodeType: System.Xml.XmlNodeType.Text or System.Xml.XmlNodeType.Whitespace } text && string.IsNullOrWhiteSpace(text.Value);
 		// Two texts side by side are what a removed element leaves; reading a document gives none.
 		foreach (var blank in document.DescendantNodes().Where(node => IsBlank(node) && IsBlank(node.NextNode)).ToList()) blank.Remove();
 		if (!Text.Contains('\n')) return;
-		static string? Indent(XElement e)
-			=> e.PreviousNode is XText { Value: var before } && before.LastIndexOf('\n') is >= 0 and var at && string.IsNullOrWhiteSpace(before) ? before[(at + 1)..] : null;
 		var unit = document.Root!.Elements().Select(Indent).FirstOrDefault(indent => indent != null) is { Length: > 0 } first ? first : "  ";
-		foreach (var added in document.Root!.Descendants().Where(e => !((IXmlLineInfo)e).HasLineInfo()).ToList()) {
+		foreach (var added in document.Root!.Descendants().Where(e => !((IXmlLineInfo)e).HasLineInfo() || e.Annotation<Moved>() != null).ToList()) {
 			if (added.Parent is not { } parent || parent.Nodes().OfType<XText>().Any(t => !string.IsNullOrWhiteSpace(t.Value))) continue;
 			var outer = parent == document.Root ? "" : Indent(parent);
 			if (outer == null) continue;
@@ -1552,6 +1567,11 @@ public sealed class GtkUiDocumentEditor
 			else added.AddBeforeSelf(new XText(line));
 			if (added.NextNode == null) added.AddAfterSelf(new XText("\n" + outer));
 			else if (added.NextNode is XElement) added.AddAfterSelf(new XText(line));
+			// The lines inside a moved element follow it to its new depth.
+			if (added.Annotation<Moved>()?.Indent is { } from && Indent(added) is { } to && from != to)
+				foreach (var inner in added.DescendantNodes().Where(node => IsBlank(node) && node.Parent!.HasElements).Cast<XText>().ToList())
+					inner.Value = inner.Value.Replace("\n" + from, "\n" + to, StringComparison.Ordinal);
+			added.RemoveAnnotations<Moved>();
 		}
 	}
 	XElement? Find(string id) => document.Descendants().FirstOrDefault(IsObjectWithId(id));

@@ -103,6 +103,49 @@ public class GtkUiDocumentEditorAnonymousTests
 	}
 
 	[Fact]
+	public void MovedElements_KeepTheLayoutOfTheFile()
+	{
+		const string text = """
+			<interface>
+			  <object class="GtkBox">
+			    <child>
+			      <object class="GtkLabel">
+			        <property name="label">A</property>
+			      </object>
+			    </child>
+			    <child><object class="GtkLabel"><property name="label">B</property></object></child>
+			    <child>
+			      <object class="GtkButton"/>
+			    </child>
+			  </object>
+			</interface>
+			""";
+		static string[] Lines(string t) => t.ReplaceLineEndings("\n").Split('\n');
+		foreach (var delta in new[] { 1, 2 }) {
+			var editor = Load(text);
+			Assert.True(editor.Reorder("$root1_1", delta));
+			// The same lines in another order.
+			Assert.Equal(Lines(text).Order(StringComparer.Ordinal), Lines(editor.Text).Order(StringComparer.Ordinal));
+			Assert.True(editor.Reorder("$root1_1", -delta));
+			Assert.Equal(Lines(text), Lines(editor.Text));
+		}
+		var wrapped = Load(text);
+		Assert.True(wrapped.Wrap(new[] { "$root1_1", "$root1_2" }, "GtkBox", out var box));
+		Assert.Contains("            <property name=\"label\">A</property>", Lines(wrapped.Text));
+		Assert.Contains("        <child><object class=\"GtkLabel\"><property name=\"label\">B</property></object></child>", Lines(wrapped.Text));
+		// A later edit elsewhere, and a second move of the same elements to another depth.
+		var before = Lines(wrapped.Text);
+		Assert.True(wrapped.SetProperty("$root1_3", "label", "X")); Assert.True(wrapped.SetProperty("$root1_3", "label", null));
+		Assert.Equal(before.Where(line => line.Contains("label")), Lines(wrapped.Text).Where(line => line.Contains("label")));
+		Assert.True(wrapped.Wrap(new[] { "$root1_1", "$root1_2" }, "GtkBox", out var inner));
+		Assert.True(wrapped.Unwrap(inner));
+		Assert.Equal(before.Where(line => line.Contains("label")), Lines(wrapped.Text).Where(line => line.Contains("label")));
+		Assert.True(wrapped.Undo()); Assert.True(wrapped.Undo()); Assert.True(wrapped.Undo()); Assert.True(wrapped.Undo());
+		Assert.True(wrapped.Unwrap(box));
+		Assert.Equal(Lines(text), Lines(wrapped.Text));
+	}
+
+	[Fact]
 	public void AddsToAContainerWithoutId_FromTheToolboxAndTheSource()
 	{
 		var editor = Load();
