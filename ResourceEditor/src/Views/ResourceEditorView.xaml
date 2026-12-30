@@ -57,6 +57,9 @@
 									<DataTrigger Binding="{Binding ResourceType}" Value="Unknown">
 										<Setter Property="Source" Value="{Binding Source={StaticResource resourceItemIcons}, Path=UnknownResourceIcon}" />
 									</DataTrigger>
+									<DataTrigger Binding="{Binding ResourceType}" Value="Other">
+										<Setter Property="Source" Value="{Binding Source={StaticResource resourceItemIcons}, Path=UnknownResourceIcon}" />
+									</DataTrigger>
 								</Style.Triggers>
 							</Style>
 						</Image.Style>

@@ -39,7 +39,10 @@ namespace ResourceEditor.ViewModels
 		Bitmap,
 		Icon,
 		Cursor,
-		Binary
+		Binary,
+		/// <summary>A value that the editor shows as it stands in the file but cannot change, such as a number, a
+		/// reference to a file or an object of the project.</summary>
+		Other
 	}
 
 	public class ResourceItem : DependencyObject, INotifyPropertyChanged
@@ -83,6 +86,52 @@ namespace ResourceEditor.ViewModels
 		/// type attribute back. Null for plain string/boolean entries.
 		/// </summary>
 		public string OriginalResXType { get; set; }
+
+		ResXDocument.Entry entry;
+		string savedName;
+		string savedComment;
+		object savedValue;
+
+		/// <summary>The entry of the file that this item shows, null for a new item.</summary>
+		internal ResXDocument.Entry Entry {
+			get { return entry; }
+			set {
+				entry = value;
+				savedName = Name;
+				savedComment = Comment;
+				savedValue = ResourceValue;
+			}
+		}
+
+		/// <summary>Writes what the user has changed, and nothing else.</summary>
+		internal void WriteTo(ResXDocument document)
+		{
+			bool isNew = entry == null;
+			var target = entry ?? document.Add(Name);
+			if (isNew || Name != savedName)
+				target.Name = Name;
+			if (isNew || !Equals(ResourceValue, savedValue)) {
+				switch (ResourceValue) {
+					case bool value:
+						target.SetBoolean(value);
+						break;
+					case byte[] bytes:
+						target.SetBytes(bytes, resourceType switch {
+							ResourceItemEditorType.Bitmap => "System.Drawing.Bitmap, System.Drawing",
+							ResourceItemEditorType.Icon => "System.Drawing.Icon, System.Drawing",
+							ResourceItemEditorType.Cursor => "System.Windows.Forms.Cursor, System.Windows.Forms",
+							_ => "System.Byte[], mscorlib",
+						});
+						break;
+					default:
+						target.SetText(ResourceValue?.ToString());
+						break;
+				}
+			}
+			if (isNew || Comment != savedComment)
+				target.Comment = Comment;
+			Entry = target;
+		}
 
 		#region INotifyPropertyChanged implementation
 

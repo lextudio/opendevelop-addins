@@ -56,7 +56,7 @@ namespace ResourceEditor.ViewModels
 	{
 		readonly ObservableCollection<ResourceItem> resourceItems;
 		readonly HashSet<string> resourceItemNames;
-		readonly ObservableCollection<ResourceItem> metadataItems;
+		ResXDocument document;
 		readonly Dictionary<ResourceItemEditorType, IResourceItemView> itemViews;
 		bool longUpdateRunning;
 		ResourceItem editedResourceItem;
@@ -92,7 +92,6 @@ namespace ResourceEditor.ViewModels
 		{
 			resourceItems = new ObservableCollection<ResourceItem>();
 			resourceItemNames = new HashSet<string>();
-			metadataItems = new ObservableCollection<ResourceItem>();
 			itemViews = new Dictionary<ResourceItemEditorType, IResourceItemView>();
 		}
 		
@@ -311,7 +310,7 @@ namespace ResourceEditor.ViewModels
 		}
 		
 		/// <summary>
-		/// True for .resx (round-trip editable via ResourceFileReader.SaveResX); false for
+		/// True for .resx (editable, see <see cref="ResXDocument"/>); false for
 		/// .resources (binary format we can only preview).
 		/// </summary>
 		public bool CanSave {
@@ -321,47 +320,63 @@ namespace ResourceEditor.ViewModels
 
 		public void LoadFile(FileName filename, Stream stream)
 		{
+			bool isResX = Path.GetExtension(filename).Equals(".resx", StringComparison.OrdinalIgnoreCase);
+			// Before the list is emptied: a save after a failure would remove every entry.
+			var newDocument = isResX ? new ResXDocument(stream) : null;
+
 			StartUpdate();
 
 			resourceItems.Clear();
-			metadataItems.Clear();
+			CanSave = isResX;
+			document = newDocument;
 
-			var extension = Path.GetExtension(filename);
-			CanSave = extension.Equals(".resx", StringComparison.OrdinalIgnoreCase);
-
-			// ResourceFileReader needs a real file path (it re-opens the file itself rather than
-			// reading the passed-in stream), which OpenedFile always backs with one on disk.
-			foreach (var entry in ResourceFileReader.Read(filename))
-			{
-				var target = entry.Type.Equals("metadata", StringComparison.OrdinalIgnoreCase) ? metadataItems : resourceItems;
-				target.Add(CreateResourceItem(entry));
+			if (CanSave) {
+				foreach (var entry in document.Entries) {
+					var item = CreateResourceItem(entry.Name, entry.Type, entry.MimeType, entry.Value, entry.Comment);
+					item.Entry = entry;
+					resourceItems.Add(item);
+				}
+			} else {
+				// ResourceFileReader needs a real file path (it re-opens the file itself rather than
+				// reading the passed-in stream), which OpenedFile always backs with one on disk.
+				foreach (var entry in ResourceFileReader.Read(filename))
+					resourceItems.Add(CreateResourceItem(entry.Name, entry.Type, null, entry.Value, entry.Comment));
 			}
 
 			EndUpdate();
 		}
 
-		ResourceItem CreateResourceItem(ResourceEntry entry)
+		ResourceItem CreateResourceItem(string name, string type, string mimeType, string text, string comment)
 		{
-			var resourceType = ClassifyResXType(entry.Type);
-			object value = resourceType switch {
-				ResourceItemEditorType.Boolean => bool.Parse(entry.Value),
-				ResourceItemEditorType.Bitmap or ResourceItemEditorType.Icon or ResourceItemEditorType.Cursor or ResourceItemEditorType.Binary
-					=> DecodeBase64OrEmpty(entry.Value),
-				_ => entry.Value,
-			};
+			var resourceType = ClassifyResXType(type, mimeType);
+			object value = text;
+			switch (resourceType) {
+				case ResourceItemEditorType.Boolean when bool.TryParse(text.Trim(), out bool boolean):
+					value = boolean;
+					break;
+				case ResourceItemEditorType.String:
+					break;
+				case ResourceItemEditorType.Bitmap or ResourceItemEditorType.Icon or ResourceItemEditorType.Cursor or ResourceItemEditorType.Binary
+					when CanSave && TryDecodeBase64(text) is { } bytes:
+					value = bytes;
+					break;
+				default:
+					resourceType = ResourceItemEditorType.Other;
+					break;
+			}
 
-			var item = new ResourceItem(this, entry.Name, value, entry.Comment, resourceType);
+			var item = new ResourceItem(this, name, value, comment, resourceType);
 			if (resourceType != ResourceItemEditorType.String && resourceType != ResourceItemEditorType.Boolean)
-				item.OriginalResXType = entry.Type;
+				item.OriginalResXType = type;
 			return item;
 		}
 
-		static byte[] DecodeBase64OrEmpty(string value)
+		static byte[] TryDecodeBase64(string value)
 		{
 			try {
 				return Convert.FromBase64String(value.Trim());
 			} catch (FormatException) {
-				return Array.Empty<byte>();
+				return null;
 			}
 		}
 
@@ -369,12 +384,13 @@ namespace ResourceEditor.ViewModels
 		/// Classifies a .resx "type" attribute into our reduced set of editor kinds. Unlike the
 		/// original WinForms-era code, this never actually loads/resolves the named CLR type -
 		/// it only pattern-matches the type name string, since ResourceValue is always a plain
-		/// string/bool/byte[] now (see ResourceEditor.csproj's header comment).
+		/// string/bool/byte[] now (see ResourceEditor.csproj's header comment). Without a MIME type
+		/// the value is a text that only the type itself can read.
 		/// </summary>
-		static ResourceItemEditorType ClassifyResXType(string type)
+		static ResourceItemEditorType ClassifyResXType(string type, string mimeType)
 		{
-			if (string.IsNullOrEmpty(type) || type.Equals("string", StringComparison.OrdinalIgnoreCase))
-				return ResourceItemEditorType.String;
+			if (string.IsNullOrEmpty(type) || type.Equals("string", StringComparison.OrdinalIgnoreCase) || type.Split(',')[0] == "System.String")
+				return string.IsNullOrEmpty(mimeType) ? ResourceItemEditorType.String : ResourceItemEditorType.Binary;
 			if (ResourceFileReader.IsBooleanType(type))
 				return ResourceItemEditorType.Boolean;
 			if (type.Contains("System.Drawing.Bitmap", StringComparison.OrdinalIgnoreCase))
@@ -383,7 +399,8 @@ namespace ResourceEditor.ViewModels
 				return ResourceItemEditorType.Icon;
 			if (type.Contains("System.Windows.Forms.Cursor", StringComparison.OrdinalIgnoreCase))
 				return ResourceItemEditorType.Cursor;
-			return ResourceItemEditorType.Binary;
+			return !string.IsNullOrEmpty(mimeType) || type.StartsWith("System.Byte[]", StringComparison.OrdinalIgnoreCase)
+				? ResourceItemEditorType.Binary : ResourceItemEditorType.Other;
 		}
 
 		public void SaveFile(FileName filename, Stream stream)
@@ -391,38 +408,26 @@ namespace ResourceEditor.ViewModels
 			if (!CanSave)
 				return;
 
-			var entries = resourceItems
-				.Concat(metadataItems)
-				.Select(ToResourceEntry);
-			ResourceFileReader.SaveResX(filename, entries, stream);
-		}
-
-		static ResourceEntry ToResourceEntry(ResourceItem item)
-		{
-			string type = item.ResourceType switch {
-				ResourceItemEditorType.Boolean => "System.Boolean",
-				ResourceItemEditorType.String => "string",
-				_ => item.OriginalResXType ?? "System.Byte[]",
-			};
-			string value = item.ResourceValue switch {
-				byte[] bytes => Convert.ToBase64String(bytes),
-				null => string.Empty,
-				var other => other.ToString(),
-			};
-			return new ResourceEntry(item.Name, type, value, item.Comment, value.Length);
+			var kept = resourceItems.Select(item => item.Entry).ToHashSet();
+			foreach (var entry in document.Entries.Where(entry => !kept.Contains(entry)).ToList())
+				document.Remove(entry);
+			foreach (var item in resourceItems)
+				item.WriteTo(document);
+			document.Save(stream);
 		}
 		
 		#region Standard clipboard commands
 		
 		public bool EnableCut {
 			get {
-				return SelectedItems.Count > 0;
+				return EnableCopy;
 			}
 		}
 		
 		public bool EnableCopy {
 			get {
-				return SelectedItems.Count > 0;
+				// The clipboard gets values only: the type of any other kind would be lost.
+				return SelectedItems.Count > 0 && !GetSelectedItems().Any(item => item.ResourceType == ResourceItemEditorType.Other);
 			}
 		}
 		
