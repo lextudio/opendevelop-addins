@@ -81,6 +81,31 @@ public sealed class ReportPreviewTests
         Assert.Contains(names, name => name.Contains("Bold"));
     });
 
+    /// <summary>A long Chinese text, which has no blanks, goes on in the next line. No line begins with a full stop.</summary>
+    [Theory]
+    [InlineData("\u62A5\u8868\u4E2D\u7684\u4E2D\u6587\u5F88\u957F\uFF0C\u9700\u8981\u6362\u884C\u3002\u5426\u5219\u5C31\u4F1A\u8D85\u51FA\u9875\u9762\u7684\u8FB9\u7F18\u3002")]
+    [InlineData("\u4F7F\u7528 OpenDevelop \u6253\u5370\u62A5\u8868\u65F6\u4E2D\u82F1\u6587\u6DF7\u6392\u7684\u6587\u5B57\u4E5F\u8981 wrap \u5230\u4E0B\u4E00\u884C\u3002")]
+    public void PdfFile_BreaksLongChineseLines(string text) => MainThread.Run(() =>
+    {
+        var (_, pages) = Show(WithItem($"<BaseTextItem><Location>100, 5</Location><Size>120, 90</Size><Font>Arial, 12pt</Font><Text>{text}</Text><Name>A</Name></BaseTextItem>"));
+        using var file = new MemoryStream();
+        new Pdf.PdfExporter(pages).Run(file);
+        file.Position = 0;
+        var content = PdfSharp.Pdf.Content.ContentReader.ReadContent(PdfSharp.Pdf.IO.PdfReader.Open(file, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import).Pages[0]);
+        Assert.True(Shown(content) >= 3, content.ToString());
+
+        const double width = 86.4;
+        var font = new PdfSharp.Drawing.XFont(Pdf.PdfFontResolver.FamilyFor("Arial", false, false, text), 12);
+        var lines = Pdf.PdfHelper.BreakLines(text, font, width).Split('\n');
+        Assert.Equal(text.Replace(" ", ""), string.Concat(lines).Replace(" ", ""));
+        using var graphics = PdfSharp.Drawing.XGraphics.CreateMeasureContext(new(width, width), PdfSharp.Drawing.XGraphicsUnit.Point, PdfSharp.Drawing.XPageDirection.Downwards);
+        Assert.All(lines, line => Assert.InRange(graphics.MeasureString(line, font).Width, 1, width));
+        Assert.DoesNotContain(lines, line => line[0] is '\u3002' or '\uFF0C');
+
+        static int Shown(PdfSharp.Pdf.Content.Objects.CSequence sequence)
+            => sequence.Sum(item => item is PdfSharp.Pdf.Content.Objects.COperator { Name: "Tj" or "TJ" } ? 1 : item is PdfSharp.Pdf.Content.Objects.CSequence inner ? Shown(inner) : 0);
+    });
+
     /// <summary>Reports of SharpDevelop 4 have no TextAlignment.</summary>
     [Theory]
     [InlineData("<ContentAlignment>TopCenter</ContentAlignment>", System.Windows.TextAlignment.Center)]

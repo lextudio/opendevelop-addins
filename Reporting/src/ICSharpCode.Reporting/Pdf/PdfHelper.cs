@@ -18,6 +18,8 @@
 
 using System;
 using System.Drawing;
+using System.Linq;
+using System.Text;
 using ICSharpCode.Reporting.Interfaces.Export;
 using ICSharpCode.Reporting.PageBuilder.ExportColumns;
 using PdfSharp.Drawing;
@@ -37,13 +39,69 @@ namespace ICSharpCode.Reporting.Pdf
 			var rect = new Rectangle(columnLocation,exportColumn.DesiredSize).ToXRect();
 			textFormatter.Alignment = XParagraphAlignment(exportColumn);
 		
-			textFormatter.DrawString(exportColumn.Text,
+			textFormatter.DrawString(BreakLines(exportColumn.Text,font,rect.Width),
 			                         font,
 			                         CreateBrush(exportColumn.ForeColor),
 			                         rect, XStringFormats.TopLeft);
 		}
 		
 		
+		/// <summary>XTextFormatter breaks a line only at a blank. Chinese and Japanese have none, so their lines are broken here.</summary>
+		internal static string BreakLines(string text,XFont font,double width)
+		{
+			if (String.IsNullOrEmpty(text) || !text.Any(IsIdeographic))
+				return text;
+			using (var graphics = XGraphics.CreateMeasureContext(new XSize(width,width),XGraphicsUnit.Point,XPageDirection.Downwards)) {
+				return String.Join("\n",text.Split('\n').Select(line => line.Any(IsIdeographic) ? BreakLine(line,font,width,graphics) : line));
+			}
+		}
+
+
+		static string BreakLine(string line,XFont font,double width,XGraphics graphics)
+		{
+			var result = new StringBuilder();
+			double used = 0;
+			int start = 0;
+			for (int i = 1; i <= line.Length; i++) {
+				if (i < line.Length && !CanBreak(line[i - 1],line[i]))
+					continue;
+				var part = line.Substring(start,i - start);
+				start = i;
+				// A blank at the end of the line needs no room. The formatter adds the same widths; the little less is for its rounding.
+				if (used > 0 && used + graphics.MeasureString(part.TrimEnd(),font).Width > width - 0.1) {
+					while (result.Length > 0 && result[result.Length - 1] == ' ')
+						result.Length--;
+					result.Append('\n');
+					used = 0;
+				}
+				result.Append(part);
+				used += graphics.MeasureString(part,font).Width;
+			}
+			return result.ToString();
+		}
+
+
+		static bool CanBreak(char before,char after)
+		{
+			if (Char.IsHighSurrogate(before) || Char.IsWhiteSpace(after) || NotAtLineStart.Contains(after) || NotAtLineEnd.Contains(before))
+				return false;
+			return Char.IsWhiteSpace(before) || IsIdeographic(before) || IsIdeographic(after);
+		}
+
+
+		// Korean is written with blanks. The surrogates are those of the rare Chinese characters.
+		static bool IsIdeographic(char c)
+		{
+			return c >= '\u2E80' && c <= '\u9FFF' || c >= '\uF900' && c <= '\uFAFF' || c >= '\uFF00' && c <= '\uFFEF'
+				|| c >= '\uD840' && c <= '\uD88F' || Char.IsLowSurrogate(c);
+		}
+
+
+		const string NotAtLineStart = "\u3001\u3002\uFF0C\uFF0E\uFF1A\uFF1B\uFF1F\uFF01\u30FB\u30FC\u2026\u2014\u201D\u2019\uFF09\u300B\u3009\u300D\u300F\u3011\u3015\uFF3D\uFF5D\uFF05,.:;?!)]}%"
+			+ "\u3041\u3043\u3045\u3047\u3049\u3063\u3083\u3085\u3087\u30A1\u30A3\u30A5\u30A7\u30A9\u30C3\u30E3\u30E5\u30E7";
+		const string NotAtLineEnd = "\u201C\u2018\uFF08\u300A\u3008\u300C\u300E\u3010\u3014\uFF3B\uFF5B([{";
+
+
 		static XFont CreatePdfFont(IExportColumn exportColumn)
 		{
 			var textColumn = (ExportText)exportColumn;

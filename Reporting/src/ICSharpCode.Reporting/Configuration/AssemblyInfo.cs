@@ -22,3 +22,4 @@ using System.Security;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ICSharpCode.Reporting.Tests")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ICSharpCode.Reports.Addin")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ICSharpCode.Reporting.Addin.Tests")]
