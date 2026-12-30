@@ -382,7 +382,7 @@ public static class GtkDesignerDevFlowActions
 
 	static PropertyGrid? PropertyGrid => (SD.Services.GetService(typeof(IPropertyPadHost)) as IPropertyPadHost)?.Grid;
 
-	static bool IsGtk(IViewContent? view) => view is ContributedDesignerViewContent { Descriptor.Id: GtkDesignerExtension.DesignerId };
+	static bool IsGtk(IViewContent? view) => GtkDesignerExtension.IsDesignView(view);
 
 	/// <summary>The designer, once its document has loaded and earlier edits have ended.</summary>
 	static async Task<ContributedDesignerViewContent?> ActivateAsync()

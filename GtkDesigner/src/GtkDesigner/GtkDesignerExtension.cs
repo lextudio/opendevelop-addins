@@ -1,8 +1,10 @@
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using ICSharpCode.Core;
 using ICSharpCode.SharpDevelop.Designer.Surface;
 using ICSharpCode.SharpDevelop;
+using ICSharpCode.SharpDevelop.Workbench;
 using OpenDevelop.Extensibility;
 using OpenDevelop.Extensibility.Commands;
 using OpenDevelop.Extensibility.Designers;
@@ -44,7 +46,7 @@ public sealed class GtkDesignerExtension : Extension
 
 	/// <summary>
 	/// The Design tab of a GTK 4 .ui file: the generic design view over the GTK design host (Host/GtkDesigner.Host.dll),
-	/// for documents <see cref="GtkUiClaim"/> takes. GTK 3 .ui files and other XML with a .ui name are not claimed.
+	/// for documents <see cref="GtkUiClaim"/> takes; those that use libadwaita are <see cref="Adwaita"/>'s. GTK 3 .ui files and other XML with a .ui name are not claimed.
 	/// The code behind (X.cs and the generated X.ui.cs, or a composite template's class) is the IDE-side provider's.
 	/// </summary>
 	[Contribution]
@@ -55,6 +57,25 @@ public sealed class GtkDesignerExtension : Extension
 		CodeBehind = typeof(GtkCodeBehindProvider),
 		HostLauncher = typeof(GtkHostLauncher),
 	};
+
+	/// <summary>The id of <see cref="Adwaita"/>, which is also its display binding's id.</summary>
+	public const string AdwaitaDesignerId = "ICSharpCode.GtkDesigner.Adwaita";
+
+	/// <summary>
+	/// The same designer for the documents that use libadwaita, in a second host process: libadwaita gives the whole
+	/// process its style, so a plain GTK document in the same process would be drawn in the Adwaita look too.
+	/// </summary>
+	[Contribution]
+	public static Designer Adwaita { get; } = new(AdwaitaDesignerId, "Design", ".ui") {
+		ClaimTest = typeof(GtkAdwaitaClaim),
+		Host = DesignerHost.Bundled("Host/GtkDesigner.Host.dll").WithPoolKey("gtk4-adwaita"),
+		CodeBehind = typeof(GtkCodeBehindProvider),
+		HostLauncher = typeof(GtkHostLauncher),
+	};
+
+	/// <summary>Whether a view is the design tab of one of the two designers.</summary>
+	public static bool IsDesignView(IViewContent? view)
+		=> view is ContributedDesignerViewContent { Descriptor.Id: DesignerId or AdwaitaDesignerId };
 }
 
 /// <summary>
@@ -79,5 +100,18 @@ public sealed class GtkDesignerStartupCommand : Command
 /// <summary>Takes the GTK 4 .ui files (<see cref="GtkUiVersion"/>) for <see cref="GtkDesignerExtension.Gtk4"/>.</summary>
 public sealed class GtkUiClaim : DesignerClaimTest
 {
-	public override bool Matches(FileName fileName, string text) => GtkUiVersion.IsGtk4(text);
+	public override bool Matches(FileName fileName, string text)
+		=> GtkUiVersion.IsGtk4(text) && !GtkUiVersion.UsesLibadwaita(text) && !HasDesignTab(fileName);
+
+	/// <summary>The workbench asks again when a solution is opened. A file that began or ceased to use libadwaita since it
+	/// was opened keeps the design tab it has, and gets no second one from the other designer.</summary>
+	internal static bool HasDesignTab(FileName fileName)
+		=> SD.Workbench?.ViewContentCollection.Any(view => GtkDesignerExtension.IsDesignView(view) && fileName.Equals(view.PrimaryFileName)) == true;
+}
+
+/// <summary>Takes the GTK 4 .ui files that use libadwaita for <see cref="GtkDesignerExtension.Adwaita"/>.</summary>
+public sealed class GtkAdwaitaClaim : DesignerClaimTest
+{
+	public override bool Matches(FileName fileName, string text)
+		=> GtkUiVersion.IsGtk4(text) && GtkUiVersion.UsesLibadwaita(text) && !GtkUiClaim.HasDesignTab(fileName);
 }

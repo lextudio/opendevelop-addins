@@ -28,6 +28,7 @@
     <Compile Include="..\GtkDesigner\GtkPreviewSanitizer.cs" Link="GtkPreviewSanitizer.cs" />
     <Compile Include="..\GtkDesigner\GtkCustomWidgetPreview.cs" Link="GtkCustomWidgetPreview.cs" />
     <Compile Include="..\GtkDesigner\GtkToolbox.cs" Link="GtkToolbox.cs" />
+    <Compile Include="..\GtkDesigner\GtkUiVersion.cs" Link="GtkUiVersion.cs" />
     <Compile Include="..\GtkDesigner\GtkControlConcepts.cs" Link="GtkControlConcepts.cs" />
   </ItemGroup>
   <ItemGroup>

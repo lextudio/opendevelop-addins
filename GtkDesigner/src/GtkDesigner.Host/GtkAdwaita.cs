@@ -6,6 +6,8 @@ namespace ICSharpCode.GtkDesigner.Host;
 /// the first time such a document is opened: Adw.Module.Initialize loads the native library and
 /// adw_init registers its types and style manager. Until then (or when libadwaita is not
 /// installed) GtkBuilder rejects Adw classes, so the preview shows them as placeholders.
+/// adw_init gives the whole process the Adwaita style and cannot be undone, so the IDE opens these documents in a host
+/// process of their own (GtkDesignerExtension.Adwaita).
 /// </summary>
 static class GtkAdwaita
 {
@@ -13,7 +15,7 @@ static class GtkAdwaita
 	public static bool Available { get; private set; }
 	public static string Diagnostic { get; private set; } = "";
 
-	public static bool Requires(string uiText) => System.Text.RegularExpressions.Regex.IsMatch(uiText, @"<requires\s+lib\s*=\s*[""']libadwaita[""']|\b(class|parent)\s*=\s*[""']Adw[A-Z]");
+	public static bool Requires(string uiText) => GtkUiVersion.UsesLibadwaita(uiText);
 
 	/// <summary>Must run on the GTK thread.</summary>
 	public static void EnsureInitialized()

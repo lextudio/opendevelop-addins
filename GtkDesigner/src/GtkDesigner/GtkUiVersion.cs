@@ -23,6 +23,14 @@ public static partial class GtkUiVersion
 		});
 	}
 
+	/// <summary>Whether the file needs libadwaita: it asks for it, or uses one of its classes (blueprint-compiler never
+	/// writes the declaration).</summary>
+	public static bool UsesLibadwaita(string? text)
+	{
+		var tags = Ignored().Replace(text ?? "", "");
+		return Requires().Matches(tags).Any(requires => Attribute(requires.Value, "lib") == "libadwaita") || AdwClass().IsMatch(tags);
+	}
+
 	static string Attribute(string tag, string name)
 		=> Regex.Match(tag, @"\s" + name + @"\s*=\s*(?:""([^""]*)""|'([^']*)')") is { Success: true } match ? match.Groups[1].Value + match.Groups[2].Value : "";
 
@@ -31,6 +39,9 @@ public static partial class GtkUiVersion
 
 	[GeneratedRegex(@"<([A-Za-z_][\w.:-]*)")]
 	private static partial Regex FirstTag();
+
+	[GeneratedRegex(@"\b(class|parent)\s*=\s*[""']Adw[A-Z]")]
+	private static partial Regex AdwClass();
 
 	[GeneratedRegex(@"<requires\b[^>]*>")]
 	private static partial Regex Requires();
