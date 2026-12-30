@@ -28,6 +28,20 @@ public sealed class GtkDropPlannerTests
 		Assert.Null(plan.Cell);
 	}
 
+	[Theory]
+	[InlineData("GtkBox", "vertical", false, "Vertical")]
+	[InlineData("GtkBox", "horizontal", false, "Horizontal")]
+	[InlineData("GtkBox", null, false, "Horizontal")]
+	[InlineData("GtkBox", null, true, null)]
+	[InlineData("GtkBox", "vertical", true, "Vertical")]
+	[InlineData("GtkGrid", "vertical", false, null)]
+	[InlineData("GtkCenterBox", "vertical", false, null)]
+	[InlineData("GtkPaned", "vertical", false, null)]
+	[InlineData("GtkFlowBox", null, false, null)]
+	[InlineData("GtkHeaderBar", null, false, null)]
+	public void OnlyABoxOrdersItsChildren(string className, string? orientation, bool rightToLeft, string? expected)
+		=> Assert.Equal(expected, GtkDropPlanner.ChildOrder(className, orientation, rightToLeft));
+
 	[Fact]
 	public void Box_IndicatorIsALineInTheGap()
 	{

@@ -54,6 +54,14 @@ public static class GtkDropPlanner
 	/// <summary>A GtkCenterBox holds one widget in each of its three slots.</summary>
 	public const int CenterBoxCapacity = 3;
 
+	/// <summary>The axis along which a container shows its children in the order of the document ("Vertical", "Horizontal"), so
+	/// that a drag among them reorders them. Null for every class but GtkBox, whose children alone have nothing but their order,
+	/// and for a row that runs from right to left.</summary>
+	public static string? ChildOrder(string className, string? orientation, bool rightToLeft)
+		=> className != "GtkBox" ? null
+			: string.Equals(orientation, "vertical", StringComparison.OrdinalIgnoreCase) ? "Vertical"
+			: !rightToLeft && (orientation == null || string.Equals(orientation, "horizontal", StringComparison.OrdinalIgnoreCase)) ? "Horizontal" : null;
+
 	/// <summary>The plan for a drop at (<paramref name="x"/>, <paramref name="y"/>): the deepest
 	/// container under the point (or its nearest containing ancestor), or null when there is none.</summary>
 	public static GtkDropPlan? Plan(GtkDropNode root, double x, double y)

@@ -794,7 +794,16 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 			for (var iteration = 0; iteration < 8 && context.Pending(); iteration++) context.Iteration(false);
 		}
 	}
-	DesignerElementNode Node(DocumentSession session, GtkUiNode node, string? parentClass = null) { session.NativeBounds.TryGetValue(node.Id, out var bounds); return new() { Id = node.Id, Name = node.Id, Type = node.ClassName, X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height,
+	DesignerElementNode Node(DocumentSession session, GtkUiNode node, string? parentClass = null)
+	{
+		var described = NodeOf(session, node, parentClass);
+		// GTK is loaded once a picture was drawn; without bounds there is nothing to drag.
+		if (session.NativeBounds.Count > 0)
+			childOrder?.SetValue(described, GtkDropPlanner.ChildOrder(node.ClassName, node.Properties.GetValueOrDefault("orientation"),
+				Gtk.Widget.GetDefaultDirection() == Gtk.TextDirection.Rtl));
+		return described;
+	}
+	DesignerElementNode NodeOf(DocumentSession session, GtkUiNode node, string? parentClass) { session.NativeBounds.TryGetValue(node.Id, out var bounds); return new() { Id = node.Id, Name = node.Id, Type = node.ClassName, X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height,
 		// The IDE adds a clicked toolbox item and a paste to the nearest node that says it takes children.
 		HasContentCollection = GtkDropPlanner.Containers.Contains(node.ClassName),
 		Properties = GtkPropertyMetadata.PropertiesFor(node, parentClass, session.References).Prepend(new DesignerPropertyInfo { Name = "$id", DisplayName = "ID", Value = node.Id, Category = "Identity" })
@@ -813,6 +822,8 @@ sealed partial class GtkDesignerHostService : IDesignerChildService
 	}
 	// Since OpenDevelop 6.0.1. By name, so that this host can still be built against 6.0.0, where a double click binds nothing.
 	static readonly System.Reflection.PropertyInfo? isDefaultEvent = typeof(DesignerEventInfo).GetProperty("IsDefault");
+	// Since the version after 6.0.1, also by name: without it a drag takes the place of the sibling it is dropped on.
+	static readonly System.Reflection.PropertyInfo? childOrder = typeof(DesignerElementNode).GetProperty("ChildOrder");
 	/// <summary>A GtkDropDown's strings as the shared <c>ItemsCollection</c> row (read-only to generic
 	/// editing; the list editor commits through design/set-items).</summary>
 	static IEnumerable<DesignerPropertyInfo> ItemsRow(DocumentSession session, GtkUiNode node)
