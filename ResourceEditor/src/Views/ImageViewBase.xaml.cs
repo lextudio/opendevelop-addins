@@ -79,53 +79,48 @@ namespace ResourceEditor.Views
 				resourceItem = value;
 				UpdateLinkText = "";
 				DisplayedImage = null;
+				errorText.Visibility = Visibility.Collapsed;
 				if (resourceItem == null || resourceItem.ResourceValue is not byte[] bytes || bytes.Length == 0)
 					return;
 
+				bool isDamaged = false;
 				switch (resourceItem.ResourceType) {
 					case ResourceItemEditorType.Bitmap:
-						DisplayedImage = TryDecodeBitmap(bytes);
+						DisplayedImage = PictureDecoder.TryDecode(bytes);
+						isDamaged = DisplayedImage == null;
 						UpdateLinkText = SD.ResourceService.GetString("ResourceEditor.BitmapView.UpdateBitmap");
 						break;
 					case ResourceItemEditorType.Icon:
-						DisplayedImage = TryDecodeIconOrCursor(bytes, IconCursorFileKind.Icon);
+						DisplayedImage = TryDecodeIconOrCursor(bytes, IconCursorFileKind.Icon, out isDamaged);
 						UpdateLinkText = SD.ResourceService.GetString("ResourceEditor.BitmapView.UpdateIcon");
 						break;
 					case ResourceItemEditorType.Cursor:
-						DisplayedImage = TryDecodeIconOrCursor(bytes, IconCursorFileKind.Cursor);
+						DisplayedImage = TryDecodeIconOrCursor(bytes, IconCursorFileKind.Cursor, out isDamaged);
 						UpdateLinkText = SD.ResourceService.GetString("ResourceEditor.BitmapView.UpdateCursor");
 						break;
 				}
+				if (isDamaged)
+					errorText.Visibility = Visibility.Visible;
 			}
 		}
 
-		static BitmapSource TryDecodeBitmap(byte[] bytes)
+		static BitmapSource TryDecodeIconOrCursor(byte[] bytes, IconCursorFileKind expectedKind, out bool isDamaged)
 		{
-			try {
-				using var stream = new MemoryStream(bytes);
-				var image = new BitmapImage();
-				image.BeginInit();
-				image.CacheOption = BitmapCacheOption.OnLoad;
-				image.StreamSource = stream;
-				image.EndInit();
-				image.Freeze();
-				return image;
-			} catch (NotSupportedException) {
-				return null;
-			}
-		}
-
-		static BitmapSource TryDecodeIconOrCursor(byte[] bytes, IconCursorFileKind expectedKind)
-		{
+			isDamaged = false;
 			try {
 				using var stream = new MemoryStream(bytes);
 				var file = IconCursorFileReader.Read(stream, expectedKind == IconCursorFileKind.Icon ? "resource.ico" : "resource.cur");
 				// Prefer the largest PNG-encoded frame - classic DIB/BMP frames aren't decoded
 				// (see this class's header comment).
 				var frame = file.Frames.Where(f => f.IsPng).OrderByDescending(f => f.Width).FirstOrDefault();
-				return frame != null ? TryDecodeBitmap(frame.Data) : null;
+				if (frame == null)
+					return null;
+				var image = PictureDecoder.TryDecode(frame.Data);
+				isDamaged = image == null;
+				return image;
 			} catch (Exception) when (true) {
 				// Not a valid ICO/CUR container (BadImageFormatException) or truncated data.
+				isDamaged = true;
 				return null;
 			}
 		}

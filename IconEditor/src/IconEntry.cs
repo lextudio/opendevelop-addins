@@ -194,7 +194,8 @@ namespace ICSharpCode.IconEditor
 			Stream data = GetImageData();
 			if (IsCompressed || ColorDepth != 32)
 			{
-				return BitmapFrame.Create(data);
+				// Read at once, so that a damaged picture is noticed here and not when it is drawn.
+				return BitmapFrame.Create(data, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
 			}
 			else
 			{
@@ -572,7 +573,7 @@ namespace ICSharpCode.IconEditor
 				BitmapFrame image;
 				using (Stream data = GetImageData())
 				{
-					image = BitmapFrame.Create(data);
+					image = BitmapFrame.Create(data, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
 				}
 				return new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
 			}

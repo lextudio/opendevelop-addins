@@ -87,7 +87,8 @@ namespace ICSharpCode.IconEditor
 				ShowFile(bytes.Length == 0 ? new IconFile() : new IconFile(new MemoryStream(bytes, false)));
 				errorText.Visibility = Visibility.Collapsed;
 				addFormatButton.IsEnabled = true;
-			} catch (Exception ex) when (ex is InvalidIconException or EndOfStreamException or ArgumentException) {
+			} catch (Exception ex) {
+				// Damaged pictures are reported by their decoders, each in its own way; none may end the IDE.
 				ShowFile(new IconFile());
 				errorText.Text = ex.Message;
 				errorText.Visibility = Visibility.Visible;

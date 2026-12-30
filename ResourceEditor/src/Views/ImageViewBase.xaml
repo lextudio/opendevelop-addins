@@ -1,5 +1,6 @@
 ﻿<UserControl x:Class="ResourceEditor.Views.ImageViewBase"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:core="clr-namespace:ICSharpCode.Core.Presentation;assembly=ICSharpCode.Core.Presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 	<Grid>
 		<Grid.RowDefinitions>
@@ -15,5 +16,7 @@
 				Stretch="None"
 				HorizontalAlignment="Center" VerticalAlignment="Center" />
 		</ScrollViewer>
+		<TextBlock Name="errorText" Grid.Row="1" Margin="4" VerticalAlignment="Top" TextWrapping="Wrap" Visibility="Collapsed"
+		           Text="{core:Localize ResourceEditor.Messages.CantLoadResource}" />
 	</Grid>
 </UserControl>

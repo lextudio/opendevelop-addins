@@ -1,14 +1,17 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="OpenAvalon.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFramework>net11.0-windows</TargetFramework>
     <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="3.2.2" />
-    <!-- Knows nothing of the editor or the IDE, so the tests run without them. -->
+    <!-- These know nothing of the editor or the IDE, so the tests run without them. -->
     <Compile Include="../src/ViewModels/ResXDocument.cs" />
+    <Compile Include="../src/Views/PictureDecoder.cs" />
   </ItemGroup>
 </Project>

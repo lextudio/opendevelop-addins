@@ -360,6 +360,7 @@ namespace ResourceEditor.ViewModels
 
 			try {
 				ResourceValue = System.IO.File.ReadAllBytes(fileDialog.FileName);
+				OriginalMimeType = null; // the bytes of a file, also where a serialized object was
 				return true;
 			} catch (Exception ex) {
 				SD.MessageService.ShowWarningFormatted("${res:ResourceEditor.Messages.CantLoadResourceFromFile}", ex.Message);
