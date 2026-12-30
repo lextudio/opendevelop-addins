@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace LeXtudio.MewUI.Xaml;
 
 /// <summary>How the C# generator emits a property value.</summary>
@@ -75,37 +73,10 @@ public sealed class MxamlObject
 			yield return descendant;
 	}
 
-	internal void WriteTo(StringBuilder sb, string indent)
-	{
-		sb.Append(indent).Append('<').Append(Type);
-		if (!string.IsNullOrEmpty(Name))
-			sb.Append(" Name=\"").Append(Escape(Name)).Append('"');
-		foreach (var a in attributes) {
-			sb.Append(' ').Append(a.Name).Append("=\"").Append(Escape(a.Value)).Append('"');
-		}
-		if (items.Count > 0) {
-			sb.Append(">\n");
-			foreach (var item in items)
-				sb.Append(indent).Append("    <Item>").Append(Escape(item)).Append("</Item>\n");
-			sb.Append(indent).Append("</").Append(Type).Append(">\n");
-			return;
-		}
-		if (children.Count == 0) {
-			// Every element ends its own line. Without the newline a leaf ran into the next sibling's
-			// indentation ("<Label />        <TextBox />"), and since the designer hands this text to
-			// the Source view on every switch, opening a document in the designer reformatted it so.
-			sb.Append(" />\n");
-			return;
-		}
-		sb.Append(">\n");
-		foreach (var c in children)
-			c.WriteTo(sb, indent + "    ");
-		sb.Append(indent).Append("</").Append(Type).Append(">\n");
-	}
-
-	static string Escape(string value) => value
-		.Replace("&", "&amp;")
-		.Replace("<", "&lt;")
-		.Replace(">", "&gt;")
-		.Replace("\"", "&quot;");
+	/// <summary>The text between the tag before and the start tag, comments included; null when the element is new at its place.</summary>
+	internal string? Before { get; set; }
+	/// <summary>The text between the last child and the end tag; null when there was none.</summary>
+	internal string? After { get; set; }
+	/// <summary>What the element was read from; null when the designer has made it.</summary>
+	internal MxamlSource? Source { get; set; }
 }

@@ -1,4 +1,3 @@
-using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -22,21 +21,23 @@ public sealed class MxamlDocument
 	readonly List<string> undo = new();
 	readonly List<string> redo = new();
 	string rawText = "";
+	/// <summary>The text the tree was read from, null once the tree has changed.</summary>
+	string? source;
+	/// <summary>The text after the root element.</summary>
+	string rest = "";
+	string newLine = "\n";
 
 	/// <summary>Creates an empty document (placeholder Window root). Prefer
 	/// <see cref="Parse"/> to load existing MXAML text.</summary>
 	public MxamlDocument() { }
 
-	/// <summary>Replaces the document text. Clears undo/redo. When parsing fails the document
-	/// becomes an empty placeholder and <see cref="Error"/> holds the reason; the original text
-	/// stays available via <see cref="LastRawText"/> so a caller's flush echoes it back losslessly.</summary>
+	/// <summary>Replaces the document text. Clears undo/redo. When parsing fails <see cref="Error"/> holds the
+	/// reason, <see cref="ToXaml"/> returns the text as it came, and the document takes no change.</summary>
 	public bool Reset(string text)
 	{
 		rawText = text ?? "";
 		undo.Clear(); redo.Clear();
-		var ok = TryLoad(rawText);
-		rawText = ToXaml(); // parsed state canonicalizes
-		return ok;
+		return TryLoad(rawText);
 	}
 
 	public string Error { get; private set; } = "";
@@ -46,10 +47,12 @@ public sealed class MxamlDocument
 	bool TryLoad(string text)
 	{
 		diagnostics.Clear();
+		source = text;
+		LastParseSucceeded = false;
 		try {
 			var loaded = Parse(text);
-			Class = loaded.Class;
-			Root = loaded.Root;
+			Take(loaded);
+			LastParseSucceeded = true;
 			foreach (var d in loaded.Diagnostics) diagnostics.Add(d);
 			Error = HasErrors ? string.Join("; ", diagnostics.Where(d => d.Severity == MxamlDiagnosticSeverity.Error).Select(d => d.Message)) : "";
 			return !HasErrors;
@@ -58,6 +61,8 @@ public sealed class MxamlDocument
 			return false;
 		}
 	}
+
+	void Take(MxamlDocument other) => (Class, Root, source, rest, newLine) = (other.Class, other.Root, other.source, other.rest, other.newLine);
 
 	public bool Undo()
 	{
@@ -99,7 +104,11 @@ public sealed class MxamlDocument
 		if (classAttr == null || !IsDottedIdentifier(classAttr.Value))
 			doc.AddDiagnostic(xdoc.Root, MxamlDiagnosticSeverity.Error, "Root requires a Class attribute naming the partial class (e.g. \"App.MainWindow\").");
 
-		doc.Root = doc.BuildObject(xdoc.Root);
+		var objects = new Dictionary<XElement, MxamlObject>();
+		doc.Root = doc.BuildObject(xdoc.Root, objects);
+		doc.rest = MxamlSource.Attach(text, xdoc.Root, objects);
+		doc.source = text;
+		doc.newLine = text.Contains("\r\n") ? "\r\n" : "\n";
 
 		doc.Class = classAttr?.Value ?? "";
 
@@ -138,7 +147,7 @@ public sealed class MxamlDocument
 		}
 	}
 
-	MxamlObject BuildObject(XElement element)
+	MxamlObject BuildObject(XElement element, Dictionary<XElement, MxamlObject> objects)
 	{
 		var type = element.Name.LocalName;
 		var lineInfo = (IXmlLineInfo)element;
@@ -148,6 +157,7 @@ public sealed class MxamlDocument
 			Line = lineInfo.HasLineInfo() ? lineInfo.LineNumber : 0,
 			Column = lineInfo.HasLineInfo() ? lineInfo.LinePosition : 0,
 		};
+		objects.Add(element, result);
 
 		if (!MewUIControlCatalog.IsKnownType(type))
 			AddDiagnostic(element, MxamlDiagnosticSeverity.Warning, $"Unknown control type '{type}' - retained for round-trip but not code-generated.");
@@ -195,7 +205,7 @@ public sealed class MxamlDocument
 			}
 			if (!isContainer)
 				AddDiagnostic(childElement, MxamlDiagnosticSeverity.Error, $"'{type}' is not a container and cannot take children.");
-			result.Children.Add(BuildObject(childElement));
+			result.Children.Add(BuildObject(childElement, objects));
 		}
 		return result;
 	}
@@ -212,18 +222,17 @@ public sealed class MxamlDocument
 
 	// ---- transformations ---------------------------------------------------------------
 
-	string Snapshot() => ToXaml();
-
 	bool Commit(Func<bool> mutate)
 	{
+		if (!LastParseSucceeded) return false;
 		var before = ToXaml();
 		diagnostics.RemoveAll(d => d.Severity != MxamlDiagnosticSeverity.Info && d.Line == 0);
 		if (!mutate()) return false;
+		source = null;
 		Revalidate();
 		if (HasErrors) {
 			// transactional: roll back to the pre-mutation snapshot on newly-introduced errors
-			var restored = Parse(before);
-			Class = restored.Class; Root = restored.Root;
+			Take(Parse(before));
 			return false;
 		}
 		undo.Add(before);
@@ -321,7 +330,7 @@ public sealed class MxamlDocument
 			objects.Add(obj);
 		}
 		return objects.Where(o => !objects.Any(other => other != o && other.DescendantsAndSelf().Skip(1).Contains(o)))
-			.Select(o => { var sb = new StringBuilder(); o.WriteTo(sb, ""); return sb.ToString().TrimEnd('\n'); })
+			.Select(o => new MxamlWriter(newLine, Unit).Element(o, IndentOf(o)).ToString())
 			.ToArray();
 	}
 
@@ -341,10 +350,10 @@ public sealed class MxamlDocument
 		if (target == null || snippets.Count == 0) return false;
 		MxamlDocument parsed;
 		try {
-			parsed = Parse($"<Window xmlns=\"{NamespaceUri}\" Name=\"paste\" Class=\"Paste\">{string.Concat(snippets)}</Window>");
+			parsed = Parse($"<Window xmlns=\"{NamespaceUri}\"{Prefixes()} Name=\"_paste\" Class=\"Paste\"><StackPanel Name=\"_pasted\">{string.Concat(snippets)}</StackPanel></Window>");
 		} catch (MxamlException) { return false; }
-		if (parsed.HasErrors || parsed.Root.Children.Count == 0) return false;
-		var pasted = parsed.Root.Children.ToList();
+		var pasted = parsed.Root.Children[0].Children.ToList();
+		if (parsed.HasErrors || pasted.Count == 0) return false;
 		var taken = Root.DescendantsAndSelf().Select(o => o.Name).ToHashSet(StringComparer.Ordinal);
 		foreach (var obj in pasted.SelectMany(o => o.DescendantsAndSelf())) {
 			if (taken.Add(obj.Name)) continue;
@@ -360,8 +369,13 @@ public sealed class MxamlDocument
 		if (!Commit(() => {
 			var after = afterName == null ? null : target.Children.FirstOrDefault(c => c.Name == afterName);
 			var index = after != null ? target.Children.IndexOf(after) + 1 : afterName == PasteFirst ? 0 : target.Children.Count;
-			foreach (var obj in pasted)
+			var indent = MxamlWriter.ChildIndent(target, IndentOf(target), Unit);
+			foreach (var obj in pasted) {
+				// The end tag tells how far the snippet was indented where it was copied.
+				if (MxamlSource.IndentOf(obj.After) is { } copied) MxamlSource.Shift(obj, copied, indent);
+				obj.Before = null;
 				target.Children.Insert(index++, obj);
+			}
 			return true;
 		})) return false;
 		created = names;
@@ -393,7 +407,9 @@ public sealed class MxamlDocument
 			wrapper.Attributes.Add(new MxamlAttribute { Name = attached.Name, Value = attached.Value });
 		if (!Commit(() => {
 			var index = parent.Children.IndexOf(wrapped[0]);
-			foreach (var child in wrapped) {
+			var indents = wrapped.Select(IndentOf).ToList();
+			foreach (var (child, indent) in wrapped.Zip(indents)) {
+				MxamlSource.Shift(child, indent, indents[0] + Unit);
 				parent.Children.Remove(child);
 				foreach (var attached in child.Attributes.Where(a => a.Name.Contains('.')).ToList())
 					child.Attributes.Remove(attached);
@@ -420,9 +436,14 @@ public sealed class MxamlDocument
 			return false;
 		return Commit(() => {
 			var index = parent.Children.IndexOf(container);
-			parent.Children.RemoveAt(index);
 			var children = container.Children.ToList();
-			foreach (var child in children) {
+			var indents = children.Select(IndentOf).ToList();
+			var outer = IndentOf(container);
+			parent.Children.RemoveAt(index);
+			KeepComments(container.After, parent, index);
+			KeepComments(container.Before, container, 0);
+			foreach (var (child, indent) in children.Zip(indents)) {
+				MxamlSource.Shift(child, indent, outer);
 				foreach (var attached in child.Attributes.Where(a => a.Name.Contains('.')).ToList())
 					child.Attributes.Remove(attached);
 				if (children.Count == 1)
@@ -461,7 +482,9 @@ public sealed class MxamlDocument
 			if (target == null) return false;
 			var parent = FindParent(name);
 			if (parent == null) return false;
-			parent.Children.Remove(parent.Children.First(c => c.Name == name));
+			var index = parent.Children.IndexOf(target);
+			parent.Children.RemoveAt(index);
+			KeepComments(target.Before, parent, index);
 			return true;
 		});
 	}
@@ -629,6 +652,30 @@ public sealed class MxamlDocument
 	MxamlObject? FindParent(string name)
 		=> Root.DescendantsAndSelf().FirstOrDefault(p => p.Children.Any(c => c.Name == name));
 
+	/// <summary>One step of indentation in this document.</summary>
+	string Unit => Root.Children.Select(c => MxamlSource.IndentOf(c.Before)).FirstOrDefault(i => !string.IsNullOrEmpty(i)) ?? "    ";
+
+	string IndentOf(MxamlObject obj)
+	{
+		if (MxamlSource.IndentOf(obj.Before) is { } indent) return obj == Root ? "" : indent;
+		if (Root.DescendantsAndSelf().FirstOrDefault(p => p.Children.Contains(obj)) is not { } parent) return "";
+		return obj.Before == null ? MxamlWriter.ChildIndent(parent, IndentOf(parent), Unit) : IndentOf(parent);
+	}
+
+	/// <summary>Comments beside an element that goes stay at its place, before the child that is now at <paramref name="index"/> or the end tag.</summary>
+	void KeepComments(string? between, MxamlObject parent, int index)
+	{
+		if (MxamlSource.Comments(between) is not { } comments) return;
+		if (index < parent.Children.Count) {
+			var next = parent.Children[index];
+			next.Before = comments + (next.Before ?? newLine + IndentOf(next));
+		} else parent.After = comments + (parent.After ?? newLine + IndentOf(parent));
+	}
+
+	/// <summary>The namespace prefixes of the root, for a snippet that uses one.</summary>
+	string Prefixes() => Root.Source == null ? "" : string.Concat(MxamlSource.Attributes(Root.Source.StartTag, out _, out _)
+		.Where(a => a.Name.StartsWith("xmlns:", StringComparison.Ordinal)).Select(a => " " + a.Text));
+
 	static void SetAttribute(MxamlObject obj, string name, string value)
 	{
 		var attribute = obj.FindAttribute(name);
@@ -655,27 +702,14 @@ public sealed class MxamlDocument
 
 	// ---- serialization -----------------------------------------------------------------
 
-	/// <summary>Canonical .mxaml serialization (4-space indent, attributes in insertion order).</summary>
+	/// <summary>The document as text: the text it was read from, with the changes made since. What the designer adds is
+	/// indented as its neighbours are.</summary>
 	public string ToXaml()
 	{
-		var sb = new StringBuilder();
-		sb.Append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
-		sb.Append("<Window xmlns=\"").Append(NamespaceUri).Append('"');
-		if (!string.IsNullOrEmpty(Root.Name))
-			sb.Append(" Name=\"").Append(Escape(Root.Name)).Append('"');
-		sb.Append(" Class=\"").Append(Escape(Class)).Append('"');
-		foreach (var a in Root.Attributes)
-			sb.Append(' ').Append(a.Name).Append("=\"").Append(Escape(a.Value)).Append('"');
-		sb.Append(">\n");
-		foreach (var child in Root.Children)
-			child.WriteTo(sb, "    ");
-		sb.Append("</Window>");
-		return sb.ToString();
+		if (source != null) return source;
+		var writer = new MxamlWriter(newLine, Unit);
+		if (Root.Source != null) return Root.Before + writer.Element(Root, "") + rest;
+		var extra = $" xmlns=\"{NamespaceUri}\"" + (string.IsNullOrEmpty(Root.Name) ? "" : $" Name=\"{MxamlWriter.Escape(Root.Name)}\"") + $" Class=\"{MxamlWriter.Escape(Class)}\"";
+		return "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" + writer.Element(Root, "", extra, collapse: false);
 	}
-
-	static string Escape(string value) => value
-		.Replace("&", "&amp;")
-		.Replace("<", "&lt;")
-		.Replace(">", "&gt;")
-		.Replace("\"", "&quot;");
 }

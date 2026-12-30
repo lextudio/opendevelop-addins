@@ -33,7 +33,7 @@ public sealed class MxamlItemsTests
 		var again = new MxamlDocument();
 		Assert.True(again.Reset(doc.ToXaml()), again.Error);
 		Assert.Equal(doc.Find("themeCombo")!.Items, again.Find("themeCombo")!.Items);
-		Assert.Contains("<Item>Dark &amp; &quot;Dim&quot;</Item>", doc.ToXaml());
+		Assert.Contains("<Item>Dark &amp; \"Dim\"</Item>", doc.ToXaml());
 	}
 
 	[Fact]

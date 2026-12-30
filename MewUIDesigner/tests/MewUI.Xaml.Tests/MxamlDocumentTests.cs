@@ -249,7 +249,7 @@ public sealed class MxamlDocumentTests
 	}
 
 	[Fact]
-	public void ToXaml_PutsEveryElementOnItsOwnLine()
+	public void ToXaml_PutsANewElementOnItsOwnLine()
 	{
 		// Comparing two serializations with each other cannot catch a missing line break - both lose it.
 		var doc = MxamlDocument.Parse("""
@@ -261,10 +261,12 @@ public sealed class MxamlDocumentTests
 			  </StackPanel>
 			</Window>
 			""");
+		Assert.True(doc.Add("root", "Label", 1));
 		var lines = doc.ToXaml().Split('\n');
-		Assert.Contains("        <Label Name=\"title\" />", lines);
-		Assert.Contains("        <TextBox Name=\"input\" />", lines);
-		Assert.Contains("    </StackPanel>", lines);
+		Assert.Contains("    <Label Name=\"title\" />", lines);
+		Assert.Contains("    <Label Name=\"label1\" />", lines);
+		Assert.Contains("    <TextBox Name=\"input\" />", lines);
+		Assert.Contains("  </StackPanel>", lines);
 	}
 
 	[Fact]
