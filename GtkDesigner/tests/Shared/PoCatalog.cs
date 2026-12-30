@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace ICSharpCode.Translations
+namespace LeXtudio.Translation
 {
 	/// <summary>One entry of a gettext catalogue (<c>.pot</c> template or <c>.po</c> translation). Framework-neutral
 	/// so any designer that extracts translatable text can share the file format and the merge rules.</summary>

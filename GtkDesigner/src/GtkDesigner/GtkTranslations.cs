@@ -5,6 +5,7 @@ using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
 using ICSharpCode.Translations;
+using LeXtudio.Translation;
 
 namespace ICSharpCode.GtkDesigner;
 

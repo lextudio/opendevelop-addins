@@ -21,6 +21,7 @@
     <!-- The shared design canvas and the translation workflow are other add-ins' assemblies, loaded once. -->
     <OpenDevelopAddInReference Include="ICSharpCode.DesignerCanvas/ICSharpCode.DesignerCanvas.dll" />
     <OpenDevelopAddInReference Include="ICSharpCode.Translations/ICSharpCode.Translations.dll" />
+    <OpenDevelopAddInReference Include="ICSharpCode.Translations/LeXtudio.Translation.dll" />
     <!-- The designer protocol, shell and presentation the IDE ships at its root. -->
     <OpenDevelopHostReference Include="ICSharpCode.Designer.Remote" />
     <OpenDevelopHostReference Include="ICSharpCode.Designer.Shell" />

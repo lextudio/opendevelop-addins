@@ -1,5 +1,6 @@
 using ICSharpCode.GtkDesigner;
 using ICSharpCode.Translations;
+using LeXtudio.Translation;
 using Xunit;
 
 namespace GtkDesigner.Tests;
