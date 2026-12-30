@@ -66,7 +66,7 @@ namespace HexEditor
 		int charwidth = 3, hexinputmodepos;
 		double underscorewidth, underscorewidth3;
 		int fontheight;
-		bool insertmode = true, hexinputmode, selectionmode, handled, moved;
+		bool insertmode = true, hexinputmode, selectionmode, moved;
 
 		public bool Initializing { get; set; }
 
@@ -1004,6 +1004,8 @@ namespace HexEditor
 		{
 			base.OnKeyDown(e);
 
+			// Only keys the editor uses are handled: the others are text, or shortcuts of the IDE.
+			bool handled = false;
 			bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
 			bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
 
@@ -1023,13 +1025,18 @@ namespace HexEditor
 				switch (e.Key) {
 					case Key.Up:
 						if (this.topline > 0) this.topline--;
+						handled = true;
 						break;
 					case Key.Down:
 						if (this.topline < this.GetMaxLines()) this.topline++;
+						handled = true;
+						break;
+					case Key.Left:
+					case Key.Right:
+						handled = true;
 						break;
 				}
 				vScrollBar.Value = this.topline;
-				handled = true;
 			}
 
 			switch (e.Key) {
@@ -1107,6 +1114,7 @@ namespace HexEditor
 				case Key.RightCtrl:
 					break;
 				case Key.Tab:
+					if (ctrl) break;
 					if (activeView == ViewRegion.Hex) {
 						activeView = ViewRegion.Text;
 						charwidth = 1;
@@ -1119,6 +1127,7 @@ namespace HexEditor
 					break;
 				default:
 					if (ctrl) {
+						if (Keyboard.Modifiers != ModifierKeys.Control) break;
 						handled = true;
 						switch (e.Key) {
 							case Key.A:
@@ -1152,6 +1161,9 @@ namespace HexEditor
 							case Key.Z:
 								Undo();
 								break;
+							default:
+								handled = false;
+								break;
 						}
 						break;
 					}
@@ -1175,8 +1187,8 @@ namespace HexEditor
 		{
 			base.OnTextInput(e);
 
-			if (handled) {
-				handled = false;
+			// The hexadecimal digits have been taken as keys.
+			if (activeView == ViewRegion.Hex) {
 				e.Handled = true;
 				return;
 			}
