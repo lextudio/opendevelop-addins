@@ -6,12 +6,19 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using ICSharpCode.CppBinding.Clangd;
+using ICSharpCode.SharpDevelop;
 
 namespace ICSharpCode.CppBinding.Project
 {
 	/// <summary>Visual Studio or its Build Tools with the C++ compiler: what a .vcxproj needs to be evaluated and built.</summary>
 	sealed class CppBuildTools
 	{
+		/// <summary>
+		/// The folder the user selected in Tools > Options > .NET SDK, empty for the newest: the setting of VisualStudioBuildTools in the IDE.
+		/// Read by its name, because this add-in also runs in IDEs without that class; there it is always empty.
+		/// </summary>
+		const string SelectedInstallationKey = "VisualStudioBuildTools.Installation";
+
 		static CppBuildTools found;
 
 		CppBuildTools(string installation, string targets, string msBuild)
@@ -32,10 +39,14 @@ namespace ICSharpCode.CppBinding.Project
 		/// <summary>What the .NET SDK's MSBuild must be told to evaluate a C++ project.</summary>
 		public IReadOnlyDictionary<string, string> Properties { get; }
 
-		/// <summary>The newest installation, or null. Looked for again until there is one, and when the one that was found has been
-		/// removed or lost its C++ part, so that neither needs a restart.</summary>
+		/// <summary>The installation the user selected, which no other replaces, or the newest one; null when there is none. The newest is
+		/// looked for again until there is one, and when the one that was found has been removed or lost its C++ part, so that neither
+		/// needs a restart.</summary>
 		public static CppBuildTools Find()
 		{
+			string selected = SD.PropertyService.Get(SelectedInstallationKey, string.Empty);
+			if (!string.IsNullOrEmpty(selected))
+				return FromInstallation(selected);
 			// The field is read once: another thread may set it.
 			var tools = found;
 			if (tools != null)

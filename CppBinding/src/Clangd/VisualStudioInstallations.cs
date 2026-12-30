@@ -11,8 +11,11 @@ namespace ICSharpCode.CppBinding.Clangd
 	/// <summary>The installations of Visual Studio and its Build Tools, as vswhere lists them.</summary>
 	static class VisualStudioInstallations
 	{
-		/// <summary>Their folders, newest first; <paramref name="filter"/> are further arguments of vswhere.</summary>
+		/// <summary>Their folders, releases before previews, newest first; <paramref name="filter"/> are further arguments of vswhere.</summary>
 		public static IEnumerable<string> Find(params string[] filter)
+			=> List(filter).Concat(List(filter.Prepend("-prerelease"))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+		static IEnumerable<string> List(IEnumerable<string> filter)
 		{
 			string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
 			string vswhere = string.IsNullOrEmpty(programFilesX86) ? null : Path.Combine(programFilesX86, "Microsoft Visual Studio", "Installer", "vswhere.exe");
@@ -24,7 +27,7 @@ namespace ICSharpCode.CppBinding.Clangd
 				RedirectStandardError = true,
 				CreateNoWindow = true,
 			};
-			foreach (string argument in new[] { "-all", "-prerelease", "-sort", "-products", "*", "-property", "installationPath" }.Concat(filter))
+			foreach (string argument in new[] { "-all", "-sort", "-products", "*", "-property", "installationPath" }.Concat(filter))
 				start.ArgumentList.Add(argument);
 			try {
 				using var process = Process.Start(start);

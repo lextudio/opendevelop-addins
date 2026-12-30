@@ -66,6 +66,7 @@ namespace ICSharpCode.CppBinding.Project
 			foreach (string argument in arguments)
 				start.ArgumentList.Add(argument);
 
+			feedbackSink.ReportMessage(new RichText(tools.MSBuild));
 			int errors = 0;
 			void Report(string line)
 			{
