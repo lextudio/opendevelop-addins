@@ -785,7 +785,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 75, Margin = new Thickness(4) };
 		var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
 		buttons.Children.Add(cancel); buttons.Children.Add(run); panel.Children.Add(buttons);
-		var window = new Window { Title = "Run Workflow", Width = 480, SizeToContent = SizeToContent.Height, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject) };
+		var window = new Window { Title = "Run Workflow", Width = 480, SizeToContent = SizeToContent.Height, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner };
 		run.Click += (_, _) => { foreach (var field in fields.Where(pair => !string.IsNullOrWhiteSpace(pair.Value.Text))) result.Add(field.Key, field.Value.Text); window.DialogResult = true; };
 		return window.ShowDialog() == true ? result : null;
 	}

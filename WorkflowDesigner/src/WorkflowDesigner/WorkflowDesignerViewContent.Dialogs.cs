@@ -33,7 +33,7 @@ public sealed partial class WorkflowDesignerViewContent
 		var window = new Window {
 			Title = item.DisplayName.Replace(" <T>", "") + " - type argument",
 			Width = 380, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
-			Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject)
+			Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner
 		};
 		insert.Click += (_, _) => { chosen = types.Text?.Trim(); if (!string.IsNullOrEmpty(chosen)) window.Close(); };
 		cancel.Click += (_, _) => { chosen = null; window.Close(); };
@@ -181,7 +181,7 @@ public sealed partial class WorkflowDesignerViewContent
 		grid.SelectionChanged += (_, _) => { if (grid.SelectedItem is WorkflowArgumentInfo argument) { name.Text = argument.Name; type.Text = argument.TypeName; direction.SelectedItem = argument.Direction; defaultValue.Text = argument.DefaultValue; } };
 		grid.PreviewKeyDown += (_, e) => { if (e.Key == Key.Delete && grid.SelectedItem is WorkflowArgumentInfo argument) { RunMutation(() => host.RemoveArgumentAsync(state.Version, argument.Name).GetAwaiter().GetResult()); e.Handled = true; } };
 		var panel = new DockPanel(); var bar = new StackPanel { Orientation = Orientation.Horizontal }; bar.Children.Add(name); bar.Children.Add(direction); bar.Children.Add(type); bar.Children.Add(defaultValue); bar.Children.Add(add); bar.Children.Add(update); bar.Children.Add(remove); bar.Children.Add(error); DockPanel.SetDock(bar, Dock.Top); panel.Children.Add(bar); panel.Children.Add(grid);
-		new Window { Title = "Workflow Arguments", Width = 540, Height = 320, Content = panel }.ShowDialog();
+		new Window { Title = "Workflow Arguments", Width = 540, Height = 320, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner }.ShowDialog();
 	}
 
 	/// <summary>Edits the workflow's imported namespaces - the same list CoreWF compiles its text
@@ -204,7 +204,7 @@ public sealed partial class WorkflowDesignerViewContent
 		var bar = new StackPanel { Orientation = Orientation.Horizontal };
 		bar.Children.Add(namespaceName); bar.Children.Add(add); bar.Children.Add(remove); bar.Children.Add(error);
 		var panel = new DockPanel(); DockPanel.SetDock(bar, Dock.Top); panel.Children.Add(bar); panel.Children.Add(list);
-		new Window { Title = "Workflow Imports", Width = 560, Height = 320, Content = panel }.ShowDialog();
+		new Window { Title = "Workflow Imports", Width = 560, Height = 320, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner }.ShowDialog();
 	}
 
 	void ShowVariables()
@@ -235,6 +235,6 @@ public sealed partial class WorkflowDesignerViewContent
 		grid.SelectionChanged += (_, _) => { if (grid.SelectedItem is WorkflowVariableInfo variable) { name.Text = variable.Name; type.Text = variable.TypeName; defaultValue.Text = variable.DefaultValue; scope.SelectedValue = variable.ScopeId; } };
 		grid.PreviewKeyDown += (_, e) => { if (e.Key == Key.Delete && grid.SelectedItem is WorkflowVariableInfo variable) { RunMutation(() => host.RemoveVariableAsync(state.Version, variable.Name, variable.ScopeId).GetAwaiter().GetResult()); e.Handled = true; } };
 		var panel = new DockPanel(); var bar = new StackPanel { Orientation = Orientation.Horizontal }; bar.Children.Add(name); bar.Children.Add(type); bar.Children.Add(scope); bar.Children.Add(defaultValue); bar.Children.Add(add); bar.Children.Add(update); bar.Children.Add(remove); bar.Children.Add(error); DockPanel.SetDock(bar, Dock.Top); panel.Children.Add(bar); panel.Children.Add(grid);
-		new Window { Title = "Workflow Variables", Width = 680, Height = 320, Content = panel }.ShowDialog();
+		new Window { Title = "Workflow Variables", Width = 680, Height = 320, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner }.ShowDialog();
 	}
 }
