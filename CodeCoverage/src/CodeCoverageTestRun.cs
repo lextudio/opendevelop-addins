@@ -70,13 +70,17 @@ namespace ICSharpCode.CodeCoverage
 
 		async Task RunWithLeaseAsync(ITestService testService, IReadOnlyList<ITest> tests, CancellationToken cancellationToken)
 		{
+			IProject project = FindProject(tests);
+			if (project == null) {
+				// Such as the context menu of the Unit Tests pad's empty area, with nothing selected. The last results stay.
+				testService.UnitTestMessageView.Activate(true);
+				testService.UnitTestMessageView.AppendLine("No tests to run.");
+				return;
+			}
+
 			ClearCodeCoverageResults();
 
 			var coverageResultsReader = new CodeCoverageResultsReader();
-
-			IProject project = FindProject(tests);
-			if (project == null)
-				return;
 
 			var mtpTestProject = FindMtpTestProject(tests, project);
 			if (mtpTestProject != null)
