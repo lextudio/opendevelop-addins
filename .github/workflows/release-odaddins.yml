@@ -174,14 +174,6 @@ jobs:
       - name: Check out the sources of the MAUI design hosts
         run: git submodule update --init --depth 1 externals/MAUI-Designer
 
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
-
-      - name: Install the macOS workload
-        run: dotnet workload install macos
 
       - name: Work out the version
         run: |
@@ -206,9 +198,39 @@ jobs:
           name: maui-windows-hosts
           path: externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.Windows/bin/Release/net10.0-windows10.0.19041.0
 
+      # The macOS workload has to fit the Xcode of the image: this set is the one for Xcode 26.6, and the newest wants 27.3. It
+      # belongs to the .NET 10 SDK, which gets a folder of its own so that no other SDK is taken.
+      - name: Install the .NET SDK for the design hosts
+        uses: actions/setup-dotnet@v4
+        env:
+          DOTNET_INSTALL_DIR: ${{ github.workspace }}/artifacts/dotnet10
+        with:
+          dotnet-version: 10.0.401
+
+      - name: Build the other design hosts of the MAUI designer
+        working-directory: externals/MAUI-Designer/maui-designer-native
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dotnet = "$env:GITHUB_WORKSPACE/artifacts/dotnet10/dotnet"
+          & $dotnet --version
+          xcodebuild -version
+          & $dotnet workload install macos --version 10.0.401
+          $options = '-c', 'Release', '--disable-build-servers', '-nologo', '-v:quiet', '-p:WarningLevel=0',
+            "-p:OpenDevelopHostBin=$(Split-Path $env:OPENDEVELOP_APP_PATH)/"
+          & $dotnet build MAUIDesigner.Ddp.Host/MAUIDesigner.Ddp.Host.csproj -p:UseAppHost=false @options
+          & $dotnet build MAUIDesigner.Host.Gtk/MAUIDesigner.Host.Gtk.csproj @options
+          $env:SDKROOT = xcrun --sdk macosx --show-sdk-path
+          & $dotnet build MAUIDesigner.Host/MAUIDesigner.Host.csproj -r osx-arm64 @options
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
       - name: Build and pack
         env:
           DOTNET: dotnet
+          MauiBuildDesignHosts: 'false'
         run: ./pack.ps1 -Version $env:VERSION -Runner macos
 
       - name: Check the packages
