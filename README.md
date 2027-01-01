@@ -19,7 +19,7 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | Workflow Designer | Visual designer for Windows Workflow Foundation (CoreWF) activities | All | ✅ Released |
 | MewUI Designer | Visual C# designer for Aprillz.MewUI applications | All | ✅ Released |
 | Stride Game Studio | Hosts the Stride asset and scene editors | Windows, macOS | ✅ Released |
-| MAUI Designer | Visual designer for .NET MAUI XAML; draws with AppKit on macOS, WinUI on Windows, GTK 4 on Linux | All | ⚠️ Not released; packed locally only ([details](#maui-designer-what-the-package-contains)) |
+| MAUI Designer | Visual designer for .NET MAUI XAML; draws with AppKit on macOS, WinUI on Windows, GTK 4 on Linux | All | ✅ Released ([details](#maui-designer-what-the-package-contains)) |
 | CodeCoverage | Code coverage results and highlighting | All | ✅ Released |
 | GtkDesigner | GTK 4 UI designer (needs GTK 4 and libadwaita) | All | ✅ Released |
 | WinUIXamlDesigner | Uno Platform and WinUI XAML designer | Uno: all; WinUI: Windows | ✅ Released |
@@ -28,17 +28,17 @@ This repository does not take issues. Report problems with these add-ins, ask qu
 | IconEditor | Editor for `.ico` / `.cur` files | All | ✅ Released |
 | Profiler | EventPipe CPU and heap profiling with report views | All | ✅ Released |
 | CodeQuality | Assembly dependency matrix | All | ✅ Released |
-| CopilotAgent | Adds GitHub Copilot CLI to the IDE's Chat window; an example of [an agent from another add-in](https://github.com/lextudio/OpenDevelop/blob/master/src/AddIns/Misc/Chat/README.md#agents-of-other-add-ins) | All | 🧪 Not released yet |
+| CopilotAgent | Adds GitHub Copilot CLI to the IDE's Chat window; an example of [an agent from another add-in](https://github.com/lextudio/OpenDevelop/blob/master/src/AddIns/Misc/Chat/README.md#agents-of-other-add-ins) | All | ✅ Released |
 | RegExpTk | Regular expression toolkit | All | ✅ Released |
 | Data | Database explorer (SQL Server, SQLite) | All | ✅ Released |
 | HttpClient | Sends the HTTP requests of `.http` / `.rest` files ([README](HttpClient/README.md)) | All | ✅ Released |
-| GoogleCloud | Shows gcloud state, lists Cloud Run services and logs, and deploys the active project to Cloud Run ([manual](https://opendevelop.net/manual/google-cloud), [design](GoogleCloud/docs/design.md)) | All | 🧪 Not released yet |
-| AwsLambda | Shows aws state, lists Lambda functions and logs, and deploys the active project to Lambda ([manual](https://opendevelop.net/manual/aws-lambda), [design](AwsLambda/docs/design.md)) | All | 🧪 Not released yet |
-| AzureFunctions | Creates Azure Functions projects and functions with Core Tools, runs them locally in the terminal, and starts Azurite ([manual](https://opendevelop.net/manual/azure-functions), [design](AzureFunctions/docs/design.md)) | All | 🧪 Not released yet |
-| Aspire | Creates Aspire apps, adds Aspire to an open solution, runs the AppHost, and shows its resources with logs, links and debugging ([design](Aspire/docs/design.md)) | All | 🧪 Not released yet |
-| PythonBinding | Python completion, type checks, navigation and formatting from Astral's [ty](https://docs.astral.sh/ty/) language server (install ty with `uv tool install ty`), lint fixes and formatting from [Ruff](https://docs.astral.sh/ruff/) when installed, Run Python File, and Debug Python File / Attach to debugpy through [debugpy](https://github.com/microsoft/debugpy), with the interpreter and arguments in Tools > Options > Python; Python projects (`.pyproj`, `Sdk="OpenDevelop.Python.Sdk"`, File > New > Project > Python Application) that F5 debugs and Ctrl+F5 runs, with Project > Select Python Interpreter (virtual environments, conda, pyenv, uv, system) and Create Python Environment (`.venv` with uv or venv, plus `requirements.txt`), and package restore when a project or folder opens (`uv sync`, `pyproject.toml` or `requirements.txt` into its virtual environment; off by default, asked once, in Tools > Options > Python) | All | 🧪 Not released yet |
-| PowerShellBinding | PowerShell completion, PSScriptAnalyzer checks, navigation, formatting, help and alias expansion from the bundled [PowerShell Editor Services](https://github.com/PowerShell/PowerShellEditorServices); run and debug of scripts, also with F5 and Ctrl+F5 in a folder and with arguments and variables from `<name>.run.json`, run-selection (F8), a New File template, run and debug of Pester tests, with options in Tools > Options (needs PowerShell 7.4.6 or later) | All | 🧪 Not released yet |
-| FirefoxDebugger | Debugs pages in Firefox, Firefox Developer Edition, Nightly, Zen or LibreWolf from `"type": "firefox"` launch.json configurations (F5 in a folder), with the vendored MIT [firefox-debugadapter](https://github.com/firefox-devtools/vscode-firefox-debug) run by Node; needs an OpenDevelop with launch.json debug configuration providers ([design](FirefoxDebugger/docs/design.md)) | All | 🧪 Not released yet |
+| GoogleCloud | Shows gcloud state, lists Cloud Run services and logs, and deploys the active project to Cloud Run ([manual](https://opendevelop.net/manual/google-cloud), [design](GoogleCloud/docs/design.md)) | All | ✅ Released |
+| AwsLambda | Shows aws state, lists Lambda functions and logs, and deploys the active project to Lambda ([manual](https://opendevelop.net/manual/aws-lambda), [design](AwsLambda/docs/design.md)) | All | ✅ Released |
+| AzureFunctions | Creates Azure Functions projects and functions with Core Tools, runs them locally in the terminal, and starts Azurite ([manual](https://opendevelop.net/manual/azure-functions), [design](AzureFunctions/docs/design.md)) | All | ✅ Released |
+| Aspire | Creates Aspire apps, adds Aspire to an open solution, runs the AppHost, and shows its resources with logs, links and debugging ([design](Aspire/docs/design.md)) | All | ✅ Released |
+| PythonBinding | Python completion, type checks, navigation and formatting from Astral's [ty](https://docs.astral.sh/ty/) language server (install ty with `uv tool install ty`), lint fixes and formatting from [Ruff](https://docs.astral.sh/ruff/) when installed, Run Python File, and Debug Python File / Attach to debugpy through [debugpy](https://github.com/microsoft/debugpy), with the interpreter and arguments in Tools > Options > Python; Python projects (`.pyproj`, `Sdk="OpenDevelop.Python.Sdk"`, File > New > Project > Python Application) that F5 debugs and Ctrl+F5 runs, with Project > Select Python Interpreter (virtual environments, conda, pyenv, uv, system) and Create Python Environment (`.venv` with uv or venv, plus `requirements.txt`), and package restore when a project or folder opens (`uv sync`, `pyproject.toml` or `requirements.txt` into its virtual environment; off by default, asked once, in Tools > Options > Python) | All | ✅ Released |
+| PowerShellBinding | PowerShell completion, PSScriptAnalyzer checks, navigation, formatting, help and alias expansion from the bundled [PowerShell Editor Services](https://github.com/PowerShell/PowerShellEditorServices); run and debug of scripts, also with F5 and Ctrl+F5 in a folder and with arguments and variables from `<name>.run.json`, run-selection (F8), a New File template, run and debug of Pester tests, with options in Tools > Options (needs PowerShell 7.4.6 or later) | All | ✅ Released |
+| FirefoxDebugger | Debugs pages in Firefox, Firefox Developer Edition, Nightly, Zen or LibreWolf from `"type": "firefox"` launch.json configurations (F5 in a folder), with the vendored MIT [firefox-debugadapter](https://github.com/firefox-devtools/vscode-firefox-debug) run by Node ([design](FirefoxDebugger/docs/design.md)) | All | ✅ Released |
 
 - ✅ **Released**: attached to the GitHub releases.
 - ⚠️ **Partial**: builds and packs locally, not attached to releases; a known part is missing.
@@ -139,7 +139,9 @@ a picture. `-p:MauiBuildDesignHosts=false` leaves the hosts out.
   hosts from a Windows machine: `-p:MauiNativeWindowsX64HostOutput=<folder>/` and `-p:MauiNativeWindowsArm64HostOutput=<folder>/`.
 - A host built by hand needs `-p:OpenDevelopHostBin=<folder of the OpenDevelop executable>/`.
 - The XAML language server is missing: it needs OpenDevelop's XAML engine, which is not available as a package.
-- The package is not released, because it contains GPL-3.0 programs.
+- The released package has the hosts for macOS, Windows and Linux and the model-only host, not those for the Android emulator and the
+  iOS simulator. The Windows job of the release workflow builds the Windows hosts; the macOS job builds the others and packs.
+- The hosts are GPL-3.0 programs. The package carries their license and names their exact source (`Host/LICENSE.md`, `Host/SOURCE.txt`).
 
 ## Contributing
 

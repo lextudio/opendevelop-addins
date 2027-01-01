@@ -1,7 +1,6 @@
 # Google Cloud add-in for .NET developers: research and design
 
-Status: Phase 1 is implemented and committed locally (section 10). It is listed in `addins.txt` with runner `none` and in the
-README as not released, so it builds and packs locally only; it has not been proposed upstream yet (`CONTRIBUTING.md`).
+Status: Phase 1 is implemented (section 10) and released since v6.0.2.
 Research date: 2026-12-11. Every web fact below was read on that date; "no date shown" means the page carries no
 publication or update date. Nothing was run: no `gcloud` install, no login, no account, no cloud resource.
 

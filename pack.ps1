@@ -1,7 +1,7 @@
 <#
   Pack the add-ins listed in addins.txt into artifacts/odaddin/<package>.odaddin against the installed OpenDevelop;
   the PowerShell twin of pack.sh.
-    pwsh ./pack.ps1 [-Version X.Y.Z[-suffix]] [-Runner linux|windows] [-List] [name ...]
+    pwsh ./pack.ps1 [-Version X.Y.Z[-suffix]] [-Runner linux|windows|macos] [-List] [name ...]
   -Version  pack at this version instead of VERSION (a release tag's version, pre-release included)
   -Runner   only the add-ins addins.txt assigns to that release runner (never the "none" ones)
   -List     print the selected names and pack nothing
@@ -12,7 +12,7 @@
 [CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Version,
-    [ValidateSet('linux', 'windows')][string]$Runner,
+    [ValidateSet('linux', 'windows', 'macos')][string]$Runner,
     [switch]$List,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Names
 )

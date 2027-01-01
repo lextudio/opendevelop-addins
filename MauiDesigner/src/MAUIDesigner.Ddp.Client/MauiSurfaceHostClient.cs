@@ -59,9 +59,20 @@ public sealed class MauiSurfaceHostClient : IDesignHostClient,
         ArgumentException.ThrowIfNullOrWhiteSpace(hostDllPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(documentId);
 
+        MakeExecutable(hostDllPath);
         var connection = new Connection(hostDllPath);
         await connection.StartConnectionAsync(cancellationToken);
         return new MauiSurfaceHostClient(connection, documentId);
+    }
+
+    /// <summary>The AddIn Manager unpacks a package without the permission to run the macOS program.</summary>
+    static void MakeExecutable(string program)
+    {
+        if (OperatingSystem.IsWindows() || program.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || !File.Exists(program))
+            return;
+        var mode = File.GetUnixFileMode(program);
+        if ((mode & UnixFileMode.UserExecute) == 0)
+            File.SetUnixFileMode(program, mode | UnixFileMode.UserExecute);
     }
 
     public Task<DesignerSessionState> OpenAsync(DesignerDocumentSnapshot snapshot, CancellationToken cancellationToken = default, DesignerViewport? viewport = null) =>

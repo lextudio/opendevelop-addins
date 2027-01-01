@@ -3,7 +3,7 @@
 #   ./pack.sh [options] [name ...]   every add-in (or the named ones) at the version in VERSION
 # Options:
 #   --version X.Y.Z[-suffix]   pack at this version instead of VERSION (a release tag's version, pre-release included)
-#   --runner linux|windows     only the add-ins addins.txt assigns to that release runner (never the "none" ones)
+#   --runner linux|windows|macos  only the add-ins addins.txt assigns to that release runner (never the "none" ones)
 #   --list                     print the selected names and pack nothing
 # One version covers the whole repository: each manifest's Identity version is stamped to it first (the Addin SDK
 # requires them to be equal, and the AddIn Manager requires them to equal the release tag).

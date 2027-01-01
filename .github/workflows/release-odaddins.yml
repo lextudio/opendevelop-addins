@@ -11,8 +11,9 @@ name: Release the OpenDevelop add-ins
 # The add-ins are built against an unpacked OpenDevelop release (no OpenDevelop source): their host references and the
 # Addin SDK come from there. Most build on Linux; Stride Game Studio builds on Windows, like Stride's own release
 # (AnyCPU, headless editor, Vulkan: one package for every desktop OS), and so does the WinUI/Uno designer, for the native
-# part of WinUI Hot Reload (one package too: Uno on every OS, WinUI on Windows). Add-ins marked "none" (MAUI Designer) are not
-# released.
+# part of WinUI Hot Reload (one package too: Uno on every OS, WinUI on Windows). The MAUI designer carries one drawing program
+# per desktop: the Windows job builds those for Windows, and the macOS job builds the one for macOS and packs them all.
+# Add-ins marked "none" are not released.
 #
 # Run by hand (workflow_dispatch) it is a rehearsal: it builds and checks the packages and uploads them as run
 # artifacts, but releases nothing.
@@ -70,7 +71,7 @@ jobs:
             git submodule update --init --recursive --depth 1 externals/stride
             git -C externals/stride config lfs.fetchexclude samples
             git -C externals/stride lfs pull
-            git submodule update --init --depth 1 externals/winappvsce
+            git submodule update --init --depth 1 externals/winappvsce externals/MAUI-Designer
           else
             git submodule update --init --depth 1 externals/CoreWF externals/Rehosted-Workflow-Designer externals/vsmac-codecoverage
           fi
@@ -126,21 +127,32 @@ jobs:
           ./pack.sh --version "$VERSION" --runner ${{ matrix.runner }}
 
       - name: Check the packages
+        shell: pwsh
+        run: ./.github/ci/check-packages.ps1 -Runner ${{ matrix.runner }} -Version $env:VERSION
+
+      # Programs of their own (GPL-3.0), packed by the macOS job. They need no MAUI workload.
+      - name: Build the Windows design hosts of the MAUI designer
+        if: matrix.runner == 'windows'
+        shell: pwsh
+        working-directory: externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.Windows
         run: |
-          expected=$(./pack.sh --list --runner ${{ matrix.runner }} | wc -l)
-          count=$(find artifacts/odaddin -maxdepth 1 -name '*.odaddin' | wc -l)
-          (( count == expected )) || { echo "::error::expected $expected packages, found $count"; ls artifacts/odaddin; exit 1; }
-          # The Windows runner has no unzip, so the packages are read with Python's zipfile on both runners.
-          py=python3; [[ "$RUNNER_OS" == Windows ]] && py=python
-          for package in artifacts/odaddin/*.odaddin; do
-            ls -l "$package"
-            roots="$("$py" -c 'import sys, zipfile; print("\n".join(n for n in zipfile.ZipFile(sys.argv[1]).namelist() if "/" not in n and "\\" not in n and n.endswith(".addin")))' "$package" | tr -d '\r')"
-            [[ "$(grep -c . <<<"$roots")" == "1" ]] || { echo "::error::$package must have exactly one .addin at its root, has: $(tr '\n' ' ' <<<"$roots")"; exit 1; }
-            # Only the Identity version counts: a Dependency's version (SharpDevelop 5.9) must not satisfy the check.
-            "$py" -c 'import sys, zipfile; sys.stdout.write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]).decode("utf-8-sig"))' "$package" "$roots" \
-              | grep -Eq "<Identity[^>]*version=\"${VERSION//./\\.}\"" || { echo "::error::$package does not carry version $VERSION in its Identity"; exit 1; }
-            size=$(wc -c < "$package"); (( size < 200*1024*1024 )) || { echo "::error::$package is $size bytes; the host payload is probably not trimmed"; exit 1; }
-          done
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $bin = (Split-Path $env:OPENDEVELOP_APP_PATH).Replace('\', '/') + '/'
+          foreach ($rid in 'win-x64', 'win-arm64') {
+            dotnet build MAUIDesigner.Host.Windows.csproj -c Release -r $rid --disable-build-servers -nologo -v:quiet -p:WarningLevel=0 "-p:OpenDevelopHostBin=$bin"
+            if (-not (Test-Path "bin/Release/net10.0-windows10.0.19041.0/$rid/MAUIDesigner.Host.Windows.exe")) { throw "no host for $rid" }
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.runner == 'windows'
+        with:
+          name: maui-windows-hosts
+          path: |
+            externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.Windows/bin/Release/net10.0-windows10.0.19041.0/win-x64
+            externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.Windows/bin/Release/net10.0-windows10.0.19041.0/win-arm64
+          if-no-files-found: error
+          retention-days: 1
 
       - uses: actions/upload-artifact@v4
         with:
@@ -148,9 +160,78 @@ jobs:
           path: artifacts/odaddin/*.odaddin
           if-no-files-found: error
 
+  package-macos:
+    name: Package (macos)
+    needs: package
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the sources of the MAUI design hosts
+        run: git submodule update --init --depth 1 externals/MAUI-Designer
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Install the macOS workload
+        run: dotnet workload install macos
+
+      - name: Work out the version
+        run: |
+          $version = $env:GITHUB_REF_TYPE -eq 'tag' ? $env:GITHUB_REF_NAME.Substring(1) : (Get-Content -Raw VERSION).Trim()
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Download the OpenDevelop release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          gh release download $env:OPENDEVELOP_TAG --repo $env:OPENDEVELOP_REPOSITORY --pattern OpenDevelop-macos.dmg --dir $env:RUNNER_TEMP
+          $mount = "$env:RUNNER_TEMP/image"
+          hdiutil attach "$env:RUNNER_TEMP/OpenDevelop-macos.dmg" -nobrowse -readonly -mountpoint $mount
+          ditto "$mount/OpenDevelop.app" "$env:RUNNER_TEMP/OpenDevelop.app"
+          hdiutil detach $mount
+          "OPENDEVELOP_APP_PATH=$env:RUNNER_TEMP/OpenDevelop.app/Contents/MacOS/OpenDevelop" >> $env:GITHUB_ENV
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: maui-windows-hosts
+          path: externals/MAUI-Designer/maui-designer-native/MAUIDesigner.Host.Windows/bin/Release/net10.0-windows10.0.19041.0
+
+      - name: Build and pack
+        env:
+          DOTNET: dotnet
+        run: ./pack.ps1 -Version $env:VERSION -Runner macos
+
+      - name: Check the packages
+        run: |
+          ./.github/ci/check-packages.ps1 -Runner macos -Version $env:VERSION
+          # A missing host is only a warning of the build, because a local package may do without it.
+          $zip = [IO.Compression.ZipFile]::OpenRead((Get-Item artifacts/odaddin/ICSharpCode.MauiDesigner*.odaddin).FullName)
+          $names = $zip.Entries.FullName.Replace('\', '/')
+          $zip.Dispose()
+          foreach ($host_ in 'MAUIDesigner.Ddp.Host.dll', 'Gtk/MAUIDesigner.Host.Gtk.dll', 'MAUIDesigner.Host.app/Contents/MacOS/MAUIDesigner.Host',
+              'Windows-x64/MAUIDesigner.Host.Windows.exe', 'Windows-arm64/MAUIDesigner.Host.Windows.exe', 'LICENSE.md', 'SOURCE.txt') {
+            if ("Host/$host_" -notin $names) { throw "the MAUI designer has no Host/$host_" }
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: odaddins-macos
+          path: artifacts/odaddin/*.odaddin
+          if-no-files-found: error
+
   release:
     name: Publish the release
-    needs: package
+    needs: [package, package-macos]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
@@ -166,7 +247,7 @@ jobs:
 
       - name: Check the set
         run: |
-          expected=$(( $(./pack.sh --list --runner linux | wc -l) + $(./pack.sh --list --runner windows | wc -l) ))
+          expected=$(( $(./pack.sh --list --runner linux | wc -l) + $(./pack.sh --list --runner windows | wc -l) + $(./pack.sh --list --runner macos | wc -l) ))
           count=$(find artifacts/odaddin -maxdepth 1 -name '*.odaddin' | wc -l)
           (( count == expected )) || { echo "::error::expected $expected packages, found $count"; ls artifacts/odaddin; exit 1; }
           # The AddIn Manager tells a repository's add-ins apart by asset name, ignoring case.

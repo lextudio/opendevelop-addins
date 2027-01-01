@@ -1,7 +1,7 @@
 # name|project|manifest|runner|extra build arguments
 #   project and manifest are relative to the repository root; every add-in is packed at the version in VERSION (or the tag).
 #   manifest "-": the Addin SDK generates it from an OpenDevelop.Extensibility add-in and stamps the version itself.
-#   runner: the release job that packs it - linux, windows, or none (built locally only, not released).
+#   runner: the release job that packs it - linux, windows, macos, or none (built locally only, not released).
 #   extra build arguments: passed to dotnet build after the common ones, separated by spaces.
 HexEditor|HexEditor/src/HexEditor.csproj|-|linux|
 ResourceEditor|ResourceEditor/src/ResourceEditor.csproj|-|linux|
@@ -11,7 +11,7 @@ FiletypeRegisterer|FiletypeRegisterer/src/FiletypeRegisterer.csproj|-|linux|
 Reporting|Reporting/src/ICSharpCode.Reporting.Addin/ICSharpCode.Reporting.Addin.csproj|-|linux|
 WorkflowDesigner|WorkflowDesigner/src/WorkflowDesigner.Release/WorkflowDesigner.Release.csproj|-|linux|
 MewUIDesigner|MewUIDesigner/src/MewUIDesigner/MewUIDesigner.csproj|-|linux|
-MauiDesigner|MauiDesigner/src/ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesigner.AddIn.csproj|-|none|
+MauiDesigner|MauiDesigner/src/ICSharpCode.MauiDesigner.AddIn/ICSharpCode.MauiDesigner.AddIn.csproj|-|macos|
 StrideGameStudio|StrideGameStudio/src/Stride.OpenDevelop.AddIn/ICSharpCode.StrideGameStudio.csproj|-|windows|-p:StridePackageBuild=true -p:StrideBuildLocalization=false -p:StrideGraphicsApis=Vulkan -p:StrideSkipAutoPack=true -p:StrideSkipUnitTests=true -p:WarningLevel=0
 # Needs an OpenDevelop that ships OpenDevelop.Extensibility (v6.0.0-rc1 and later).
 CodeCoverage|CodeCoverage/src/CodeCoverage.csproj|-|linux|
@@ -33,7 +33,7 @@ Profiler|Profiler/src/AddIn/Profiler.AddIn.csproj|-|linux|
 # Code Quality: an in-process OpenDevelop.Extensibility extension (the assembly dependency matrix).
 CodeQuality|CodeQuality/src/CodeQuality.csproj|-|linux|
 # Copilot CLI for Chat: adds GitHub Copilot CLI to the IDE's Chat window, and is the example of how another add-in adds an agent.
-CopilotAgent|CopilotAgent/src/OpenDevelop.CopilotAgent.csproj|-|none|
+CopilotAgent|CopilotAgent/src/OpenDevelop.CopilotAgent.csproj|-|linux|
 # Regular Expressions Toolkit: an out-of-process OpenDevelop.Extensibility extension (Remote UI).
 RegExpTk|RegExpTk/src/RegExpTk.csproj|-|linux|
 # Data (Database Explorer): an in-process OpenDevelop.Extensibility extension carrying its object model, shared controls
@@ -41,19 +41,18 @@ RegExpTk|RegExpTk/src/RegExpTk.csproj|-|linux|
 Data|Data/src/ICSharpCode.Data.Addin/ICSharpCode.Data.Addin.csproj|-|linux|
 # HTTP Client: an in-process OpenDevelop.Extensibility extension (.http/.rest files and the commands that send them).
 HttpClient|HttpClient/src/OpenDevelop.HttpClient.csproj|-|linux|
-# Google Cloud: an out-of-process OpenDevelop.Extensibility extension (Remote UI) that wraps the user's gcloud CLI. Not yet
-# proposed upstream, so it is built and packed locally only (runner none).
-GoogleCloud|GoogleCloud/src/GoogleCloud.csproj|-|none|
-AwsLambda|AwsLambda/src/AwsLambda.csproj|-|none|
-AzureFunctions|AzureFunctions/src/AzureFunctions.csproj|-|none|
-Aspire|Aspire/src/Aspire.csproj|-|none|
+# Google Cloud: an out-of-process OpenDevelop.Extensibility extension (Remote UI) that wraps the user's gcloud CLI.
+GoogleCloud|GoogleCloud/src/GoogleCloud.csproj|-|linux|
+AwsLambda|AwsLambda/src/AwsLambda.csproj|-|linux|
+AzureFunctions|AzureFunctions/src/AzureFunctions.csproj|-|linux|
+Aspire|Aspire/src/Aspire.csproj|-|linux|
 # Python Binding: an out-of-process OpenDevelop.Extensibility extension that serves Python files from Astral's ty language
 # server when ty is installed (none is shipped).
-PythonBinding|PythonBinding/src/PythonBinding.csproj|-|none|
+PythonBinding|PythonBinding/src/PythonBinding.csproj|-|linux|
 # PowerShell Binding: an out-of-process OpenDevelop.Extensibility extension that serves PowerShell files from the PowerShell
 # Editor Services it ships (downloaded and hash-checked by its build), run by the user's pwsh.
-PowerShellBinding|PowerShellBinding/src/PowerShellBinding.csproj|-|none|
+PowerShellBinding|PowerShellBinding/src/PowerShellBinding.csproj|-|linux|
 # Firefox Debugger: an out-of-process OpenDevelop.Extensibility extension that debugs "type": "firefox" launch.json
 # configurations with the vendored firefox-debugadapter (MIT), run with Node. Needs an OpenDevelop with launch.json debug
-# configuration providers (DebugConfigurationProvider), which no release has yet.
-FirefoxDebugger|FirefoxDebugger/src/FirefoxDebugger.csproj|-|none|
+# configuration providers (DebugConfigurationProvider): v6.0.0 and later.
+FirefoxDebugger|FirefoxDebugger/src/FirefoxDebugger.csproj|-|linux|
