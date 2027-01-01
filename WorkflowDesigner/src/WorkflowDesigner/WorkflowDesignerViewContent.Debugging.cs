@@ -58,7 +58,7 @@ public sealed partial class WorkflowDesignerViewContent
 				if (await host.ResumeBookmarkAsync(name, value.Text)) { window.Close(); diagnostic.Foreground = Brushes.DodgerBlue; diagnostic.Text = "Bookmark '" + name + "' resumed."; }
 				else { diagnostic.Foreground = Brushes.OrangeRed; diagnostic.Text = "Bookmark '" + name + "' could not be resumed."; }
 			};
-			window.ShowDialog();
+			ShowDialogClosedByEscape(window);
 		} catch (Exception exception) {
 			diagnostic.Foreground = Brushes.OrangeRed;
 			diagnostic.Text = "Could not inspect workflow bookmarks: " + exception.Message;

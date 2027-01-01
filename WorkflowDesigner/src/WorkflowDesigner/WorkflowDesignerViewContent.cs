@@ -882,7 +882,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		list.MouseDoubleClick += (_, _) => { Navigate(); window.Close(); };
 		list.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Navigate(); window.Close(); e.Handled = true; } };
 		list.SelectedIndex = 0;
-		window.ShowDialog();
+		ShowDialogClosedByEscape(window);
 	}
 
 	void ShowWorkflowSearch()
@@ -911,7 +911,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		results.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Navigate(); window.Close(); e.Handled = true; } };
 		query.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Navigate(); window.Close(); e.Handled = true; } };
 		Filter();
-		window.ShowDialog();
+		ShowDialogClosedByEscape(window);
 	}
 
 

@@ -17,6 +17,13 @@ namespace ICSharpCode.WorkflowDesigner;
 /// surface.</summary>
 public sealed partial class WorkflowDesignerViewContent
 {
+	/// <summary>Opens a dialog that has no Cancel button: Escape closes it, unless something inside, such as an open list, took the key.</summary>
+	static void ShowDialogClosedByEscape(Window window)
+	{
+		window.KeyDown += (_, e) => { if (e.Key == Key.Escape) { window.Close(); e.Handled = true; } };
+		window.ShowDialog();
+	}
+
 	/// <summary>Prompts for the type argument of a generic activity. Returns null when cancelled.</summary>
 	string? AskForTypeArgument(DesignerToolboxItemInfo item)
 	{
@@ -96,7 +103,7 @@ public sealed partial class WorkflowDesignerViewContent
 		var save = new Button { Content = "Apply", Margin = new Thickness(8), MinWidth = 75 };
 		var validate = new Button { Content = "Validate", Margin = new Thickness(8), MinWidth = 75 };
 		var complete = new Button { Content = "Complete", Margin = new Thickness(8), MinWidth = 75, ToolTip = "Suggest variables, CoreWF types and language terms (Ctrl+Space)" };
-		var cancel = new Button { Content = "Cancel", Margin = new Thickness(8), MinWidth = 75 };
+		var cancel = new Button { Content = "Cancel", Margin = new Thickness(8), MinWidth = 75, IsCancel = true };
 		var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
 		buttons.Children.Add(cancel); buttons.Children.Add(complete); buttons.Children.Add(validate); buttons.Children.Add(save);
 		var panel = new DockPanel(); DockPanel.SetDock(propertiesList, Dock.Top); DockPanel.SetDock(targetStates, Dock.Top); DockPanel.SetDock(hint, Dock.Bottom); DockPanel.SetDock(validation, Dock.Bottom); DockPanel.SetDock(buttons, Dock.Bottom); panel.Children.Add(propertiesList); panel.Children.Add(targetStates); panel.Children.Add(hint); panel.Children.Add(validation); panel.Children.Add(buttons); panel.Children.Add(editor);
@@ -170,7 +177,7 @@ public sealed partial class WorkflowDesignerViewContent
 		var direction = new ComboBox { Width = 75, Margin = new Thickness(4), ItemsSource = new[] { "In", "Out", "InOut" }, SelectedIndex = 0, ToolTip = "Argument direction" };
 		var defaultValue = new TextBox { Width = 110, Margin = new Thickness(4), ToolTip = "Literal default, =C#, or =vb: expression (In only)" };
 		var add = new Button { Content = "Create Argument", Margin = new Thickness(4) };
-		var error = new TextBlock { Foreground = Brushes.OrangeRed, Margin = new Thickness(4), VerticalAlignment = VerticalAlignment.Center };
+		var error = new TextBlock { Foreground = Brushes.OrangeRed, Margin = new Thickness(4), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
 		void Refresh() { rows = host.GetArgumentsAsync().GetAwaiter().GetResult(); grid.ItemsSource = rows; }
 		bool RunMutation(Func<DesignerSessionState> action) { try { error.Text = ""; Mutate(action); Refresh(); return true; } catch (Exception exception) { error.Text = exception.Message; diagnostic.Text = exception.Message; return false; } }
 		add.Click += (_, _) => { if (!string.IsNullOrWhiteSpace(name.Text) && RunMutation(() => host.AddArgumentAsync(state.Version, name.Text, type.Text, defaultValue.Text, direction.SelectedItem as string ?? "In").GetAwaiter().GetResult())) { name.Clear(); defaultValue.Clear(); } };
@@ -180,8 +187,8 @@ public sealed partial class WorkflowDesignerViewContent
 		update.Click += (_, _) => { if (grid.SelectedItem is WorkflowArgumentInfo argument && !string.IsNullOrWhiteSpace(name.Text)) RunMutation(() => host.UpdateArgumentAsync(state.Version, argument.Name, name.Text, type.Text, defaultValue.Text, direction.SelectedItem as string ?? "In").GetAwaiter().GetResult()); };
 		grid.SelectionChanged += (_, _) => { if (grid.SelectedItem is WorkflowArgumentInfo argument) { name.Text = argument.Name; type.Text = argument.TypeName; direction.SelectedItem = argument.Direction; defaultValue.Text = argument.DefaultValue; } };
 		grid.PreviewKeyDown += (_, e) => { if (e.Key == Key.Delete && grid.SelectedItem is WorkflowArgumentInfo argument) { RunMutation(() => host.RemoveArgumentAsync(state.Version, argument.Name).GetAwaiter().GetResult()); e.Handled = true; } };
-		var panel = new DockPanel(); var bar = new StackPanel { Orientation = Orientation.Horizontal }; bar.Children.Add(name); bar.Children.Add(direction); bar.Children.Add(type); bar.Children.Add(defaultValue); bar.Children.Add(add); bar.Children.Add(update); bar.Children.Add(remove); bar.Children.Add(error); DockPanel.SetDock(bar, Dock.Top); panel.Children.Add(bar); panel.Children.Add(grid);
-		new Window { Title = "Workflow Arguments", Width = 540, Height = 320, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner }.ShowDialog();
+		var panel = new DockPanel(); var bar = new WrapPanel(); bar.Children.Add(name); bar.Children.Add(direction); bar.Children.Add(type); bar.Children.Add(defaultValue); bar.Children.Add(add); bar.Children.Add(update); bar.Children.Add(remove); bar.Children.Add(error); DockPanel.SetDock(bar, Dock.Top); panel.Children.Add(bar); panel.Children.Add(grid);
+		ShowDialogClosedByEscape(new Window { Title = "Workflow Arguments", Width = 540, Height = 320, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner });
 	}
 
 	/// <summary>Edits the workflow's imported namespaces - the same list CoreWF compiles its text
@@ -194,17 +201,17 @@ public sealed partial class WorkflowDesignerViewContent
 		var namespaceName = new TextBox { Width = 260, Margin = new Thickness(4), ToolTip = "Namespace to import, e.g. System.Text" };
 		var add = new Button { Content = "Add Import", Margin = new Thickness(4), IsDefault = true };
 		var remove = new Button { Content = "Remove Selected", Margin = new Thickness(4) };
-		var error = new TextBlock { Foreground = Brushes.OrangeRed, Margin = new Thickness(4), VerticalAlignment = VerticalAlignment.Center };
+		var error = new TextBlock { Foreground = Brushes.OrangeRed, Margin = new Thickness(4), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
 		void Refresh() => list.ItemsSource = host.GetImportsAsync().GetAwaiter().GetResult();
 		bool RunMutation(Func<DesignerSessionState> action) { try { error.Text = ""; Mutate(action); Refresh(); return true; } catch (Exception exception) { error.Text = exception.Message; diagnostic.Text = exception.Message; return false; } }
 		add.Click += (_, _) => { if (!string.IsNullOrWhiteSpace(namespaceName.Text) && RunMutation(() => host.AddImportAsync(state.Version, namespaceName.Text.Trim()).GetAwaiter().GetResult())) namespaceName.Clear(); };
 		remove.Click += (_, _) => { if (list.SelectedItem is string selectedImport) RunMutation(() => host.RemoveImportAsync(state.Version, selectedImport).GetAwaiter().GetResult()); };
 		list.PreviewKeyDown += (_, e) => { if (e.Key == Key.Delete && list.SelectedItem is string selectedImport) { RunMutation(() => host.RemoveImportAsync(state.Version, selectedImport).GetAwaiter().GetResult()); e.Handled = true; } };
 		Refresh();
-		var bar = new StackPanel { Orientation = Orientation.Horizontal };
+		var bar = new WrapPanel();
 		bar.Children.Add(namespaceName); bar.Children.Add(add); bar.Children.Add(remove); bar.Children.Add(error);
 		var panel = new DockPanel(); DockPanel.SetDock(bar, Dock.Top); panel.Children.Add(bar); panel.Children.Add(list);
-		new Window { Title = "Workflow Imports", Width = 560, Height = 320, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner }.ShowDialog();
+		ShowDialogClosedByEscape(new Window { Title = "Workflow Imports", Width = 560, Height = 320, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner });
 	}
 
 	void ShowVariables()
@@ -226,7 +233,7 @@ public sealed partial class WorkflowDesignerViewContent
 		var add = new Button { Content = "Create Variable", Margin = new Thickness(4) };
 		var update = new Button { Content = "Update Selected", Margin = new Thickness(4) };
 		var remove = new Button { Content = "Delete Selected", Margin = new Thickness(4) };
-		var error = new TextBlock { Foreground = Brushes.OrangeRed, Margin = new Thickness(4), VerticalAlignment = VerticalAlignment.Center };
+		var error = new TextBlock { Foreground = Brushes.OrangeRed, Margin = new Thickness(4), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
 		void Refresh() { rows = host.GetVariablesAsync().GetAwaiter().GetResult(); grid.ItemsSource = rows; }
 		bool RunMutation(Func<DesignerSessionState> action) { try { error.Text = ""; Mutate(action); Refresh(); return true; } catch (Exception exception) { error.Text = exception.Message; diagnostic.Text = exception.Message; return false; } }
 		add.Click += (_, _) => { if (!string.IsNullOrWhiteSpace(name.Text) && RunMutation(() => host.AddVariableAsync(state.Version, name.Text, type.Text, defaultValue.Text, scope.SelectedValue as string ?? "").GetAwaiter().GetResult())) { name.Clear(); defaultValue.Clear(); } };
@@ -234,7 +241,7 @@ public sealed partial class WorkflowDesignerViewContent
 		update.Click += (_, _) => { if (grid.SelectedItem is WorkflowVariableInfo variable && !string.IsNullOrWhiteSpace(name.Text)) RunMutation(() => host.UpdateVariableAsync(state.Version, variable.Name, name.Text, type.Text, defaultValue.Text, variable.ScopeId).GetAwaiter().GetResult()); };
 		grid.SelectionChanged += (_, _) => { if (grid.SelectedItem is WorkflowVariableInfo variable) { name.Text = variable.Name; type.Text = variable.TypeName; defaultValue.Text = variable.DefaultValue; scope.SelectedValue = variable.ScopeId; } };
 		grid.PreviewKeyDown += (_, e) => { if (e.Key == Key.Delete && grid.SelectedItem is WorkflowVariableInfo variable) { RunMutation(() => host.RemoveVariableAsync(state.Version, variable.Name, variable.ScopeId).GetAwaiter().GetResult()); e.Handled = true; } };
-		var panel = new DockPanel(); var bar = new StackPanel { Orientation = Orientation.Horizontal }; bar.Children.Add(name); bar.Children.Add(type); bar.Children.Add(scope); bar.Children.Add(defaultValue); bar.Children.Add(add); bar.Children.Add(update); bar.Children.Add(remove); bar.Children.Add(error); DockPanel.SetDock(bar, Dock.Top); panel.Children.Add(bar); panel.Children.Add(grid);
-		new Window { Title = "Workflow Variables", Width = 680, Height = 320, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner }.ShowDialog();
+		var panel = new DockPanel(); var bar = new WrapPanel(); bar.Children.Add(name); bar.Children.Add(type); bar.Children.Add(scope); bar.Children.Add(defaultValue); bar.Children.Add(add); bar.Children.Add(update); bar.Children.Add(remove); bar.Children.Add(error); DockPanel.SetDock(bar, Dock.Top); panel.Children.Add(bar); panel.Children.Add(grid);
+		ShowDialogClosedByEscape(new Window { Title = "Workflow Variables", Width = 680, Height = 320, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner });
 	}
 }
