@@ -785,7 +785,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 		var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 75, Margin = new Thickness(4) };
 		var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
 		buttons.Children.Add(cancel); buttons.Children.Add(run); panel.Children.Add(buttons);
-		var window = new Window { Title = "Run Workflow", Width = 480, SizeToContent = SizeToContent.Height, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner };
+		var window = new Window { Title = "Run Workflow", Width = 480, SizeToContent = SizeToContent.Height, Content = panel, Owner = DialogOwner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
 		run.Click += (_, _) => { foreach (var field in fields.Where(pair => !string.IsNullOrWhiteSpace(pair.Value.Text))) result.Add(field.Key, field.Value.Text); window.DialogResult = true; };
 		return window.ShowDialog() == true ? result : null;
 	}
@@ -874,7 +874,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 	{
 		var items = validations.Select(validation => new WorkflowValidationListItem { Diagnostic = validation }).ToArray();
 		var list = new ListBox { Margin = new Thickness(8), ItemsSource = items, DisplayMemberPath = nameof(WorkflowValidationListItem.Text), MinWidth = 620, MinHeight = 180 };
-		var window = new Window { Title = "Workflow Validation", Owner = Window.GetWindow(UserContent as DependencyObject), Width = 760, Height = 320, Content = list, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+		var window = new Window { Title = "Workflow Validation", Owner = DialogOwner, Width = 760, Height = 320, Content = list, WindowStartupLocation = WindowStartupLocation.CenterOwner };
 		void Navigate()
 		{
 			if (list.SelectedItem is WorkflowValidationListItem item) NavigateToValidationDiagnostic(item.Diagnostic);
@@ -901,7 +901,7 @@ public sealed partial class WorkflowDesignerViewContent : AbstractViewContentHan
 			results.ItemsSource = all.Where(item => string.IsNullOrEmpty(text) || (item.Node.Type + "\n" + item.Node.Name + "\n" + item.Node.Id + "\n" + string.Join("\n", item.Node.Properties.Select(property => property.DisplayName + " " + property.Value))).Contains(text, StringComparison.OrdinalIgnoreCase)).ToArray();
 			results.SelectedIndex = 0;
 		}
-		var window = new Window { Title = "Find Workflow Activity", Width = 620, Height = 370, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner };
+		var window = new Window { Title = "Find Workflow Activity", Width = 620, Height = 370, Content = panel, Owner = DialogOwner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
 		void Navigate()
 		{
 			if (results.SelectedItem is WorkflowSearchItem item) selection.Select(item.Node);

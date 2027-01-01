@@ -17,6 +17,11 @@ namespace ICSharpCode.WorkflowDesigner;
 /// surface.</summary>
 public sealed partial class WorkflowDesignerViewContent
 {
+	/// <summary>The window the user works in: the floating one for a workflow that floats. Window.GetWindow cannot tell it,
+	/// because the content of a floating document stays a logical child of the docking manager in the main window.</summary>
+	Window DialogOwner => Application.Current.Windows.OfType<Window>().LastOrDefault(window => window.IsActive)
+		?? Window.GetWindow(UserContent as DependencyObject);
+
 	/// <summary>Opens a dialog that has no Cancel button: Escape closes it, unless something inside, such as an open list, took the key.</summary>
 	static void ShowDialogClosedByEscape(Window window)
 	{
@@ -40,7 +45,7 @@ public sealed partial class WorkflowDesignerViewContent
 		var window = new Window {
 			Title = item.DisplayName.Replace(" <T>", "") + " - type argument",
 			Width = 380, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
-			Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner
+			Content = panel, Owner = DialogOwner, WindowStartupLocation = WindowStartupLocation.CenterOwner
 		};
 		insert.Click += (_, _) => { chosen = types.Text?.Trim(); if (!string.IsNullOrEmpty(chosen)) window.Close(); };
 		cancel.Click += (_, _) => { chosen = null; window.Close(); };
@@ -107,7 +112,7 @@ public sealed partial class WorkflowDesignerViewContent
 		var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
 		buttons.Children.Add(cancel); buttons.Children.Add(complete); buttons.Children.Add(validate); buttons.Children.Add(save);
 		var panel = new DockPanel(); DockPanel.SetDock(propertiesList, Dock.Top); DockPanel.SetDock(targetStates, Dock.Top); DockPanel.SetDock(hint, Dock.Bottom); DockPanel.SetDock(validation, Dock.Bottom); DockPanel.SetDock(buttons, Dock.Bottom); panel.Children.Add(propertiesList); panel.Children.Add(targetStates); panel.Children.Add(hint); panel.Children.Add(validation); panel.Children.Add(buttons); panel.Children.Add(editor);
-		var window = new Window { Title = "Workflow Expression", Width = 520, Height = 280, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner };
+		var window = new Window { Title = "Workflow Expression", Width = 520, Height = 280, Content = panel, Owner = DialogOwner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
 		cancel.Click += (_, _) => window.Close();
 		async Task ValidateExpressionAsync()
 		{
@@ -188,7 +193,7 @@ public sealed partial class WorkflowDesignerViewContent
 		grid.SelectionChanged += (_, _) => { if (grid.SelectedItem is WorkflowArgumentInfo argument) { name.Text = argument.Name; type.Text = argument.TypeName; direction.SelectedItem = argument.Direction; defaultValue.Text = argument.DefaultValue; } };
 		grid.PreviewKeyDown += (_, e) => { if (e.Key == Key.Delete && grid.SelectedItem is WorkflowArgumentInfo argument) { RunMutation(() => host.RemoveArgumentAsync(state.Version, argument.Name).GetAwaiter().GetResult()); e.Handled = true; } };
 		var panel = new DockPanel(); var bar = new WrapPanel(); bar.Children.Add(name); bar.Children.Add(direction); bar.Children.Add(type); bar.Children.Add(defaultValue); bar.Children.Add(add); bar.Children.Add(update); bar.Children.Add(remove); bar.Children.Add(error); DockPanel.SetDock(bar, Dock.Top); panel.Children.Add(bar); panel.Children.Add(grid);
-		ShowDialogClosedByEscape(new Window { Title = "Workflow Arguments", Width = 540, Height = 320, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner });
+		ShowDialogClosedByEscape(new Window { Title = "Workflow Arguments", Width = 540, Height = 320, Content = panel, Owner = DialogOwner, WindowStartupLocation = WindowStartupLocation.CenterOwner });
 	}
 
 	/// <summary>Edits the workflow's imported namespaces - the same list CoreWF compiles its text
@@ -211,7 +216,7 @@ public sealed partial class WorkflowDesignerViewContent
 		var bar = new WrapPanel();
 		bar.Children.Add(namespaceName); bar.Children.Add(add); bar.Children.Add(remove); bar.Children.Add(error);
 		var panel = new DockPanel(); DockPanel.SetDock(bar, Dock.Top); panel.Children.Add(bar); panel.Children.Add(list);
-		ShowDialogClosedByEscape(new Window { Title = "Workflow Imports", Width = 560, Height = 320, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner });
+		ShowDialogClosedByEscape(new Window { Title = "Workflow Imports", Width = 560, Height = 320, Content = panel, Owner = DialogOwner, WindowStartupLocation = WindowStartupLocation.CenterOwner });
 	}
 
 	void ShowVariables()
@@ -242,6 +247,6 @@ public sealed partial class WorkflowDesignerViewContent
 		grid.SelectionChanged += (_, _) => { if (grid.SelectedItem is WorkflowVariableInfo variable) { name.Text = variable.Name; type.Text = variable.TypeName; defaultValue.Text = variable.DefaultValue; scope.SelectedValue = variable.ScopeId; } };
 		grid.PreviewKeyDown += (_, e) => { if (e.Key == Key.Delete && grid.SelectedItem is WorkflowVariableInfo variable) { RunMutation(() => host.RemoveVariableAsync(state.Version, variable.Name, variable.ScopeId).GetAwaiter().GetResult()); e.Handled = true; } };
 		var panel = new DockPanel(); var bar = new WrapPanel(); bar.Children.Add(name); bar.Children.Add(type); bar.Children.Add(scope); bar.Children.Add(defaultValue); bar.Children.Add(add); bar.Children.Add(update); bar.Children.Add(remove); bar.Children.Add(error); DockPanel.SetDock(bar, Dock.Top); panel.Children.Add(bar); panel.Children.Add(grid);
-		ShowDialogClosedByEscape(new Window { Title = "Workflow Variables", Width = 680, Height = 320, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner });
+		ShowDialogClosedByEscape(new Window { Title = "Workflow Variables", Width = 680, Height = 320, Content = panel, Owner = DialogOwner, WindowStartupLocation = WindowStartupLocation.CenterOwner });
 	}
 }

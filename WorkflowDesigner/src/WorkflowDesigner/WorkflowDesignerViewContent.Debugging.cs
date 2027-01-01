@@ -51,7 +51,7 @@ public sealed partial class WorkflowDesignerViewContent
 			var panel = new StackPanel();
 			panel.Children.Add(new TextBlock { Text = "Bookmark", Margin = new Thickness(8, 8, 8, 0) }); panel.Children.Add(bookmarks);
 			panel.Children.Add(new TextBlock { Text = "Value", Margin = new Thickness(8, 4, 8, 0) }); panel.Children.Add(value); panel.Children.Add(submit);
-			var window = new Window { Title = "Resume Workflow Bookmark", Width = 420, Height = 210, Content = panel, Owner = Window.GetWindow(UserContent as DependencyObject), WindowStartupLocation = WindowStartupLocation.CenterOwner };
+			var window = new Window { Title = "Resume Workflow Bookmark", Width = 420, Height = 210, Content = panel, Owner = DialogOwner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
 			submit.Click += async (_, _) => {
 				var name = bookmarks.SelectedValue as string;
 				if (string.IsNullOrWhiteSpace(name)) return;
